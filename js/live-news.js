@@ -305,7 +305,10 @@
 
     const sep = ep.includes("?") ? "&" : "?";
     const url = `${ep}${sep}action=live_news${forceRefresh ? "&refresh=1" : ""}`;
-    const res = await fetch(url, { redirect: "follow" });
+    const ctrl = new AbortController();
+    const tm = setTimeout(() => ctrl.abort(), 9000);
+    const res = await fetch(url, { credentials: "omit", cache: "no-store", redirect: "follow", signal: ctrl.signal });
+    clearTimeout(tm);
     if (!res.ok) return null;
     const data = await res.json();
     return (data && data.ok && Array.isArray(data.items)) ? data.items : null;

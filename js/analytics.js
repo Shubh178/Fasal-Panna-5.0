@@ -173,6 +173,8 @@
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: payload,
+        credentials: "omit",
+        cache: "no-store",
         redirect: "follow",
         keepalive: true
       });
@@ -349,6 +351,8 @@
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ action: "lead", ...profObj }),
+        credentials: "omit",
+        cache: "no-store",
         redirect: "follow",
         keepalive: true
       });

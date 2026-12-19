@@ -13,7 +13,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-19-v15.1";
+const ASSET_VERSION = "2026-12-19-v15.2";
 
 /* Crash-proof storage helpers */
 const _memStore = {};

@@ -1346,3 +1346,14 @@ html,body{
   padding:7px 13px 8px;
   gap:6.5px;
 }
+
+
+/* =====================================================================
+   v15.0 COMPACT SINGLE-SCREEN BALANCE WITH TOP 2-TAB MODE SWITCHER
+   ===================================================================== */
+.appbar-v11{height:50px}
+.hero{
+  height:20.5%;
+  min-height:102px;
+  max-height:134px;
+}

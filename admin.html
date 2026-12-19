@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b2218">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<title>Fasal Panna Admin — Live Users, Agronomy &amp; Leads Console</title>
+<title>Fasal Panna Admin v15 — Live Users, Agronomy, Leads &amp; 60w News Desk</title>
 <style>
   :root{
     --forest:#0b2218;
@@ -192,6 +192,38 @@
     font-weight:750;text-decoration:none;white-space:nowrap;
   }
   .wa-btn:hover{background:#d1fae5}
+
+  /* v15 60-Word News Pinning Desk & Live Preview */
+  .f-area{
+    width:100%;min-height:84px;border-radius:10px;border:1px solid #cbd5e1;
+    padding:9px 12px;font-size:.83rem;color:var(--txt);background:#f8fafc;
+    resize:vertical;line-height:1.45;
+  }
+  .f-area:focus{outline:2px solid #10b981;border-color:#10b981;background:#fff}
+  .wc-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
+  .wc-pill{
+    font-size:.68rem;font-weight:800;padding:2px 9px;border-radius:999px;
+    background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;
+  }
+  .wc-pill.warn{background:#fffbeb;color:#92400e;border-color:#fcd34d}
+  .wc-pill.over{background:#fef2f2;color:#991b1b;border-color:#fecaca}
+  .form-2col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:620px){.form-2col{grid-template-columns:1fr}}
+
+  .nprev-phone{
+    max-width:360px;margin:0 auto;background:#ffffff;border-radius:18px;
+    border:1px solid var(--bdr);box-shadow:0 10px 28px rgba(15,23,42,.09);overflow:hidden;
+  }
+  .nprev-pic{position:relative;height:178px;background:#0b2218;overflow:hidden}
+  .nprev-pic img{width:100%;height:100%;object-fit:cover;display:block}
+  .nprev-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.6),transparent 45%,rgba(0,0,0,.68))}
+  .nprev-top{position:absolute;top:9px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .nprev-bot{position:absolute;bottom:8px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center}
+  .nprev-body{padding:13px 14px 14px}
+  .nprev-title{font-size:.97rem;font-weight:850;color:var(--txt);line-height:1.28;margin-bottom:7px}
+  .nprev-sum{font-size:.82rem;color:var(--txt-2);line-height:1.5}
+  .pill.pin{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+
 </style>
 </head>
 <body>
@@ -227,7 +259,7 @@
 
     <div class="f-grp">
       <label>Apps Script Web App URL (ends with /exec)</label>
-      <input type="url" class="f-inp" id="gasUrlInp" placeholder="https://script.google.com/macros/s/.../exec">
+      <input type="url" class="f-inp" id="gasUrlInp" value="https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec" placeholder="https://script.google.com/macros/s/.../exec">
     </div>
 
     <div class="f-grp">
@@ -264,6 +296,7 @@
     <button class="ntab" onclick="switchTab('leads', this)">👨‍🌾 Farmers &amp; Dealers (<span id="tabLeadCnt">0</span>)</button>
     <button class="ntab" onclick="switchTab('agronomy', this)">🌾 Crops, Pests &amp; Search</button>
     <button class="ntab" onclick="switchTab('devices', this)">📱 All Visitors (<span id="tabDevCnt">0</span>)</button>
+    <button class="ntab" onclick="switchTab('news', this)">📰 60w News Desk (<span id="tabNewsCnt">0</span>)</button>
     <button class="ntab" onclick="switchTab('stream', this)">⚡ Live Activity Stream</button>
   </div>
 
@@ -452,9 +485,167 @@
       </div>
     </div>
   </div>
+
+  <!-- TAB 6: 60-WORD NEWS PINNING DESK -->
+  <div class="tab-pane" id="pane-news">
+    <div class="panel" style="margin-bottom:16px;background:linear-gradient(135deg,#0b2218,#103324);color:#fff;border-color:#0b2218">
+      <div class="panel-hdr" style="margin-bottom:0">
+        <div>
+          <h3 style="color:#fff;font-size:.98rem">📰 Live 60-Word Agri &amp; Entrepreneurship News Engine</h3>
+          <small style="color:#a7f3d0;display:block;margin-top:2px">Genuine RSS feeds (PIB, BusinessLine Agri, Inc42, YourStory, APEDA, Krishi Jagran) sync automatically. Pin custom 60-word bilingual cards below.</small>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn ghost" id="btnForceRss" onclick="forceRefreshGenuineRss()">🔄 Sync Genuine RSS Now</button>
+          <a class="btn pri" href="./#tab=news" target="_blank" rel="noopener">↗ Open Live 60w Tab</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Composer -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3 id="newsFormHeading">✍️ Compose / Pin Custom 60-Word Story</h3>
+          <button type="button" class="btn" style="height:29px;font-size:.73rem" onclick="resetNewsComposer()">Clear Form</button>
+        </div>
+
+        <input type="hidden" id="nwEditId" value="">
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>Topic Category</label>
+            <select class="f-inp" id="nwTopic" onchange="updateNewsCardPreview()">
+              <option value="startups">🚀 Startups &amp; Funding</option>
+              <option value="fpo">🏭 FPO &amp; Food Processing</option>
+              <option value="policy">🏛️ Policy &amp; MSP</option>
+              <option value="markets">📈 Markets &amp; Trade</option>
+              <option value="tech">🔬 Crop Tech &amp; ICAR</option>
+            </select>
+          </div>
+          <div class="f-grp">
+            <label>Source / Publisher Label</label>
+            <input type="text" class="f-inp" id="nwSource" value="PIB / Fasal Panna Desk" maxlength="48" oninput="updateNewsCardPreview()">
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>Verification Source Link (URL)</label>
+            <input type="url" class="f-inp" id="nwUrl" placeholder="https://www.pib.gov.in/..." oninput="updateNewsCardPreview()">
+          </div>
+          <div class="f-grp">
+            <label>Picture Image URL (Optional)</label>
+            <input type="url" class="f-inp" id="nwImage" placeholder="https://... (auto-artwork if blank)" oninput="updateNewsCardPreview()">
+          </div>
+        </div>
+
+        <div class="f-grp">
+          <label>Headline (English / Primary)</label>
+          <input type="text" class="f-inp" id="nwTitleEn" placeholder="e.g. Rajasthan Launches New FPO Cold-Chain Subsidy for Agri Startups" maxlength="150" oninput="updateNewsCardPreview()">
+        </div>
+
+        <div class="f-grp">
+          <div class="wc-row">
+            <label style="margin-bottom:0">60-Word Summary (English / Primary)</label>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="wc-pill" id="wcBadgeEn">0 / 60 words</span>
+              <button type="button" class="btn" style="height:24px;padding:0 8px;font-size:.69rem" onclick="autoTrimField('nwSumEn')">✂️ Trim 60w</button>
+            </div>
+          </div>
+          <textarea class="f-area" id="nwSumEn" placeholder="Write or paste article text here — auto-trim keeps it strictly within 60 words..." oninput="updateNewsCardPreview()"></textarea>
+        </div>
+
+        <div class="f-grp">
+          <label>Hindi Headline (Optional — falls back to primary if blank)</label>
+          <input type="text" class="f-inp" id="nwTitleHi" placeholder="उदा. राजस्थान में FPO और एग्री-स्टार्टअप्स के लिए नई कोल्ड-चेन सब्सिडी शुरू" maxlength="150" oninput="updateNewsCardPreview()">
+        </div>
+
+        <div class="f-grp">
+          <div class="wc-row">
+            <label style="margin-bottom:0">Hindi 60-Word Summary (Optional)</label>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="wc-pill" id="wcBadgeHi">0 / 60 words</span>
+              <button type="button" class="btn" style="height:24px;padding:0 8px;font-size:.69rem" onclick="autoTrimField('nwSumHi')">✂️ Trim 60w</button>
+            </div>
+          </div>
+          <textarea class="f-area" id="nwSumHi" placeholder="हिंदी में 60 शब्दों का संक्षिप्त सार लिखें (खाली छोड़ने पर मुख्य सार दिखेगा)..." oninput="updateNewsCardPreview()"></textarea>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;color:var(--forest);margin-bottom:14px;cursor:pointer">
+          <input type="checkbox" id="nwPinned" checked onchange="updateNewsCardPreview()">
+          <span>📌 Pin to top of Live 60w News feed (shows golden PINNED badge)</span>
+        </label>
+
+        <div id="nwStatusMsg" style="display:none;margin-bottom:11px;padding:9px 12px;border-radius:10px;font-size:.79rem;font-weight:700"></div>
+
+        <button type="button" class="btn pri" id="nwSaveBtn" style="width:100%;height:41px;justify-content:center;font-size:.86rem" onclick="publishCustomNewsStory()">
+          🚀 Publish 60-Word Card to App
+        </button>
+      </div>
+
+      <!-- Live Mobile Card Preview -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3>📱 Live Inshorts-Style Card Preview</h3>
+          <div style="display:flex;gap:5px">
+            <button type="button" class="btn" id="prevLangEnBtn" style="height:28px;padding:0 10px;font-size:.72rem;background:#ecfdf5;border-color:#10b981" onclick="setNewsPreviewLang('en')">EN</button>
+            <button type="button" class="btn" id="prevLangHiBtn" style="height:28px;padding:0 10px;font-size:.72rem" onclick="setNewsPreviewLang('hi')">हिंदी</button>
+          </div>
+        </div>
+
+        <div class="nprev-phone">
+          <div class="nprev-pic">
+            <img id="nprevImg" src="" alt="Card Visual Preview">
+            <div class="nprev-scrim"></div>
+            <div class="nprev-top">
+              <div style="display:flex;gap:5px;align-items:center">
+                <span id="nprevPinBadge" style="background:#f59e0b;color:#451a03;padding:2px 8px;border-radius:999px;font-size:.63rem;font-weight:900">📌 PINNED</span>
+                <span id="nprevSrcBadge" style="background:rgba(11,34,24,.9);color:#ecfdf5;padding:2px 9px;border-radius:999px;font-size:.65rem;font-weight:800">✓ PIB / Fasal Panna Desk</span>
+              </div>
+              <span style="background:rgba(0,0,0,.65);color:#fff;padding:2px 8px;border-radius:999px;font-size:.63rem;font-weight:700">Just now</span>
+            </div>
+            <div class="nprev-bot">
+              <span id="nprevWordBadge" style="background:rgba(255,255,255,.92);color:#0f172a;padding:2px 8px;border-radius:6px;font-size:.63rem;font-weight:800">🚀 0 words • 60w Short</span>
+              <span style="background:rgba(0,0,0,.65);color:#fff;padding:2px 8px;border-radius:6px;font-size:.63rem;font-weight:750">1 / 25</span>
+            </div>
+          </div>
+          <div class="nprev-body">
+            <div class="nprev-title" id="nprevTitle">Your 60-word agri &amp; entrepreneurship headline appears here</div>
+            <div class="nprev-sum" id="nprevSum">Start typing or paste any press release on the left. Summaries are capped at 60 words so farmers, FPOs, and agri-founders can read verified updates in 20 seconds.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom & Pinned Stories Table -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <h3>📌 Published &amp; Pinned Custom 60-Word Stories (`NewsPins` Sheet)</h3>
+          <small>Stories pinned here float above automated RSS stories inside Fasal Panna's Live 60w News tab</small>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Updated (IST)</th>
+              <th>Status</th>
+              <th>Topic</th>
+              <th>Headline &amp; Word Count</th>
+              <th>Source</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="pinnedNewsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 </section>
 
 <script>
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
 const LS_URL_KEY  = "fp_gas_endpoint_v14";
 const LS_PASS_KEY = "fp_admin_pass_v14";
 let activeSummary = null;
@@ -466,7 +657,7 @@ function esc(s){
 }
 
 async function autoDetectConfiguredEndpoint(){
-  const savedUrl = localStorage.getItem(LS_URL_KEY) || "";
+  const savedUrl = localStorage.getItem(LS_URL_KEY) || DEFAULT_GAS_URL;
   const savedPass = localStorage.getItem(LS_PASS_KEY) || "";
   if(savedUrl) document.getElementById("gasUrlInp").value = savedUrl;
   if(savedPass) document.getElementById("passInp").value = savedPass;
@@ -615,6 +806,7 @@ function renderDashboard(d){
 
   document.getElementById("tabLeadCnt").textContent = k.totalLeads || 0;
   document.getElementById("tabDevCnt").textContent = k.totalDevices || 0;
+  document.getElementById("tabNewsCnt").textContent = (d.pinnedNews || []).length;
 
   const instTotal = (k.apkDevices || 0) + (k.pwaDevices || 0);
   const instPct = k.totalDevices ? Math.round((instTotal / k.totalDevices) * 100) : 0;
@@ -664,6 +856,8 @@ function renderDashboard(d){
   renderLeadsTable();
   renderDevicesTable();
   renderEventsTable();
+  renderPinnedNewsTable();
+  updateNewsCardPreview();
 }
 
 function platBadge(p){
@@ -876,6 +1070,25 @@ function loadDemoMode(){
       { uid:"fp_m4z09q", firstSeen:"2026-12-19 15:04:11", lastActive:"2026-12-19 15:08:45", sessions:1, actions:6, platform:"Mobile Web", state:"RJ", district:"Jaipur", lang:"hi", farmSize:"1 Acre", lastCrop:"wheat", name:"", mobile:"", role:"" },
       { uid:"fp_m4x82c", firstSeen:"2026-12-15 10:22:00", lastActive:"2026-12-19 13:25:10", sessions:5, actions:31, platform:"APK / TWA", state:"RJ", district:"Jaipur", lang:"hi", farmSize:"1 Acre", lastCrop:"tomato", name:"Balaji Krishi Seva Kendra", mobile:"9414056789", role:"Agri-Dealer" }
     ],
+    pinnedNews: [
+      {
+        id: "pin_demo_1",
+        updatedAt: "2026-12-19 19:30:00",
+        pinned: true,
+        topic: "fpo",
+        source: "ANUBHAV Agri × Business",
+        url: "https://www.pib.gov.in/PressReleaseDetail.aspx?PRID=2349607",
+        image: "",
+        title: {
+          en: "Rajasthan FPOs Eligible for APEDA BHARATI Phase II Export Cohort",
+          hi: "राजस्थान के FPO के लिए APEDA BHARATI फेज-2 निर्यात कार्यक्रम में आवेदन का अवसर"
+        },
+        summary: {
+          en: "Farmer Producer Organisations in Rajasthan handling jeera, coriander, mustard, and horticulture produce can apply for APEDA and NABARD's BHARATI Phase II cohort. Selected FPOs receive 100 hours of export mentorship, packaging upgrades, and direct international buyer linkages without middlemen.",
+          hi: "जीरा, धनिया, सरसों और बागवानी फसलों से जुड़े राजस्थान के किसान उत्पादक संगठन (FPO) APEDA व NABARD के BHARATI फेज-2 कार्यक्रम से जुड़ सकते हैं। चयनित FPO को 100 घंटे की एक्सपोर्ट ट्रेनिंग, पैकेजिंग मार्गदर्शन और सीधे अंतरराष्ट्रीय खरीदारों से जुड़ने का अवसर मिलेगा।"
+        }
+      }
+    ],
     recentEvents: [
       { ts:"2026-12-19 15:10:22", uid:"fp_m4x91a", event:"weather_open", crop:"mustard", card:"", query:"", state:"RJ", district:"Dausa", lang:"hi", platform:"APK / TWA" },
       { ts:"2026-12-19 15:08:45", uid:"fp_m4z09q", event:"search_query", crop:"wheat", card:"", query:"45s46", state:"RJ", district:"Jaipur", lang:"hi", platform:"Mobile Web" },
@@ -884,6 +1097,343 @@ function loadDemoMode(){
     ]
   };
   openDashboardUI();
+}
+
+
+/* ---------------- v15 60-Word News Pinning Desk Logic ---------------- */
+let newsPrevLang = "en";
+
+function countWordsAdmin(txt){
+  return String(txt || "").trim().split(/\s+/).filter(Boolean).length;
+}
+
+function cap60Admin(raw){
+  const clean = String(raw || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const words = clean.split(" ").filter(Boolean);
+  if(words.length <= 60) return words.join(" ");
+  const sliced = words.slice(0, 60).join(" ");
+  const stop = Math.max(sliced.lastIndexOf(". "), sliced.lastIndexOf("। "));
+  if(stop > sliced.length * 0.62) return sliced.slice(0, stop + 1).trim();
+  return sliced.replace(/[,;:\-–—]+$/, "").trim() + "...";
+}
+
+function adminTopicArtwork(topic, src){
+  const map = {
+    startups:["#064e3b","#059669","#34d399","AGRITECH & VENTURE DESK","🚀"],
+    fpo:["#1e3a8a","#2563eb","#93c5fd","FPO & FOOD PROCESSING","🏭"],
+    policy:["#3f2e05","#b45309","#fcd34d","AGRI POLICY & MSP BRIEF","🏛️"],
+    markets:["#134e4a","#0d9488","#5eead4","MANDI, EXPORTS & TRADE","📈"],
+    tech:["#14532d","#16a34a","#86efac","CROP SCIENCE & ICAR TECH","🔬"]
+  };
+  const p = map[topic] || map.policy;
+  const sClean = String(src || "Verified Source").replace(/[<>&"]/g,"").slice(0,28);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="400" viewBox="0 0 720 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${p[0]}"/><stop offset="100%" stop-color="${p[1]}"/></linearGradient></defs><rect width="720" height="400" fill="url(#g)"/><circle cx="620" cy="70" r="140" fill="${p[2]}" opacity="0.13"/><text x="38" y="64" fill="#fff" font-family="system-ui,sans-serif" font-size="14" font-weight="800">${p[3]}</text><text x="38" y="195" font-size="78">${p[4]}</text><text x="40" y="262" fill="#fff" font-family="system-ui,sans-serif" font-size="23" font-weight="800">${sClean}</text><text x="40" y="295" fill="${p[2]}" font-family="system-ui,sans-serif" font-size="15" font-weight="600">Fasal Panna • 60-Word Verified Agri Brief</text></svg>`;
+  return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+}
+
+function setNewsPreviewLang(lg){
+  newsPrevLang = lg;
+  document.getElementById("prevLangEnBtn").style.background = lg === "en" ? "#ecfdf5" : "#fff";
+  document.getElementById("prevLangEnBtn").style.borderColor = lg === "en" ? "#10b981" : "var(--bdr)";
+  document.getElementById("prevLangHiBtn").style.background = lg === "hi" ? "#ecfdf5" : "#fff";
+  document.getElementById("prevLangHiBtn").style.borderColor = lg === "hi" ? "#10b981" : "var(--bdr)";
+  updateNewsCardPreview();
+}
+
+function autoTrimField(elId){
+  const el = document.getElementById(elId);
+  if(!el) return;
+  el.value = cap60Admin(el.value);
+  updateNewsCardPreview();
+}
+
+function updateWcBadge(badgeId, count){
+  const b = document.getElementById(badgeId);
+  if(!b) return;
+  b.textContent = `${count} / 60 words`;
+  b.className = "wc-pill" + (count > 60 ? " over" : (count >= 54 ? " warn" : ""));
+}
+
+function updateNewsCardPreview(){
+  const topic = document.getElementById("nwTopic")?.value || "startups";
+  const src   = (document.getElementById("nwSource")?.value || "Fasal Panna Desk").trim();
+  const imgU  = (document.getElementById("nwImage")?.value || "").trim();
+  const tEn   = (document.getElementById("nwTitleEn")?.value || "").trim();
+  const tHi   = (document.getElementById("nwTitleHi")?.value || "").trim();
+  const sEn   = (document.getElementById("nwSumEn")?.value || "").trim();
+  const sHi   = (document.getElementById("nwSumHi")?.value || "").trim();
+  const pin   = Boolean(document.getElementById("nwPinned")?.checked);
+
+  updateWcBadge("wcBadgeEn", sEn ? countWordsAdmin(sEn) : 0);
+  updateWcBadge("wcBadgeHi", sHi ? countWordsAdmin(sHi) : 0);
+
+  const showTitle = newsPrevLang === "hi" ? (tHi || tEn) : (tEn || tHi);
+  const showRawSum = newsPrevLang === "hi" ? (sHi || sEn) : (sEn || sHi);
+  const showSum60 = showRawSum ? cap60Admin(showRawSum) : "";
+  const wCnt = showSum60 ? countWordsAdmin(showSum60) : 0;
+
+  const topicIcons = { startups:"🚀", fpo:"🏭", policy:"🏛️", markets:"📈", tech:"🔬" };
+  document.getElementById("nprevPinBadge").style.display = pin ? "inline-block" : "none";
+  document.getElementById("nprevSrcBadge").textContent = "✓ " + (src || "Verified Source");
+  document.getElementById("nprevWordBadge").textContent = `${topicIcons[topic]||"⚡"} ${wCnt} words • 60w Short`;
+  document.getElementById("nprevTitle").textContent = showTitle || "Your 60-word agri & entrepreneurship headline appears here";
+  document.getElementById("nprevSum").textContent = showSum60 || "Start typing or paste any press release on the left. Summaries are capped at 60 words so farmers, FPOs, and agri-founders can read verified updates in 20 seconds.";
+
+  const imgEl = document.getElementById("nprevImg");
+  const fb = adminTopicArtwork(topic, src);
+  imgEl.onerror = function(){ this.onerror = null; this.src = fb; };
+  imgEl.src = imgU || fb;
+}
+
+function showNewsStatus(msg, isError){
+  const box = document.getElementById("nwStatusMsg");
+  if(!box) return;
+  if(!msg){ box.style.display = "none"; return; }
+  box.style.display = "block";
+  box.style.background = isError ? "#fef2f2" : "#ecfdf5";
+  box.style.color = isError ? "#991b1b" : "#065f46";
+  box.style.border = isError ? "1px solid #fecaca" : "1px solid #a7f3d0";
+  box.textContent = msg;
+}
+
+function resetNewsComposer(){
+  document.getElementById("nwEditId").value = "";
+  document.getElementById("nwTitleEn").value = "";
+  document.getElementById("nwTitleHi").value = "";
+  document.getElementById("nwSumEn").value = "";
+  document.getElementById("nwSumHi").value = "";
+  document.getElementById("nwUrl").value = "";
+  document.getElementById("nwImage").value = "";
+  document.getElementById("nwPinned").checked = true;
+  document.getElementById("newsFormHeading").textContent = "✍️ Compose / Pin Custom 60-Word Story";
+  document.getElementById("nwSaveBtn").textContent = "🚀 Publish 60-Word Card to App";
+  showNewsStatus("", false);
+  updateNewsCardPreview();
+}
+
+async function publishCustomNewsStory(){
+  showNewsStatus("", false);
+  const editId = document.getElementById("nwEditId").value.trim();
+  const topic  = document.getElementById("nwTopic").value;
+  const source = document.getElementById("nwSource").value.trim() || "Fasal Panna Desk";
+  const url    = document.getElementById("nwUrl").value.trim() || "https://shubh178.github.io/Fasal-Panna-5.0/";
+  const image  = document.getElementById("nwImage").value.trim();
+  const tEn    = document.getElementById("nwTitleEn").value.trim();
+  const tHi    = document.getElementById("nwTitleHi").value.trim();
+  const sEn    = cap60Admin(document.getElementById("nwSumEn").value);
+  const sHi    = cap60Admin(document.getElementById("nwSumHi").value);
+  const pinned = document.getElementById("nwPinned").checked;
+
+  if(!tEn && !tHi){
+    showNewsStatus("Please enter a headline (English or Hindi).", true);
+    return;
+  }
+  if(!sEn && !sHi){
+    showNewsStatus("Please enter a 60-word summary.", true);
+    return;
+  }
+
+  if(isDemo){
+    if(!activeSummary.pinnedNews) activeSummary.pinnedNews = [];
+    const obj = {
+      id: editId || ("pin_demo_" + Date.now().toString(36)),
+      updatedAt: new Date().toISOString().slice(0,19).replace("T"," "),
+      pinned: pinned,
+      topic: topic,
+      source: source,
+      url: url,
+      image: image,
+      title: { en: tEn || tHi, hi: tHi || tEn },
+      summary: { en: sEn || sHi, hi: sHi || sEn }
+    };
+    const idx = activeSummary.pinnedNews.findIndex(x => x.id === obj.id);
+    if(idx >= 0) activeSummary.pinnedNews[idx] = obj;
+    else activeSummary.pinnedNews.unshift(obj);
+    document.getElementById("tabNewsCnt").textContent = activeSummary.pinnedNews.length;
+    renderPinnedNewsTable();
+    resetNewsComposer();
+    showNewsStatus("✓ Demo Story pinned! Connect your Google Sheet to publish live to farmers' apps.", false);
+    return;
+  }
+
+  const gasUrl = (document.getElementById("gasUrlInp").value || localStorage.getItem(LS_URL_KEY) || "").trim();
+  const key = (document.getElementById("passInp").value || localStorage.getItem(LS_PASS_KEY) || "").trim();
+  const btn = document.getElementById("nwSaveBtn");
+  btn.disabled = true;
+  btn.textContent = "Publishing to Google Sheets...";
+
+  try {
+    const res = await fetch(gasUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "news_save",
+        key: key,
+        id: editId,
+        pinned: pinned,
+        topic: topic,
+        source: source,
+        url: url,
+        image: image,
+        titleEn: tEn || tHi,
+        titleHi: tHi || tEn,
+        summaryEn: sEn || sHi,
+        summaryHi: sHi || sEn
+      }),
+      redirect: "follow"
+    });
+    const data = await res.json();
+    if(!data || !data.ok){
+      showNewsStatus((data && data.error) || "Could not save story. Ensure Code.gs v15.0 is deployed.", true);
+      return;
+    }
+    activeSummary.pinnedNews = data.pinnedNews || [];
+    document.getElementById("tabNewsCnt").textContent = activeSummary.pinnedNews.length;
+    renderPinnedNewsTable();
+    resetNewsComposer();
+    showNewsStatus("✓ Published! Story is now live in Fasal Panna's 60w News tab.", false);
+  } catch(e){
+    showNewsStatus("Network error reaching Apps Script. Verify Code.gs v15.0 is deployed.", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🚀 Publish 60-Word Card to App";
+  }
+}
+
+function editPinnedStory(id){
+  const list = (activeSummary && activeSummary.pinnedNews) || [];
+  const item = list.find(x => x.id === id);
+  if(!item) return;
+  document.getElementById("nwEditId").value = item.id;
+  document.getElementById("nwTopic").value = item.topic || "policy";
+  document.getElementById("nwSource").value = item.source || "";
+  document.getElementById("nwUrl").value = item.url || "";
+  document.getElementById("nwImage").value = item.image || "";
+  document.getElementById("nwTitleEn").value = (item.title && item.title.en) || "";
+  document.getElementById("nwTitleHi").value = (item.title && item.title.hi) || "";
+  document.getElementById("nwSumEn").value = (item.summary && item.summary.en) || "";
+  document.getElementById("nwSumHi").value = (item.summary && item.summary.hi) || "";
+  document.getElementById("nwPinned").checked = Boolean(item.pinned);
+  document.getElementById("newsFormHeading").textContent = "✏️ Editing Story (" + item.id + ")";
+  document.getElementById("nwSaveBtn").textContent = "✓ Update 60-Word Card";
+  updateNewsCardPreview();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function togglePinStory(id){
+  if(isDemo){
+    const item = (activeSummary.pinnedNews || []).find(x => x.id === id);
+    if(item) item.pinned = !item.pinned;
+    renderPinnedNewsTable();
+    return;
+  }
+  const gasUrl = (document.getElementById("gasUrlInp").value || localStorage.getItem(LS_URL_KEY) || "").trim();
+  const key = (document.getElementById("passInp").value || localStorage.getItem(LS_PASS_KEY) || "").trim();
+  try {
+    const res = await fetch(gasUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "news_toggle_pin", key: key, id: id }),
+      redirect: "follow"
+    });
+    const data = await res.json();
+    if(data && data.ok){
+      activeSummary.pinnedNews = data.pinnedNews || [];
+      renderPinnedNewsTable();
+    }
+  } catch(e){}
+}
+
+async function deletePinnedStory(id){
+  if(!confirm("Delete this custom 60-word story from the app feed?")) return;
+  if(isDemo){
+    activeSummary.pinnedNews = (activeSummary.pinnedNews || []).filter(x => x.id !== id);
+    document.getElementById("tabNewsCnt").textContent = activeSummary.pinnedNews.length;
+    renderPinnedNewsTable();
+    return;
+  }
+  const gasUrl = (document.getElementById("gasUrlInp").value || localStorage.getItem(LS_URL_KEY) || "").trim();
+  const key = (document.getElementById("passInp").value || localStorage.getItem(LS_PASS_KEY) || "").trim();
+  try {
+    const res = await fetch(gasUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "news_delete", key: key, id: id }),
+      redirect: "follow"
+    });
+    const data = await res.json();
+    if(data && data.ok){
+      activeSummary.pinnedNews = data.pinnedNews || [];
+      document.getElementById("tabNewsCnt").textContent = activeSummary.pinnedNews.length;
+      renderPinnedNewsTable();
+    }
+  } catch(e){}
+}
+
+async function forceRefreshGenuineRss(){
+  const btn = document.getElementById("btnForceRss");
+  if(isDemo){
+    showNewsStatus("✓ Demo Mode: In live mode, this triggers Google Apps Script to pull fresh PIB, BusinessLine, Inc42 & Krishi Jagran feeds immediately.", false);
+    return;
+  }
+  const gasUrl = (document.getElementById("gasUrlInp").value || localStorage.getItem(LS_URL_KEY) || "").trim();
+  const key = (document.getElementById("passInp").value || localStorage.getItem(LS_PASS_KEY) || "").trim();
+  btn.disabled = true;
+  btn.textContent = "🔄 Syncing Feeds...";
+  try {
+    const res = await fetch(gasUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "news_refresh_rss", key: key }),
+      redirect: "follow"
+    });
+    const data = await res.json();
+    if(data && data.ok){
+      showNewsStatus(`✓ Fetched ${data.fetchedCount || 0} live stories from genuine RSS publishers (${data.updatedAt} IST).`, false);
+    } else {
+      showNewsStatus((data && data.error) || "Could not refresh RSS feeds.", true);
+    }
+  } catch(e){
+    showNewsStatus("Could not reach Apps Script. Deploy Code.gs v15.0 first.", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔄 Sync Genuine RSS Now";
+  }
+}
+
+function renderPinnedNewsTable(){
+  const list = (activeSummary && activeSummary.pinnedNews) || [];
+  const tb = document.getElementById("pinnedNewsTbody");
+  if(!tb) return;
+  if(!list.length){
+    tb.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--mut)">No custom pinned stories yet. Genuine automated RSS feeds are active — use the composer above to pin your own 60-word agri brief!</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(st => {
+    const tEn = (st.title && (st.title.en || st.title.hi)) || "";
+    const sEn = (st.summary && (st.summary.en || st.summary.hi)) || "";
+    const wc = countWordsAdmin(sEn);
+    const statusHtml = st.pinned
+      ? `<span class="pill pin">📌 Pinned Top</span>`
+      : `<span class="pill apk">Live Feed</span>`;
+    return `<tr>
+      <td style="white-space:nowrap;font-size:.74rem;color:var(--mut)">${esc(st.updatedAt || "")}</td>
+      <td>${statusHtml}</td>
+      <td style="text-transform:uppercase;font-weight:750;font-size:.72rem">${esc(st.topic || "policy")}</td>
+      <td>
+        <strong style="color:var(--txt);display:block">${esc(tEn)}</strong>
+        <small style="color:var(--emerald);font-weight:700">${wc} words</small>
+      </td>
+      <td><a href="${esc(st.url || "#")}" target="_blank" rel="noopener" style="color:var(--emerald);font-weight:700;text-decoration:none">${esc(st.source || "Source")} ↗</a></td>
+      <td style="white-space:nowrap">
+        <div style="display:flex;gap:5px">
+          <button type="button" class="btn" style="height:28px;padding:0 9px;font-size:.72rem" onclick="togglePinStory('${esc(st.id)}')">${st.pinned ? "Unpin" : "📌 Pin"}</button>
+          <button type="button" class="btn" style="height:28px;padding:0 9px;font-size:.72rem" onclick="editPinnedStory('${esc(st.id)}')">✏️ Edit</button>
+          <button type="button" class="btn" style="height:28px;padding:0 9px;font-size:.72rem;color:#991b1b" onclick="deletePinnedStory('${esc(st.id)}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
 }
 
 autoDetectConfiguredEndpoint();

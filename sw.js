@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v14.0";
-const DATA_CACHE  = "fasal-panna-data-v14.0";
+const SHELL_CACHE = "fasal-panna-shell-v15.1";
+const DATA_CACHE  = "fasal-panna-data-v15.1";
 
 const CORE_SHELL = [
   "./",
@@ -16,7 +16,8 @@ const CORE_SHELL = [
   "./js/data-loader.js",
   "./js/qr-share.js",
   "./js/app.js",
-  "./js/analytics.js"
+  "./js/analytics.js",
+  "./js/live-news.js"
 ];
 
 self.addEventListener("install", event => {
@@ -40,7 +41,7 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  /* Never cache Google Apps Script telemetry, private admin console, .apk binaries, or assetlinks */
+  /* Never cache Google Apps Script API, private admin console, .apk binaries, or assetlinks */
   if (
     url.hostname.includes("script.google.com") ||
     url.hostname.includes("script.googleusercontent.com") ||
@@ -51,13 +52,13 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  /* Live Open-Meteo: 3.2s fast timeout -> offline cache fallback */
-  if (url.hostname.includes("open-meteo.com")) {
+  /* Live Open-Meteo & Live RSS-to-JSON: fast network-first -> offline cache fallback */
+  if (url.hostname.includes("open-meteo.com") || url.hostname.includes("rss2json.com")) {
     event.respondWith(
       caches.open(DATA_CACHE).then(async cache => {
         try {
           const ctrl = new AbortController();
-          const tm = setTimeout(() => ctrl.abort(), 3200);
+          const tm = setTimeout(() => ctrl.abort(), 3800);
           const net = await fetch(req, { signal: ctrl.signal });
           clearTimeout(tm);
           if (net && net.ok) cache.put(req, net.clone());

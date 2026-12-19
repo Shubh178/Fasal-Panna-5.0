@@ -281,6 +281,11 @@
     <button class="btn" style="width:100%;height:39px;justify-content:center" onclick="loadDemoMode()">
       ✨ Preview Interactive Demo Dashboard
     </button>
+
+    <button class="btn" style="width:100%;height:37px;justify-content:center;margin-top:8px;background:#f8fafc" onclick="runServerDiagnostics()">
+      🩺 Run Live Server &amp; Path Diagnostics
+    </button>
+    <div id="diagOut" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:#0f172a;color:#e2e8f0;font-size:.74rem;line-height:1.55;font-family:monospace;white-space:pre-wrap"></div>
   </div>
 </main>
 
@@ -684,6 +689,116 @@ function showErr(msg){
   el.style.display = msg ? "block" : "none";
 }
 
+function decodeGasHtmlError(rawText, status){
+  const t = String(rawText || "");
+  if(t.includes("Accounts") || t.includes("ServiceLogin") || t.includes("Sign in")){
+    return "Access blocked by Google Sign-In: In Apps Script -> Deploy -> Manage deployments -> Edit, set 'Who has access' to 'Anyone' (not 'Only myself' or 'Anyone with Google account').";
+  }
+  if(t.includes("unable to open the file") || t.includes("Page Not Found")){
+    return "Google Multi-Account / Deployment URL conflict (HTTP " + status + "): Verify the /exec URL matches Deploy -> Manage deployments -> Web app URL.";
+  }
+  if(t.includes("Authorization is required") || t.includes("permission")){
+    return "Apps Script needs one-time permission: Open Apps Script -> select refreshLiveAgriNews or setupSheets -> click Run -> Authorize access -> Deploy New version.";
+  }
+  return "Apps Script returned non-JSON response (HTTP " + status + "). Re-deploy Code.gs as 'New version' with 'Who has access: Anyone'.";
+}
+
+async function callGasApi(url, payload, timeoutMs = 14000){
+  const ctrl = new AbortController();
+  const tm = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    /* Primary POST with credentials:'omit' so multi-account Google cookies never trigger HTTP 400/500 */
+    const res = await fetch(url, {
+      method: "POST",
+      credentials: "omit",
+      cache: "no-store",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      redirect: "follow",
+      signal: ctrl.signal
+    });
+    clearTimeout(tm);
+    const raw = await res.text();
+    try {
+      return JSON.parse(raw);
+    } catch(parseErr){
+      throw new Error(decodeGasHtmlError(raw, res.status));
+    }
+  } catch(postErr){
+    clearTimeout(tm);
+    /* Automatic GET fallback for read-only actions (bypasses POST->302 redirect blocks on strict mobile networks) */
+    if(payload && payload.action === "admin_summary"){
+      const sep = url.includes("?") ? "&" : "?";
+      const getUrl = `${url}${sep}action=admin_summary&key=${encodeURIComponent(payload.key||"")}&days=${encodeURIComponent(payload.days||14)}&_t=${Date.now()}`;
+      const ctrl2 = new AbortController();
+      const tm2 = setTimeout(() => ctrl2.abort(), timeoutMs);
+      try {
+        const res2 = await fetch(getUrl, {
+          method: "GET",
+          credentials: "omit",
+          cache: "no-store",
+          redirect: "follow",
+          signal: ctrl2.signal
+        });
+        clearTimeout(tm2);
+        const raw2 = await res2.text();
+        try {
+          return JSON.parse(raw2);
+        } catch(e2){
+          throw new Error(decodeGasHtmlError(raw2, res2.status));
+        }
+      } catch(getErr){
+        clearTimeout(tm2);
+        throw getErr;
+      }
+    }
+    throw postErr;
+  }
+}
+
+async function runServerDiagnostics(){
+  const box = document.getElementById("diagOut");
+  box.style.display = "block";
+  box.textContent = "Running live checks...\n";
+  const log = line => { box.textContent += line + "\n"; };
+
+  /* 1. Check GitHub Pages file placement */
+  for (const path of ["./js/app.js", "./js/analytics.js", "./js/live-news.js", "./css/main.css", "./sw.js"]) {
+    try {
+      const r = await fetch(path + "?_diag=" + Date.now(), { cache: "no-store" });
+      log(r.ok ? `✅ GitHub Pages ${path} -> HTTP ${r.status} OK` : `❌ MISSING ${path} -> HTTP ${r.status} (Upload into subfolder!)`);
+    } catch(e){
+      log(`❌ Network error checking ${path}: ${e.message || e}`);
+    }
+  }
+
+  /* 2. Check Google Apps Script /exec endpoint */
+  const url = (document.getElementById("gasUrlInp").value || DEFAULT_GAS_URL || "").trim();
+  if(!url){
+    log("❌ Apps Script URL box is empty.");
+    return;
+  }
+  try {
+    const t0 = Date.now();
+    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "_ping=" + t0, {
+      method: "GET",
+      credentials: "omit",
+      cache: "no-store",
+      redirect: "follow"
+    });
+    const txt = await r.text();
+    const ms = Date.now() - t0;
+    try {
+      const j = JSON.parse(txt);
+      log(`✅ Apps Script Online (${ms}ms) -> ${j.service || "OK"} ${j.version || "v14"}`);
+    } catch(pe){
+      log(`❌ Apps Script returned HTML instead of JSON (${ms}ms):\n   ${decodeGasHtmlError(txt, r.status)}`);
+    }
+  } catch(e){
+    log(`❌ Apps Script unreachable: ${e.message || e}`);
+  }
+}
+
 async function connectSheet(){
   showErr("");
   const url = (document.getElementById("gasUrlInp").value || "").trim();
@@ -694,7 +809,7 @@ async function connectSheet(){
     return;
   }
   if(!key){
-    showErr("Please enter your ADMIN_PASSKEY from Line 12 of Code.gs.");
+    showErr("Please enter your ADMIN_PASSKEY (e.g. Shubh@178) from Code.gs.");
     return;
   }
 
@@ -704,13 +819,7 @@ async function connectSheet(){
 
   try {
     const days = Number(document.getElementById("daysSel")?.value || 14);
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "admin_summary", key: key, days: days }),
-      redirect: "follow"
-    });
-    const data = await res.json();
+    const data = await callGasApi(url, { action: "admin_summary", key: key, days: days });
     if(!data || !data.ok){
       showErr((data && data.error) || "Authentication failed. Check your URL and ADMIN_PASSKEY.");
       return;
@@ -728,7 +837,7 @@ async function connectSheet(){
     activeSummary = data;
     openDashboardUI();
   } catch(err){
-    showErr("Could not reach Apps Script Web App. Ensure 'Who has access' is set to 'Anyone' when deploying Code.gs.");
+    showErr(String(err && err.message ? err.message : "Could not reach Apps Script. Tap 'Run Live Server & Path Diagnostics' below."));
   } finally {
     btn.disabled = false;
     btn.textContent = "Unlock Live Dashboard →";
@@ -743,18 +852,14 @@ async function loadAdminData(){
   document.getElementById("statusSub").textContent = "Syncing latest rows from Google Sheets...";
   try {
     const days = Number(document.getElementById("daysSel").value || 14);
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "admin_summary", key: key, days: days }),
-      redirect: "follow"
-    });
-    const data = await res.json();
+    const data = await callGasApi(url, { action: "admin_summary", key: key, days: days });
     if(data && data.ok){
       activeSummary = data;
       renderDashboard(data);
     }
-  } catch(e){}
+  } catch(e){
+    document.getElementById("statusSub").textContent = "Sync paused (check mobile data) • Tap Refresh";
+  }
 }
 
 function logoutAdmin(){
@@ -1265,6 +1370,8 @@ async function publishCustomNewsStory(){
   try {
     const res = await fetch(gasUrl, {
       method: "POST",
+      credentials: "omit",
+      cache: "no-store",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
         action: "news_save",
@@ -1332,6 +1439,8 @@ async function togglePinStory(id){
   try {
     const res = await fetch(gasUrl, {
       method: "POST",
+      credentials: "omit",
+      cache: "no-store",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "news_toggle_pin", key: key, id: id }),
       redirect: "follow"
@@ -1357,6 +1466,8 @@ async function deletePinnedStory(id){
   try {
     const res = await fetch(gasUrl, {
       method: "POST",
+      credentials: "omit",
+      cache: "no-store",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "news_delete", key: key, id: id }),
       redirect: "follow"
@@ -1383,6 +1494,8 @@ async function forceRefreshGenuineRss(){
   try {
     const res = await fetch(gasUrl, {
       method: "POST",
+      credentials: "omit",
+      cache: "no-store",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "news_refresh_rss", key: key }),
       redirect: "follow"

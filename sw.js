@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v15.1";
-const DATA_CACHE  = "fasal-panna-data-v15.1";
+const SHELL_CACHE = "fasal-panna-shell-v15.2";
+const DATA_CACHE  = "fasal-panna-data-v15.2";
 
 const CORE_SHELL = [
   "./",
@@ -11,20 +11,27 @@ const CORE_SHELL = [
   "./icon-maskable-192.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
-  "./css/main.css",
-  "./js/weather.js",
-  "./js/data-loader.js",
-  "./js/qr-share.js",
-  "./js/app.js",
-  "./js/analytics.js",
-  "./js/live-news.js"
+  "./css/main.css?v=15.2",
+  "./js/weather.js?v=15.2",
+  "./js/data-loader.js?v=15.2",
+  "./js/qr-share.js?v=15.2",
+  "./js/app.js?v=15.2",
+  "./js/analytics.js?v=15.2",
+  "./js/live-news.js?v=15.2"
 ];
 
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(SHELL_CACHE)
-      .then(cache => cache.addAll(CORE_SHELL))
-      .then(() => self.skipWaiting())
+    caches.open(SHELL_CACHE).then(async cache => {
+      /* Resilient per-file precache: bypasses stale browser HTTP cache & never aborts SW install if 1 file lags */
+      await Promise.allSettled(
+        CORE_SHELL.map(async url => {
+          const res = await fetch(new Request(url, { cache: "reload" }));
+          if (res && res.ok) await cache.put(url, res);
+        })
+      );
+      await self.skipWaiting();
+    })
   );
 });
 
@@ -41,7 +48,7 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  /* Never cache Google Apps Script API, private admin console, .apk binaries, or assetlinks */
+  /* Never intercept Google Apps Script API, admin console, .apk binaries, or assetlinks */
   if (
     url.hostname.includes("script.google.com") ||
     url.hostname.includes("script.googleusercontent.com") ||
@@ -52,13 +59,13 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  /* Live Open-Meteo & Live RSS-to-JSON: fast network-first -> offline cache fallback */
+  /* External Weather & RSS APIs: 5.5s network-first -> offline cache fallback */
   if (url.hostname.includes("open-meteo.com") || url.hostname.includes("rss2json.com")) {
     event.respondWith(
       caches.open(DATA_CACHE).then(async cache => {
         try {
           const ctrl = new AbortController();
-          const tm = setTimeout(() => ctrl.abort(), 3800);
+          const tm = setTimeout(() => ctrl.abort(), 5500);
           const net = await fetch(req, { signal: ctrl.signal });
           clearTimeout(tm);
           if (net && net.ok) cache.put(req, net.clone());
@@ -73,7 +80,29 @@ self.addEventListener("fetch", event => {
 
   if (url.origin !== self.location.origin) return;
 
-  /* Instant Cache-First + Background Refresh for /data/*.json & ./assets/ */
+  /* 1. HTML Page Navigations: Network-First (4s timeout) so new GitHub deployments appear immediately */
+  if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")) {
+    event.respondWith(
+      caches.open(SHELL_CACHE).then(async cache => {
+        try {
+          const ctrl = new AbortController();
+          const tm = setTimeout(() => ctrl.abort(), 4000);
+          const fresh = await fetch(new Request(req, { cache: "no-cache" }), { signal: ctrl.signal });
+          clearTimeout(tm);
+          if (fresh && fresh.ok) {
+            cache.put(req, fresh.clone());
+            return fresh;
+          }
+        } catch (err) {}
+        return (await cache.match(req, { ignoreSearch: true }))
+            || (await cache.match("./index.html"))
+            || Response.error();
+      })
+    );
+    return;
+  }
+
+  /* 2. Crop/State JSON & Images: Cache-First + Background Refresh */
   if (url.pathname.includes("/data/") || /\.(webp|jpe?g|png|svg)$/i.test(url.pathname)) {
     event.respondWith(
       caches.open(DATA_CACHE).then(async cache => {
@@ -88,15 +117,21 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  /* App Shell: Stale-While-Revalidate */
+  /* 3. JS / CSS / Manifest: Exact version-matched Cache-First (never return HTML for JS/CSS!) */
   event.respondWith(
     caches.open(SHELL_CACHE).then(async cache => {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const fresh = fetch(req).then(res => {
-        if (res && res.ok) cache.put(req, res.clone());
-        return res;
-      }).catch(() => cached || cache.match("./index.html"));
-      return cached || fresh;
+      const cached = await cache.match(req);
+      if (cached) {
+        fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()); }).catch(() => {});
+        return cached;
+      }
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.ok) cache.put(req, fresh.clone());
+        return fresh;
+      } catch (err) {
+        return (await cache.match(req, { ignoreSearch: true })) || Response.error();
+      }
     })
   );
 });

@@ -8,12 +8,12 @@ const APP_CONFIG = {
   ownerWhatsApp: "",
   githubRepo: "Shubh178/Fasal-Panna-5.0",
   apkDownloadUrl: "", // Optional: set "./Fasal-Panna.apk" or GitHub Releases APK link
-  analyticsEndpoint: "", // Paste your Google Apps Script Web App URL (https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec)
+  analyticsEndpoint: "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec",
   agmarknetApiKey: "",
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-19-v14.0";
+const ASSET_VERSION = "2026-12-19-v15.1";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -1091,6 +1091,7 @@ function makeCardUrl(cId, cardId){
 }
 
 function syncUrlHashQuietly(){
+  if(document.getElementById("fpTabNewsBtn")?.classList.contains("on")) return;
   const item = currentDeckKeys[curSlide];
   if(!item) return;
   const hash = `#state=${encodeURIComponent(stateCode)}&crop=${encodeURIComponent(item.cropId)}&card=${encodeURIComponent(item.cardId)}`;

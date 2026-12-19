@@ -13,13 +13,15 @@
   const SKIP_KEY  = "fp_prof_skip_ts_v14";
   const OVERRIDE_URL_KEY = "fp_gas_endpoint_v14";
 
+  const DEFAULT_GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
   function getEndpoint() {
     const cfgUrl = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.analyticsEndpoint)
       ? String(APP_CONFIG.analyticsEndpoint).trim()
       : "";
     if (cfgUrl && cfgUrl.startsWith("https://script.google.com/")) return cfgUrl;
     const localUrl = safeGetRaw("local", OVERRIDE_URL_KEY) || "";
-    return localUrl.startsWith("https://script.google.com/") ? localUrl : "";
+    if (localUrl && localUrl.startsWith("https://script.google.com/")) return localUrl;
+    return DEFAULT_GAS_ENDPOINT;
   }
 
   function getOrCreateUid() {

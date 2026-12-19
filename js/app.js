@@ -4,15 +4,16 @@
 const APP_CONFIG = {
   appNameEn: "Fasal Panna",
   appNameHi: "फ़सल पन्ना",
-  publicUrl: "https://shubh178.github.io/Fasal-Panna1.1/",
+  publicUrl: "https://shubh178.github.io/Fasal-Panna-5.0/",
   ownerWhatsApp: "",
-  githubRepo: "Shubh178/Fasal-Panna1.1",
+  githubRepo: "Shubh178/Fasal-Panna-5.0",
   apkDownloadUrl: "", // Optional: set "./Fasal-Panna.apk" or GitHub Releases APK link
+  analyticsEndpoint: "", // Paste your Google Apps Script Web App URL (https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec)
   agmarknetApiKey: "",
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-19-v13.7";
+const ASSET_VERSION = "2026-12-19-v14.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -357,8 +358,13 @@ async function applyDetectedCoordinates(lat, lon, accuracy, sourceType, presetSt
         const addr = (data && data.address) || {};
         const stName = String(addr.state || "").toLowerCase();
         const foundSt = STATE_REGISTRY.find(s => stName.includes(s.en.toLowerCase().split(" ")[0]));
-        const sub = addr.village || addr.town || addr.city || addr.county || "";
-        if(sub) geoState.locality = sub.replace(/\s+Tehsil$/i, "").slice(0, 26);
+        const rawSub = addr.suburb || addr.neighbourhood || addr.village || addr.town || addr.city || addr.county || "";
+        const cleanSub = rawSub
+          .replace(/\b(Municipal\s+Corporation|Municipal\s+Council|Municipality|Nagar\s+Nigam|Nagar\s+Palika|Nagar\s+Parishad|Tehsil|Sub-District|District|Urban|Rural)\b/gi, "")
+          .replace(/\s{2,}/g, " ")
+          .replace(/^[,\s-]+|[,\s-]+$/g, "")
+          .slice(0, 18);
+        geoState.locality = cleanSub;
         if(foundSt && foundSt.code !== stateCode){
           geoState.stateCode = foundSt.code;
           await activateStateAndDistrict(foundSt.code, "", false);
@@ -1499,6 +1505,8 @@ function switchMed(cardId, idx){ medChoice[cardId] = idx; renderAll(); }
 
 function updateDots(){
   document.querySelectorAll(".rdot").forEach((d,i) => d.classList.toggle("on", i===curSlide));
+  const activeBody = document.querySelector("#slidesHost .slide.active .cbody");
+  if(activeBody) activeBody.scrollTop = 0;
   syncUrlHashQuietly();
 }
 
@@ -1831,16 +1839,18 @@ function buildBlueprintSlide(c, slideIdx, totalSlides, ctxInfo){
         </div>
       </div>
 
+      <div class="card-head">
+        <div class="meta-row">
+          <span class="meta-eyebrow">${c.name[lang]} • ${lang==="en"?"Day 0–45":"दिन 0–45"}</span>
+          <div class="meta-pills">
+            <span class="meta-chip">${c.category}</span>
+          </div>
+        </div>
+        <h2 class="headline">${c.name[lang]}: ${lang==="en"?"Hybrids, Seed Care & Nutrition":"हाइब्रिड किस्में, बीज उपचार व खाद"}</h2>
+      </div>
+
       <div class="cbody">
         <div class="cbody-top">
-          <div class="meta-row">
-            <span class="meta-eyebrow">${c.name[lang]} • ${lang==="en"?"Day 0–45":"दिन 0–45"}</span>
-            <div class="meta-pills">
-              <span class="meta-chip">${c.category}</span>
-            </div>
-          </div>
-
-          <h2 class="headline">${c.name[lang]}: ${lang==="en"?"Hybrids, Seed Care & Nutrition":"हाइब्रिड किस्में, बीज उपचार व खाद"}</h2>
 
           <div class="bp-var-card">
             <div class="bp-var-hdr">
@@ -1946,16 +1956,18 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
         </div>
       </div>
 
+      <div class="card-head">
+        <div class="meta-row">
+          <span class="meta-eyebrow ${s.kind==='pest'?'pest-eb':'dis-eb'}">${c.name[lang]} • ${s.organLbl[lang]}</span>
+          <div class="meta-pills">
+            <span class="meta-chip phi">PHI ${s.phi}</span>
+          </div>
+        </div>
+        <h2 class="headline">${s.t[lang]}</h2>
+      </div>
+
       <div class="cbody">
         <div class="cbody-top">
-          <div class="meta-row">
-            <span class="meta-eyebrow ${s.kind==='pest'?'pest-eb':'dis-eb'}">${c.name[lang]} • ${s.organLbl[lang]}</span>
-            <div class="meta-pills">
-              <span class="meta-chip phi">PHI ${s.phi}</span>
-            </div>
-          </div>
-
-          <h2 class="headline">${s.t[lang]}</h2>
 
           <div class="insight-card">
             <div class="insight-row">
@@ -2052,16 +2064,18 @@ function buildRulesSlide(c, slideIdx, totalSlides, ctxInfo){
         </div>
       </div>
 
+      <div class="card-head">
+        <div class="meta-row">
+          <span class="meta-eyebrow">${lang==="en"?"Field & Counter Protocol":"खेत व काउंटर प्रोटोकॉल"}</span>
+          <div class="meta-pills">
+            <a class="meta-chip" href="tel:18001801551" style="text-decoration:none">KCC 1800-180-1551</a>
+          </div>
+        </div>
+        <h2 class="headline">${lang==="en"?"Safe Spraying & Tank Checklist":"स्प्रे टंकी भरने से पहले जरूरी नियम"}</h2>
+      </div>
+
       <div class="cbody">
         <div class="cbody-top">
-          <div class="meta-row">
-            <span class="meta-eyebrow">${lang==="en"?"Field & Counter Protocol":"खेत व काउंटर प्रोटोकॉल"}</span>
-            <div class="meta-pills">
-              <a class="meta-chip" href="tel:18001801551" style="text-decoration:none">KCC 1800-180-1551</a>
-            </div>
-          </div>
-
-          <h2 class="headline">${lang==="en"?"Safe Spraying & Tank Checklist":"स्प्रे टंकी भरने से पहले जरूरी नियम"}</h2>
 
           <div class="insight-card">
             <div class="insight-row">
@@ -2118,7 +2132,12 @@ function renderAll(){
 
   const isGpsActive = (geoState.source === "gps" || geoState.source === "sim") && typeof geoState.lat === "number";
   const dNameDisp = `${lang === "en" ? dist.en : dist.hi}, ${stateCode}`;
-  const locDisp = (isGpsActive && geoState.locality && lang === "en") ? `${geoState.locality}, ${dist.en}` : dNameDisp;
+  let cleanLoc = String(geoState.locality || "")
+    .replace(/\b(Municipal\s*Corpor\w*|Municipal\s*Council|Municipality|Nagar\s*Nigam|Tehsil|District)\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  if(cleanLoc && cleanLoc.toLowerCase() === dist.en.toLowerCase()) cleanLoc = "";
+  const locDisp = (isGpsActive && cleanLoc && lang === "en") ? `${cleanLoc.slice(0, 16)}, ${dist.en}` : dNameDisp;
 
   const locLbl = document.getElementById("locDistLabel");
   if(locLbl) locLbl.textContent = `${locDisp} ▾`;

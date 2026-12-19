@@ -9,7 +9,7 @@
 <style>
   *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
   body{background:#f4f7f5;color:#0f172a;line-height:1.6;padding:24px 16px}
-  .wrap{max-width:720px;margin:0 auto;background:#ffffff;border-radius:18px;padding:28px 24px;border:1px solid #e2e8f0;box-shadow:0 6px 24px rgba(15,23,42,.06)}
+  .wrap{max-width:740px;margin:0 auto;background:#ffffff;border-radius:18px;padding:28px 24px;border:1px solid #e2e8f0;box-shadow:0 6px 24px rgba(15,23,42,.06)}
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid #e2e8f0;margin-bottom:20px}
   .brand{display:flex;align-items:center;gap:10px}
   .brand img{width:40px;height:40px;border-radius:10px}
@@ -35,26 +35,28 @@
     </div>
 
     <p><strong>Effective Date:</strong> December 19, 2026</p>
-    <p><strong>Fasal Panna (फ़सल पन्ना)</strong> is a bilingual (English and Hindi) agricultural field guide providing crop management, Integrated Pest Management (IPM), weather-based spray window alerts, and indicative APMC mandi/MSP reference information across India.</p>
+    <p><strong>Fasal Panna (फ़सल पन्ना)</strong> is an independent bilingual (English and Hindi) agricultural field guide providing crop management, Integrated Pest Management (IPM), weather-based spray window alerts, and indicative APMC mandi/MSP reference information across India.</p>
 
-    <h2>1. Information We Access &amp; How It Is Used</h2>
+    <h2>1. Information We Collect &amp; How It Is Used</h2>
     <ul>
-      <li><strong>No Mandatory Account or Login:</strong> You can browse all 40 crop guides, regional varieties, spray calculations, and mandi references without creating an account or submitting personal identity details.</li>
-      <li><strong>Optional Location Permission (GPS):</strong> If you tap <em>Detect My Field Location</em>, your device's latitude and longitude are used solely to match your nearest Indian state/district agro-climatic zone and fetch public local weather forecasts (via Open-Meteo). We do not sell, rent, or continuously track your background location.</li>
-      <li><strong>On-Device Offline Storage:</strong> Your selected language, land unit (Acre, Bigha, Guntha, Kanal, etc.), spray tank size, and bookmarked crop cards are stored locally on your device using browser storage and Service Worker caching so the app works offline in the field.</li>
+      <li><strong>No Mandatory Login Wall:</strong> All 40 crop guides, regional varieties, spray calculations, weather forecasts, and mandi references can be used without creating a mandatory account.</li>
+      <li><strong>Optional Farmer / Agri-Dealer Profile:</strong> Users may optionally submit their Name/Shop Name, Mobile/WhatsApp number, Role (Farmer, Agri-Dealer, or FPO), Village/District, and primary crops via the skippable in-app profile card to receive regional agronomy updates or dealer support. Providing this profile is completely voluntary and can be skipped at any time.</li>
+      <li><strong>App Activity &amp; Agronomic Usage Analytics:</strong> To improve regional crop guides and identify active pest outbreaks, the app logs non-sensitive interaction events (such as random anonymous device identifier, selected state/district, crops/cards viewed, in-app search terms, language preference, and app display mode) over encrypted HTTPS.</li>
+      <li><strong>Optional Location Permission (GPS):</strong> If you tap <em>Detect My Field Location</em>, your device coordinates are used solely to match your nearest Indian state/district agro-climatic zone and retrieve local public weather forecasts. Background location is never tracked.</li>
+      <li><strong>On-Device Offline Storage:</strong> Preferences, land unit settings, and saved crop cards are cached locally on your device so the app continues working offline in low-network rural areas.</li>
     </ul>
 
-    <h2>2. Third-Party Services</h2>
+    <h2>2. Data Sharing &amp; Security</h2>
     <ul>
-      <li><strong>Weather Data:</strong> Public meteorological forecast and 30-day rainfall data are retrieved from Open-Meteo using rounded regional/field coordinates.</li>
-      <li><strong>External Sharing Links:</strong> When you tap WhatsApp Share or GitHub Community Desk, the message opens in your chosen external app only upon your explicit action.</li>
+      <li><strong>No Sale of Personal Data:</strong> We never sell or rent user names, phone numbers, or location data to third-party advertisers or data brokers.</li>
+      <li><strong>Encrypted Transmission:</strong> All weather lookups (via Open-Meteo) and analytics/profile submissions are transmitted over HTTPS/TLS encryption.</li>
     </ul>
 
     <h2>3. Agronomic &amp; CIB&amp;RC Label Disclaimer</h2>
-    <p>Crop protection molecules, illustrative commercial brand names, seed rates, fertilizer schedules, and mandi/MSP figures are provided as educational agronomic references based on ICAR/SAU packages of practices. Field conditions vary—farmers and agri-input dealers must always verify the <strong>CIB&amp;RC-approved crop leaflet, active ingredient concentration, Pre-Harvest Interval (PHI), and safety precautions</strong> printed on the physical product container before purchasing or spraying.</p>
+    <p>Fasal Panna is an independent educational agronomy tool and does not represent any government entity. Crop protection molecules, illustrative brand names, seed rates, fertilizer schedules, and mandi/MSP figures are based on public ICAR/SAU packages of practices. Farmers and dealers must verify the <strong>CIB&amp;RC-approved crop leaflet, active ingredient strength, Pre-Harvest Interval (PHI), and safety instructions</strong> printed on the physical product container before spraying.</p>
 
     <h2>4. Data Deletion &amp; Contact</h2>
-    <p>Because preferences and saved pages are stored locally on your device, clearing site/app data or uninstalling the app removes all stored preferences immediately. For questions, feedback, or partner inquiries, reach out via the in-app <strong>Community Desk</strong> or repository: <code>https://github.com/Shubh178/Fasal-Panna1.1</code>.</p>
+    <p>Clearing app/browser storage or uninstalling the app removes all locally stored data immediately. If you submitted an optional Farmer/Dealer Profile and wish to have your record updated or permanently deleted, submit a request via the in-app <strong>Community Desk</strong> or repository: <code>https://github.com/Shubh178/Fasal-Panna-5.0/issues</code>.</p>
 
     <div class="meta">Fasal Panna • Built for Indian Farmers, FPOs &amp; Licensed Krishi Seva Kendras.</div>
   </div>

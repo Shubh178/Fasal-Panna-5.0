@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v13.7";
-const DATA_CACHE  = "fasal-panna-data-v13.7";
+const SHELL_CACHE = "fasal-panna-shell-v14.0";
+const DATA_CACHE  = "fasal-panna-data-v14.0";
 
 const CORE_SHELL = [
   "./",
@@ -15,7 +15,8 @@ const CORE_SHELL = [
   "./js/weather.js",
   "./js/data-loader.js",
   "./js/qr-share.js",
-  "./js/app.js"
+  "./js/app.js",
+  "./js/analytics.js"
 ];
 
 self.addEventListener("install", event => {
@@ -39,8 +40,16 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  /* Never cache binary .apk downloads or Digital Asset Links verification */
-  if (url.pathname.endsWith(".apk") || url.pathname.includes("/.well-known/")) return;
+  /* Never cache Google Apps Script telemetry, private admin console, .apk binaries, or assetlinks */
+  if (
+    url.hostname.includes("script.google.com") ||
+    url.hostname.includes("script.googleusercontent.com") ||
+    url.pathname.endsWith("/admin.html") ||
+    url.pathname.endsWith(".apk") ||
+    url.pathname.includes("/.well-known/")
+  ) {
+    return;
+  }
 
   /* Live Open-Meteo: 3.2s fast timeout -> offline cache fallback */
   if (url.hostname.includes("open-meteo.com")) {

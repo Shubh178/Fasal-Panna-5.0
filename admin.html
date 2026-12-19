@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b2218">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<title>Fasal Panna Admin — Live Users, Agronomy &amp; Leads Console</title>
+<style>
+  :root{
+    --forest:#0b2218;
+    --forest-2:#103324;
+    --emerald:#059669;
+    --emerald-lt:#10b981;
+    --bg:#f1f5f3;
+    --card:#ffffff;
+    --txt:#0f172a;
+    --txt-2:#334155;
+    --mut:#64748b;
+    --bdr:#e2e8f0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans Devanagari',sans-serif}
+  body{background:var(--bg);color:var(--txt);min-height:100vh;line-height:1.45}
+
+  /* Top Bar */
+  .topbar{
+    background:var(--forest);color:#fff;padding:12px 20px;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    position:sticky;top:0;z-index:40;box-shadow:0 2px 12px rgba(0,0,0,.16);
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand-ico{
+    width:36px;height:36px;border-radius:10px;
+    background:linear-gradient(145deg,#10b981,#047857);
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.95rem;
+  }
+  .brand h1{font-size:1.02rem;font-weight:800;letter-spacing:-.2px}
+  .brand small{display:block;font-size:.72rem;color:#a7f3d0;font-weight:500}
+  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .btn{
+    border:1px solid var(--bdr);background:#fff;color:var(--txt);
+    height:35px;padding:0 13px;border-radius:9px;font-size:.78rem;font-weight:700;
+    cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;
+    transition:all .14s;white-space:nowrap;
+  }
+  .btn:hover{background:#f8fafc}
+  .btn.pri{background:var(--emerald);border-color:var(--emerald);color:#fff}
+  .btn.pri:hover{background:#047857}
+  .btn.ghost{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff}
+  .btn.ghost:hover{background:rgba(255,255,255,.18)}
+  .sel-top{
+    height:35px;border-radius:9px;border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.1);color:#fff;padding:0 10px;font-size:.77rem;font-weight:700;
+  }
+  .sel-top option{color:#0f172a;background:#fff}
+
+  /* Login Gate */
+  .gate-wrap{max-width:480px;margin:42px auto;padding:0 16px}
+  .gate-card{
+    background:var(--card);border-radius:20px;padding:26px 24px;
+    border:1px solid var(--bdr);box-shadow:0 12px 32px rgba(15,23,42,.08);
+  }
+  .gate-badge{
+    display:inline-block;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;
+    font-size:.68rem;font-weight:800;padding:3px 10px;border-radius:999px;
+    text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;
+  }
+  .gate-card h2{font-size:1.22rem;font-weight:800;margin-bottom:5px;color:var(--forest)}
+  .gate-card p{font-size:.82rem;color:var(--mut);margin-bottom:18px;line-height:1.45}
+  .f-grp{margin-bottom:13px}
+  .f-grp label{display:block;font-size:.71rem;font-weight:750;color:var(--txt-2);text-transform:uppercase;letter-spacing:.3px;margin-bottom:5px}
+  .f-inp{
+    width:100%;height:41px;border-radius:10px;border:1px solid #cbd5e1;
+    padding:0 12px;font-size:.85rem;color:var(--txt);background:#f8fafc;
+  }
+  .f-inp:focus{outline:2px solid #10b981;border-color:#10b981;background:#fff}
+  .err-box{
+    display:none;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;
+    border-radius:10px;padding:9px 12px;font-size:.78rem;font-weight:650;margin-bottom:12px;
+  }
+  .demo-divider{
+    text-align:center;font-size:.73rem;color:var(--mut);margin:14px 0;position:relative;
+  }
+
+  /* Main Dashboard Shell */
+  .dash{display:none;max-width:1240px;margin:0 auto;padding:16px 16px 48px}
+  .demo-banner{
+    display:none;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;
+    padding:10px 14px;border-radius:12px;font-size:.8rem;font-weight:650;
+    margin-bottom:14px;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  .demo-banner.show{display:flex}
+
+  /* Navigation Tabs */
+  .nav-tabs{
+    display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;
+    scrollbar-width:none;
+  }
+  .nav-tabs::-webkit-scrollbar{display:none}
+  .ntab{
+    border:1px solid var(--bdr);background:#fff;color:var(--txt-2);
+    padding:8px 15px;border-radius:999px;font-size:.8rem;font-weight:700;
+    cursor:pointer;white-space:nowrap;transition:all .14s;
+  }
+  .ntab.on{background:var(--forest);border-color:var(--forest);color:#fff}
+  .tab-pane{display:none}
+  .tab-pane.on{display:block}
+
+  /* KPI Grid */
+  .kpi-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:12px;margin-bottom:16px;
+  }
+  .kpi{
+    background:var(--card);border:1px solid var(--bdr);border-radius:16px;
+    padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,.03);
+  }
+  .kpi small{display:block;font-size:.68rem;font-weight:750;color:var(--mut);text-transform:uppercase;letter-spacing:.35px;margin-bottom:5px}
+  .kpi b{display:block;font-size:1.55rem;font-weight:850;color:var(--txt);line-height:1.1;font-variant-numeric:tabular-nums}
+  .kpi span{display:block;font-size:.73rem;color:var(--emerald);font-weight:650;margin-top:5px}
+
+  /* Panels & Grids */
+  .grid-2{display:grid;grid-template-columns:1.45fr 1fr;gap:14px;margin-bottom:16px}
+  .grid-2-eq{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+  @media (max-width:860px){
+    .grid-2,.grid-2-eq{grid-template-columns:1fr}
+  }
+  .panel{
+    background:var(--card);border:1px solid var(--bdr);border-radius:16px;
+    padding:16px;box-shadow:0 1px 3px rgba(15,23,42,.03);
+  }
+  .panel-hdr{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    margin-bottom:12px;flex-wrap:wrap;
+  }
+  .panel-hdr h3{font-size:.92rem;font-weight:800;color:var(--txt)}
+  .panel-hdr small{font-size:.73rem;color:var(--mut);font-weight:600}
+
+  /* 14-Day Bar Chart */
+  .chart-bars{
+    display:grid;grid-auto-flow:column;grid-auto-columns:minmax(24px,1fr);
+    gap:6px;align-items:end;height:176px;padding:12px 6px 4px;
+    background:#f8fafc;border:1px solid var(--bdr);border-radius:12px;
+    overflow-x:auto;
+  }
+  .c-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+  .c-val{font-size:.64rem;font-weight:750;color:var(--txt-2);font-variant-numeric:tabular-nums}
+  .c-track{width:100%;max-width:28px;flex:1;background:#e2e8f0;border-radius:6px;display:flex;align-items:flex-end;overflow:hidden}
+  .c-fill{width:100%;background:linear-gradient(180deg,#10b981,#047857);border-radius:6px 6px 0 0;min-height:4px;transition:height .25s}
+  .c-lbl{font-size:.6rem;font-weight:700;color:var(--mut);white-space:nowrap}
+
+  /* Horizontal Rank List */
+  .rank-list{display:flex;flex-direction:column;gap:8px}
+  .rank-row{display:flex;flex-direction:column;gap:4px}
+  .rank-top{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;gap:8px}
+  .rank-top strong{color:var(--txt);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank-top span{color:var(--emerald);font-weight:800;font-variant-numeric:tabular-nums;flex-shrink:0}
+  .rank-bar{height:7px;background:#f1f5f9;border-radius:999px;overflow:hidden}
+  .rank-bar i{display:block;height:100%;background:linear-gradient(90deg,#10b981,#059669);border-radius:999px}
+
+  /* Tables */
+  .toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+  .toolbar input,.toolbar select{
+    height:36px;border-radius:9px;border:1px solid #cbd5e1;padding:0 11px;
+    font-size:.8rem;background:#f8fafc;color:var(--txt);
+  }
+  .toolbar input{flex:1;min-width:200px}
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--bdr);border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:.8rem;text-align:left}
+  th{
+    background:#f8fafc;color:var(--mut);font-size:.69rem;font-weight:800;
+    text-transform:uppercase;letter-spacing:.3px;padding:10px 12px;border-bottom:1px solid var(--bdr);
+    white-space:nowrap;
+  }
+  td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:var(--txt-2);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#f8fafc}
+  .pill{
+    display:inline-block;padding:2.5px 8px;border-radius:999px;
+    font-size:.67rem;font-weight:750;white-space:nowrap;
+  }
+  .pill.apk{background:#dcfce7;color:#166534}
+  .pill.pwa{background:#dbeafe;color:#1e40af}
+  .pill.web{background:#f1f5f9;color:#475569}
+  .pill.dealer{background:#fef3c7;color:#92400e}
+  .pill.fpo{background:#ede9fe;color:#5b21b6}
+  .wa-btn{
+    display:inline-flex;align-items:center;gap:4px;background:#ecfdf5;color:#065f46;
+    border:1px solid #a7f3d0;padding:4px 9px;border-radius:8px;font-size:.73rem;
+    font-weight:750;text-decoration:none;white-space:nowrap;
+  }
+  .wa-btn:hover{background:#d1fae5}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-ico">FP</div>
+    <div>
+      <h1>Fasal Panna • Admin Console</h1>
+      <small id="statusSub">Private Visitor Analytics, Agronomy Demand &amp; Farmer/Dealer CRM</small>
+    </div>
+  </div>
+  <div class="top-actions" id="topControls" style="display:none">
+    <select class="sel-top" id="daysSel" onchange="loadAdminData()">
+      <option value="14">Last 14 Days</option>
+      <option value="30">Last 30 Days</option>
+      <option value="60">Last 60 Days</option>
+    </select>
+    <button class="btn ghost" onclick="loadAdminData()">🔄 Refresh</button>
+    <a class="btn ghost" href="./">← Open App</a>
+    <button class="btn ghost" onclick="logoutAdmin()">🔒 Lock</button>
+  </div>
+</header>
+
+<!-- 1. PRIVATE LOGIN GATE -->
+<main class="gate-wrap" id="loginGate">
+  <div class="gate-card">
+    <span class="gate-badge">🔒 Private Admin Access</span>
+    <h2>Connect Your Google Sheet</h2>
+    <p>View live Android APK &amp; Web visitors, district crop demand, brand searches, and registered Farmers &amp; Agri-Dealers.</p>
+
+    <div class="err-box" id="loginErr"></div>
+
+    <div class="f-grp">
+      <label>Apps Script Web App URL (ends with /exec)</label>
+      <input type="url" class="f-inp" id="gasUrlInp" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+
+    <div class="f-grp">
+      <label>Admin Passkey (from Code.gs)</label>
+      <input type="password" class="f-inp" id="passInp" placeholder="Enter ADMIN_PASSKEY" onkeydown="if(event.key==='Enter')connectSheet()">
+    </div>
+
+    <label style="display:flex;align-items:center;gap:7px;font-size:.77rem;color:var(--txt-2);margin-bottom:15px;cursor:pointer">
+      <input type="checkbox" id="rememberChk" checked>
+      <span>Remember URL &amp; passkey on this private device</span>
+    </label>
+
+    <button class="btn pri" id="connectBtn" style="width:100%;height:42px;justify-content:center;font-size:.88rem" onclick="connectSheet()">
+      Unlock Live Dashboard →
+    </button>
+
+    <div class="demo-divider">— or test before connecting Google Sheets —</div>
+
+    <button class="btn" style="width:100%;height:39px;justify-content:center" onclick="loadDemoMode()">
+      ✨ Preview Interactive Demo Dashboard
+    </button>
+  </div>
+</main>
+
+<!-- 2. AUTHENTICATED DASHBOARD -->
+<section class="dash" id="dashShell">
+  <div class="demo-banner" id="demoBanner">
+    <span>✨ <b>Demo Preview Active:</b> Showing sample Rajasthan &amp; Pan-India agronomy metrics. Connect your Google Sheet URL to track live users.</span>
+    <button class="btn" style="height:30px" onclick="logoutAdmin()">Connect Real Sheet →</button>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="ntab on" onclick="switchTab('overview', this)">📊 Overview &amp; Growth</button>
+    <button class="ntab" onclick="switchTab('leads', this)">👨‍🌾 Farmers &amp; Dealers (<span id="tabLeadCnt">0</span>)</button>
+    <button class="ntab" onclick="switchTab('agronomy', this)">🌾 Crops, Pests &amp; Search</button>
+    <button class="ntab" onclick="switchTab('devices', this)">📱 All Visitors (<span id="tabDevCnt">0</span>)</button>
+    <button class="ntab" onclick="switchTab('stream', this)">⚡ Live Activity Stream</button>
+  </div>
+
+  <!-- TAB 1: OVERVIEW -->
+  <div class="tab-pane on" id="pane-overview">
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3>📈 Daily Active Farmers &amp; App Opens</h3>
+          <small id="chartRangeLbl">Last 14 Days (IST)</small>
+        </div>
+        <div class="chart-bars" id="dailyChart"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3>📲 APK vs Web &amp; Language Split</h3>
+          <small>Install &amp; Bilingual Reach</small>
+        </div>
+        <div class="rank-list" id="platformSplitBox"></div>
+      </div>
+    </div>
+
+    <div class="grid-2-eq">
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3>📍 Top Active Districts &amp; States</h3>
+          <small>Unique Devices by Region</small>
+        </div>
+        <div class="rank-list" id="topDistrictsOverview"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3>🌾 Most Viewed Crops</h3>
+          <small>Farmer Crop Interest</small>
+        </div>
+        <div class="rank-list" id="topCropsOverview"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: FARMERS & DEALERS CRM -->
+  <div class="tab-pane" id="pane-leads">
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <h3>👨‍🌾 Registered Farmers, Krishi Seva Kendras &amp; FPOs</h3>
+          <small>Users who submitted the optional in-app Farmer / Counter Profile</small>
+        </div>
+        <button class="btn pri" onclick="exportLeadsCsv()">⬇ Export Leads CSV (Excel)</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="leadSearch" placeholder="Search name, 10-digit mobile, village, district, crop..." oninput="renderLeadsTable()">
+        <select id="leadRoleFilter" onchange="renderLeadsTable()">
+          <option value="all">All Roles</option>
+          <option value="farmer">👨‍🌾 Farmers</option>
+          <option value="dealer">🏪 Agri-Dealers</option>
+          <option value="fpo">🌱 FPO / Agronomists</option>
+        </select>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Updated (IST)</th>
+              <th>Name / Shop</th>
+              <th>Role</th>
+              <th>Mobile / WhatsApp</th>
+              <th>Location</th>
+              <th>Farm Size</th>
+              <th>Main Crops</th>
+              <th>Platform</th>
+            </tr>
+          </thead>
+          <tbody id="leadsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: CROPS, PESTS & SEARCH -->
+  <div class="tab-pane" id="pane-agronomy">
+    <div class="grid-2-eq">
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3>🐛 Top Pest, Disease &amp; Blueprint Cards</h3>
+          <small>Exact cards farmers spend time reading</small>
+        </div>
+        <div class="rank-list" id="topCardsBox"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3>🔍 Live Search Radar (Hybrids, Brands &amp; Pests)</h3>
+          <small>Exact terms typed into Fasal Panna Search</small>
+        </div>
+        <div class="rank-list" id="topSearchesBox"></div>
+      </div>
+    </div>
+
+    <div class="grid-2-eq">
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3>🗺️ Regional Demand Across Districts</h3>
+          <small>Devices &amp; Total Card Actions</small>
+        </div>
+        <div class="rank-list" id="topDistrictsFull"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3>🏪 Co-Branded Partner Counter Traffic</h3>
+          <small>Opens via ?partner= Dealer Links &amp; QR Standees</small>
+        </div>
+        <div class="rank-list" id="topPartnersBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: ALL VISITORS (DEVICES) -->
+  <div class="tab-pane" id="pane-devices">
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <h3>📱 All Active Visitors (Anonymous + Registered)</h3>
+          <small>Every unique phone/browser that opened Fasal Panna</small>
+        </div>
+        <button class="btn pri" onclick="exportDevicesCsv()">⬇ Export Visitors CSV</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="devSearch" placeholder="Filter by district, state, platform (APK/Web), crop or linked name..." oninput="renderDevicesTable()">
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Last Active (IST)</th>
+              <th>Visitor / Device</th>
+              <th>Platform</th>
+              <th>Region</th>
+              <th>Lang</th>
+              <th>Last Crop</th>
+              <th>Farm Unit</th>
+              <th>Sessions</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="devicesTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: LIVE STREAM -->
+  <div class="tab-pane" id="pane-stream">
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <h3>⚡ Recent 120 Field Actions</h3>
+          <small>Real-time stream of opens, card flips, searches, weather &amp; mandi checks</small>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time (IST)</th>
+              <th>Event</th>
+              <th>Crop</th>
+              <th>Card / Detail</th>
+              <th>Search Query</th>
+              <th>Region</th>
+              <th>Platform</th>
+              <th>Device</th>
+            </tr>
+          </thead>
+          <tbody id="eventsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+const LS_URL_KEY  = "fp_gas_endpoint_v14";
+const LS_PASS_KEY = "fp_admin_pass_v14";
+let activeSummary = null;
+let isDemo = false;
+
+function esc(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+async function autoDetectConfiguredEndpoint(){
+  const savedUrl = localStorage.getItem(LS_URL_KEY) || "";
+  const savedPass = localStorage.getItem(LS_PASS_KEY) || "";
+  if(savedUrl) document.getElementById("gasUrlInp").value = savedUrl;
+  if(savedPass) document.getElementById("passInp").value = savedPass;
+
+  if(!savedUrl){
+    try {
+      const res = await fetch("./js/app.js", { cache: "no-store" });
+      if(res.ok){
+        const txt = await res.text();
+        const m = txt.match(/analyticsEndpoint\s*:\s*["'](https:\/\/script\.google\.com\/[^"']+)["']/);
+        if(m && m[1]) document.getElementById("gasUrlInp").value = m[1];
+      }
+    } catch(e){}
+  }
+
+  if(document.getElementById("gasUrlInp").value && savedPass){
+    connectSheet();
+  }
+}
+
+function showErr(msg){
+  const el = document.getElementById("loginErr");
+  el.textContent = msg;
+  el.style.display = msg ? "block" : "none";
+}
+
+async function connectSheet(){
+  showErr("");
+  const url = (document.getElementById("gasUrlInp").value || "").trim();
+  const key = (document.getElementById("passInp").value || "").trim();
+
+  if(!url || !url.startsWith("https://script.google.com/")){
+    showErr("Please paste your Google Apps Script Web App URL (starting with https://script.google.com/.../exec).");
+    return;
+  }
+  if(!key){
+    showErr("Please enter your ADMIN_PASSKEY from Line 12 of Code.gs.");
+    return;
+  }
+
+  const btn = document.getElementById("connectBtn");
+  btn.disabled = true;
+  btn.textContent = "Connecting to Google Sheets...";
+
+  try {
+    const days = Number(document.getElementById("daysSel")?.value || 14);
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "admin_summary", key: key, days: days }),
+      redirect: "follow"
+    });
+    const data = await res.json();
+    if(!data || !data.ok){
+      showErr((data && data.error) || "Authentication failed. Check your URL and ADMIN_PASSKEY.");
+      return;
+    }
+
+    if(document.getElementById("rememberChk").checked){
+      localStorage.setItem(LS_URL_KEY, url);
+      localStorage.setItem(LS_PASS_KEY, key);
+    } else {
+      localStorage.setItem(LS_URL_KEY, url);
+      localStorage.removeItem(LS_PASS_KEY);
+    }
+
+    isDemo = false;
+    activeSummary = data;
+    openDashboardUI();
+  } catch(err){
+    showErr("Could not reach Apps Script Web App. Ensure 'Who has access' is set to 'Anyone' when deploying Code.gs.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Unlock Live Dashboard →";
+  }
+}
+
+async function loadAdminData(){
+  if(isDemo){ renderDashboard(activeSummary); return; }
+  const url = (document.getElementById("gasUrlInp").value || localStorage.getItem(LS_URL_KEY) || "").trim();
+  const key = (document.getElementById("passInp").value || localStorage.getItem(LS_PASS_KEY) || "").trim();
+  if(!url || !key) return;
+  document.getElementById("statusSub").textContent = "Syncing latest rows from Google Sheets...";
+  try {
+    const days = Number(document.getElementById("daysSel").value || 14);
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "admin_summary", key: key, days: days }),
+      redirect: "follow"
+    });
+    const data = await res.json();
+    if(data && data.ok){
+      activeSummary = data;
+      renderDashboard(data);
+    }
+  } catch(e){}
+}
+
+function logoutAdmin(){
+  localStorage.removeItem(LS_PASS_KEY);
+  document.getElementById("dashShell").style.display = "none";
+  document.getElementById("topControls").style.display = "none";
+  document.getElementById("loginGate").style.display = "block";
+}
+
+function openDashboardUI(){
+  document.getElementById("loginGate").style.display = "none";
+  document.getElementById("dashShell").style.display = "block";
+  document.getElementById("topControls").style.display = "flex";
+  document.getElementById("demoBanner").classList.toggle("show", isDemo);
+  renderDashboard(activeSummary);
+}
+
+function switchTab(name, btnEl){
+  document.querySelectorAll(".ntab").forEach(b => b.classList.remove("on"));
+  btnEl.classList.add("on");
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("on"));
+  document.getElementById("pane-" + name)?.classList.add("on");
+}
+
+function renderRankList(elId, arr, labelKey, valKey, unitSuffix){
+  const box = document.getElementById(elId);
+  if(!box) return;
+  if(!arr || !arr.length){
+    box.innerHTML = `<div style="font-size:.79rem;color:var(--mut);padding:8px 0">No activity recorded yet.</div>`;
+    return;
+  }
+  const maxVal = Math.max(1, ...arr.map(x => Number(x[valKey] || 0)));
+  box.innerHTML = arr.map(x => {
+    const v = Number(x[valKey] || 0);
+    const pct = Math.max(4, Math.round((v / maxVal) * 100));
+    return `<div class="rank-row">
+      <div class="rank-top"><strong>${esc(x[labelKey])}</strong><span>${v.toLocaleString("en-IN")}${unitSuffix||""}</span></div>
+      <div class="rank-bar"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }).join("");
+}
+
+function renderDashboard(d){
+  if(!d) return;
+  const k = d.kpis || {};
+  document.getElementById("statusSub").textContent = isDemo
+    ? "Demo Mode • Sample Agronomy & Visitor Dataset"
+    : `Synced from Google Sheets • ${d.generatedAt} IST`;
+
+  document.getElementById("tabLeadCnt").textContent = k.totalLeads || 0;
+  document.getElementById("tabDevCnt").textContent = k.totalDevices || 0;
+
+  const instTotal = (k.apkDevices || 0) + (k.pwaDevices || 0);
+  const instPct = k.totalDevices ? Math.round((instTotal / k.totalDevices) * 100) : 0;
+  const hiPct = k.totalDevices ? Math.round(((k.hindiDevices || 0) / k.totalDevices) * 100) : 0;
+
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi"><small>Unique Devices</small><b>${(k.totalDevices||0).toLocaleString("en-IN")}</b><span>${k.active30d||0} active in 30d</span></div>
+    <div class="kpi"><small>Active Today (DAU)</small><b>${(k.activeToday||0).toLocaleString("en-IN")}</b><span>${k.active7d||0} active in last 7d</span></div>
+    <div class="kpi"><small>Registered Leads</small><b>${(k.totalLeads||0).toLocaleString("en-IN")}</b><span>${k.farmerLeads||0} Farmers • ${k.dealerLeads||0} Dealers</span></div>
+    <div class="kpi"><small>APK &amp; Installed</small><b>${instPct}%</b><span>${k.apkDevices||0} APK • ${k.pwaDevices||0} PWA • ${k.webDevices||0} Web</span></div>
+    <div class="kpi"><small>Crop Card Views</small><b>${(k.totalCardViews||0).toLocaleString("en-IN")}</b><span>${k.totalSearches||0} brand/pest searches</span></div>
+    <div class="kpi"><small>Shares &amp; Live Checks</small><b>${(k.totalShares||0).toLocaleString("en-IN")}</b><span>${k.mandiChecks||0} Mandi • ${k.weatherChecks||0} Weather</span></div>
+  `;
+
+  /* Daily Bar Chart */
+  const series = d.dailySeries || [];
+  document.getElementById("chartRangeLbl").textContent = `Last ${series.length} Days (Active Devices)`;
+  const maxD = Math.max(1, ...series.map(s => s.activeDevices || 0));
+  document.getElementById("dailyChart").innerHTML = series.map(s => {
+    const h = Math.max(4, Math.round(((s.activeDevices || 0) / maxD) * 100));
+    return `<div class="c-col" title="${s.date}: ${s.activeDevices} devices, ${s.events} actions, ${s.leads} new leads">
+      <span class="c-val">${s.activeDevices || 0}</span>
+      <div class="c-track"><div class="c-fill" style="height:${h}%"></div></div>
+      <span class="c-lbl">${esc(s.label)}</span>
+    </div>`;
+  }).join("");
+
+  /* Platform & Language Split */
+  const pObj = d.platforms || {};
+  const platArr = [
+    { label: "📦 Android APK (TWA)", count: pObj["APK / TWA"] || 0 },
+    { label: "📲 Installed Home-Screen PWA", count: pObj["Installed PWA"] || 0 },
+    { label: "🌐 Mobile Browser Link", count: pObj["Mobile Web"] || 0 },
+    { label: "💻 Desktop Browser", count: pObj["Desktop Web"] || 0 },
+    { label: `🇮🇳 Hindi Interface (${hiPct}%)`, count: k.hindiDevices || 0 },
+    { label: `🇬🇧 English Interface (${100 - hiPct}%)`, count: k.englishDevices || 0 }
+  ];
+  renderRankList("platformSplitBox", platArr, "label", "count", "");
+
+  renderRankList("topDistrictsOverview", (d.topDistricts || []).slice(0, 8), "location", "devices", " users");
+  renderRankList("topCropsOverview", (d.topCrops || []).slice(0, 8), "crop", "views", " views");
+  renderRankList("topCardsBox", d.topCards || [], "card", "views", " views");
+  renderRankList("topSearchesBox", d.topSearches || [], "query", "count", " searches");
+  renderRankList("topDistrictsFull", d.topDistricts || [], "location", "devices", " users");
+  renderRankList("topPartnersBox", d.topPartners || [], "partner", "devices", " users");
+
+  renderLeadsTable();
+  renderDevicesTable();
+  renderEventsTable();
+}
+
+function platBadge(p){
+  const s = String(p || "Mobile Web");
+  const cls = s.includes("APK") ? "apk" : (s.includes("PWA") ? "pwa" : "web");
+  return `<span class="pill ${cls}">${esc(s)}</span>`;
+}
+
+function renderLeadsTable(){
+  const list = (activeSummary && activeSummary.leads) || [];
+  const q = (document.getElementById("leadSearch")?.value || "").trim().toLowerCase();
+  const rf = document.getElementById("leadRoleFilter")?.value || "all";
+
+  const filtered = list.filter(l => {
+    const rLow = String(l.role || "").toLowerCase();
+    if(rf === "farmer" && (rLow.includes("dealer") || rLow.includes("fpo") || rLow.includes("agro"))) return false;
+    if(rf === "dealer" && !rLow.includes("dealer") && !rLow.includes("केंद्र")) return false;
+    if(rf === "fpo" && !rLow.includes("fpo") && !rLow.includes("agro")) return false;
+    if(!q) return true;
+    const hay = `${l.name} ${l.mobile} ${l.village} ${l.district} ${l.state} ${l.crops} ${l.role}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  const tb = document.getElementById("leadsTbody");
+  if(!filtered.length){
+    tb.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--mut)">No matching farmer or dealer profiles yet.</td></tr>`;
+    return;
+  }
+
+  tb.innerHTML = filtered.map(l => {
+    const rLow = String(l.role || "").toLowerCase();
+    const rCls = rLow.includes("dealer") ? "dealer" : (rLow.includes("fpo") ? "fpo" : "apk");
+    const cleanMob = String(l.mobile || "").replace(/\D+/g, "").slice(-10);
+    const waGreet = encodeURIComponent(`नमस्ते ${l.name || "जी"}, फ़सल पन्ना (Fasal Panna) से जुड़ने के लिए धन्यवाद!`);
+    const mobHtml = cleanMob.length === 10
+      ? `<a class="wa-btn" target="_blank" rel="noopener" href="https://wa.me/91${cleanMob}?text=${waGreet}">💬 ${cleanMob}</a>`
+      : esc(l.mobile || "—");
+    const loc = [l.village, l.district, l.state].filter(Boolean).join(", ");
+    return `<tr>
+      <td style="white-space:nowrap;font-size:.74rem;color:var(--mut)">${esc(l.ts)}</td>
+      <td><strong style="color:var(--txt)">${esc(l.name || "—")}</strong></td>
+      <td><span class="pill ${rCls}">${esc(l.role || "Farmer")}</span></td>
+      <td>${mobHtml}</td>
+      <td>${esc(loc || "—")}</td>
+      <td>${esc(l.farmSize || "—")}</td>
+      <td>${esc(l.crops || "—")}</td>
+      <td>${platBadge(l.platform)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderDevicesTable(){
+  const list = (activeSummary && activeSummary.recentDevices) || [];
+  const q = (document.getElementById("devSearch")?.value || "").trim().toLowerCase();
+  const filtered = list.filter(d => {
+    if(!q) return true;
+    return `${d.uid} ${d.name} ${d.mobile} ${d.district} ${d.state} ${d.platform} ${d.lastCrop}`.toLowerCase().includes(q);
+  });
+
+  const tb = document.getElementById("devicesTbody");
+  if(!filtered.length){
+    tb.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--mut)">No visitors found.</td></tr>`;
+    return;
+  }
+
+  tb.innerHTML = filtered.map(d => {
+    const who = d.name
+      ? `<strong style="color:var(--txt)">${esc(d.name)}</strong> <small style="color:var(--emerald);font-weight:700">(${esc(d.role||"User")})</small><div style="font-size:.68rem;color:var(--mut)">${esc(d.uid)}</div>`
+      : `<code style="font-size:.74rem;color:var(--txt-2)">${esc(d.uid)}</code>`;
+    return `<tr>
+      <td style="white-space:nowrap;font-size:.74rem;color:var(--mut)">${esc(d.lastActive)}</td>
+      <td>${who}</td>
+      <td>${platBadge(d.platform)}</td>
+      <td><strong>${esc(d.district || "—")}</strong>, ${esc(d.state || "")}</td>
+      <td>${d.lang === "hi" ? "हिंदी" : "EN"}</td>
+      <td style="text-transform:capitalize;font-weight:650">${esc(d.lastCrop || "—")}</td>
+      <td>${esc(d.farmSize || "—")}</td>
+      <td><b>${d.sessions || 1}</b></td>
+      <td>${d.actions || 1}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderEventsTable(){
+  const list = (activeSummary && activeSummary.recentEvents) || [];
+  const tb = document.getElementById("eventsTbody");
+  if(!list.length){
+    tb.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--mut)">No live events yet.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(ev => `<tr>
+    <td style="white-space:nowrap;font-size:.74rem;color:var(--mut)">${esc(ev.ts)}</td>
+    <td><span class="pill web" style="font-weight:800;color:var(--forest)">${esc(ev.event)}</span></td>
+    <td style="text-transform:capitalize;font-weight:650">${esc(ev.crop || "—")}</td>
+    <td>${esc(ev.card || "—")}</td>
+    <td>${ev.query ? `<b style="color:#047857">"${esc(ev.query)}"</b>` : "—"}</td>
+    <td>${esc([ev.district, ev.state].filter(Boolean).join(", "))}</td>
+    <td>${platBadge(ev.platform)}</td>
+    <td><code style="font-size:.71rem;color:var(--mut)">${esc(String(ev.uid||"").slice(0,14))}</code></td>
+  </tr>`).join("");
+}
+
+function downloadCsv(filename, headers, rows){
+  const csvCell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+  const lines = [headers.map(csvCell).join(",")].concat(rows.map(r => r.map(csvCell).join(",")));
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function exportLeadsCsv(){
+  const list = (activeSummary && activeSummary.leads) || [];
+  downloadCsv(
+    `fasal-panna-leads-${new Date().toISOString().slice(0,10)}.csv`,
+    ["Updated IST","Name","Mobile","Role","Village","District","State","Farm Size","Primary Crops","Platform","Partner","Device ID"],
+    list.map(l => [l.ts, l.name, l.mobile, l.role, l.village, l.district, l.state, l.farmSize, l.crops, l.platform, l.partner, l.uid])
+  );
+}
+
+function exportDevicesCsv(){
+  const list = (activeSummary && activeSummary.recentDevices) || [];
+  downloadCsv(
+    `fasal-panna-visitors-${new Date().toISOString().slice(0,10)}.csv`,
+    ["Device ID","First Seen","Last Active","Sessions","Actions","Platform","District","State","Lang","Farm Size","Last Crop","Name","Mobile","Role"],
+    list.map(d => [d.uid, d.firstSeen, d.lastActive, d.sessions, d.actions, d.platform, d.district, d.state, d.lang, d.farmSize, d.lastCrop, d.name, d.mobile, d.role])
+  );
+}
+
+function loadDemoMode(){
+  isDemo = true;
+  activeSummary = {
+    ok: true,
+    generatedAt: "2026-12-19 15:35:00",
+    kpis: {
+      totalDevices: 428, activeToday: 46, active7d: 184, active30d: 428,
+      totalLeads: 64, farmerLeads: 49, dealerLeads: 11, fpoLeads: 4,
+      apkDevices: 245, pwaDevices: 53, webDevices: 130,
+      hindiDevices: 312, englishDevices: 116,
+      totalCardViews: 2890, totalShares: 194, totalSearches: 342,
+      mandiChecks: 410, weatherChecks: 365
+    },
+    platforms: { "APK / TWA": 245, "Installed PWA": 53, "Mobile Web": 114, "Desktop Web": 16 },
+    dailySeries: [
+      { date:"2026-12-06", label:"06 Dec", activeDevices:18, events:95, leads:2 },
+      { date:"2026-12-07", label:"07 Dec", activeDevices:22, events:114, leads:3 },
+      { date:"2026-12-08", label:"08 Dec", activeDevices:19, events:102, leads:2 },
+      { date:"2026-12-09", label:"09 Dec", activeDevices:25, events:138, leads:4 },
+      { date:"2026-12-10", label:"10 Dec", activeDevices:29, events:162, leads:5 },
+      { date:"2026-12-11", label:"11 Dec", activeDevices:27, events:149, leads:3 },
+      { date:"2026-12-12", label:"12 Dec", activeDevices:33, events:188, leads:6 },
+      { date:"2026-12-13", label:"13 Dec", activeDevices:31, events:176, leads:4 },
+      { date:"2026-12-14", label:"14 Dec", activeDevices:36, events:215, leads:7 },
+      { date:"2026-12-15", label:"15 Dec", activeDevices:38, events:229, leads:5 },
+      { date:"2026-12-16", label:"16 Dec", activeDevices:41, events:246, leads:6 },
+      { date:"2026-12-17", label:"17 Dec", activeDevices:39, events:238, leads:5 },
+      { date:"2026-12-18", label:"18 Dec", activeDevices:44, events:274, leads:6 },
+      { date:"2026-12-19", label:"19 Dec", activeDevices:46, events:298, leads:6 }
+    ],
+    topCrops: [
+      { crop: "Wheat (गेहूं)", views: 684 },
+      { crop: "Mustard (सरसों)", views: 612 },
+      { crop: "Gram (चना)", views: 428 },
+      { crop: "Tomato (टमाटर)", views: 346 },
+      { crop: "Jeera (जीरा)", views: 254 },
+      { crop: "Chilli (मिर्च)", views: 219 },
+      { crop: "Onion (प्याज)", views: 185 },
+      { crop: "Cotton (कपास)", views: 162 }
+    ],
+    topCards: [
+      { card: "mustard • mustard_aphid (माहू / चेपा)", views: 392 },
+      { card: "wheat • wheat_termite (दीमक व माहू)", views: 348 },
+      { card: "wheat • blueprint (Hybrids & Fertilizer)", views: 310 },
+      { card: "tomato • tomato_blight (झुलसा रोग)", views: 264 },
+      { card: "gram • gram_pod_borer (फली छेदक)", views: 238 },
+      { card: "jeera • jeera_blight (जीरा झुलसा)", views: 194 }
+    ],
+    topSearches: [
+      { query: "45s46", count: 48 },
+      { query: "coragen", count: 41 },
+      { query: "माहू", count: 36 },
+      { query: "saaho", count: 29 },
+      { query: "amistar top", count: 27 },
+      { query: "दीमक", count: 24 },
+      { query: "simodis", count: 19 }
+    ],
+    topDistricts: [
+      { location: "Jaipur, RJ", state: "RJ", district: "Jaipur", devices: 118, events: 840 },
+      { location: "Dausa, RJ", state: "RJ", district: "Dausa", devices: 74, events: 520 },
+      { location: "Sawai Madhopur, RJ", state: "RJ", district: "Sawai Madhopur", devices: 48, events: 310 },
+      { location: "Kota, RJ", state: "RJ", district: "Kota", devices: 41, events: 265 },
+      { location: "Indore, MP", state: "MP", district: "Indore", devices: 36, events: 224 },
+      { location: "Nashik, MH", state: "MH", district: "Nashik", devices: 29, events: 185 },
+      { location: "Sikar, RJ", state: "RJ", district: "Sikar", devices: 27, events: 170 }
+    ],
+    topPartners: [
+      { partner: "Shree Kisan Seva Kendra, Dausa", devices: 38, events: 264 },
+      { partner: "Marudhar Agri Inputs, Jaipur", devices: 26, events: 182 },
+      { partner: "Chambal FPO Counter, Kota", devices: 17, events: 119 }
+    ],
+    leads: [
+      { ts:"2026-12-19 14:52:10", uid:"fp_m4x91a", name:"Rameshwar Meena", mobile:"9829012345", role:"Farmer", state:"RJ", district:"Dausa", village:"Lalsot", farmSize:"6 Pucca Bigha", crops:"Mustard, Wheat", lang:"hi", platform:"APK / TWA", partner:"Shree Kisan Seva Kendra, Dausa" },
+      { ts:"2026-12-19 13:18:44", uid:"fp_m4x82c", name:"Balaji Krishi Seva Kendra", mobile:"9414056789", role:"Agri-Dealer", state:"RJ", district:"Jaipur", village:"Chomu", farmSize:"1 Acre", crops:"Tomato, Chilli, Wheat", lang:"hi", platform:"APK / TWA", partner:"" },
+      { ts:"2026-12-19 11:05:19", uid:"fp_m4w77k", name:"Mahendra Patidar", mobile:"9755011223", role:"Farmer", state:"MP", district:"Indore", village:"Sanwer", farmSize:"4 Acre", crops:"Wheat, Gram, Garlic", lang:"hi", platform:"Installed PWA", partner:"" },
+      { ts:"2026-12-18 18:40:02", uid:"fp_m4v51p", name:"Surya Farmer Producer Co.", mobile:"9928099887", role:"FPO / Agronomist", state:"RJ", district:"Kota", village:"Ramganjmandi", farmSize:"10 Hectare", crops:"Coriander, Mustard, Garlic", lang:"en", platform:"APK / TWA", partner:"Chambal FPO Counter, Kota" }
+    ],
+    recentDevices: [
+      { uid:"fp_m4x91a", firstSeen:"2026-12-14 08:10:00", lastActive:"2026-12-19 15:10:22", sessions:7, actions:42, platform:"APK / TWA", state:"RJ", district:"Dausa", lang:"hi", farmSize:"6 Pucca Bigha", lastCrop:"mustard", name:"Rameshwar Meena", mobile:"9829012345", role:"Farmer" },
+      { uid:"fp_m4z09q", firstSeen:"2026-12-19 15:04:11", lastActive:"2026-12-19 15:08:45", sessions:1, actions:6, platform:"Mobile Web", state:"RJ", district:"Jaipur", lang:"hi", farmSize:"1 Acre", lastCrop:"wheat", name:"", mobile:"", role:"" },
+      { uid:"fp_m4x82c", firstSeen:"2026-12-15 10:22:00", lastActive:"2026-12-19 13:25:10", sessions:5, actions:31, platform:"APK / TWA", state:"RJ", district:"Jaipur", lang:"hi", farmSize:"1 Acre", lastCrop:"tomato", name:"Balaji Krishi Seva Kendra", mobile:"9414056789", role:"Agri-Dealer" }
+    ],
+    recentEvents: [
+      { ts:"2026-12-19 15:10:22", uid:"fp_m4x91a", event:"weather_open", crop:"mustard", card:"", query:"", state:"RJ", district:"Dausa", lang:"hi", platform:"APK / TWA" },
+      { ts:"2026-12-19 15:08:45", uid:"fp_m4z09q", event:"search_query", crop:"wheat", card:"", query:"45s46", state:"RJ", district:"Jaipur", lang:"hi", platform:"Mobile Web" },
+      { ts:"2026-12-19 15:06:12", uid:"fp_m4z09q", event:"card_view", crop:"wheat", card:"wheat_termite", query:"", state:"RJ", district:"Jaipur", lang:"hi", platform:"Mobile Web" },
+      { ts:"2026-12-19 14:52:10", uid:"fp_m4x91a", event:"profile_saved", crop:"mustard", card:"Farmer", query:"", state:"RJ", district:"Dausa", lang:"hi", platform:"APK / TWA" }
+    ]
+  };
+  openDashboardUI();
+}
+
+autoDetectConfiguredEndpoint();
+</script>
+</body>
+</html>

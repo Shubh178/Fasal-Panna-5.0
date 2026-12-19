@@ -148,7 +148,7 @@
       <div class="qr-meta">
         <h4 id="qrCardTitle">Fasal Panna — Scan to Open</h4>
         <p id="qrCardDesc">Point any phone camera to open this offline-ready All-Crop, Weather &amp; Spray guide.</p>
-        <span class="qr-url-tag" id="qrUrlTag">https://shubh178.github.io/Fasal-Panna1.1/</span>
+        <span class="qr-url-tag" id="qrUrlTag">https://shubh178.github.io/Fasal-Panna-5.0/</span>
       </div>
     </div>
     <div class="share-preview" id="sharePreviewBox"></div>
@@ -254,6 +254,13 @@
     <div class="sheet-hdr">
       <h3>⚙️ Farm, Region &amp; Spray Setup</h3><button class="install-mini" id="installMiniBtn" onclick="triggerInstall()">⬇ <span id="lblMiniInstall">Install App</span></button>
       <button class="close-x" onclick="closeSheets()">✕</button>
+    </div>
+    <div id="setupProfileBanner" onclick="openProfileSheet()" style="background:linear-gradient(135deg,#ecfdf5,#f0fdf4);border:1px solid #a7f3d0;border-radius:12px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer">
+      <div style="min-width:0;flex:1">
+        <div id="setupProfBannerTitle" style="font-size:.81rem;font-weight:800;color:#064e3b">👤 Add Farmer / Dealer Profile</div>
+        <div id="setupProfBannerSub" style="font-size:.7rem;color:#047857;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Optional • Get tailored district crop &amp; mandi updates</div>
+      </div>
+      <span id="setupProfBannerBtn" style="background:#059669;color:#fff;font-size:.71rem;font-weight:750;padding:5px 10px;border-radius:8px;flex-shrink:0">Join →</span>
     </div>
     <div class="form-grid" style="margin-bottom:8px">
       <div class="form-full">
@@ -501,6 +508,57 @@
   </div>
 </div>
 
+<!-- 11. Optional Farmer & Agri-Dealer Profile Sheet (Play Store Safe & Skippable) -->
+<div class="sheet-backdrop" id="profileSheet" onclick="if(event.target===this)skipProfilePrompt()">
+  <div class="sheet">
+    <div class="sheet-hdr">
+      <h3 id="shProfTitle">👤 Farmer &amp; Agri-Counter Profile</h3>
+      <button class="close-x" onclick="skipProfilePrompt()">✕</button>
+    </div>
+
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px 12px;margin-bottom:11px">
+      <div id="profHeadline" style="font-size:.86rem;font-weight:800;color:#064e3b;margin-bottom:2px">Personalise Your Regional Crop &amp; Mandi Advisory</div>
+      <div id="profSubline" style="font-size:.73rem;color:#166534;line-height:1.36">Optional — helps tailor district pest alerts &amp; dealer support. No OTP required.</div>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:12px">
+      <div class="form-full">
+        <label id="lblProfName">Your Name / Shop Name</label>
+        <input type="text" id="profName" placeholder="e.g. Rameshwar Meena / Balaji Krishi Kendra" maxlength="60">
+      </div>
+      <div>
+        <label id="lblProfMobile">WhatsApp / Mobile Number (10 digits)</label>
+        <input type="tel" id="profMobile" placeholder="e.g. 98290XXXXX" maxlength="13" inputmode="tel">
+      </div>
+      <div>
+        <label id="lblProfRole">You Are A</label>
+        <select id="profRole">
+          <option value="Farmer">👨‍🌾 Farmer (किसान)</option>
+          <option value="Agri-Dealer">🏪 Agri-Input Dealer (कृषि सेवा केंद्र)</option>
+          <option value="FPO / Agronomist">🌱 FPO / Agronomist (कृषि विशेषज्ञ)</option>
+        </select>
+      </div>
+      <div>
+        <label id="lblProfVillage">Village / Tehsil / Mandi</label>
+        <input type="text" id="profVillage" placeholder="e.g. Lalsot / Chomu" maxlength="50">
+      </div>
+      <div>
+        <label id="lblProfCrops">Main Crops (e.g. Wheat, Mustard, Tomato)</label>
+        <input type="text" id="profCrops" placeholder="e.g. Wheat, Mustard, Gram" maxlength="90">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px">
+      <button type="button" class="dbtn" style="flex:0.85;height:41px;font-size:.81rem" onclick="skipProfilePrompt()">
+        <span id="btnProfSkipTxt">Skip for now</span>
+      </button>
+      <button type="button" class="dbtn share" style="flex:1.45;height:41px;font-size:.85rem" onclick="saveFarmerProfile()">
+        ✓ <span id="btnProfSaveTxt">Save My Profile</span>
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- Photo Zoom Modal -->
 <div class="modal" id="imgModal" onclick="closeModal()">
   <button class="modal-close" onclick="closeModal()">✕ Close</button>
@@ -512,5 +570,6 @@
 <script defer src="./js/data-loader.js"></script>
 <script defer src="./js/qr-share.js"></script>
 <script defer src="./js/app.js"></script>
+<script defer src="./js/analytics.js"></script>
 </body>
 </html>

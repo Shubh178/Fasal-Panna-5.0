@@ -1780,3 +1780,173 @@ body.sunlight .vs-card{border:1.5px solid #0f172a}
 .vs-av-pbtn{width:35px;height:35px;border-radius:50%;border:2px solid #cbd5e1;padding:0;overflow:hidden;cursor:pointer;background:#fff}
 .vs-av-pbtn.on{border-color:#059669;box-shadow:0 0 0 2px #a7f3d0}
 .vs-av-pbtn img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* =====================================================================
+   FASAL PANNA v19.0 — PLATFORM-WIDE MODERN UI, PICTURE IDENTITY,
+   PEER DISCOVERY, STRUCTURED DIALOGUE & REAL-TIME NOTIFICATION CENTER
+   ===================================================================== */
+.appbar-v11{padding:0 10px!important;gap:6px!important}
+.actions-v11{gap:4px!important}
+.ic-btn{width:30px!important;height:30px!important;border-radius:9px!important;background:rgba(255,255,255,.09)!important;border:1px solid rgba(255,255,255,.08)!important}
+.ic-btn svg{width:14.5px!important;height:14.5px!important}
+.lang-chip-v11{height:30px!important;padding:0 8px!important;border-radius:9px!important;font-size:.72rem!important}
+
+/* Global Top-Bar User Picture Identity Chip */
+.top-id-chip{
+  position:relative;width:31px;height:31px;border-radius:50%;padding:1.8px;
+  border:none;background:conic-gradient(#10b981,#34d399,#fbbf24,#10b981);
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:transform .14s ease;
+}
+.top-id-chip:active{transform:scale(.92)}
+.top-id-chip img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:1.5px solid #0b2218;background:#0b2218;display:block}
+.top-id-pip{
+  position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;
+  background:#10b981;color:#032215;border:1.5px solid #0b2218;
+  font-size:.52rem;font-weight:900;display:flex;align-items:center;justify-content:center;
+}
+.top-id-pip.online{background:#22c55e;color:transparent}
+
+.ic-badge.rt-badge{
+  background:linear-gradient(135deg,#ef4444,#dc2626)!important;color:#fff!important;
+  min-width:16px;height:16px;font-size:.58rem;font-weight:900;
+  box-shadow:0 2px 6px rgba(239,68,68,.45);display:none;
+}
+.ic-badge.rt-badge.show{display:inline-flex}
+@keyframes fpBellShake{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-5deg)}}
+.ic-btn.bell-ring svg{animation:fpBellShake .6s ease}
+
+/* Unified Platform Polish across Crop Guide, News, Sheets & Share Hub */
+.scard{box-shadow:0 10px 28px -6px rgba(11,34,24,.12),0 2px 6px rgba(15,23,42,.05)!important;border:1px solid rgba(15,23,42,.075)!important}
+.sheet{border-radius:22px 22px 0 0!important;box-shadow:0 -14px 40px rgba(6,28,18,.24)!important}
+.xplat-share-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.xplat-share-row .dbtn{height:34px;text-decoration:none;font-size:.72rem;font-weight:800}
+
+/* Real-Time Floating Live Activity Toast Banner */
+.fp-rt-toast{
+  position:fixed;top:56px;left:50%;transform:translateX(-50%) translateY(-130%);
+  width:min(94vw,410px);z-index:95;
+  background:rgba(8,29,20,.96);color:#f8fafc;
+  border:1px solid rgba(110,231,183,.45);border-radius:16px;
+  padding:8px 10px;display:flex;align-items:center;gap:9px;
+  box-shadow:0 14px 34px rgba(0,0,0,.34);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .22s ease;opacity:0;pointer-events:none;
+}
+.fp-rt-toast.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+.fp-rt-toast img{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.8px solid #34d399;flex-shrink:0}
+.fp-rt-toast-txt{min-width:0;flex:1;font-size:.74rem;line-height:1.32}
+.fp-rt-toast-txt b{color:#6ee7b7;font-weight:850}
+.fp-rt-toast-cta{
+  background:linear-gradient(135deg,#10b981,#34d399);color:#032215;
+  border:none;border-radius:999px;padding:5px 10px;font-size:.68rem;font-weight:900;
+  cursor:pointer;white-space:nowrap;flex-shrink:0;
+}
+
+/* Unified Real-Time Notification & Field Watch Drawer */
+.rt-hub-tabs{display:grid;grid-template-columns:1.15fr .95fr;gap:6px;background:#f1f5f9;padding:4px;border-radius:12px;margin-bottom:10px}
+.rt-htab{height:33px;border:none;border-radius:9px;background:transparent;font-size:.75rem;font-weight:800;color:#475569;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.rt-htab.on{background:#ffffff;color:#064e3b;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+.rt-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:.7rem;color:var(--mut)}
+.rt-list{display:flex;flex-direction:column;gap:7px;max-height:56vh;overflow-y:auto;padding-right:2px}
+.rt-item{
+  display:flex;align-items:flex-start;gap:9px;padding:9px 10px;
+  border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;
+  transition:background .14s;
+}
+.rt-item.unread{background:linear-gradient(135deg,#f0fdf4,#ffffff);border-color:#86efac;border-left:3.5px solid #10b981}
+.rt-item-av{position:relative;flex-shrink:0;cursor:pointer}
+.rt-item-av img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.rt-item-kind{
+  position:absolute;right:-3px;bottom:-2px;width:18px;height:18px;border-radius:50%;
+  background:#0b2218;color:#fff;font-size:.6rem;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;
+}
+.rt-item-body{min-width:0;flex:1}
+.rt-item-msg{font-size:.76rem;line-height:1.36;color:#0f172a}
+.rt-item-meta{font-size:.64rem;color:#64748b;margin-top:2px;display:flex;align-items:center;gap:6px}
+.rt-item-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.rt-act-pill{
+  height:25px;padding:0 9.5px;border-radius:999px;border:1px solid #a7f3d0;
+  background:#ecfdf5;color:#065f46;font-size:.66rem;font-weight:850;cursor:pointer;
+  display:inline-flex;align-items:center;gap:3.5px;
+}
+.rt-act-pill.pri{background:#059669;border-color:#059669;color:#ffffff}
+
+/* ENHANCED PICTURE-FIRST USER IDENTITY ON CARDS & STORIES */
+.vs-av-ring .vs-av-img{width:46px!important;height:46px!important;border-width:2.2px!important;box-shadow:0 3px 10px rgba(15,23,42,.12)}
+.vs-av-ring.sm .vs-av-img{width:32px!important;height:32px!important;border-width:1.8px!important}
+.vs-av-ring.lg .vs-av-img{width:58px!important;height:58px!important}
+.vs-av-ring.xl .vs-av-img{width:84px!important;height:84px!important;border-width:3px!important}
+.vs-presence-dot{
+  position:absolute;top:0;right:0;width:11px;height:11px;border-radius:50%;
+  background:#22c55e;border:2px solid #ffffff;box-shadow:0 0 0 2px rgba(34,197,94,.22);
+}
+.vs-story-node{width:62px!important}
+.vs-story-ring{width:54px!important;height:54px!important;padding:2.6px!important}
+
+/* Live Community Presence Pulse Strip */
+.vs-live-pulse-bar{
+  background:linear-gradient(90deg,#072217,#0a3624);color:#ecfdf5;
+  border-radius:13px;padding:6px 10px;display:flex;align-items:center;
+  justify-content:space-between;gap:8px;border:1px solid rgba(110,231,183,.25);
+}
+.vs-pulse-left{display:flex;align-items:center;gap:7px;min-width:0}
+.vs-av-stack{display:flex;align-items:center}
+.vs-av-stack img{
+  width:22px;height:22px;border-radius:50%;object-fit:cover;
+  border:1.5px solid #072217;margin-left:-6px;background:#0b2218;
+}
+.vs-av-stack img:first-child{margin-left:0}
+.vs-pulse-txt{font-size:.69rem;font-weight:750;color:#d1fae5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-pulse-btn{
+  background:rgba(16,185,129,.22);border:1px solid rgba(110,231,183,.45);
+  color:#6ee7b7;border-radius:999px;padding:3px 9px;font-size:.66rem;
+  font-weight:850;cursor:pointer;white-space:nowrap;flex-shrink:0;
+}
+
+/* Peer Discovery ("Know Each Other") Grid & Rich Cards */
+.vs-peers-grid{display:grid;grid-template-columns:1fr;gap:9px}
+.vs-peer-card{
+  background:#ffffff;border:1px solid rgba(15,23,42,.08);border-radius:18px;
+  overflow:hidden;box-shadow:0 6px 20px -6px rgba(11,34,24,.09);
+  display:flex;flex-direction:column;
+}
+.vs-peer-banner{height:44px;position:relative}
+.vs-peer-banner.role-farmer{background:linear-gradient(135deg,#064e3b,#10b981)}
+.vs-peer-banner.role-dealer{background:linear-gradient(135deg,#78350f,#f59e0b)}
+.vs-peer-banner.role-student{background:linear-gradient(135deg,#312e81,#6366f1)}
+.vs-peer-banner.role-expert{background:linear-gradient(135deg,#0c4a6e,#0ea5e9)}
+.vs-peer-banner.role-user{background:linear-gradient(135deg,#134e4a,#14b8a6)}
+.vs-peer-match{
+  position:absolute;right:10px;top:9px;background:rgba(0,0,0,.48);color:#ecfdf5;
+  font-size:.6rem;font-weight:850;padding:2.5px 8px;border-radius:999px;backdrop-filter:blur(4px);
+}
+.vs-peer-main{padding:0 13px 12px;margin-top:-26px;display:flex;flex-direction:column;gap:7px}
+.vs-peer-top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.vs-peer-crops{display:flex;gap:4.5px;flex-wrap:wrap}
+.vs-pcrop-tag{background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;font-size:.62rem;font-weight:750;padding:1.5px 7px;border-radius:6px}
+.vs-peer-actions{display:grid;grid-template-columns:1fr 1.15fr .85fr;gap:6px;margin-top:2px}
+
+/* Member Profile Cover Hero Banner */
+.vs-prof-hero{
+  border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;margin-bottom:11px;background:#fff;
+}
+.vs-prof-cover{height:64px;position:relative;padding:10px 12px;display:flex;justify-content:flex-end;align-items:flex-start}
+.vs-prof-cover.role-farmer{background:linear-gradient(135deg,#052e16,#10b981)}
+.vs-prof-cover.role-dealer{background:linear-gradient(135deg,#451a03,#d97706)}
+.vs-prof-cover.role-student{background:linear-gradient(135deg,#1e1b4b,#6366f1)}
+.vs-prof-cover.role-expert{background:linear-gradient(135deg,#082f49,#0284c7)}
+.vs-prof-cover.role-user{background:linear-gradient(135deg,#042f2e,#14b8a6)}
+.vs-prof-body{padding:0 14px 13px;margin-top:-38px}
+
+/* Modernized Vertical Thread Connector Lines & Structured Intent Chips */
+.vs-cmt-list{position:relative;padding-left:2px}
+.vs-cmt-item{position:relative}
+.vs-cmt-item.is-reply{margin-left:24px!important;border-left:2.5px solid #10b981!important}
+.vs-intent-templates{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}
+.vs-intent-templates::-webkit-scrollbar{display:none}
+.vs-tmpl-btn{
+  border:1px solid #cbd5e1;background:#f8fafc;color:#1e293b;
+  border-radius:9px;padding:4.5px 9px;font-size:.67rem;font-weight:750;
+  white-space:nowrap;cursor:pointer;flex-shrink:0;
+}
+.vs-tmpl-btn.on,.vs-tmpl-btn:hover{border-color:#059669;background:#ecfdf5;color:#065f46}

@@ -4,15 +4,36 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0b2218">
-<meta name="description" content="Fasal Panna v12 — Pan-India All-Crop Visual Pest, IPM, Live Weather Phenomena, 30-Day Rainfall, Mandi Bhav & Regional Spray Dose PWA.">
+<title>Fasal Panna (फ़सल पन्ना) — Smart Farming, 60w Agri News &amp; Vad Sambad</title>
+<meta name="description" content="40-Crop Visual Pest &amp; IPM Guide, Bigha/Acre Spray Dose Calculator, Live 7-Day Spray Weather &amp; Mandi Bhav, 60-Word Agri News &amp; Vad Sambad Peer Network — fasalpanna.in">
+<link rel="canonical" href="https://fasalpanna.in/">
+
+<!-- Open Graph / WhatsApp / LinkedIn / Facebook Full-Width Brand Preview -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fasal Panna (फ़सल पन्ना)">
+<meta property="og:url" content="https://fasalpanna.in/">
+<meta property="og:title" content="Fasal Panna (फ़सल पन्ना) — Smart Farming, 60w News &amp; Vad Sambad">
+<meta property="og:description" content="40-Crop Visual IPM &amp; Spray Dose Guide, Live Spray Weather &amp; Mandi Bhav, 60-Word Agri Briefs &amp; Vad Sambad Peer Community • fasalpanna.in">
+<meta property="og:image" content="https://fasalpanna.in/og-banner.png?v=19.0">
+<meta property="og:image:secure_url" content="https://fasalpanna.in/og-banner.png?v=19.0">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fasal Panna (फ़सल पन्ना) — Smart Farming, 60w Agri News &amp; Vad Sambad at fasalpanna.in">
+
+<!-- X (Twitter) & Telegram Large Summary Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fasal Panna (फ़सल पन्ना) — Smart Farming, 60w News &amp; Vad Sambad">
+<meta name="twitter:description" content="40-Crop Visual IPM &amp; Spray Calculator, Live Weather &amp; Mandi Bhav, 60w Agri News &amp; Vad Sambad Community.">
+<meta name="twitter:image" content="https://fasalpanna.in/og-banner.png?v=19.0">
+
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Fasal Panna">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./fp-bundle.css?v=18.0">
-<title>Fasal Panna — All-Crop, Weather &amp; Mandi Field Guide</title>
+<link rel="stylesheet" href="./fp-bundle.css?v=19.0">
 </head>
 <body>
 
@@ -41,18 +62,28 @@
       </div>
 
       <div class="actions-v11">
-        <button class="ic-btn" onclick="openSheet('searchSheet')" title="Search 40 Crops, Hybrids & Brands" aria-label="Search">
+        <button class="ic-btn" onclick="openSheet('searchSheet')" title="Search 40 Crops, Hybrids &amp; Brands" aria-label="Search">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         </button>
 
-        <button class="ic-btn" id="notifBellBtn" onclick="openSeasonalPopup()" title="Seasonal & Weather Alerts" aria-label="Alerts">
+        <button class="ic-btn" id="topQuickShareBtn" onclick="openContextualQuickShare()" title="Share Current View or App QR" aria-label="Share">
+          <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98"/><path d="M15.41 6.51l-6.82 3.98"/></svg>
+        </button>
+
+        <button class="ic-btn" id="notifBellBtn" onclick="openUnifiedNotificationHub()" title="Live Community Activity &amp; Weather Alerts" aria-label="Notifications">
           <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-          <span class="notif-ping" id="notifPingDot"></span>
+          <span class="notif-ping" id="notifPingDot" style="display:none"></span>
+          <span class="ic-badge rt-badge" id="notifUnreadBadge">2</span>
         </button>
 
         <button class="ic-btn" id="bmTopBtn" onclick="onSavedToolbarTap()" title="Saved Pages" aria-label="Saved">
           <svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
           <span class="ic-badge" id="lblSavedBtn">0</span>
+        </button>
+
+        <button class="top-id-chip" id="topIdentityBtn" onclick="openGlobalIdentityHub()" title="My Fasal Panna Identity" aria-label="Profile">
+          <img id="topIdentityImg" src="./icon-192.png" alt="Me">
+          <span class="top-id-pip" id="topIdentityPip">+</span>
         </button>
 
         <button class="lang-chip-v11" onclick="toggleLang()" id="langBtn">हिं</button>
@@ -148,7 +179,7 @@
       <div class="qr-meta">
         <h4 id="qrCardTitle">Fasal Panna — Scan to Open</h4>
         <p id="qrCardDesc">Point any phone camera to open this offline-ready All-Crop, Weather &amp; Spray guide.</p>
-        <span class="qr-url-tag" id="qrUrlTag">https://shubh178.github.io/Fasal-Panna-5.0/</span>
+        <span class="qr-url-tag" id="qrUrlTag">https://fasalpanna.in/</span>
       </div>
     </div>
     <div class="share-preview" id="sharePreviewBox"></div>
@@ -169,6 +200,11 @@
         <span class="si">🖼️</span>
         <div><div id="lblShareImg">Visual Card (PNG)</div><small style="color:var(--mut);font-weight:600" id="subShareImg">Download / Share image</small></div>
       </button>
+    </div>
+    <div class="xplat-share-row">
+      <a class="dbtn" id="tgDirectLink" target="_blank" rel="noopener" href="#">✈️ Telegram</a>
+      <a class="dbtn" id="liDirectLink" target="_blank" rel="noopener" href="#">in LinkedIn</a>
+      <a class="dbtn" id="xDirectLink" target="_blank" rel="noopener" href="#">𝕏 Post</a>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="dbtn" style="flex:1;min-width:130px;height:38px" onclick="copyFullText()">📋 <span id="lblCopyTxt">Copy Full Text</span></button>
@@ -566,7 +602,6 @@
   <div class="modal-cap" id="modalCap"></div>
 </div>
 
-<script defer src="./fp-bundle.js?v=18.0"></script>
-<script type="module" src="/fp-live.js"></script>
+<script defer src="./fp-bundle.js?v=19.0"></script>
 </body>
 </html>

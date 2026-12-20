@@ -750,7 +750,7 @@ async function autoDetectConfiguredEndpoint(){
 
   if(!savedUrl){
     try {
-      const res = await fetch("./fp-bundle.js?v=18.0", { cache: "no-store" });
+      const res = await fetch("./fp-bundle.js?v=19.0", { cache: "no-store" });
       if(res.ok){
         const txt = await res.text();
         const m = txt.match(/analyticsEndpoint\s*:\s*["'](https:\/\/script\.google\.com\/[^"']+)["']/);
@@ -1377,7 +1377,7 @@ async function publishCustomNewsStory(){
   const editId = document.getElementById("nwEditId").value.trim();
   const topic  = document.getElementById("nwTopic").value;
   const source = document.getElementById("nwSource").value.trim() || "Fasal Panna Desk";
-  const url    = document.getElementById("nwUrl").value.trim() || "https://shubh178.github.io/Fasal-Panna-5.0/";
+  const url    = document.getElementById("nwUrl").value.trim() || "https://fasalpanna.in/";
   const image  = document.getElementById("nwImage").value.trim();
   const tEn    = document.getElementById("nwTitleEn").value.trim();
   const tHi    = document.getElementById("nwTitleHi").value.trim();

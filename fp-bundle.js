@@ -1018,12 +1018,17 @@ function shareActiveVisualPng(){
 
 async function shareViaSystem(){
   if(!activeSharePayload) return;
+  const cleanUrl = String(activeSharePayload.url || "https://fasalpanna.in/").trim();
+  const cleanText = String(activeSharePayload.text || "")
+    .replace(cleanUrl, "")
+    .replace(/\n+\s*🔗?\s*$/, "")
+    .trim();
   if(navigator.share){
     try {
       await navigator.share({
         title: activeSharePayload.title,
-        text: activeSharePayload.text,
-        url: activeSharePayload.url
+        text: cleanText,
+        url: cleanUrl
       });
       closeSheets();
     } catch(err){
@@ -1447,7 +1452,7 @@ async function shareAppQrStandeePng(){
 const APP_CONFIG = {
   appNameEn: "Fasal Panna",
   appNameHi: "फ़सल पन्ना",
-  publicUrl: "https://shubh178.github.io/Fasal-Panna-5.0/",
+  publicUrl: "https://fasalpanna.in/",
   ownerWhatsApp: "",
   githubRepo: "Shubh178/Fasal-Panna-5.0",
   apkDownloadUrl: "", // Optional: set "./Fasal-Panna.apk" or GitHub Releases APK link
@@ -1456,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-20-v18.0";
+const ASSET_VERSION = "2026-12-20-v19.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -2512,10 +2517,11 @@ function toggleBookmark(bmKey){
    DEEP-LINK URL ROUTING (#state=RJ&crop=mustard&card=blueprint)
    ======================================================================= */
 function getCleanBaseOriginPath(){
-  const orig = window.location.origin;
-  const isPublicHttp = (window.location.protocol === "https:" || window.location.protocol === "http:")
-    && orig && orig !== "null" && !orig.includes("googleusercontent.com");
-  return isPublicHttp ? (orig + window.location.pathname) : APP_CONFIG.publicUrl;
+  const host = (window.location.hostname || "").toLowerCase();
+  if (host === "localhost" || host === "127.0.0.1") {
+    return window.location.origin + window.location.pathname;
+  }
+  return "https://fasalpanna.in/";
 }
 
 function makeCardUrl(cId, cardId){
@@ -6226,6 +6232,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
   const FILTERS = [
     { id: "all",     icon: "🔥", en: "Trending",   hi: "ट्रेंडिंग" },
+    { id: "peers",   icon: "👥", en: "Meet Peers", hi: "सदस्य मिलन" },
     { id: "latest",  icon: "⚡", en: "Latest",     hi: "ताज़ा" },
     { id: "polls",   icon: "📊", en: "Polls",      hi: "लाइव पोल" },
     { id: "videos",  icon: "🎬", en: "10s Reels",  hi: "10s वीडियो" },
@@ -6502,6 +6509,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       });
       const data = await res.json();
       if (data && data.ok && Array.isArray(data.posts)) {
+        if (Array.isArray(data.directory)) window._vsRemoteDirectory = data.directory;
+        if (Array.isArray(data.waves)) window._vsRemoteWaves = data.waves;
+        if (typeof window.onRealtimeFeedSnapshot === "function") {
+          window.onRealtimeFeedSnapshot(data.posts, data.waves || []);
+        }
         posts = mergePosts(data.posts, posts);
         saveLocalPosts();
         if (manual && typeof showToast === "function") {
@@ -6810,10 +6822,16 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
             <div class="vs-av-ring lg role-farmer" id="vsIdAvRing"><img class="vs-av-img" id="vsIdAvPrev" src="${PRESET_AVATARS[0]}" alt="Avatar"></div>
             <div style="flex:1">
-              <label class="dbtn share" style="height:33px;display:inline-flex;padding:0 12px;cursor:pointer;width:auto">
-                📷 <span id="vsLblUploadAv">Upload Photo</span>
-                <input type="file" id="vsAvFileInp" accept="image/*" style="display:none">
-              </label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <label class="dbtn share" style="height:33px;display:inline-flex;padding:0 11px;cursor:pointer;width:auto">
+                  📷 <span id="vsLblUploadAv">Upload HD Photo</span>
+                  <input type="file" id="vsAvFileInp" accept="image/*" style="display:none">
+                </label>
+                <label class="dbtn" style="height:33px;display:inline-flex;padding:0 10px;cursor:pointer;width:auto">
+                  🤳 <span>Selfie Cam</span>
+                  <input type="file" id="vsAvCamInp" accept="image/*" capture="user" style="display:none">
+                </label>
+              </div>
               <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap" id="vsAvPresetsBox"></div>
             </div>
           </div>
@@ -6827,6 +6845,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
             <div class="form-full">
               <label>Position / Expertise / Headline *</label>
               <input type="text" id="vsInpPos" placeholder="e.g. Mustard Grower • 14 Bigha / M.Sc. Agronomy" maxlength="105">
+            </div>
+            <div class="form-full">
+              <label>Primary Crops / Specialty (Helps Peers Connect)</label>
+              <input type="text" id="vsInpCrops" placeholder="e.g. Mustard, Wheat, Drip Tomato, Organic Inputs" maxlength="90">
             </div>
             <div>
               <label>District &amp; State</label>
@@ -7042,11 +7064,19 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       obs.observe(langBtn, { childList: true, characterData: true, subtree: true });
     }
 
+    document.getElementById("vsAvCamInp")?.addEventListener("change", async e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        const uri = await compressImageFile(f, 240, true, 0.84);
+        document.getElementById("vsIdAvPrev").src = uri;
+      } catch (err) {}
+    });
     document.getElementById("vsAvFileInp")?.addEventListener("change", async e => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
       try {
-        const uri = await compressImageFile(f, 128, true, 0.78);
+        const uri = await compressImageFile(f, 240, true, 0.84);
         document.getElementById("vsIdAvPrev").src = uri;
       } catch (err) {}
     });
@@ -7289,6 +7319,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const curSt = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
     document.getElementById("vsInpName").value = (profile && profile.name) || "";
     document.getElementById("vsInpPos").value  = (profile && profile.position) || "";
+    document.getElementById("vsInpCrops").value = (profile && profile.crops) || "";
     document.getElementById("vsInpLoc").value  = (profile && profile.location) || `${curDist}, ${curSt}`;
     document.getElementById("vsInpWa").value   = (profile && profile.whatsapp) || "";
     document.getElementById("vsInpLi").value   = (profile && profile.linkedin) || "";
@@ -7321,6 +7352,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       name: name,
       role: role,
       position: pos,
+      crops: (document.getElementById("vsInpCrops")?.value || "").trim(),
       location: loc,
       avatar: document.getElementById("vsIdAvPrev").src || PRESET_AVATARS[0],
       whatsapp: document.getElementById("vsInpWa").value.replace(/\D+/g, "").slice(-10),
@@ -7333,6 +7365,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
     document.getElementById("vsIdentitySheet").classList.remove("open");
     renderFeed();
+    if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
     if (typeof showToast === "function") showToast(isHi ? "✓ आपकी वाद-संवाद पहचान सेव हो गई!" : "✓ Vad Sambad Identity Saved!");
 
     const parts = loc.split(",");
@@ -7794,71 +7827,139 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     renderFeed();
   }
 
+  function collectKnownPeers() {
+    const map = {};
+    if (profile && profile.name) {
+      map[profile.uid] = Object.assign({ crops: profile.crops || "Wheat, Mustard" }, profile);
+    }
+    (window._vsRemoteDirectory || []).forEach(u => {
+      if (u && u.uid && !blockedUids.includes(u.uid) && !map[u.uid]) {
+        map[u.uid] = {
+          uid: u.uid, name: u.name, role: u.role || "farmer",
+          position: u.position || "", location: [u.district, u.state].filter(Boolean).join(", ") || "India",
+          avatar: u.avatar || PRESET_AVATARS[0], verified: Boolean(u.verified),
+          whatsapp: u.whatsapp || "", linkedin: u.linkedin || "",
+          youtube: u.youtube || "", social: u.social || "", crops: ""
+        };
+      }
+    });
+    posts.forEach(p => {
+      if (!p || !p.uid || blockedUids.includes(p.uid)) return;
+      if (!map[p.uid]) {
+        map[p.uid] = {
+          uid: p.uid, name: p.authorName, role: p.role || "farmer",
+          position: p.position || "", location: p.location || "India",
+          avatar: p.authorAvatar || PRESET_AVATARS[0], verified: Boolean(p.verified),
+          whatsapp: p.socials?.whatsapp || "", linkedin: p.socials?.linkedin || "",
+          youtube: p.socials?.youtube || "", social: p.socials?.social || "",
+          crops: p.cropTag || ""
+        };
+      } else if (p.cropTag && !String(map[p.uid].crops || "").includes(p.cropTag)) {
+        map[p.uid].crops = [map[p.uid].crops, p.cropTag].filter(Boolean).join(", ");
+      }
+    });
+    return Object.values(map);
+  }
+
   function openMemberCard(uid) {
     const isHi = getLang() === "hi";
-    const isMe = profile && profile.uid === uid;
-    const authored = posts.filter(x => x.uid === uid);
-    const sample = isMe ? profile : (authored[0] ? {
-      uid: uid, name: authored[0].authorName, role: authored[0].role,
-      position: authored[0].position, location: authored[0].location,
-      avatar: authored[0].authorAvatar, verified: authored[0].verified,
-      whatsapp: authored[0].socials?.whatsapp || "",
-      linkedin: authored[0].socials?.linkedin || "",
-      youtube: authored[0].socials?.youtube || "",
-      social: authored[0].socials?.social || ""
-    } : null);
-    if (!sample) return;
+    const isMe = Boolean(profile && profile.uid === uid);
+    const peers = collectKnownPeers();
+    const sample = isMe ? profile : peers.find(x => x.uid === uid);
+    if (!sample) { openIdentityModal(); return; }
 
+    const authored = posts.filter(x => x.uid === sample.uid);
     const rm = roleMeta(sample.role);
     const totImp = authored.reduce((a, b) => a + Number(b.impressions || 0), 0);
     const totLikes = authored.reduce((a, b) => a + Number(b.likes || 0), 0);
     const karma = computeMemberKarma(sample.uid);
     const isFollowing = Boolean(engaged.followed[sample.uid]);
+    const cropBadges = String(sample.crops || "")
+      .split(",")
+      .map(s => s.trim())
+      .filter(Boolean)
+      .slice(0, 4)
+      .map(c => `<span class="vs-pcrop-tag">🌱 ${esc(c.toUpperCase())}</span>`)
+      .join("");
 
     const host = document.getElementById("vsMemberCardHost");
     host.innerHTML = `
       <div class="sheet-hdr">
-        <h3>🪪 ${isHi ? "सदस्य पहचान व प्रभाव" : "Member Identity & Impact"}</h3>
+        <h3>🪪 ${isHi ? "डिजिटल कृषि पहचान कार्ड" : "Digital Agri-Identity Card"}</h3>
         <button class="close-x" onclick="document.getElementById('vsMemberSheet').classList.remove('open')">✕</button>
       </div>
-      <div style="display:flex;align-items:center;gap:13px;margin-bottom:11px">
-        <div class="vs-av-ring xl role-${esc(sample.role)}">
-          <img class="vs-av-img" src="${esc(sample.avatar || PRESET_AVATARS[0])}" alt="">
-          <span class="vs-av-emblem">${rm.icon}</span>
+
+      <div class="vs-prof-hero">
+        <div class="vs-prof-cover role-${esc(sample.role)}">
+          <span style="background:rgba(0,0,0,.45);color:#fff;font-size:.63rem;font-weight:850;padding:3px 9px;border-radius:999px;backdrop-filter:blur(4px)">🟢 ${isHi ? "सक्रिय सदस्य" : "Active Member"} • ⚡ ${fmtCount(karma)}</span>
         </div>
-        <div style="min-width:0;flex:1">
-          <div style="font-size:1rem;font-weight:850;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+        <div class="vs-prof-body">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:8px">
+            <div class="vs-av-ring xl role-${esc(sample.role)}">
+              <img class="vs-av-img" src="${esc(sample.avatar || PRESET_AVATARS[0])}" alt="">
+              <span class="vs-presence-dot"></span>
+              <span class="vs-av-emblem" style="width:22px;height:22px;font-size:.74rem">${rm.icon}</span>
+            </div>
+            <button type="button" class="dbtn share" style="height:33px;padding:0 11px;font-size:.72rem;width:auto" id="vsShareIdCardPngBtn">
+              🪪 ${isHi ? "पहचान कार्ड शेयर (PNG)" : "Share ID Card (PNG)"}
+            </button>
+          </div>
+
+          <div style="font-size:1.05rem;font-weight:900;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--txt)">
             <span>${esc(sample.name)}</span>
             ${sample.verified ? '<span class="vs-ver-tick" title="Verified">✓</span>' : ""}
             <span class="vs-role-chip role-${esc(sample.role)}">${rm.icon} ${isHi ? rm.hi : rm.en}</span>
           </div>
-          <div style="font-size:.77rem;color:var(--txt-2);margin-top:2px;font-weight:650">${esc(sample.position)}</div>
-          <div style="font-size:.7rem;color:var(--mut);margin-top:2px">📍 ${esc(sample.location || "India")} • ⚡ <b>${fmtCount(karma)}</b> ${isHi ? "एग्री-इम्पैक्ट" : "Agri-Impact"}</div>
+          <div style="font-size:.79rem;color:var(--txt-2);margin-top:3px;font-weight:700">${esc(sample.position)}</div>
+          <div style="font-size:.71rem;color:var(--mut);margin-top:2px">📍 ${esc(sample.location || "India")}</div>
+          ${cropBadges ? `<div class="vs-peer-crops" style="margin-top:7px">${cropBadges}</div>` : ""}
           ${buildSocialChipsHtml(sample, true)}
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;text-align:center">
+
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:11px;text-align:center">
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:7px 4px"><b style="font-size:.88rem;display:block">${authored.length}</b><small style="font-size:.62rem;color:var(--mut)">Posts</small></div>
         <div style="background:#ecfdf5;border:1px solid #bbf7d0;border-radius:11px;padding:7px 4px"><b style="font-size:.88rem;display:block;color:#065f46">${fmtCount(totImp)}</b><small style="font-size:.62rem;color:#047857">Impressions</small></div>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:7px 4px"><b style="font-size:.88rem;display:block">${fmtCount(totLikes)}</b><small style="font-size:.62rem;color:var(--mut)">Likes</small></div>
         <div style="background:#fefce8;border:1px solid #fde68a;border-radius:11px;padding:7px 4px"><b style="font-size:.88rem;display:block;color:#92400e">⚡${fmtCount(karma)}</b><small style="font-size:.62rem;color:#92400e">Impact</small></div>
       </div>
+
+      ${!isMe ? `
+      <div style="display:grid;grid-template-columns:1fr 1.15fr .85fr;gap:6px;margin-bottom:7px">
+        <button type="button" class="dbtn" style="height:38px;background:#fefce8;border-color:#fde68a;color:#854d0e;font-weight:850" id="vsWavePeerBtn">👋 ${isHi ? "नमस्ते भेजें" : "Wave Hi"}</button>
+        <button type="button" class="dbtn share" style="height:38px" id="vsAskPeerBtn">💬 ${isHi ? "सीधा संवाद" : "Start Sambad"}</button>
+        <button type="button" class="dbtn ${isFollowing ? "bm-on" : ""}" style="height:38px" id="vsCardFollowBtn">${isFollowing ? (isHi ? "✓ जुड़े" : "✓ Following") : (isHi ? "+ जुड़ें" : "+ Follow")}</button>
+      </div>` : ""}
+
       <div style="display:flex;gap:7px">
-        ${!isMe ? `<button type="button" class="dbtn ${isFollowing ? "bm-on" : "share"}" style="flex:0.9;height:38px" id="vsCardFollowBtn">${isFollowing ? (isHi ? "✓ जुड़े हुए" : "✓ Following") : (isHi ? "+ जुड़ें (Follow)" : "+ Follow")}</button>` : ""}
-        <button type="button" class="dbtn ${isMe ? "share" : ""}" style="flex:1.1;height:38px" id="vsFilterByMemBtn">🔍 ${isHi ? "सभी पोस्ट देखें" : "View Posts"}</button>
+        <button type="button" class="dbtn ${isMe ? "share" : ""}" style="flex:1;height:37px" id="vsFilterByMemBtn">🔍 ${isHi ? "सभी पोस्ट देखें" : "View Member Posts"} (${authored.length})</button>
         ${isMe
-          ? `<button type="button" class="dbtn" style="height:38px;padding:0 13px" id="vsEditMeFromCardBtn">✏️ Edit</button>`
-          : `<button type="button" class="dbtn" style="height:38px;padding:0 11px;color:#dc2626" id="vsBlockMemBtn">🚫</button>`}
+          ? `<button type="button" class="dbtn" style="height:37px;padding:0 14px" id="vsEditMeFromCardBtn">✏️ ${isHi ? "बदलें" : "Edit Profile"}</button>`
+          : `<button type="button" class="dbtn" style="height:37px;padding:0 11px;color:#dc2626" id="vsBlockMemBtn" title="Hide User">🚫</button>`}
       </div>
     `;
+
+    document.getElementById("vsShareIdCardPngBtn")?.addEventListener("click", () => {
+      document.getElementById("vsMemberSheet").classList.remove("open");
+      if (typeof window.shareMemberIdentityCard === "function") window.shareMemberIdentityCard(sample, karma);
+    });
+    document.getElementById("vsWavePeerBtn")?.addEventListener("click", () => {
+      if (typeof window.sendRealtimePeerWave === "function") window.sendRealtimePeerWave(sample);
+    });
+    document.getElementById("vsAskPeerBtn")?.addEventListener("click", () => {
+      document.getElementById("vsMemberSheet").classList.remove("open");
+      if (typeof window.openDirectPeerDialogue === "function") window.openDirectPeerDialogue(sample);
+    });
     document.getElementById("vsCardFollowBtn")?.addEventListener("click", () => {
       toggleFollowMember(sample.uid);
       openMemberCard(sample.uid);
     });
     document.getElementById("vsFilterByMemBtn")?.addEventListener("click", () => {
+      activeFilter = "all";
       filterMemberUid = sample.uid;
       deckIdx = 0;
       document.getElementById("vsMemberSheet").classList.remove("open");
+      renderFilterRail();
       renderFeed();
     });
     document.getElementById("vsEditMeFromCardBtn")?.addEventListener("click", () => {
@@ -7879,6 +7980,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   function countForFilter(fid) {
     return posts.filter(p => {
       if (!p || blockedUids.includes(p.uid)) return false;
+      if (fid === "peers") return true;
       if (fid === "all" || fid === "latest") return true;
       if (fid === "polls") return Boolean(p.poll);
       if (fid === "videos") return p.mediaType === "video";
@@ -8146,6 +8248,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         <div class="vs-author-box">
           <div class="vs-av-ring role-${esc(p.role)}" data-open-uid="${esc(p.uid)}">
             <img class="vs-av-img" src="${esc(p.authorAvatar || PRESET_AVATARS[0])}" alt="">
+            <span class="vs-presence-dot" title="Active on Fasal Panna"></span>
             <span class="vs-av-emblem">${rm.icon}</span>
           </div>
           <div style="min-width:0;flex:1">
@@ -8309,7 +8412,17 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         </div>
       </section>`;
 
-    return storiesHtml + promptDrawerHtml + slimComposerHtml;
+    const peersPreview = collectKnownPeers().slice(0, 4);
+    const stackImgs = peersPreview.map(m => `<img src="${esc(m.avatar || PRESET_AVATARS[0])}" alt="">`).join("");
+    const livePulseHtml = showStories ? `
+      <div class="vs-live-pulse-bar">
+        <div class="vs-pulse-left">
+          <div class="vs-av-stack">${stackImgs}</div>
+          <span class="vs-pulse-txt">🟢 ${isHi ? "लाइव समुदाय • एक-दूसरे को जानें व संवाद करें" : "Live Peers Online • Meet & start a Sambad"}</span>
+        </div>
+        <button type="button" class="vs-pulse-btn" id="vsOpenPeersDirBtn">👥 ${isHi ? "सदस्य मिलन →" : "Meet Peers →"}</button>
+      </div>` : "";
+    return livePulseHtml + storiesHtml + promptDrawerHtml + slimComposerHtml;
   }
 
   /* ---------------- Main Renderer (Stream Mode & Focus Deck Mode) ---------------- */
@@ -8358,6 +8471,99 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       return;
     }
 
+    /* MODE PEERS: "KNOW EACH OTHER" VISUAL MEMBER DIRECTORY */
+    if (activeFilter === "peers") {
+      const peers = collectKnownPeers();
+      const myDist = (document.getElementById("dist")?.value || "Jaipur").toLowerCase();
+      const myCrop = (typeof cropId !== "undefined" ? String(cropId) : "mustard").toLowerCase();
+      const peerCardsHtml = peers.map(m => {
+        const isMe = Boolean(profile && profile.uid === m.uid);
+        const rm = roleMeta(m.role);
+        const karma = computeMemberKarma(m.uid);
+        const isFol = Boolean(engaged.followed[m.uid]);
+        const sameDist = String(m.location || "").toLowerCase().includes(myDist);
+        const sameCrop = String(m.crops || m.position || "").toLowerCase().includes(myCrop);
+        const matchTag = isMe
+          ? (isHi ? "✨ आपकी पहचान" : "✨ Your Profile")
+          : (sameDist ? `📍 ${isHi ? "आपके क्षेत्र से" : "Near Your Belt"}` : (sameCrop ? `🎯 ${isHi ? "समान फसल" : "Same Crop Focus"}` : `⚡ ${fmtCount(karma)} Impact`));
+        const cTags = String(m.crops || "")
+          .split(",").map(x => x.trim()).filter(Boolean).slice(0, 3)
+          .map(c => `<span class="vs-pcrop-tag">🌱 ${esc(c)}</span>`).join("");
+
+        return `
+          <article class="vs-peer-card">
+            <div class="vs-peer-banner role-${esc(m.role)}">
+              <span class="vs-peer-match">${esc(matchTag)}</span>
+            </div>
+            <div class="vs-peer-main">
+              <div class="vs-peer-top">
+                <div class="vs-av-ring lg role-${esc(m.role)}" data-open-uid="${esc(m.uid)}">
+                  <img class="vs-av-img" src="${esc(m.avatar || PRESET_AVATARS[0])}" alt="">
+                  <span class="vs-presence-dot"></span>
+                  <span class="vs-av-emblem">${rm.icon}</span>
+                </div>
+                <div style="display:flex;gap:5px;align-items:center">
+                  <span class="vs-role-chip role-${esc(m.role)}">${rm.icon} ${isHi ? rm.hi : rm.en}</span>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:.92rem;font-weight:850;color:var(--txt);cursor:pointer;display:flex;align-items:center;gap:5px" data-open-uid="${esc(m.uid)}">
+                  <span>${esc(m.name)}</span>
+                  ${m.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
+                </div>
+                <div style="font-size:.73rem;color:var(--txt-2);font-weight:650;margin-top:1px">${esc(m.position)}</div>
+                <div style="font-size:.66rem;color:var(--mut);margin-top:2px">📍 ${esc(m.location || "India")}</div>
+              </div>
+              ${cTags ? `<div class="vs-peer-crops">${cTags}</div>` : ""}
+              ${buildSocialChipsHtml(m, true)}
+              ${isMe
+                ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px">
+                     <button type="button" class="dbtn" style="height:33px;font-size:.72rem" id="vsPeerEditSelfBtn">✏️ ${isHi ? "प्रोफ़ाइल बदलें" : "Edit Identity"}</button>
+                     <button type="button" class="dbtn share" style="height:33px;font-size:.72rem" data-share-idcard="${esc(m.uid)}">🪪 ${isHi ? "कार्ड शेयर" : "Share ID Card"}</button>
+                   </div>`
+                : `<div class="vs-peer-actions">
+                     <button type="button" class="dbtn" style="height:33px;font-size:.71rem;background:#fefce8;border-color:#fde68a;color:#854d0e;font-weight:800" data-wave-peer="${esc(m.uid)}">👋 ${isHi ? "नमस्ते" : "Wave"}</button>
+                     <button type="button" class="dbtn share" style="height:33px;font-size:.71rem" data-ask-peer="${esc(m.uid)}">💬 ${isHi ? "संवाद करें" : "Dialogue"}</button>
+                     <button type="button" class="dbtn ${isFol ? "bm-on" : ""}" style="height:33px;font-size:.71rem" data-follow-uid="${esc(m.uid)}">${isFol ? "✓" : (isHi ? "+ जुड़ें" : "+ Follow")}</button>
+                   </div>`}
+            </div>
+          </article>`;
+      }).join("");
+
+      stage.innerHTML = `
+        <div class="vs-feed-col">
+          <div class="vs-live-pulse-bar">
+            <div class="vs-pulse-left">
+              <span class="fp-vs-dot"></span>
+              <span class="vs-pulse-txt">${isHi ? `${peers.length} सक्रिय किसान, डीलर, छात्र व विशेषज्ञ — एक-दूसरे से जुड़ें` : `${peers.length} Active Farmers, Dealers, Students & Experts — Connect Directly`}</span>
+            </div>
+            <button type="button" class="vs-pulse-btn" id="vsPeersSetMyIdBtn">🪪 ${profile && profile.name ? (isHi ? "मेरा कार्ड" : "My ID") : (isHi ? "जुड़ें +" : "Join +")}</button>
+          </div>
+          <div class="vs-peers-grid">${peerCardsHtml}</div>
+        </div>
+      `;
+      document.getElementById("vsPeersSetMyIdBtn")?.addEventListener("click", () => {
+        if (profile && profile.name) openMemberCard(profile.uid);
+        else openIdentityModal();
+      });
+      document.getElementById("vsPeerEditSelfBtn")?.addEventListener("click", openIdentityModal);
+      stage.querySelectorAll("[data-open-uid]").forEach(el => el.addEventListener("click", () => openMemberCard(el.getAttribute("data-open-uid"))));
+      stage.querySelectorAll("[data-follow-uid]").forEach(b => b.addEventListener("click", () => toggleFollowMember(b.getAttribute("data-follow-uid"))));
+      stage.querySelectorAll("[data-wave-peer]").forEach(b => b.addEventListener("click", () => {
+        const target = peers.find(x => x.uid === b.getAttribute("data-wave-peer"));
+        if (target && typeof window.sendRealtimePeerWave === "function") window.sendRealtimePeerWave(target);
+      }));
+      stage.querySelectorAll("[data-ask-peer]").forEach(b => b.addEventListener("click", () => {
+        const target = peers.find(x => x.uid === b.getAttribute("data-ask-peer"));
+        if (target && typeof window.openDirectPeerDialogue === "function") window.openDirectPeerDialogue(target);
+      }));
+      stage.querySelectorAll("[data-share-idcard]").forEach(b => b.addEventListener("click", () => {
+        const target = peers.find(x => x.uid === b.getAttribute("data-share-idcard"));
+        if (target && typeof window.shareMemberIdentityCard === "function") window.shareMemberIdentityCard(target, computeMemberKarma(target.uid));
+      }));
+      return;
+    }
+
     /* MODE B: HIGH-EFFICIENCY COMPACT MODERN STREAM */
     const topHubHtml = buildTopCompactHubHtml(isHi);
     const filterBannerHtml = filterMemberUid ? `
@@ -8377,6 +8583,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     `;
 
     /* Bind Top Hub Listeners */
+    document.getElementById("vsOpenPeersDirBtn")?.addEventListener("click", () => {
+      activeFilter = "peers";
+      renderFilterRail();
+      renderFeed();
+    });
     document.getElementById("vsStoryMeNode")?.addEventListener("click", () => {
       if (profile && profile.name) openMemberCard(profile.uid);
       else openIdentityModal();
@@ -8608,9 +8819,1004 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     open: () => activateVadSambad(true),
     closeComposer: closeComposer,
     refresh: () => syncRemoteFeed(true),
-    setViewMode: setViewMode
+    setViewMode: setViewMode,
+    getProfile: () => profile,
+    getPosts: () => posts,
+    getPeers: collectKnownPeers,
+    openIdentity: openIdentityModal,
+    openMember: openMemberCard,
+    openComposerWithPreset: (mode, preset) => {
+      if (!isVadActive) activateVadSambad(true);
+      setTimeout(() => openComposeModal(mode || "text", preset || {}), 60);
+    },
+    focusPost: (pid, expandThread) => {
+      if (!isVadActive) activateVadSambad(false);
+      activeFilter = "all";
+      filterMemberUid = "";
+      if (expandThread) openThreadIds[pid] = true;
+      renderFilterRail();
+      renderFeed();
+      setTimeout(() => {
+        const card = document.querySelector(`#vadSambadStage .vs-card[data-post-id="${safeAttr(pid)}"]`);
+        if (card) {
+          card.style.boxShadow = "0 0 0 3px #10b981, 0 14px 32px rgba(6,78,59,.24)";
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 90);
+    },
+    postGas: postGas
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootVadSambad);
   else bootVadSambad();
+})();
+;
+/* =======================================================================
+   FASAL PANNA v19.0 — REAL-TIME ACTIVITY NOTIFICATIONS, PEER DIALOGUE
+   ("TO KNOW EACH OTHER") & PICTURE-STAMPED BRAND SHARE STUDIO
+   ======================================================================= */
+(function initFasalPannaRealtimeAndShareV19() {
+  const CANONICAL_BASE = "https://fasalpanna.in/";
+  const NOTIF_STORE_KEY = "fp_rt_notifs_v19";
+  const SEEN_SIGNATURES_KEY = "fp_rt_seen_sigs_v19";
+  const bc = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("fasal_panna_rt_v19") : null;
+
+  let rtNotifs = [];
+  let seenSigs = {};
+  let rtHubTab = "activity"; // "activity" | "weather"
+  let activeDialoguePeer = null;
+  let toastTimer = null;
+
+  function isHi() {
+    return (typeof lang !== "undefined" && lang === "hi") || (document.getElementById("langBtn")?.textContent?.trim() === "EN");
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function loadNotifState() {
+    try { rtNotifs = JSON.parse(localStorage.getItem(NOTIF_STORE_KEY) || "null") || []; } catch (e) { rtNotifs = []; }
+    try { seenSigs = JSON.parse(localStorage.getItem(SEEN_SIGNATURES_KEY) || "{}") || {}; } catch (e) { seenSigs = {}; }
+
+    if (!rtNotifs.length) {
+      /* Seed rich initial peer activity notifications so user immediately experiences live engagement */
+      const peers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
+      const exp1 = peers.find(x => x.uid === "vsu_expert_arvind") || peers[0] || {};
+      const exp2 = peers.find(x => x.uid === "vsu_expert_kavita") || peers[1] || {};
+      const frm1 = peers.find(x => x.uid === "vsu_farmer_rameshwar") || peers[2] || {};
+
+      rtNotifs = [
+        {
+          id: "rtn_seed_1",
+          kind: "wave",
+          icon: "👋",
+          actorUid: frm1.uid || "vsu_farmer_rameshwar",
+          actorName: frm1.name || "Rameshwar Meena",
+          actorRole: "Farmer",
+          actorAvatar: frm1.avatar || "./icon-192.png",
+          en: "waved Namaste to connect with peers in the Rajasthan Mustard & Wheat belt.",
+          hi: "ने राजस्थान सरसों व गेहूं क्षेत्र के साथियों से जुड़ने के लिए नमस्ते भेजा।",
+          postId: "vs_seed_farmer_mustard",
+          ts: Date.now() - 4 * 60000,
+          unread: true
+        },
+        {
+          id: "rtn_seed_2",
+          kind: "poll",
+          icon: "📊",
+          actorUid: exp2.uid || "vsu_expert_kavita",
+          actorName: exp2.name || "Dr. Kavita Rathore",
+          actorRole: "Agri Expert ✓",
+          actorAvatar: exp2.avatar || "./icon-192.png",
+          en: "started a Live Rabi Frost Poll (343 votes) — tap to cast your field vote.",
+          hi: "ने लाइव रबी पाला सुरक्षा पोल शुरू किया (343 वोट) — अपना वोट दें।",
+          postId: "vs_seed_poll_kavita",
+          ts: Date.now() - 18 * 60000,
+          unread: true
+        },
+        {
+          id: "rtn_seed_3",
+          kind: "solution",
+          icon: "✓",
+          actorUid: exp1.uid || "vsu_expert_arvind",
+          actorName: exp1.name || "Dr. Arvind Shekhawat",
+          actorRole: "Agri Expert ✓",
+          actorAvatar: exp1.avatar || "./icon-192.png",
+          en: "posted a verified Wheat 21d CRI + EDTA Zinc tank-mix solution.",
+          hi: "ने गेहूं 21d CRI व EDTA जिंक टैंक-मिक्स का प्रमाणित समाधान साझा किया।",
+          postId: "vs_seed_expert_cri",
+          ts: Date.now() - 42 * 60000,
+          unread: false
+        }
+      ];
+      saveNotifState();
+    }
+  }
+
+  function saveNotifState() {
+    try {
+      rtNotifs = rtNotifs.slice(0, 45);
+      localStorage.setItem(NOTIF_STORE_KEY, JSON.stringify(rtNotifs));
+      localStorage.setItem(SEEN_SIGNATURES_KEY, JSON.stringify(seenSigs));
+    } catch (e) {}
+    updateBellBadgeUI();
+  }
+
+  function relTime(tsMs) {
+    const sec = Math.max(2, Math.round((Date.now() - Number(tsMs || Date.now())) / 1000));
+    if (sec < 60) return isHi() ? "अभी" : "Just now";
+    const m = Math.round(sec / 60);
+    if (m < 60) return isHi() ? `${m} मि॰ पहले` : `${m}m ago`;
+    const h = Math.round(m / 60);
+    if (h < 24) return isHi() ? `${h} घं॰ पहले` : `${h}h ago`;
+    return isHi() ? `${Math.round(h / 24)} दिन पहले` : `${Math.round(h / 24)}d ago`;
+  }
+
+  function playSoftChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.11);
+      gain.gain.setValueAtTime(0.035, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } catch (e) {}
+  }
+
+  function updateBellBadgeUI() {
+    const unread = rtNotifs.filter(n => n.unread).length;
+    const badge = document.getElementById("notifUnreadBadge");
+    if (badge) {
+      badge.textContent = unread > 9 ? "9+" : String(unread);
+      badge.classList.toggle("show", unread > 0);
+    }
+  }
+
+  window.syncGlobalTopIdentityChip = function() {
+    const p = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    const img = document.getElementById("topIdentityImg");
+    const pip = document.getElementById("topIdentityPip");
+    if (!img || !pip) return;
+    if (p && p.name) {
+      img.src = p.avatar || "./icon-192.png";
+      pip.textContent = "";
+      pip.classList.add("online");
+    } else {
+      const peers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
+      img.src = (peers[0] && peers[0].avatar) || "./icon-192.png";
+      pip.textContent = "+";
+      pip.classList.remove("online");
+    }
+  };
+
+  window.openGlobalIdentityHub = function() {
+    if (!window.fpVadSambad) return;
+    const p = window.fpVadSambad.getProfile();
+    if (p && p.name) window.fpVadSambad.openMember(p.uid);
+    else window.fpVadSambad.openIdentity();
+  };
+
+  /* ---------------- Push & Toast Live Peer Activity ---------------- */
+  function pushRealtimeNotification(item, showLiveBanner, broadcast) {
+    if (!item || !item.id) return;
+    if (rtNotifs.some(x => x.id === item.id)) return;
+    rtNotifs.unshift(Object.assign({ ts: Date.now(), unread: true }, item));
+    saveNotifState();
+
+    const bell = document.getElementById("notifBellBtn");
+    if (bell) {
+      bell.classList.remove("bell-ring");
+      void bell.offsetWidth;
+      bell.classList.add("bell-ring");
+    }
+
+    if (showLiveBanner) {
+      showRealtimeFloatingToast(rtNotifs[0]);
+      playSoftChime();
+    }
+    if (broadcast && bc) {
+      try { bc.postMessage({ type: "RT_NOTIF", item: rtNotifs[0] }); } catch (e) {}
+    }
+    if (document.getElementById("rtNotifSheet")?.classList.contains("open")) {
+      renderRealtimeHubList();
+    }
+  }
+
+  if (bc) {
+    bc.onmessage = ev => {
+      if (ev.data && ev.data.type === "RT_NOTIF" && ev.data.item) {
+        pushRealtimeNotification(ev.data.item, true, false);
+      }
+    };
+  }
+
+  function showRealtimeFloatingToast(n) {
+    const bar = document.getElementById("fpRtToast");
+    if (!bar) return;
+    clearTimeout(toastTimer);
+    document.getElementById("fpRtToastImg").src = n.actorAvatar || "./icon-192.png";
+    document.getElementById("fpRtToastMsg").innerHTML = `${n.icon || "⚡"} <b>${esc(n.actorName)}</b> ${esc(isHi() ? n.hi : n.en)}`;
+    const btn = document.getElementById("fpRtToastBtn");
+    btn.textContent = isHi() ? "देखें →" : "Engage →";
+    btn.onclick = () => {
+      bar.classList.remove("show");
+      handleNotificationEngage(n.id);
+    };
+    bar.classList.add("show");
+    toastTimer = setTimeout(() => bar.classList.remove("show"), 5600);
+  }
+
+  /* Diff Incoming Remote Posts, Replies & Waves from Google Sheets Polling */
+  window.onRealtimeFeedSnapshot = function(remotePosts, remoteWaves) {
+    const me = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    const myUid = (me && me.uid) || "";
+    const isFirstSync = Object.keys(seenSigs).length === 0;
+
+    (remotePosts || []).forEach(p => {
+      if (!p || !p.id) return;
+      const pSig = "post::" + p.id;
+      if (!seenSigs[pSig]) {
+        seenSigs[pSig] = 1;
+        if (!isFirstSync && p.uid !== myUid) {
+          pushRealtimeNotification({
+            id: "rtn_p_" + p.id,
+            kind: "post",
+            icon: p.mediaType === "video" ? "🎬" : "✍️",
+            actorUid: p.uid,
+            actorName: p.authorName || "Member",
+            actorRole: p.role || "Community",
+            actorAvatar: p.authorAvatar || "./icon-192.png",
+            en: `shared a new ${p.mediaType === "video" ? "10s field video" : "Sambad"}: "${String(p.text || "").slice(0, 58)}…"`,
+            hi: `ने नया ${p.mediaType === "video" ? "10s फील्ड वीडियो" : "संवाद"} साझा किया: "${String(p.text || "").slice(0, 58)}…"`,
+            postId: p.id
+          }, true, true);
+        }
+      }
+      (p.comments || []).forEach(c => {
+        if (!c || !c.id) return;
+        const cSig = "cmt::" + c.id;
+        if (!seenSigs[cSig]) {
+          seenSigs[cSig] = 1;
+          if (!isFirstSync && c.uid !== myUid) {
+            const forMe = (p.uid && p.uid === myUid) || (me && me.name && String(c.text || "").includes(me.name.split(" ")[0]));
+            pushRealtimeNotification({
+              id: "rtn_c_" + c.id,
+              kind: "reply",
+              icon: "💬",
+              actorUid: c.uid,
+              actorName: c.authorName || "Peer",
+              actorRole: c.role || "Member",
+              actorAvatar: c.authorAvatar || "./icon-192.png",
+              en: `${forMe ? "replied to you" : "added a field insight"}: "${String(c.text || "").slice(0, 60)}"`,
+              hi: `${forMe ? "ने आपके संवाद पर जवाब दिया" : "ने चर्चा में सुझाव जोड़ा"}: "${String(c.text || "").slice(0, 60)}"`,
+              postId: p.id
+            }, true, true);
+          }
+        }
+      });
+    });
+
+    (remoteWaves || []).forEach(w => {
+      if (!w || !w.id) return;
+      const wSig = "wave::" + w.id;
+      if (!seenSigs[wSig]) {
+        seenSigs[wSig] = 1;
+        if (!isFirstSync && w.fromUid !== myUid && (!w.toUid || !myUid || w.toUid === myUid)) {
+          pushRealtimeNotification({
+            id: "rtn_w_" + w.id,
+            kind: "wave",
+            icon: "👋",
+            actorUid: w.fromUid,
+            actorName: w.fromName || "Peer",
+            actorRole: w.fromRole || "Member",
+            actorAvatar: w.fromAvatar || "./icon-192.png",
+            en: `waved Namaste to connect: "${w.note || "Let's connect!"}"`,
+            hi: `ने जुड़ने के लिए नमस्ते भेजा: "${w.note || "आइए संवाद करें!"}"`,
+            postId: ""
+          }, true, true);
+        }
+      }
+    });
+
+    saveNotifState();
+  };
+
+  /* ---------------- 1-Tap Wave & Structured Direct Peer Dialogue ---------------- */
+  window.sendRealtimePeerWave = function(targetPeer) {
+    if (!targetPeer || !window.fpVadSambad) return;
+    const me = window.fpVadSambad.getProfile();
+    if (!me || !me.name) {
+      document.getElementById("vsMemberSheet")?.classList.remove("open");
+      window.fpVadSambad.openIdentity();
+      if (typeof showToast === "function") showToast(isHi() ? "नमस्ते भेजने हेतु अपनी पहचान सेव करें" : "Save your quick identity first to wave at peers");
+      return;
+    }
+    const dist = document.getElementById("dist")?.value || "Jaipur";
+    const st = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
+    const note = isHi()
+      ? `👋 नमस्ते ${targetPeer.name}! आइए फ़सल पन्ना पर कृषि अनुभव साझा करें।`
+      : `👋 Namaste ${targetPeer.name}! Let's connect & share crop insights on Fasal Panna.`;
+
+    window.fpVadSambad.postGas({
+      action: "vs_engage",
+      kind: "peer_wave",
+      fromUid: me.uid,
+      fromName: me.name,
+      fromRole: me.role,
+      fromAvatar: String(me.avatar || "").startsWith("data:image/svg") ? "" : String(me.avatar || "").slice(0, 380),
+      toUid: targetPeer.uid,
+      toName: targetPeer.name,
+      district: dist,
+      state: st,
+      note: note
+    });
+
+    pushRealtimeNotification({
+      id: "rtn_mywave_" + Date.now().toString(36),
+      kind: "wave_sent",
+      icon: "🤝",
+      actorUid: targetPeer.uid,
+      actorName: targetPeer.name,
+      actorRole: targetPeer.role || "Peer",
+      actorAvatar: targetPeer.avatar || "./icon-192.png",
+      en: `received your 👋 Namaste wave! Tap to start a direct Sambad thread.`,
+      hi: `को आपका 👋 नमस्ते भेज दिया गया! सीधा संवाद शुरू करने हेतु टैप करें।`,
+      postId: ""
+    }, false, true);
+
+    if (typeof showToast === "function") {
+      showToast(isHi() ? `👋 ${targetPeer.name} को नमस्ते भेज दिया गया!` : `👋 Waved Namaste to ${targetPeer.name}!`);
+    }
+  };
+
+  window.openDirectPeerDialogue = function(targetPeer) {
+    if (!targetPeer || !window.fpVadSambad) return;
+    const me = window.fpVadSambad.getProfile();
+    if (!me || !me.name) {
+      window.fpVadSambad.openIdentity();
+      if (typeof showToast === "function") showToast(isHi() ? "संवाद शुरू करने हेतु पहले अपनी पहचान बनाएं" : "Set your profile identity first to start a dialogue");
+      return;
+    }
+    activeDialoguePeer = targetPeer;
+    const hi = isHi();
+    document.getElementById("vsDlgPeerImg").src = targetPeer.avatar || "./icon-192.png";
+    document.getElementById("vsDlgPeerName").textContent = targetPeer.name;
+    document.getElementById("vsDlgPeerPos").textContent = `${targetPeer.position || ""} • 📍 ${targetPeer.location || "India"}`;
+
+    const myCrop = (me.crops || "").split(",")[0]?.trim() || (typeof cropId !== "undefined" ? cropId : "Mustard");
+    const templates = [
+      {
+        lbl: hi ? "🤝 परिचय व जुड़ाव" : "🤝 Intro & Connect",
+        topic: "yield",
+        txt: hi
+          ? `@${targetPeer.name} नमस्ते! मैं ${me.location || "राजस्थान"} से ${me.position} हूं। आपके ${targetPeer.crops || myCrop} अनुभव से जुड़ना चाहता हूं। #PeerConnect`
+          : `@${targetPeer.name} Namaste! Connecting from ${me.location || "India"} (${me.position}). Would love to exchange notes on ${targetPeer.crops || myCrop} productivity! #PeerConnect`
+      },
+      {
+        lbl: hi ? "❓ खुराक / सलाह पूछें" : "❓ Ask Field Advice",
+        topic: "pest",
+        txt: hi
+          ? `@${targetPeer.name} आपके अनुभव अनुसार वर्तमान मौसम में ${myCrop} में प्रति एकड़ सबसे प्रभावी खुराक व सावधानी क्या रखनी चाहिए? #AskPeer`
+          : `@${targetPeer.name} Based on your field results, what per-acre schedule & precautions worked best for ${myCrop} in current weather? #AskPeer`
+      },
+      {
+        lbl: hi ? "🧪 ट्रायल अनुभव साझा" : "🧪 Compare Trial",
+        topic: "tech",
+        txt: hi
+          ? `@${targetPeer.name} हमने भी अपने क्षेत्र में यह पद्धति आज़माई—आइए परिणाम और लागत बचत की तुलना करें: `
+          : `@${targetPeer.name} We tested a similar protocol in our belt—sharing our observations to compare cost & yield impact: `
+      },
+      {
+        lbl: hi ? "📦 FPO / काउंटर सहयोग" : "📦 FPO / Sourcing",
+        topic: "market",
+        txt: hi
+          ? `@${targetPeer.name} कृषि इनपुट / FPO खरीद एवं क्षेत्रीय सहयोग हेतु संवाद शुरू करना चाहेंगे। #AgriNetwork`
+          : `@${targetPeer.name} Reaching out to explore regional FPO / agri-input collaboration & productivity linkage. #AgriNetwork`
+      }
+    ];
+
+    const tmplBox = document.getElementById("vsDlgTemplates");
+    const txtArea = document.getElementById("vsDlgText");
+    txtArea.value = templates[0].txt;
+    txtArea.setAttribute("data-topic", templates[0].topic);
+
+    tmplBox.innerHTML = templates.map((t, idx) =>
+      `<button type="button" class="vs-tmpl-btn ${idx === 0 ? "on" : ""}" data-tidx="${idx}">${esc(t.lbl)}</button>`
+    ).join("");
+
+    tmplBox.querySelectorAll("[data-tidx]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const chosen = templates[Number(btn.getAttribute("data-tidx"))];
+        txtArea.value = chosen.txt;
+        txtArea.setAttribute("data-topic", chosen.topic);
+        tmplBox.querySelectorAll(".vs-tmpl-btn").forEach(x => x.classList.toggle("on", x === btn));
+        txtArea.focus();
+      });
+    });
+
+    const waBtn = document.getElementById("vsDlgWaDirect");
+    const cleanWa = String(targetPeer.whatsapp || "").replace(/\D+/g, "").slice(-10);
+    if (waBtn) {
+      if (cleanWa.length === 10) {
+        waBtn.style.display = "inline-flex";
+        waBtn.onclick = () => {
+          const msg = `${txtArea.value}\n\n🌐 Connected via Fasal Panna (fasalpanna.in)`;
+          window.open(`https://wa.me/91${cleanWa}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+        };
+      } else {
+        waBtn.style.display = "none";
+      }
+    }
+
+    document.getElementById("vsDialogueSheet").classList.add("open");
+  };
+
+  /* ---------------- Unified Real-Time Notification & Weather Hub ---------------- */
+  window.openUnifiedNotificationHub = function(forceTab) {
+    document.getElementById("seasonalPopup")?.classList.remove("show");
+    if (forceTab) rtHubTab = forceTab;
+    renderRealtimeHubList();
+    document.getElementById("rtNotifSheet")?.classList.add("open");
+  };
+
+  function handleNotificationEngage(nid) {
+    const n = rtNotifs.find(x => x.id === nid);
+    if (!n) return;
+    n.unread = false;
+    saveNotifState();
+    document.getElementById("rtNotifSheet")?.classList.remove("open");
+
+    if (n.postId && window.fpVadSambad) {
+      window.fpVadSambad.focusPost(n.postId, n.kind === "reply" || n.kind === "solution");
+    } else if (n.actorUid && window.fpVadSambad) {
+      if (!document.getElementById("fpTabVadBtn")?.classList.contains("on")) {
+        window.fpVadSambad.open();
+      }
+      setTimeout(() => window.fpVadSambad.openMember(n.actorUid), 80);
+    }
+  }
+
+  function renderRealtimeHubList() {
+    const hi = isHi();
+    document.getElementById("rtTabActBtn")?.classList.toggle("on", rtHubTab === "activity");
+    document.getElementById("rtTabWxBtn")?.classList.toggle("on", rtHubTab === "weather");
+    document.getElementById("rtPaneActivity").style.display = rtHubTab === "activity" ? "block" : "none";
+    document.getElementById("rtPaneWeather").style.display  = rtHubTab === "weather" ? "block" : "none";
+
+    if (rtHubTab === "weather") {
+      if (typeof refreshSeasonalPopupUI === "function") refreshSeasonalPopupUI();
+      const t = document.getElementById("npAlertTitle")?.textContent || "Regional Crop & Weather Watch";
+      const d = document.getElementById("npAlertDesc")?.innerHTML || "";
+      const z = document.getElementById("npZoneLabel")?.textContent || "";
+      document.getElementById("rtWeatherHost").innerHTML = `
+        <div style="background:linear-gradient(135deg,#072217,#064e3b);color:#fff;border-radius:15px;padding:13px;margin-bottom:9px">
+          <div style="font-size:.66rem;font-weight:850;color:#6ee7b7;margin-bottom:4px">📍 ${esc(z)}</div>
+          <div style="font-size:.92rem;font-weight:850;margin-bottom:6px">${esc(t)}</div>
+          <div style="font-size:.78rem;line-height:1.48;color:#e2e8f0">${d}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+          <button type="button" class="dbtn" onclick="switchNotifTab(0);openUnifiedNotificationHub('weather')">🌫️ ${hi ? "कीट अलर्ट" : "Pest Watch"}</button>
+          <button type="button" class="dbtn" onclick="switchNotifTab(1);openUnifiedNotificationHub('weather')">🌧️ ${hi ? "स्प्रे मौसम" : "Spray Window"}</button>
+          <button type="button" class="dbtn" onclick="switchNotifTab(2);openUnifiedNotificationHub('weather')">📈 ${hi ? "मंडी व MSP" : "Mandi & MSP"}</button>
+        </div>
+      `;
+      return;
+    }
+
+    const listEl = document.getElementById("rtNotifList");
+    if (!listEl) return;
+    listEl.innerHTML = rtNotifs.map(n => `
+      <div class="rt-item ${n.unread ? "unread" : ""}">
+        <div class="rt-item-av" data-rt-mem="${esc(n.actorUid || "")}">
+          <img src="${esc(n.actorAvatar || "./icon-192.png")}" alt="">
+          <span class="rt-item-kind">${n.icon || "⚡"}</span>
+        </div>
+        <div class="rt-item-body">
+          <div class="rt-item-msg">
+            <strong>${esc(n.actorName)}</strong>
+            ${n.actorRole ? `<span style="font-size:.62rem;background:#e2e8f0;color:#334155;padding:1px 6px;border-radius:99px;font-weight:800;margin:0 4px">${esc(n.actorRole)}</span>` : ""}
+            ${esc(hi ? n.hi : n.en)}
+          </div>
+          <div class="rt-item-meta">
+            <span>🕒 ${relTime(n.ts)}</span>
+            ${n.unread ? `<span style="color:#059669;font-weight:850">• ${hi ? "नया" : "New"}</span>` : ""}
+          </div>
+          <div class="rt-item-acts">
+            <button type="button" class="rt-act-pill pri" data-rt-go="${esc(n.id)}">${n.postId ? (hi ? "पोस्ट खोलें →" : "Open & Engage →") : (hi ? "प्रोफ़ाइल देखें →" : "View Peer →")}</button>
+            ${n.kind === "wave" ? `<button type="button" class="rt-act-pill" data-rt-waveback="${esc(n.actorUid)}">👋 ${hi ? "नमस्ते लौटाएं" : "Wave Back"}</button>` : ""}
+            ${n.actorUid ? `<button type="button" class="rt-act-pill" data-rt-dialogue="${esc(n.actorUid)}">💬 ${hi ? "संवाद" : "Message"}</button>` : ""}
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll("[data-rt-go]").forEach(b => b.addEventListener("click", () => handleNotificationEngage(b.getAttribute("data-rt-go"))));
+    listEl.querySelectorAll("[data-rt-mem]").forEach(b => b.addEventListener("click", () => {
+      const uid = b.getAttribute("data-rt-mem");
+      if (uid && window.fpVadSambad) {
+        document.getElementById("rtNotifSheet")?.classList.remove("open");
+        window.fpVadSambad.openMember(uid);
+      }
+    }));
+    listEl.querySelectorAll("[data-rt-waveback]").forEach(b => b.addEventListener("click", () => {
+      const uid = b.getAttribute("data-rt-waveback");
+      const peers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
+      const target = peers.find(x => x.uid === uid);
+      if (target) window.sendRealtimePeerWave(target);
+    }));
+    listEl.querySelectorAll("[data-rt-dialogue]").forEach(b => b.addEventListener("click", () => {
+      const uid = b.getAttribute("data-rt-dialogue");
+      const peers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
+      const target = peers.find(x => x.uid === uid);
+      if (target) {
+        document.getElementById("rtNotifSheet")?.classList.remove("open");
+        window.openDirectPeerDialogue(target);
+      }
+    }));
+  }
+
+  /* ---------------- Picture-Stamped Brand Share Studio (fasalpanna.in) ---------------- */
+  function loadImageForCanvas(src) {
+    return new Promise(resolve => {
+      if (!src) { resolve(null); return; }
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
+  function syncCrossPlatformShareButtons() {
+    if (!window.activeSharePayload) return;
+    const u = String(activeSharePayload.url || CANONICAL_BASE).trim();
+    const cleanTxt = String(activeSharePayload.text || "").replace(u, "").trim();
+    const fullMsg = `${cleanTxt}\n\n🌐 Fasal Panna: ${u}`;
+
+    const prev = document.getElementById("sharePreviewBox");
+    if (prev) prev.textContent = fullMsg;
+
+    const wa = document.getElementById("waDirectLink");
+    if (wa) wa.href = `https://wa.me/?text=${encodeURIComponent(fullMsg)}`;
+
+    const tg = document.getElementById("tgDirectLink");
+    if (tg) tg.href = `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(cleanTxt)}`;
+
+    const li = document.getElementById("liDirectLink");
+    if (li) li.href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(u)}`;
+
+    const x = document.getElementById("xDirectLink");
+    if (x) x.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(cleanTxt.slice(0, 200))}&url=${encodeURIComponent(u)}`;
+  }
+
+  if (typeof window.refreshShareSheetUI === "function" && !window.refreshShareSheetUI._v19) {
+    const _origRefresh = window.refreshShareSheetUI;
+    window.refreshShareSheetUI = function() {
+      if (shareMode === "custom" && window._customBrandPayload) {
+        renderCustomShareUI(window._customBrandPayload);
+        syncCrossPlatformShareButtons();
+        return;
+      }
+      const res = _origRefresh.apply(this, arguments);
+      syncCrossPlatformShareButtons();
+      return res;
+    };
+    window.refreshShareSheetUI._v19 = true;
+  }
+
+  if (typeof window.shareActiveVisualPng === "function" && !window.shareActiveVisualPng._v19) {
+    const _origPng = window.shareActiveVisualPng;
+    window.shareActiveVisualPng = function() {
+      if (shareMode === "custom" && window._customBrandPayload) {
+        return exportPictureStampedBrandPng(window._customBrandPayload);
+      }
+      return _origPng.apply(this, arguments);
+    };
+    window.shareActiveVisualPng._v19 = true;
+  }
+
+  function renderCustomShareUI(p) {
+    const hi = isHi();
+    activeSharePayload = p;
+    document.getElementById("lblTabPage").textContent = p.tabLabel || (hi ? "यह कार्ड" : "This Card");
+    ["Page", "Crop", "App"].forEach(k => document.getElementById("shTab" + k)?.classList.toggle("on", k === "Page"));
+    document.getElementById("shShareTitle").textContent = p.sheetHeading || "📤 Share on Fasal Panna";
+    const qrBox = document.getElementById("qrStandeeBox");
+    if (qrBox) {
+      qrBox.classList.add("show");
+      if (typeof drawQrToCanvas === "function") drawQrToCanvas(document.getElementById("appQrCanvas"), p.url, 160, "#0b2218");
+      document.getElementById("qrCardTitle").textContent = p.qrTitle || "Scan to Open on Fasal Panna";
+      document.getElementById("qrCardDesc").textContent  = p.qrDesc || "Opens directly on fasalpanna.in";
+      document.getElementById("qrUrlTag").textContent    = p.url;
+    }
+    const shInstall = document.getElementById("shInstallBtn");
+    if (shInstall) shInstall.style.display = "none";
+    document.getElementById("lblWaMain").textContent   = "WhatsApp";
+    document.getElementById("subWaMain").textContent   = hi ? "सीधे भेजें" : "Send with preview";
+    document.getElementById("lblCopyLink").textContent = hi ? "लिंक कॉपी" : "Copy Direct Link";
+    document.getElementById("subCopyLink").textContent = "fasalpanna.in";
+    document.getElementById("lblShareImg").textContent = hi ? "फोटो पहचान कार्ड (PNG)" : "Photo Brand Card (PNG)";
+    document.getElementById("subShareImg").textContent = hi ? "प्रोफ़ाइल फोटो व QR सहित" : "With User Photo & QR";
+  }
+
+  async function exportPictureStampedBrandPng(p) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 720;
+    canvas.height = 880;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#eef3f1";
+    ctx.fillRect(0, 0, 720, 880);
+
+    const hdr = ctx.createLinearGradient(0, 0, 720, 148);
+    hdr.addColorStop(0, "#051f14");
+    hdr.addColorStop(1, "#064e3b");
+    ctx.fillStyle = hdr;
+    ctx.fillRect(0, 0, 720, 148);
+
+    ctx.fillStyle = "#10b981";
+    ctx.fillRect(34, 22, 210, 28);
+    ctx.fillStyle = "#032215";
+    ctx.font = "bold 13.5px sans-serif";
+    ctx.fillText(p.eyebrow || "FASAL PANNA • VERIFIED", 45, 41);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 31px sans-serif";
+    ctx.fillText("Fasal Panna  |  फ़सल पन्ना", 34, 86);
+    ctx.fillStyle = "#a7f3d0";
+    ctx.font = "bold 16.5px sans-serif";
+    ctx.fillText(p.subHeader || "Smart Farming • 60w Agri News • Vad Sambad", 34, 116);
+
+    const qrTmp = document.createElement("canvas");
+    if (typeof drawQrToCanvas === "function") {
+      drawQrToCanvas(qrTmp, p.url, 104, "#0b2218");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(588, 18, 104, 104);
+      ctx.drawImage(qrTmp, 592, 22, 96, 96);
+    }
+
+    /* White Main Card with Circular Author Identity Portrait */
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(28, 168, 664, 610);
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 168, 664, 610);
+
+    let textStartX = 52;
+    const avImg = await loadImageForCanvas(p.avatarSrc);
+    if (avImg) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(92, 232, 40, 0, Math.PI * 2);
+      ctx.fillStyle = "#10b981";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(92, 232, 36, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(avImg, 56, 196, 72, 72);
+      ctx.restore();
+      textStartX = 146;
+    }
+
+    ctx.fillStyle = "#0b2218";
+    ctx.font = "bold 23px sans-serif";
+    ctx.fillText(String(p.authorName || "Fasal Panna Desk").slice(0, 34), textStartX, 222);
+
+    ctx.fillStyle = "#047857";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(String(p.authorLine || "fasalpanna.in").slice(0, 48), textStartX, 248);
+    if (p.locationLine) {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "bold 14.5px sans-serif";
+      ctx.fillText(String(p.locationLine).slice(0, 52), textStartX, 271);
+    }
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 25px sans-serif";
+    let y = (typeof wrapCanvasText === "function")
+      ? wrapCanvasText(ctx, p.headline || p.title, 52, 324, 616, 34, 3)
+      : 360;
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(52, y + 10, 616, 255);
+    ctx.fillStyle = "#10b981";
+    ctx.fillRect(52, y + 10, 6, 255);
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "19.5px sans-serif";
+    if (typeof wrapCanvasText === "function") {
+      wrapCanvasText(ctx, p.bodyText || "", 72, y + 46, 576, 29, 7);
+    }
+
+    ctx.fillStyle = "#ecfdf5";
+    ctx.fillRect(52, 700, 616, 54);
+    ctx.fillStyle = "#065f46";
+    ctx.font = "bold 17.5px sans-serif";
+    ctx.fillText(p.ctaLine || "Scan QR or open fasalpanna.in to connect directly →", 68, 733);
+
+    ctx.fillStyle = "#0b2218";
+    ctx.fillRect(0, 800, 720, 80);
+    ctx.fillStyle = "#6ee7b7";
+    ctx.font = "bold 23px sans-serif";
+    ctx.fillText("🌐 fasalpanna.in", 34, 848);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "bold 15px sans-serif";
+    ctx.fillText("40-Crop IPM  •  60w Agri News  •  Vad Sambad", 352, 847);
+
+    if (typeof exportOrShareCanvas === "function") {
+      exportOrShareCanvas(canvas, p.fileName || "fasal-panna-card.png", p.title, p.url, "🖼️ Branded Photo Card Ready!");
+    }
+  }
+
+  window.openCustomBrandShare = function(payload) {
+    window._customBrandPayload = payload;
+    shareMode = "custom";
+    if (typeof refreshShareSheetUI === "function") refreshShareSheetUI();
+    if (typeof openSheet === "function") openSheet("shareSheet");
+  };
+
+  window.shareMemberIdentityCard = function(member, karmaScore) {
+    if (!member) return;
+    const url = `${CANONICAL_BASE}#tab=vadsambad&member=${encodeURIComponent(member.uid)}`;
+    const roleStr = String(member.role || "Member").toUpperCase();
+    const cropsLine = member.crops ? `Primary Focus: ${member.crops}` : "Active on Fasal Panna Vad Sambad";
+    window.openCustomBrandShare({
+      tabLabel: "Agri-ID",
+      sheetHeading: "🪪 Share Digital Agri-Identity",
+      eyebrow: "FASAL PANNA • DIGITAL AGRI-ID",
+      subHeader: "Verified Agri-Productivity Network • fasalpanna.in",
+      avatarSrc: member.avatar || "./icon-192.png",
+      authorName: member.name,
+      authorLine: `${roleStr} • ⚡ ${karmaScore || 25} Agri-Impact`,
+      locationLine: `📍 ${member.location || "India"}`,
+      headline: member.position || "Fasal Panna Community Member",
+      bodyText: `${cropsLine}\n\nConnect with ${member.name} on Fasal Panna's Vad Sambad hub to exchange field trials, spray doses, and regional mandi insights.`,
+      ctaLine: "Scan QR or visit fasalpanna.in to wave & start a Sambad →",
+      qrTitle: `${member.name} — Digital Agri-ID`,
+      qrDesc: "Scan to view profile & connect on fasalpanna.in",
+      fileName: `fasal-panna-id-${member.uid}.png`,
+      title: `${member.name} — Fasal Panna Digital Agri-ID`,
+      text: `🪪 *${member.name}* (${roleStr})\n_${member.position || ""}_\n📍 ${member.location || "India"}${member.crops ? "\n🌱 " + member.crops : ""}\n\n🤝 Connect with me on *Fasal Panna (Vad Sambad)*:`,
+      url: url
+    });
+  };
+
+  window.openContextualQuickShare = function() {
+    const isNews = document.getElementById("fpTabNewsBtn")?.classList.contains("on");
+    const isVad  = document.getElementById("fpTabVadBtn")?.classList.contains("on");
+    if (isNews) {
+      const activeNewsBtn = document.querySelector("#newsSlidesHost .slide.active [data-share]");
+      if (activeNewsBtn) { activeNewsBtn.click(); return; }
+    }
+    if (isVad) {
+      const firstVadShare = document.querySelector("#vadSambadStage .vs-card [data-act-share]");
+      if (firstVadShare) { firstVadShare.click(); return; }
+    }
+    shareMode = "page";
+    lastOpenedBmKey = null;
+    if (typeof refreshShareSheetUI === "function") refreshShareSheetUI();
+    if (typeof openSheet === "function") openSheet("shareSheet");
+  };
+
+  /* Intercept Vad Sambad & 60w News Share Buttons -> Open Picture-Stamped Share Studio */
+  document.addEventListener("click", function(e) {
+    const vsBtn = e.target.closest("#vadSambadStage [data-act-share]");
+    if (vsBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const pid = vsBtn.getAttribute("data-act-share");
+      const card = vsBtn.closest(".vs-card");
+      const avSrc  = card?.querySelector(".vs-av-img")?.getAttribute("src") || "./icon-192.png";
+      const author = card?.querySelector(".vs-author-name")?.textContent?.trim() || "Fasal Panna Member";
+      const role   = card?.querySelector(".vs-role-chip")?.textContent?.trim() || "Community";
+      const pos    = card?.querySelector(".vs-author-pos")?.textContent?.trim() || "";
+      const loc    = card?.querySelector(".vs-author-sub")?.textContent?.trim() || "";
+      const txt    = card?.querySelector(".vs-text")?.textContent?.trim() || "";
+      const pollQ  = card?.querySelector(".vs-poll-q")?.textContent?.trim() || "";
+      const url    = `${CANONICAL_BASE}#tab=vadsambad&post=${encodeURIComponent(pid)}`;
+      const mainBody = pollQ ? `${txt}\n📊 Poll: ${pollQ}` : txt;
+
+      window.openCustomBrandShare({
+        tabLabel: "Vad Sambad",
+        sheetHeading: "📤 Share Vad Sambad Post",
+        eyebrow: "FASAL PANNA • VAD SAMBAD",
+        subHeader: "Farmers • Dealers • Students • Agri Experts",
+        avatarSrc: avSrc,
+        authorName: author,
+        authorLine: `${role}${pos ? " • " + pos : ""}`,
+        locationLine: loc,
+        headline: mainBody.slice(0, 110) + (mainBody.length > 110 ? "…" : ""),
+        bodyText: mainBody.slice(0, 380),
+        ctaLine: "Scan QR or open fasalpanna.in to reply on Vad Sambad →",
+        qrTitle: `${author} — Vad Sambad`,
+        qrDesc: "Scan to view & reply directly on fasalpanna.in",
+        fileName: `fasal-panna-sambad-${pid}.png`,
+        title: `${author} on Fasal Panna Vad Sambad`,
+        text: `💬 *${author}* (${role})\n${pos ? "_" + pos + "_\n" : ""}\n${mainBody}\n\n🌾 Reply on *Fasal Panna (Vad Sambad)*:`,
+        url: url
+      });
+      return;
+    }
+
+    const nwBtn = e.target.closest("#newsSlidesHost [data-share]");
+    if (nwBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const sid   = nwBtn.getAttribute("data-share");
+      const slide = nwBtn.closest(".slide");
+      const head  = slide?.querySelector(".nheadline")?.textContent?.trim() || "Fasal Panna 60w News";
+      const sum   = slide?.querySelector(".nsummary")?.textContent?.trim() || "";
+      const take  = slide?.querySelector(".ntake-txt")?.textContent?.trim() || "";
+      const src   = slide?.querySelector(".nsrc-badge")?.textContent?.trim() || "Verified Desk";
+      const url   = `${CANONICAL_BASE}#tab=news&story=${encodeURIComponent(sid)}`;
+
+      window.openCustomBrandShare({
+        tabLabel: "60w Brief",
+        sheetHeading: "📤 Share 60-Word Agri Brief",
+        eyebrow: "FASAL PANNA • 60W LIVE NEWS",
+        subHeader: `${src} • Verified 60-Word Agri & Business Brief`,
+        avatarSrc: "./icon-192.png",
+        authorName: "Fasal Panna 60w Desk",
+        authorLine: src,
+        locationLine: "Bilingual Agri & Startup Intelligence",
+        headline: head,
+        bodyText: `${sum}${take ? "\n\n💡 Impact: " + take : ""}`,
+        ctaLine: "Scan QR or visit fasalpanna.in for live 60-word agri news →",
+        qrTitle: "Fasal Panna — 60w Live Agri News",
+        qrDesc: "Scan to flip 60-word bilingual agri & startup briefs",
+        fileName: `fasal-panna-60w-${sid}.png`,
+        title: `${head} | Fasal Panna 60w News`,
+        text: `📰 *${head}*\n\n${sum}${take ? "\n\n💡 *Impact:* " + take : ""}\n_(${src})_`,
+        url: url
+      });
+    }
+  }, true);
+
+  /* ---------------- Mount Real-Time Toast, Notification Sheet & Direct Dialogue Sheet ---------------- */
+  function mountRealtimeDOM() {
+    const host = document.createElement("div");
+    host.innerHTML = `
+      <!-- Floating Real-Time Peer Activity Toast -->
+      <div class="fp-rt-toast" id="fpRtToast" role="status" aria-live="polite">
+        <img id="fpRtToastImg" src="./icon-192.png" alt="">
+        <div class="fp-rt-toast-txt" id="fpRtToastMsg"></div>
+        <button type="button" class="fp-rt-toast-cta" id="fpRtToastBtn">Engage →</button>
+      </div>
+
+      <!-- Unified Real-Time Activity & Regional Field Watch Hub -->
+      <div class="sheet-backdrop" id="rtNotifSheet" onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="sheet">
+          <div class="sheet-hdr">
+            <h3>🔔 Live Activity &amp; Field Alerts</h3>
+            <button class="close-x" onclick="document.getElementById('rtNotifSheet').classList.remove('open')">✕</button>
+          </div>
+          <div class="rt-hub-tabs">
+            <button type="button" class="rt-htab on" id="rtTabActBtn">⚡ Live Peer Activity</button>
+            <button type="button" class="rt-htab" id="rtTabWxBtn">🌦️ Field &amp; Mandi Watch</button>
+          </div>
+          <div id="rtPaneActivity">
+            <div class="rt-toolbar">
+              <span>🟢 Auto-syncing live community activity</span>
+              <button type="button" style="border:none;background:none;color:#059669;font-weight:800;font-size:.7rem;cursor:pointer" id="rtMarkAllReadBtn">✓ Mark all read</button>
+            </div>
+            <div class="rt-list" id="rtNotifList"></div>
+          </div>
+          <div id="rtPaneWeather" style="display:none">
+            <div id="rtWeatherHost"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Direct Peer Dialogue / Mentorship Launcher ("Know Each Other") -->
+      <div class="sheet-backdrop" id="vsDialogueSheet" onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="sheet">
+          <div class="sheet-hdr">
+            <h3>💬 Start Direct Peer Sambad</h3>
+            <button class="close-x" onclick="document.getElementById('vsDialogueSheet').classList.remove('open')">✕</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:13px;margin-bottom:9px">
+            <img id="vsDlgPeerImg" src="./icon-192.png" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #10b981">
+            <div style="min-width:0;flex:1">
+              <div style="font-size:.86rem;font-weight:850;color:#064e3b" id="vsDlgPeerName">Peer</div>
+              <div style="font-size:.69rem;color:#047857;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="vsDlgPeerPos"></div>
+            </div>
+          </div>
+          <div style="font-size:.69rem;font-weight:800;color:var(--mut);margin-bottom:5px">Pick a Structured Conversation Opener:</div>
+          <div class="vs-intent-templates" id="vsDlgTemplates"></div>
+          <textarea id="vsDlgText" rows="3" maxlength="1000" style="width:100%;border-radius:12px;border:1px solid #cbd5e1;padding:10px;font-size:.81rem;margin-bottom:9px;resize:vertical"></textarea>
+          <div style="display:flex;gap:7px">
+            <button type="button" class="dbtn share" style="flex:1.3;height:40px;font-size:.81rem" id="vsDlgSendBtn">🚀 Post Tagged Sambad</button>
+            <button type="button" class="dbtn" style="flex:0.9;height:40px;font-size:.77rem;display:none;background:#ecfdf5;color:#065f46;border-color:#86efac" id="vsDlgWaDirect">💬 WhatsApp</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(host);
+
+    document.getElementById("rtTabActBtn")?.addEventListener("click", () => { rtHubTab = "activity"; renderRealtimeHubList(); });
+    document.getElementById("rtTabWxBtn")?.addEventListener("click", () => { rtHubTab = "weather"; renderRealtimeHubList(); });
+    document.getElementById("rtMarkAllReadBtn")?.addEventListener("click", () => {
+      rtNotifs.forEach(n => { n.unread = false; });
+      saveNotifState();
+      renderRealtimeHubList();
+    });
+
+    document.getElementById("vsDlgSendBtn")?.addEventListener("click", () => {
+      const txt = (document.getElementById("vsDlgText")?.value || "").trim();
+      const topic = document.getElementById("vsDlgText")?.getAttribute("data-topic") || "yield";
+      if (!txt || !window.fpVadSambad) return;
+      document.getElementById("vsDialogueSheet")?.classList.remove("open");
+      window.fpVadSambad.openComposerWithPreset("text", { text: txt, topic: topic });
+    });
+  }
+
+  /* Deep-Link Spotlight Integrity (Post, Member Agri-ID, 60w News, or Crop Card) */
+  function focusDeepLinkRoute() {
+    const h = window.location.hash || "";
+    if (h.includes("tab=vadsambad")) {
+      if (window.fpVadSambad && !document.getElementById("fpTabVadBtn")?.classList.contains("on")) {
+        window.fpVadSambad.open();
+      }
+      const pm = h.match(/post=([^&]+)/);
+      if (pm && pm[1]) {
+        const pid = decodeURIComponent(pm[1]);
+        let tries = 0;
+        const iv = setInterval(() => {
+          tries++;
+          const card = document.querySelector(`#vadSambadStage .vs-card[data-post-id="${CSS.escape ? CSS.escape(pid) : pid}"]`);
+          if (card) {
+            clearInterval(iv);
+            window.fpVadSambad.focusPost(pid, true);
+          } else if (tries >= 14) clearInterval(iv);
+        }, 350);
+      }
+      const mm = h.match(/member=([^&]+)/);
+      if (mm && mm[1]) {
+        const muid = decodeURIComponent(mm[1]);
+        setTimeout(() => { if (window.fpVadSambad) window.fpVadSambad.openMember(muid); }, 320);
+      }
+    } else if (h.includes("tab=news")) {
+      if (window.fpLiveNews && !document.getElementById("fpTabNewsBtn")?.classList.contains("on")) {
+        window.fpLiveNews.open();
+      }
+    } else if (h.includes("crop=")) {
+      if (document.getElementById("fpTabVadBtn")?.classList.contains("on") || document.getElementById("fpTabNewsBtn")?.classList.contains("on")) {
+        document.getElementById("fpTabCropBtn")?.click();
+      }
+    }
+  }
+
+  function startBackgroundRealtimePulse() {
+    /* Polite 22-second background feed & wave check whenever app is visible & online */
+    setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine && window.fpVadSambad) {
+        window.fpVadSambad.refresh();
+      }
+    }, 22000);
+  }
+
+  function bootV19() {
+    mountRealtimeDOM();
+    loadNotifState();
+    updateBellBadgeUI();
+    setTimeout(() => {
+      window.syncGlobalTopIdentityChip();
+      focusDeepLinkRoute();
+      startBackgroundRealtimePulse();
+    }, 140);
+    window.addEventListener("hashchange", focusDeepLinkRoute);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootV19);
+  else bootV19();
 })();

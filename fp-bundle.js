@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-20-v22.0";
+const ASSET_VERSION = "2026-12-20-v23.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -2540,7 +2540,7 @@ function makeCardUrl(cId, cardId){
 }
 
 function syncUrlHashQuietly(){
-  if(document.getElementById("fpTabNewsBtn")?.classList.contains("on") || document.getElementById("fpTabVadBtn")?.classList.contains("on") || document.getElementById("fpTabMusicBtn")?.classList.contains("on")) return;
+  if(document.getElementById("fpTabNewsBtn")?.classList.contains("on") || document.getElementById("fpTabVadBtn")?.classList.contains("on")) return;
   const item = currentDeckKeys[curSlide];
   if(!item) return;
   const hash = `#state=${encodeURIComponent(stateCode)}&crop=${encodeURIComponent(item.cropId)}&card=${encodeURIComponent(item.cardId)}`;
@@ -5982,7 +5982,6 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if (window.fpMusicStudio && typeof window.fpMusicStudio.hideForOtherTab === "function") {
       window.fpMusicStudio.hideForOtherTab();
     }
-    document.getElementById("fpTabMusicBtn")?.classList.remove("on");
     activeTab = mode;
     const isNews = mode === "news";
     document.body.setAttribute("data-vertical", isNews ? "news" : "crop");
@@ -6239,7 +6238,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
    ======================================================================= */
 (function initFasalPannaGlobalCommunityV21() {
   const VS_PROFILE_KEY = "fp_vs_profile_v17";
-  const VS_POSTS_KEY   = "fp_vs_posts_v21";
+  const VS_POSTS_KEY   = "fp_vs_posts_v23";
   const VS_ENGAGE_KEY  = "fp_vs_engaged_v18";
   const VS_BLOCKED_KEY = "fp_vs_blocked_v17";
   const DEFAULT_GAS_EP = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
@@ -6497,9 +6496,27 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       p.quote = p.quote.quote || null;
     }
     if (p.id === "vs_seed_video_tomato" && !p.musicTrack) {
-      p.musicTrack = { id: "mitti_lofi", title: "Mitti Lo-Fi Chill", sub: "Original Royalty-Free • 82 BPM" };
+      p.musicTrack = {
+        id: "song_chaudhary",
+        kind: "catalog",
+        title: "Chaudhary",
+        artist: "Amit Trivedi & Mame Khan",
+        query: "Chaudhary Amit Trivedi Mame Khan",
+        previewUrl: "",
+        artUrl: "",
+        spotifyUrl: "https://open.spotify.com/search/Chaudhary%20Amit%20Trivedi"
+      };
     } else if (p.id === "vs_seed_farmer_mustard" && !p.musicTrack) {
-      p.musicTrack = { id: "bhor_flute", title: "Bhor Bansuri & Tanpura", sub: "Original Royalty-Free • 68 BPM" };
+      p.musicTrack = {
+        id: "song_kesariya",
+        kind: "catalog",
+        title: "Kesariya",
+        artist: "Pritam & Arijit Singh",
+        query: "Kesariya Arijit Singh",
+        previewUrl: "",
+        artUrl: "",
+        spotifyUrl: "https://open.spotify.com/search/Kesariya%20Arijit%20Singh"
+      };
     }
     p.username = normalizeHandle(p.username || "", p.authorName || "member", p.uid || "");
     (p.comments || []).forEach(c => {
@@ -7545,7 +7562,6 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if (window.fpMusicStudio && typeof window.fpMusicStudio.hideForOtherTab === "function") {
       window.fpMusicStudio.hideForOtherTab();
     }
-    document.getElementById("fpTabMusicBtn")?.classList.remove("on");
     isVadActive = true;
     document.body.setAttribute("data-vertical", "vad");
     const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -7863,17 +7879,26 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if (!box) return;
     if (!compMusicTrack) { box.style.display = "none"; box.innerHTML = ""; return; }
     box.style.display = "block";
-    box.innerHTML = `
-      <div class="vs-music-strip playing" style="margin:0">
-        <div class="vs-mstrip-left">
-          <span class="vs-eq-bars"><i></i><i></i><i></i></span>
-          <div style="min-width:0">
-            <div class="vs-mstrip-title">🎵 ${esc(compMusicTrack.title)}</div>
-            <div class="vs-mstrip-badge">${esc(compMusicTrack.sub || "Zero-Copyright Original Audio")}</div>
+    if (compMusicTrack.spotifyId) {
+      box.innerHTML = `
+        <div style="position:relative">
+          <div class="vs-spotify-embed-wrap" style="margin:0">
+            <iframe src="https://open.spotify.com/embed/track/${esc(compMusicTrack.spotifyId)}?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
           </div>
-        </div>
-        <button type="button" class="vs-mstrip-btn" id="vsClrMusicBtn">✕</button>
-      </div>`;
+          <button type="button" class="dbtn" style="position:absolute;top:6px;right:6px;height:24px;padding:0 8px;width:auto;background:#000;color:#fff" id="vsClrMusicBtn">✕</button>
+        </div>`;
+    } else {
+      const art = compMusicTrack.artUrl || "./icon-192.png";
+      box.innerHTML = `
+        <div class="vs-song-card playing" style="margin:0">
+          <div class="vs-song-art-wrap"><img src="${esc(art)}" alt=""></div>
+          <div class="vs-song-meta">
+            <div class="vs-song-title"><span class="vs-eq-bars"><i></i><i></i><i></i></span><span>${esc(compMusicTrack.title)}</span></div>
+            <div class="vs-song-artist">${esc(compMusicTrack.artist || compMusicTrack.sub || "Song Attached")}</div>
+          </div>
+          <button type="button" class="vs-spotify-open" style="background:#334155;color:#fff" id="vsClrMusicBtn">✕</button>
+        </div>`;
+    }
     document.getElementById("vsClrMusicBtn")?.addEventListener("click", e => {
       e.stopPropagation();
       compMusicTrack = null;
@@ -8103,10 +8128,15 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     } : null;
 
     const musicSnap = compMusicTrack ? {
-      id: compMusicTrack.id,
-      title: compMusicTrack.title,
-      sub: compMusicTrack.sub || "Original Royalty-Free",
-      customUrl: compMusicTrack.customUrl || ""
+      id: compMusicTrack.id || ("song_" + Date.now().toString(36)),
+      kind: compMusicTrack.kind || "catalog",
+      title: compMusicTrack.title || "Song",
+      artist: compMusicTrack.artist || compMusicTrack.sub || "",
+      previewUrl: compMusicTrack.previewUrl || "",
+      artUrl: compMusicTrack.artUrl || "",
+      spotifyId: compMusicTrack.spotifyId || "",
+      spotifyUrl: compMusicTrack.spotifyUrl || `https://open.spotify.com/search/${encodeURIComponent((compMusicTrack.title || "") + " " + (compMusicTrack.artist || ""))}`,
+      query: compMusicTrack.query || ""
     } : null;
 
     /* CASE A: EDIT EXISTING POST */
@@ -8740,19 +8770,33 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     }
 
     let musicStripHtml = "";
-    if (p.musicTrack && p.musicTrack.id) {
-      const isPlayingThis = Boolean(window.fpMusicStudio && window.fpMusicStudio.isPlayingTrack && window.fpMusicStudio.isPlayingTrack(p.musicTrack.id, p.id));
-      musicStripHtml = `
-        <div class="vs-music-strip ${isPlayingThis ? "playing" : ""}" data-play-post-track="${esc(p.id)}">
-          <div class="vs-mstrip-left">
-            <span class="vs-eq-bars"><i></i><i></i><i></i></span>
-            <div style="min-width:0">
-              <div class="vs-mstrip-title">🎵 ${esc(p.musicTrack.title)}</div>
-              <div class="vs-mstrip-badge">${esc(p.musicTrack.sub || (isHi ? "कॉपीराइट-मुक्त संगीत" : "Zero-Copyright Original"))}</div>
+    if (p.musicTrack && (p.musicTrack.id || p.musicTrack.spotifyId)) {
+      if (p.musicTrack.spotifyId) {
+        musicStripHtml = `
+          <div class="vs-spotify-embed-wrap">
+            <iframe src="https://open.spotify.com/embed/track/${esc(p.musicTrack.spotifyId)}?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+          </div>`;
+      } else {
+        const isPlayingThis = Boolean(window.fpMusicStudio && window.fpMusicStudio.isPlayingTrack && window.fpMusicStudio.isPlayingTrack(p.musicTrack.id, p.id));
+        const art = p.musicTrack.artUrl || "./icon-192.png";
+        const spUrl = p.musicTrack.spotifyUrl || `https://open.spotify.com/search/${encodeURIComponent((p.musicTrack.title || "") + " " + (p.musicTrack.artist || ""))}`;
+        musicStripHtml = `
+          <div class="vs-song-card ${isPlayingThis ? "playing" : ""}" data-play-post-track="${esc(p.id)}">
+            <div class="vs-song-art-wrap">
+              <img src="${esc(art)}" alt="" loading="lazy">
+              <span class="vs-song-play-ov">${isPlayingThis ? "⏸" : "▶"}</span>
             </div>
-          </div>
-          <span class="vs-mstrip-btn">${isPlayingThis ? (isHi ? "⏸ रोकें" : "⏸ Pause") : (isHi ? "▶ सुनें" : "▶ Listen")}</span>
-        </div>`;
+            <div class="vs-song-meta">
+              <div class="vs-song-title">
+                ${isPlayingThis ? '<span class="vs-eq-bars"><i></i><i></i><i></i></span>' : "<span>🎵</span>"}
+                <span>${esc(p.musicTrack.title)}</span>
+              </div>
+              <div class="vs-song-artist">${esc(p.musicTrack.artist || p.musicTrack.sub || "Official Preview")}</div>
+              <div class="vs-song-prog"><i data-song-prog="${esc(p.id)}" style="width:${isPlayingThis ? "45%" : "0%"}"></i></div>
+            </div>
+            <a class="vs-spotify-open" href="${esc(spUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Listen full song on Spotify">🟢 Spotify ↗</a>
+          </div>`;
+      }
     }
 
     let pollHtml = "";
@@ -8859,25 +8903,25 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
             <span class="vs-av-emblem">${rm.icon}</span>
           </div>
           <div style="min-width:0;flex:1">
-            <div style="display:flex;align-items:center;gap:4.5px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:4.5px;min-width:0">
               <span class="vs-author-name" data-open-uid="${esc(p.uid)}">${esc(p.authorName)}</span>
               ${p.verified ? '<span class="vs-ver-tick" title="Verified">✓</span>' : ""}
               <span class="vs-role-chip role-${esc(p.role)}">${rm.icon} ${isHi ? rm.hi : rm.en}</span>
             </div>
-            <div class="vs-author-sub" style="margin-top:2px">
+            <div class="vs-author-sub" style="margin-top:2px;flex-wrap:nowrap;overflow:hidden">
               <span class="vs-handle-tag" data-open-uid="${esc(p.uid)}">@${esc(handle)}</span>
               <span>•</span>
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:155px">${esc(p.location || p.position)}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.location || "India")}</span>
               <span>•</span>
-              <span>${esc(fmtPostRelTime(p.createdAt, isHi))}</span>${p.edited ? `<span class="vs-edited-tag">• ${isHi ? "संपादित" : "edited"}</span>` : ""}
+              <span style="flex-shrink:0">${esc(fmtPostRelTime(p.createdAt, isHi))}</span>${p.edited ? `<span class="vs-edited-tag">• ${isHi ? "संपादित" : "edited"}</span>` : ""}
             </div>
           </div>
         </div>
         <div class="vs-hdr-right">
           ${isMe
-            ? `<button type="button" class="vs-follow-pill" data-edit-post="${esc(p.id)}" title="Edit">✏️ ${isHi ? "एडिट" : "Edit"}</button>`
-            : `<button type="button" class="vs-follow-pill" data-dm-uid="${esc(p.uid)}" title="Direct Message">✉️ ${isHi ? "संदेश" : "Message"}</button>
-               <button type="button" class="vs-follow-pill ${isFollowing ? "on" : ""}" data-follow-uid="${esc(p.uid)}">${isFollowing ? "✓" : "+"}</button>`}
+            ? `<button type="button" class="vs-follow-pill" data-edit-post="${esc(p.id)}" title="Edit">✏️</button>`
+            : `<button type="button" class="vs-icon-pill" data-dm-uid="${esc(p.uid)}" title="Direct Message">✉️</button>
+               <button type="button" class="vs-follow-pill ${isFollowing ? "on" : ""}" data-follow-uid="${esc(p.uid)}">${isFollowing ? "✓" : (isHi ? "+ जुड़ें" : "+ Follow")}</button>`}
           <button type="button" class="vs-dots-btn" data-menu-btn="${esc(p.id)}" aria-label="More">⋯</button>
           <div class="vs-menu-pop ${openMenuId === p.id ? "open" : ""}" data-menu-box="${esc(p.id)}">
             ${isMe ? `
@@ -9425,11 +9469,15 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     });
 
     stage.querySelectorAll("[data-play-post-track]").forEach(strip => {
-      strip.addEventListener("click", e => {
+      strip.addEventListener("click", async e => {
+        if (e.target.closest("a")) return;
         e.stopPropagation();
         const p = posts.find(x => x.id === strip.getAttribute("data-play-post-track"));
         if (p && p.musicTrack && window.fpMusicStudio) {
-          window.fpMusicStudio.toggleTrackFromPost(p.musicTrack, p.id);
+          await window.fpMusicStudio.toggleTrackFromPost(p.musicTrack, p.id, updatedTrack => {
+            Object.assign(p.musicTrack, updatedTrack);
+            saveLocalPosts();
+          });
           renderFeed();
         }
       });
@@ -10496,7 +10544,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
    FASAL PANNA v21.0 — INTERACTIVE UPPER MODULE & VERTICAL GESTURE ENGINE
    ======================================================================= */
 (function initUpperModuleUXV20() {
-  const VERTICAL_ORDER = ["crop", "news", "vad", "music"];
+  const VERTICAL_ORDER = ["crop", "news", "vad"];
 
   function isHi() {
     return (typeof lang !== "undefined" && lang === "hi") || (document.getElementById("langBtn")?.textContent?.trim() === "EN");
@@ -10514,8 +10562,6 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       document.getElementById("fpTabNewsBtn")?.click();
     } else if (target === "vad") {
       document.getElementById("fpTabVadBtn")?.click();
-    } else if (target === "music") {
-      document.getElementById("fpTabMusicBtn")?.click();
     }
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
     syncUpperQuickDrawerLabels();
@@ -10617,113 +10663,38 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   else bootUpperV20();
 })();
 ;
+;
 /* =======================================================================
-   FASAL PANNA v22.0 — ZERO-COPYRIGHT MUSIC APP VERTICAL, MUSIC LIBRARY
-   PICKER & 1-ON-1 INDIVIDUAL DIRECT MESSAGING (DM) ENGINE
+   FASAL PANNA v23.0 — REAL SONG SEARCH (BOLLYWOOD / REGIONAL / GLOBAL
+   30s PREVIEWS) + OFFICIAL SPOTIFY EMBEDS + 1-ON-1 DIRECT MESSAGING
    ======================================================================= */
-(function initFasalPannaMusicAndDmV22() {
-  const FAV_TRACKS_KEY = "fp_music_favs_v22";
+(function initFasalPannaRealSongsAndDmV23() {
   const DM_STORE_KEY   = "fp_vs_dms_v22";
+  const SONG_CACHE_KEY = "fp_song_search_cache_v23";
 
-  /* 100% Original Procedural Royalty-Free Instrumental Catalog (Zero Copyright / Play Store Safe) */
-  const MUSIC_CATALOG = [
-    {
-      id: "bhor_flute", mood: "morning", icon: "🪈", color: "#059669",
-      title: "Bhor Bansuri & Tanpura", hiTitle: "भोर बांसुरी व तानपुरा",
-      sub: "Original Morning Raga • 68 BPM • Zero-Copyright",
-      bpm: 68, rootHz: 261.63, scale: [0, 1, 4, 5, 7, 8, 11, 12], wave: "sine", style: "flute", drone: true, beat: false
-    },
-    {
-      id: "mitti_lofi", mood: "focus", icon: "🎧", color: "#7c3aed",
-      title: "Mitti Lo-Fi Chill", hiTitle: "मिट्टी लो-फ़ाई चिल",
-      sub: "Warm Keys & Soft Groove • 82 BPM • Zero-Copyright",
-      bpm: 82, rootHz: 220.00, scale: [0, 3, 5, 7, 10, 12], wave: "triangle", style: "lofi", drone: false, beat: true
-    },
-    {
-      id: "harvest_dhol", mood: "beats", icon: "🥁", color: "#ea580c",
-      title: "Harvest Folk Groove", hiTitle: "फ़सल उत्सव ढोल बीट",
-      sub: "Upbeat Folk Percussion • 108 BPM • Zero-Copyright",
-      bpm: 108, rootHz: 293.66, scale: [0, 2, 4, 7, 9, 12], wave: "triangle", style: "pluck", drone: true, beat: true
-    },
-    {
-      id: "sawan_santoor", mood: "calm", icon: "🌧️", color: "#0284c7",
-      title: "Monsoon Santoor & Rain", hiTitle: "सावन संतूर व फुहार",
-      sub: "Gentle Rain & Plucked Strings • 74 BPM • Zero-Copyright",
-      bpm: 74, rootHz: 246.94, scale: [0, 2, 5, 7, 9, 12], wave: "sine", style: "pluck", drone: false, beat: false, rain: true
-    },
-    {
-      id: "agritech_pulse", mood: "beats", icon: "🚀", color: "#2563eb",
-      title: "Agri-Builder Synth Pulse", hiTitle: "एग्री-बिल्डर सिंथ पल्स",
-      sub: "Modern Creator Drive • 114 BPM • Zero-Copyright",
-      bpm: 114, rootHz: 196.00, scale: [0, 2, 4, 7, 9, 11, 12], wave: "sawtooth", style: "synth", drone: false, beat: true
-    },
-    {
-      id: "evening_strings", mood: "morning", icon: "🎸", color: "#d97706",
-      title: "Sunset Acoustic Fields", hiTitle: "शाम की एकॉस्टिक धुन",
-      sub: "Warm Arpeggio Strings • 86 BPM • Zero-Copyright",
-      bpm: 86, rootHz: 261.63, scale: [0, 2, 4, 5, 7, 9, 12], wave: "triangle", style: "pluck", drone: false, beat: true
-    },
-    {
-      id: "scholar_alpha", mood: "focus", icon: "🎓", color: "#4f46e5",
-      title: "Scholar Deep Focus", hiTitle: "स्कॉलर डीप फ़ोकस",
-      sub: "Ambient Study Pad & Bell • 70 BPM • Zero-Copyright",
-      bpm: 70, rootHz: 174.61, scale: [0, 4, 7, 11, 12], wave: "sine", style: "bell", drone: true, beat: false
-    },
-    {
-      id: "marudhar_folk", mood: "morning", icon: "🐪", color: "#b45309",
-      title: "Desert Sunrise Melody", hiTitle: "मरुधर सूर्योदय धुन",
-      sub: "Folk Pentatonic & Drone • 78 BPM • Zero-Copyright",
-      bpm: 78, rootHz: 293.66, scale: [0, 2, 4, 7, 9, 12], wave: "sine", style: "flute", drone: true, beat: true
-    },
-    {
-      id: "greenhouse_zen", mood: "calm", icon: "🌿", color: "#0d9488",
-      title: "Orchard Breeze Zen", hiTitle: "बागवानी शांत मरिम्बा",
-      sub: "Marimba & Soft Wind • 76 BPM • Zero-Copyright",
-      bpm: 76, rootHz: 329.63, scale: [0, 2, 4, 7, 9, 12], wave: "sine", style: "bell", drone: false, beat: false
-    },
-    {
-      id: "mandi_sunrise", mood: "beats", icon: "⚡", color: "#db2777",
-      title: "Mandi Express Rhythm", hiTitle: "मंडी एक्सप्रेस रिदम",
-      sub: "Energetic Reel Soundtrack • 118 BPM • Zero-Copyright",
-      bpm: 118, rootHz: 220.00, scale: [0, 3, 5, 7, 10, 12], wave: "triangle", style: "synth", drone: false, beat: true
-    }
+  const VIBE_PRESETS = [
+    { id: "trending", en: "🔥 Trending India",  hi: "🔥 ट्रेंडिंग गाने",   q: "Arijit Singh Pritam Hindi Hits" },
+    { id: "desi",     en: "🌾 Desi & Folk",     hi: "🌾 देसी व लोकगीत",   q: "Coke Studio Bharat Amit Trivedi Mame Khan" },
+    { id: "punjabi",  en: "⚡ Punjabi Vibes",   hi: "⚡ पंजाबी हिट्स",    q: "Diljit Dosanjh Punjabi Hits" },
+    { id: "inspire",  en: "🚀 Motivational",    hi: "🚀 प्रेरणादायक",      q: "Kar Har Maidan Fateh Chak De Lakshya" },
+    { id: "chill",    en: "🎧 Indie & Acoustic",hi: "🎧 सुकून व इंडी",     q: "Prateek Kuhad Anuv Jain Acoustic" },
+    { id: "global",   en: "🌍 Global Pop",      hi: "🌍 ग्लोबल हिट्स",     q: "Coldplay Ed Sheeran The Weeknd" }
   ];
 
-  const MOODS = [
-    { id: "all",     icon: "🎵", en: "All Tracks",    hi: "सभी धुनें" },
-    { id: "morning", icon: "🌅", en: "Morning Field", hi: "सुबह की धुन" },
-    { id: "beats",   icon: "🥁", en: "Reel Beats",    hi: "रील बीट्स" },
-    { id: "focus",   icon: "🎧", en: "Focus & Study", hi: "एकाग्रता" },
-    { id: "calm",    icon: "🌧️", en: "Monsoon Calm",  hi: "शांत सावन" },
-    { id: "favs",    icon: "❤️", en: "Favorites",     hi: "पसंदीदा" }
-  ];
-
-  let isMusicTabActive = false;
-  let activeMood = "all";
-  let curTrack = MUSIC_CATALOG[0];
-  let isPlaying = false;
-  let activePostContextId = "";
-  let volumeVal = 0.72;
-  let sleepMins = 0; // 0 = continuous, 15, 30
-  let sleepTimerId = null;
-  let favIds = [];
+  let songCache = {};
+  let activeVibe = "trending";
+  let lastResults = [];
   let pickerCallback = null;
+  let searchDebounce = null;
 
-  /* Web Audio Synthesizer State */
-  let audioCtx = null;
-  let masterGain = null;
-  let analyser = null;
-  let seqTimer = null;
-  let droneNodes = [];
-  let rainNode = null;
-  let extAudioEl = null;
-  let stepCounter = 0;
-  let vizRaf = 0;
+  /* HTML5 Official Preview Audio Player */
+  let previewAudio = null;
+  let playingSong = null; // { id, title, artist, artUrl, previewUrl }
+  let playingPostId = "";
 
-  /* Direct Messaging State */
+  /* 1-on-1 Direct Messaging State */
   let dms = [];
   let activeChatPeer = null;
-  let dmMusicAttach = null;
 
   function isHi() {
     return (typeof lang !== "undefined" && lang === "hi") || (document.getElementById("langBtn")?.textContent?.trim() === "EN");
@@ -10735,8 +10706,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  function loadMusicAndDmStorage() {
-    try { favIds = JSON.parse(localStorage.getItem(FAV_TRACKS_KEY) || "[]") || []; } catch (e) { favIds = []; }
+  function loadStorage() {
+    try { songCache = JSON.parse(localStorage.getItem(SONG_CACHE_KEY) || "{}") || {}; } catch (e) { songCache = {}; }
     try { dms = JSON.parse(localStorage.getItem(DM_STORE_KEY) || "null") || []; } catch (e) { dms = []; }
     if (!dms.length) {
       dms = [
@@ -10757,317 +10728,255 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     }
   }
 
+  function saveSongCache() {
+    try {
+      const keys = Object.keys(songCache);
+      if (keys.length > 35) delete songCache[keys[0]];
+      localStorage.setItem(SONG_CACHE_KEY, JSON.stringify(songCache));
+    } catch (e) {}
+  }
+
   function saveDmsLocal() {
     try { localStorage.setItem(DM_STORE_KEY, JSON.stringify(dms.slice(-160))); } catch (e) {}
   }
 
-  /* ---------------- Real-Time Web Audio Royalty-Free Synthesizer ---------------- */
-  function ensureAudioContext() {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    if (!audioCtx) {
-      audioCtx = new AC();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = volumeVal * 0.42;
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 64;
-      masterGain.connect(analyser);
-      analyser.connect(audioCtx.destination);
-    }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
+  /* ---------------- Resilient Global Song Catalog Search (CORS + JSONP Fallback) ---------------- */
+  function mapItunesRow(r) {
+    if (!r || !r.previewUrl) return null;
+    const title = String(r.trackName || "Song").trim();
+    const artist = String(r.artistName || "Artist").trim();
+    const art = String(r.artworkUrl100 || r.artworkUrl60 || "").replace("100x100bb", "200x200bb");
+    return {
+      id: "it_" + (r.trackId || Math.random().toString(36).slice(2, 9)),
+      kind: "catalog",
+      title: title,
+      artist: artist,
+      album: String(r.collectionName || "").trim(),
+      previewUrl: r.previewUrl,
+      artUrl: art,
+      spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(title + " " + artist)}`
+    };
   }
 
-  function stopSynthNodes() {
-    clearInterval(seqTimer);
-    seqTimer = null;
-    droneNodes.forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} });
-    droneNodes = [];
-    if (rainNode) { try { rainNode.stop(); rainNode.disconnect(); } catch (e) {} rainNode = null; }
-    if (extAudioEl) { try { extAudioEl.pause(); } catch (e) {} }
+  function jsonpItunesSearch(term, limit) {
+    return new Promise(resolve => {
+      const cbName = "_fpItunesCb_" + Date.now() + "_" + Math.floor(Math.random() * 9999);
+      const script = document.createElement("script");
+      let settled = false;
+      const cleanup = () => {
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      const tm = setTimeout(() => {
+        if (!settled) { settled = true; cleanup(); resolve([]); }
+      }, 7500);
+
+      window[cbName] = data => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(tm);
+        cleanup();
+        const items = (data && Array.isArray(data.results)) ? data.results.map(mapItunesRow).filter(Boolean) : [];
+        resolve(items);
+      };
+      script.onerror = () => {
+        if (!settled) { settled = true; clearTimeout(tm); cleanup(); resolve([]); }
+      };
+      script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=IN&media=music&entity=song&limit=${limit || 16}&callback=${cbName}`;
+      document.head.appendChild(script);
+    });
   }
 
-  function triggerSynthNote(freq, durSec, trk) {
-    if (!audioCtx || !masterGain) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-
-    if (trk.style === "synth") {
-      const flt = audioCtx.createBiquadFilter();
-      flt.type = "lowpass";
-      flt.frequency.setValueAtTime(980, now);
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.18, now + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.001, now + durSec);
-      osc.connect(flt); flt.connect(g); g.connect(masterGain);
-    } else if (trk.style === "flute") {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, now);
-      /* Gentle bansuri breath vibrato */
-      const vib = audioCtx.createOscillator();
-      const vibG = audioCtx.createGain();
-      vib.frequency.value = 5.2;
-      vibG.gain.value = 3.2;
-      vib.connect(vibG); vibG.connect(osc.frequency);
-      vib.start(now); vib.stop(now + durSec + 0.05);
-
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.26, now + 0.12);
-      g.gain.exponentialRampToValueAtTime(0.001, now + durSec);
-      osc.connect(g); g.connect(masterGain);
-    } else {
-      osc.type = trk.wave || "triangle";
-      osc.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.24, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, now + durSec);
-      osc.connect(g); g.connect(masterGain);
+  async function searchRealSongsCatalog(query, limit = 16) {
+    const q = String(query || "").trim();
+    if (!q) return [];
+    const cKey = q.toLowerCase();
+    if (Array.isArray(songCache[cKey]) && songCache[cKey].length) {
+      return songCache[cKey];
     }
-    osc.start(now);
-    osc.stop(now + durSec + 0.04);
-  }
+    if (!navigator.onLine) return [];
 
-  function triggerSoftPercussion(isKick) {
-    if (!audioCtx || !masterGain) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    osc.type = "sine";
-    if (isKick) {
-      osc.frequency.setValueAtTime(128, now);
-      osc.frequency.exponentialRampToValueAtTime(46, now + 0.14);
-      g.gain.setValueAtTime(0.32, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-    } else {
-      /* Dholak / Tabla high resonant tap */
-      osc.frequency.setValueAtTime(295, now);
-      osc.frequency.exponentialRampToValueAtTime(185, now + 0.09);
-      g.gain.setValueAtTime(0.16, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-    }
-    osc.connect(g);
-    g.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.18);
-  }
-
-  function startTrackPlayback(trackObj, postIdContext) {
-    stopSynthNodes();
-    const found = MUSIC_CATALOG.find(t => t.id === (trackObj && trackObj.id)) || trackObj || MUSIC_CATALOG[0];
-    curTrack = found;
-    activePostContextId = postIdContext || "";
-    isPlaying = true;
-
-    /* Custom CC0 / User Audio URL support */
-    if (found.customUrl) {
-      if (!extAudioEl) {
-        extAudioEl = new Audio();
-        extAudioEl.crossOrigin = "anonymous";
-        extAudioEl.loop = true;
+    /* 1. Try fast CORS fetch first */
+    try {
+      const ctrl = new AbortController();
+      const tm = setTimeout(() => ctrl.abort(), 5500);
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&media=music&entity=song&limit=${limit}`, {
+        signal: ctrl.signal
+      });
+      clearTimeout(tm);
+      if (res.ok) {
+        const data = await res.json();
+        const items = (data && Array.isArray(data.results)) ? data.results.map(mapItunesRow).filter(Boolean) : [];
+        if (items.length) {
+          songCache[cKey] = items;
+          saveSongCache();
+          return items;
+        }
       }
-      extAudioEl.src = found.customUrl;
-      extAudioEl.volume = volumeVal;
-      extAudioEl.play().catch(() => {});
-      syncMiniPlayerBar();
-      if (isMusicTabActive) renderMusicStage();
+    } catch (e) {}
+
+    /* 2. Automatic JSONP fallback (immune to strict WebView CORS filters) */
+    const fallbackItems = await jsonpItunesSearch(q, limit);
+    if (fallbackItems.length) {
+      songCache[cKey] = fallbackItems;
+      saveSongCache();
+    }
+    return fallbackItems;
+  }
+
+  /* Extract Spotify Track ID from any open.spotify.com/track/... or spotify:track:... link */
+  function extractSpotifyTrackId(rawInput) {
+    const s = String(rawInput || "").trim();
+    let m = s.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]{15,26})/i);
+    if (m && m[1]) return m[1];
+    m = s.match(/spotify:track:([A-Za-z0-9]{15,26})/i);
+    if (m && m[1]) return m[1];
+    return "";
+  }
+
+  /* ---------------- Official 30-Second Real-Song Preview Audio Engine ---------------- */
+  function ensurePreviewAudio() {
+    if (!previewAudio) {
+      previewAudio = new Audio();
+      previewAudio.preload = "auto";
+      previewAudio.addEventListener("timeupdate", () => {
+        if (!playingPostId || !previewAudio.duration) return;
+        const pct = Math.min(100, (previewAudio.currentTime / previewAudio.duration) * 100);
+        document.querySelectorAll(`[data-song-prog="${CSS.escape ? CSS.escape(playingPostId) : playingPostId}"]`).forEach(bar => {
+          bar.style.width = pct.toFixed(1) + "%";
+        });
+      });
+      previewAudio.addEventListener("ended", () => {
+        stopSongPreview();
+      });
+      previewAudio.addEventListener("error", () => {
+        stopSongPreview();
+      });
+    }
+    return previewAudio;
+  }
+
+  function stopSongPreview() {
+    if (previewAudio) {
+      try { previewAudio.pause(); previewAudio.currentTime = 0; } catch (e) {}
+    }
+    playingSong = null;
+    playingPostId = "";
+    syncMiniSongPill();
+    refreshPickerPlayStates();
+  }
+
+  async function playOrToggleRealSong(trackObj, postContextId, onHydrated) {
+    if (!trackObj) return;
+    if (playingSong && playingSong.id === trackObj.id && (!postContextId || playingPostId === postContextId)) {
+      stopSongPreview();
       return;
     }
 
-    const ctx = ensureAudioContext();
-    if (!ctx) return;
-
-    /* Optional warm Tanpura / Pad fifth drone */
-    if (found.drone) {
-      [found.rootHz * 0.5, found.rootHz * 0.75].forEach(dHz => {
-        const dOsc = ctx.createOscillator();
-        const dGain = ctx.createGain();
-        dOsc.type = "sine";
-        dOsc.frequency.value = dHz;
-        dGain.gain.value = 0.055;
-        dOsc.connect(dGain);
-        dGain.connect(masterGain);
-        dOsc.start();
-        droneNodes.push(dOsc);
-      });
+    /* Hydrate seed or uncached song preview URL transparently on first tap */
+    if (!trackObj.previewUrl && (trackObj.query || trackObj.title)) {
+      const hits = await searchRealSongsCatalog(trackObj.query || `${trackObj.title} ${trackObj.artist || ""}`, 3);
+      if (hits[0]) {
+        trackObj.previewUrl = hits[0].previewUrl;
+        trackObj.artUrl = trackObj.artUrl || hits[0].artUrl;
+        if (typeof onHydrated === "function") onHydrated(trackObj);
+      }
     }
 
-    /* Optional gentle Monsoon Rain pink-noise ambience */
-    if (found.rain) {
-      const bufSize = ctx.sampleRate * 2;
-      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      let b0 = 0, b1 = 0, b2 = 0;
-      for (let i = 0; i < bufSize; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.997 * b0 + white * 0.029;
-        b1 = 0.985 * b1 + white * 0.032;
-        b2 = 0.950 * b2 + white * 0.048;
-        data[i] = (b0 + b1 + b2) * 0.18;
-      }
-      const src = ctx.createBufferSource();
-      const rg = ctx.createGain();
-      src.buffer = buf;
-      src.loop = true;
-      rg.gain.value = 0.09;
-      src.connect(rg);
-      rg.connect(masterGain);
-      src.start();
-      rainNode = src;
+    if (!trackObj.previewUrl) {
+      if (trackObj.spotifyUrl) window.open(trackObj.spotifyUrl, "_blank", "noopener");
+      return;
     }
 
-    stepCounter = 0;
-    const stepMs = Math.round((60 / (found.bpm || 80)) * 500); // Eighth-note pulse
-    const patternIdx = [0, 2, 4, 3, 5, 4, 2, 1, 0, 4, 5, 3, 2, 4, 1, 0];
-
-    const fireStep = () => {
-      if (!isPlaying) return;
-      const sc = found.scale || [0, 2, 4, 7, 9, 12];
-      const deg = sc[patternIdx[stepCounter % patternIdx.length] % sc.length];
-      const octaveShift = (stepCounter % 8 === 4) ? 12 : 0;
-      const freq = (found.rootHz || 240) * Math.pow(2, (deg + octaveShift) / 12);
-
-      if (stepCounter % 2 === 0 || (stepCounter % 3 === 0 && found.style !== "flute")) {
-        const dur = found.style === "flute" ? (stepMs / 1000) * 2.1 : (stepMs / 1000) * 1.45;
-        triggerSynthNote(freq, dur, found);
-      }
-      if (found.beat) {
-        if (stepCounter % 4 === 0) triggerSoftPercussion(true);
-        else if (stepCounter % 4 === 2 || stepCounter % 8 === 7) triggerSoftPercussion(false);
-      }
-      stepCounter++;
-    };
-
-    fireStep();
-    seqTimer = setInterval(fireStep, stepMs);
-    syncMiniPlayerBar();
-    if (isMusicTabActive) renderMusicStage();
+    const aud = ensurePreviewAudio();
+    aud.src = trackObj.previewUrl;
+    playingSong = trackObj;
+    playingPostId = postContextId || "";
+    try {
+      await aud.play();
+    } catch (e) {
+      stopSongPreview();
+      return;
+    }
+    syncMiniSongPill();
+    refreshPickerPlayStates();
   }
 
-  function pausePlayback() {
-    isPlaying = false;
-    activePostContextId = "";
-    stopSynthNodes();
-    syncMiniPlayerBar();
-    if (isMusicTabActive) renderMusicStage();
-  }
-
-  function togglePlayCurrent() {
-    if (isPlaying) pausePlayback();
-    else startTrackPlayback(curTrack, "");
-  }
-
-  function stepTrack(dir) {
-    const list = getVisibleTracks();
-    const curI = Math.max(0, list.findIndex(t => t.id === curTrack.id));
-    const nxt = list[(curI + dir + list.length) % list.length] || MUSIC_CATALOG[0];
-    startTrackPlayback(nxt, "");
-  }
-
-  function getVisibleTracks() {
-    if (activeMood === "favs") return MUSIC_CATALOG.filter(t => favIds.includes(t.id));
-    if (activeMood === "all") return MUSIC_CATALOG;
-    return MUSIC_CATALOG.filter(t => t.mood === activeMood);
-  }
-
-  function syncMiniPlayerBar() {
+  function syncMiniSongPill() {
     const bar = document.getElementById("fpMiniMusicBar");
     if (!bar) return;
-    if (isPlaying && !isMusicTabActive) {
+    if (playingSong) {
       bar.classList.add("show");
-      const hi = isHi();
-      document.getElementById("fpMiniMusicTxt").textContent = `🎵 ${(hi && curTrack.hiTitle) ? curTrack.hiTitle : curTrack.title}`;
+      const img = document.getElementById("fpMiniMusicImg");
+      if (img) img.src = playingSong.artUrl || "./icon-192.png";
+      document.getElementById("fpMiniMusicTxt").textContent = `${playingSong.title} • ${playingSong.artist || ""}`;
     } else {
       bar.classList.remove("show");
     }
   }
 
-  function startVisualizerLoop() {
-    cancelAnimationFrame(vizRaf);
-    const cv = document.getElementById("msVizCanvas");
-    if (!cv) return;
-    const ctx = cv.getContext("2d");
-    const bins = new Uint8Array(32);
-
-    function paint() {
-      if (!cv.isConnected) return;
-      const W = cv.width, H = cv.height;
-      ctx.clearRect(0, 0, W, H);
-      if (analyser && isPlaying) {
-        analyser.getByteFrequencyData(bins);
-      }
-      const nBars = 26;
-      const gap = 4;
-      const bw = (W - gap * (nBars + 1)) / nBars;
-      for (let i = 0; i < nBars; i++) {
-        const val = isPlaying
-          ? Math.max(6, ((bins[i % 16] || 40) / 255) * (H - 8) + Math.sin(Date.now() / 160 + i) * 4)
-          : 5;
-        const h = Math.min(H - 6, Math.max(4, val));
-        const grd = ctx.createLinearGradient(0, H, 0, H - h);
-        grd.addColorStop(0, "#ec4899");
-        grd.addColorStop(1, "#e879f9");
-        ctx.fillStyle = grd;
-        ctx.fillRect(gap + i * (bw + gap), H - h - 3, bw, h);
-      }
-      vizRaf = requestAnimationFrame(paint);
-    }
-    vizRaf = requestAnimationFrame(paint);
+  function refreshPickerPlayStates() {
+    const listBox = document.getElementById("spResultsList");
+    if (!listBox) return;
+    listBox.querySelectorAll(".sp-track-row").forEach(row => {
+      const tid = row.getAttribute("data-tid");
+      const on = Boolean(playingSong && playingSong.id === tid);
+      row.classList.toggle("playing", on);
+      const ic = row.querySelector(".sp-play-ic");
+      if (ic) ic.textContent = on ? "⏸" : "▶";
+    });
   }
 
-  /* ---------------- Mount 4th Vertical (`🎵 Music`) + Picker + DM Sheet ---------------- */
-  function mountMusicAndDmDOM() {
-    const chrome = document.querySelector(".chrome-v11");
-    const modeBar = document.querySelector(".fp-mode-bar");
-    const vadStage = document.getElementById("vadSambadStage") || document.getElementById("stageWrap");
-    if (!chrome || !modeBar || !vadStage) return;
+  /* ---------------- Mount Song Search Picker + Mini Pill + DM Chat Drawer ---------------- */
+  function mountSongsAndDmDOM() {
+    /* Keep 3-tab labels clean and spacious */
+    const sync3TabNames = () => {
+      const hi = isHi();
+      const c = document.getElementById("fpLblCropTab");
+      const n = document.getElementById("fpLblNewsTab");
+      const v = document.getElementById("fpLblVadTab");
+      if (c) c.textContent = hi ? "फ़सल गाइड" : "Crop Guide";
+      if (n) n.textContent = hi ? "60w ख़बरें" : "60w News";
+      if (v) v.textContent = hi ? "समुदाय" : "Community";
+    };
+    sync3TabNames();
+    const langBtn = document.getElementById("langBtn");
+    if (langBtn && typeof MutationObserver !== "undefined") {
+      new MutationObserver(sync3TabNames).observe(langBtn, { childList: true, characterData: true, subtree: true });
+    }
 
-    /* 1. 4th Top Vertical Button: Music */
-    const musBtn = document.createElement("button");
-    musBtn.type = "button";
-    musBtn.className = "fp-mode-btn";
-    musBtn.id = "fpTabMusicBtn";
-    musBtn.innerHTML = `<span class="fp-mus-dot"></span><span id="fpLblMusicTab">Music</span><span class="fp-news-cnt" id="fpMusicCntBadge">${MUSIC_CATALOG.length}</span>`;
-    modeBar.appendChild(musBtn);
-
-    /* 2. Music Mood Sub-Rail */
-    const mRail = document.createElement("div");
-    mRail.id = "musicMoodRailWrap";
-    mRail.innerHTML = `<div class="mmood-rail" id="musicMoodRail"></div>`;
-    chrome.appendChild(mRail);
-
-    /* 3. Music App Stage */
-    const mStage = document.createElement("main");
-    mStage.id = "musicAppStage";
-    vadStage.insertAdjacentElement("afterend", mStage);
-
-    /* 4. Floating Mini Player + Music Library Picker Sheet + 1-on-1 DM Sheet */
-    const overlays = document.createElement("div");
-    overlays.innerHTML = `
+    const host = document.createElement("div");
+    host.innerHTML = `
       <div class="fp-mini-music" id="fpMiniMusicBar">
+        <img id="fpMiniMusicImg" src="./icon-192.png" alt="">
         <span class="vs-eq-bars" style="height:11px"><i style="height:10px"></i><i style="height:6px"></i><i style="height:11px"></i></span>
-        <span class="fp-mini-music-lbl" id="fpMiniMusicTxt">🎵 Playing</span>
-        <button type="button" style="border:none;background:rgba(255,255,255,.18);color:#fff;border-radius:50%;width:23px;height:23px;cursor:pointer;font-size:.66rem" id="fpMiniMusicStop">⏸</button>
+        <span class="fp-mini-music-lbl" id="fpMiniMusicTxt">Playing</span>
+        <button type="button" style="border:none;background:rgba(255,255,255,.18);color:#fff;border-radius:50%;width:23px;height:23px;cursor:pointer;font-size:.66rem" id="fpMiniMusicStop">✕</button>
       </div>
 
-      <!-- Zero-Copyright Music Picker for Posts & 2-3m Reels -->
-      <div class="sheet-backdrop" id="vsMusicPickerSheet" onclick="if(event.target===this)this.classList.remove('open')">
+      <!-- Real Song Search & Spotify Track Embed Picker (Inside Community Posts & Reels) -->
+      <div class="sheet-backdrop" id="vsMusicPickerSheet" onclick="if(event.target===this){window.fpMusicStudio.stop();this.classList.remove('open');}">
         <div class="sheet">
           <div class="sheet-hdr">
-            <h3 id="vsMpTitle">🎵 Royalty-Free Music Library</h3>
-            <button class="close-x" onclick="document.getElementById('vsMusicPickerSheet').classList.remove('open')">✕</button>
+            <h3 id="spModalTitle">🎵 Add Song or Spotify Track</h3>
+            <button class="close-x" onclick="window.fpMusicStudio.stop();document.getElementById('vsMusicPickerSheet').classList.remove('open')">✕</button>
           </div>
-          <div style="font-size:.72rem;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:7px 10px;border-radius:10px;margin-bottom:9px;font-weight:700">
-            ✓ 100% Original Synthesized Tracks — Zero Copyright Claims, Safe for Reels &amp; Global Sharing.
+
+          <div class="sp-search-bar">
+            <input type="search" class="sp-search-inp" id="spSearchInp" placeholder="Search any song, artist, film (e.g. Kesariya, Arijit, Diljit, Coldplay)...">
+            <button type="button" class="dbtn share" style="height:38px;padding:0 13px;width:auto;background:#1DB954;color:#04140a;border-color:#1DB954;font-weight:900" id="spSearchBtn">Search</button>
           </div>
-          <div id="vsMpList" style="display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow-y:auto;margin-bottom:9px"></div>
-          <div style="display:flex;gap:6px">
-            <input type="url" id="vsCustomAudioUrl" placeholder="Or paste your own CC0 / original .mp3 link" style="flex:1;height:35px;border-radius:9px;border:1px solid #cbd5e1;padding:0 10px;font-size:.74rem">
-            <button type="button" class="dbtn share" style="height:35px;padding:0 12px;width:auto" id="vsUseCustomAudioBtn">Use Link</button>
+
+          <div class="sp-vibe-chips" id="spVibeChips"></div>
+
+          <div class="sp-results-list" id="spResultsList"></div>
+
+          <div style="background:#121212;color:#fff;padding:9px 10px;border-radius:12px;border:1px solid rgba(29,185,84,.4)">
+            <div style="font-size:.68rem;font-weight:850;color:#1DB954;margin-bottom:5px">🟢 Or Paste Direct Spotify Song Link (Embeds Official Spotify Player):</div>
+            <div style="display:flex;gap:6px">
+              <input type="url" id="spDirectUrlInp" placeholder="https://open.spotify.com/track/..." style="flex:1;height:33px;border-radius:8px;border:1px solid #333;background:#1e1e1e;color:#fff;padding:0 10px;font-size:.73rem">
+              <button type="button" class="vs-spotify-open" style="height:33px;padding:0 12px" id="spAttachSpotifyBtn">Embed Track</button>
+            </div>
           </div>
         </div>
       </div>
@@ -11091,7 +11000,6 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           </div>
 
           <div class="dm-thread-box" id="dmThreadBox"></div>
-
           <div class="vs-quick-chips" style="margin-bottom:7px" id="dmIcebreakers"></div>
 
           <div style="display:flex;gap:6px;align-items:center">
@@ -11101,273 +11009,174 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         </div>
       </div>
     `;
-    document.body.appendChild(overlays);
+    document.body.appendChild(host);
 
-    musBtn.addEventListener("click", () => activateMusicVertical(true));
-    document.getElementById("fpMiniMusicTxt")?.addEventListener("click", () => activateMusicVertical(true));
-    document.getElementById("fpMiniMusicStop")?.addEventListener("click", pausePlayback);
+    document.getElementById("fpMiniMusicStop")?.addEventListener("click", stopSongPreview);
 
-    document.getElementById("vsUseCustomAudioBtn")?.addEventListener("click", () => {
-      const u = document.getElementById("vsCustomAudioUrl")?.value.trim() || "";
-      if (!u) return;
-      const customTrk = { id: "custom_" + Date.now().toString(36), title: "Original Custom Audio", sub: "Creator Audio Link", customUrl: u };
+    const runQuery = async qText => {
+      const listBox = document.getElementById("spResultsList");
+      if (!listBox) return;
+      listBox.innerHTML = `<div style="padding:26px;text-align:center;color:#64748b;font-size:.78rem;font-weight:700">🎵 Searching global song catalog...</div>`;
+      const items = await searchRealSongsCatalog(qText, 16);
+      lastResults = items;
+      renderSongResults(items);
+    };
+
+    document.getElementById("spSearchBtn")?.addEventListener("click", () => {
+      const q = document.getElementById("spSearchInp")?.value.trim();
+      if (q) runQuery(q);
+    });
+
+    document.getElementById("spSearchInp")?.addEventListener("input", e => {
+      clearTimeout(searchDebounce);
+      const q = e.target.value.trim();
+      if (q.length < 2) return;
+      searchDebounce = setTimeout(() => runQuery(q), 380);
+    });
+
+    document.getElementById("spSearchInp")?.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        clearTimeout(searchDebounce);
+        const q = e.target.value.trim();
+        if (q) runQuery(q);
+      }
+    });
+
+    document.getElementById("spAttachSpotifyBtn")?.addEventListener("click", async () => {
+      const raw = document.getElementById("spDirectUrlInp")?.value.trim() || "";
+      const spId = extractSpotifyTrackId(raw);
+      if (!spId) {
+        if (typeof showToast === "function") {
+          showToast(isHi() ? "कृपया सही Spotify ट्रैक लिंक पेस्ट करें (open.spotify.com/track/...)" : "Paste a valid Spotify song link (open.spotify.com/track/...)");
+        }
+        return;
+      }
+      let title = "Spotify Track";
+      let artUrl = "";
+      try {
+        const oe = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent("https://open.spotify.com/track/" + spId)}`);
+        if (oe.ok) {
+          const oj = await oe.json();
+          if (oj && oj.title) title = oj.title;
+          if (oj && oj.thumbnail_url) artUrl = oj.thumbnail_url;
+        }
+      } catch (e) {}
+
+      stopSongPreview();
       document.getElementById("vsMusicPickerSheet")?.classList.remove("open");
-      if (pickerCallback) pickerCallback(customTrk);
+      if (pickerCallback) {
+        pickerCallback({
+          id: "sp_" + spId,
+          kind: "spotify_embed",
+          spotifyId: spId,
+          title: title,
+          artist: "Spotify Official Player",
+          artUrl: artUrl,
+          spotifyUrl: `https://open.spotify.com/track/${spId}`
+        });
+      }
     });
 
     document.getElementById("dmSendBtn")?.addEventListener("click", sendDirectMessageNow);
     document.getElementById("dmMsgInput")?.addEventListener("keydown", e => {
       if (e.key === "Enter") { e.preventDefault(); sendDirectMessageNow(); }
     });
+  }
 
-    const langBtn = document.getElementById("langBtn");
-    if (langBtn && typeof MutationObserver !== "undefined") {
-      new MutationObserver(() => {
-        syncMusicTabLabels();
-        if (isMusicTabActive) { renderMusicMoodRail(); renderMusicStage(); }
-      }).observe(langBtn, { childList: true, characterData: true, subtree: true });
+  function renderSongResults(items) {
+    const listBox = document.getElementById("spResultsList");
+    if (!listBox) return;
+    const hi = isHi();
+    if (!items || !items.length) {
+      listBox.innerHTML = `<div style="padding:24px;text-align:center;color:#64748b;font-size:.77rem">
+        ${navigator.onLine
+          ? (hi ? "कोई गाना नहीं मिला — दूसरा नाम लिखें या नीचे Spotify लिंक पेस्ट करें।" : "No matching songs found — try another song/artist name or paste a Spotify link below.")
+          : (hi ? "ऑफ़लाइन मोड — गाने खोजने हेतु इंटरनेट चालू करें।" : "You're offline — connect to search the live song catalog.")}
+      </div>`;
+      return;
     }
-  }
 
-  function syncMusicTabLabels() {
-    const hi = isHi();
-    const cLbl = document.getElementById("fpLblCropTab");
-    const nLbl = document.getElementById("fpLblNewsTab");
-    const vLbl = document.getElementById("fpLblVadTab");
-    const mLbl = document.getElementById("fpLblMusicTab");
-    if (cLbl) cLbl.textContent = hi ? "फ़सलें" : "Crops";
-    if (nLbl) nLbl.textContent = hi ? "60w" : "60w";
-    if (vLbl) vLbl.textContent = hi ? "समुदाय" : "Community";
-    if (mLbl) mLbl.textContent = hi ? "संगीत" : "Music";
-  }
-
-  function activateMusicVertical(pushHash) {
-    if (window.fpLiveNews && typeof window.fpLiveNews.closeForVad === "function") window.fpLiveNews.closeForVad();
-    if (window.fpVadSambad && typeof window.fpVadSambad.hideForOtherTab === "function") window.fpVadSambad.hideForOtherTab();
-
-    isMusicTabActive = true;
-    document.body.setAttribute("data-vertical", "music");
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute("content", "#18072b");
-
-    ["fpTabCropBtn", "fpTabNewsBtn", "fpTabVadBtn"].forEach(id => document.getElementById(id)?.classList.remove("on"));
-    document.getElementById("fpTabMusicBtn")?.classList.add("on");
-
-    [".crop-rail-wrap", ".mandi-strip", "#stageWrap", "#rail", "#newsTopicRailWrap", "#liveNewsStage", "#newsRail", "#vadTopicRailWrap", "#vadSambadStage", "#vadFabCompose"].forEach(sel => {
-      const el = document.querySelector(sel);
-      if (el) el.style.display = "none";
-    });
-
-    document.getElementById("musicMoodRailWrap").style.display = "block";
-    document.getElementById("musicAppStage").style.display = "block";
-    syncMiniPlayerBar();
-
-    if (pushHash) {
-      try { history.replaceState(null, "", location.pathname + location.search + "#tab=music"); } catch (e) {}
-    }
-    renderMusicMoodRail();
-    renderMusicStage();
-  }
-
-  function hideMusicVertical() {
-    isMusicTabActive = false;
-    cancelAnimationFrame(vizRaf);
-    document.getElementById("fpTabMusicBtn")?.classList.remove("on");
-    const mr = document.getElementById("musicMoodRailWrap"); if (mr) mr.style.display = "none";
-    const ms = document.getElementById("musicAppStage");     if (ms) ms.style.display = "none";
-    syncMiniPlayerBar();
-  }
-
-  function renderMusicMoodRail() {
-    const rail = document.getElementById("musicMoodRail");
-    if (!rail) return;
-    const hi = isHi();
-    rail.innerHTML = MOODS.map(m =>
-      `<button type="button" class="mmood-pill ${m.id === activeMood ? "on" : ""}" data-mood="${m.id}"><span>${m.icon}</span><span>${hi ? m.hi : m.en}</span></button>`
-    ).join("");
-    rail.querySelectorAll("[data-mood]").forEach(b => {
-      b.addEventListener("click", () => {
-        activeMood = b.getAttribute("data-mood");
-        renderMusicMoodRail();
-        renderMusicStage();
-      });
-    });
-  }
-
-  function useTrackInPostOrReel(trk) {
-    if (!window.fpVadSambad) return;
-    window.fpVadSambad.openComposerWithPreset("text", {
-      musicTrack: { id: trk.id, title: isHi() && trk.hiTitle ? trk.hiTitle : trk.title, sub: trk.sub }
-    });
-  }
-
-  function renderMusicStage() {
-    const stage = document.getElementById("musicAppStage");
-    if (!stage) return;
-    const hi = isHi();
-    const list = getVisibleTracks();
-    const curTitle = (hi && curTrack.hiTitle) ? curTrack.hiTitle : curTrack.title;
-
-    const tracksHtml = list.map(t => {
-      const active = t.id === curTrack.id;
-      const playingThis = active && isPlaying;
-      const fav = favIds.includes(t.id);
-      const tTitle = (hi && t.hiTitle) ? t.hiTitle : t.title;
+    listBox.innerHTML = items.map((t, idx) => {
+      const on = Boolean(playingSong && playingSong.id === t.id);
       return `
-        <article class="ms-tcard ${active ? "active" : ""}">
-          <button type="button" class="ms-tplay" style="background:${t.color}" data-mplay="${esc(t.id)}">${playingThis ? "⏸" : "▶"}</button>
-          <div class="ms-tmeta" data-mplay="${esc(t.id)}">
-            <div class="ms-ttitle"><span>${t.icon} ${esc(tTitle)}</span></div>
-            <div class="ms-tsub">${esc(t.sub)}</div>
+        <div class="sp-track-row ${on ? "playing" : ""}" data-tid="${esc(t.id)}">
+          <button type="button" class="sp-art-btn" data-sp-audition="${idx}" title="Preview 30s">
+            <img src="${esc(t.artUrl || "./icon-192.png")}" alt="" loading="lazy">
+            <span class="sp-play-ic">${on ? "⏸" : "▶"}</span>
+          </button>
+          <div class="sp-rmeta" data-sp-pick="${idx}">
+            <div class="sp-rtitle">${esc(t.title)}</div>
+            <div class="sp-rsub">${esc(t.artist)}${t.album ? " • " + esc(t.album) : ""}</div>
           </div>
-          <div class="ms-tacts">
-            <button type="button" style="border:none;background:none;font-size:.92rem;cursor:pointer" data-mfav="${esc(t.id)}">${fav ? "❤️" : "🤍"}</button>
-            <button type="button" class="ms-tact-btn" data-muse="${esc(t.id)}">✍️ ${hi ? "रील/पोस्ट" : "Use"}</button>
-          </div>
-        </article>`;
+          <button type="button" class="sp-attach-btn" data-sp-pick="${idx}">+ ${hi ? "जोड़ें" : "Use"}</button>
+        </div>`;
     }).join("");
 
-    stage.innerHTML = `
-      <section class="ms-hero-card">
-        <div class="ms-hero-top">
-          <span class="ms-safe-badge">✓ ${hi ? "100% कॉपीराइट-मुक्त मूल संगीत" : "100% ROYALTY-FREE • ZERO COPYRIGHT"}</span>
-          <button type="button" class="ms-cbtn" style="width:auto;height:26px;border-radius:999px;padding:0 10px;font-size:.66rem" id="msSleepBtn">⏱️ ${sleepMins ? (sleepMins + "m") : "∞"}</button>
-        </div>
-        <div class="ms-disc-row">
-          <div class="ms-vinyl ${isPlaying ? "playing" : ""}"><span class="ms-vinyl-ico">${curTrack.icon || "🎵"}</span></div>
-          <div class="ms-now-meta">
-            <div class="ms-now-title">${esc(curTitle)}</div>
-            <div class="ms-now-sub">${esc(curTrack.sub || "")}</div>
-            <div class="ms-now-tags">
-              <span class="ms-ntag">🔊 Web Audio Synth</span>
-              <span class="ms-ntag">🎬 Safe for 2–3m Reels</span>
-            </div>
-          </div>
-        </div>
-        <canvas class="ms-viz-canvas" id="msVizCanvas" width="520" height="72"></canvas>
-        <div class="ms-transport">
-          <div class="ms-tbtns">
-            <button type="button" class="ms-cbtn" id="msPrevBtn">⏮</button>
-            <button type="button" class="ms-cbtn play" id="msPlayPauseBtn">${isPlaying ? "⏸" : "▶"}</button>
-            <button type="button" class="ms-cbtn" id="msNextBtn">⏭</button>
-            <input type="range" id="msVolRange" min="0.1" max="1" step="0.05" value="${volumeVal}" style="width:68px;accent-color:#e879f9" title="Volume">
-          </div>
-          <button type="button" class="ms-use-btn" id="msHeroUseBtn">✍️ ${hi ? "पोस्ट / रील में जोड़ें" : "Post with Track"}</button>
-        </div>
-      </section>
-
-      <div class="ms-track-list">
-        ${tracksHtml || `<div style="padding:22px;text-align:center;color:#6b21a8;font-size:.82rem;background:#fff;border-radius:16px">${hi ? "अभी कोई पसंदीदा धुन सेव नहीं है।" : "No favorite tracks yet. Tap 🤍 on any track!"}</div>`}
-      </div>
-    `;
-
-    document.getElementById("msPlayPauseBtn")?.addEventListener("click", togglePlayCurrent);
-    document.getElementById("msPrevBtn")?.addEventListener("click", () => stepTrack(-1));
-    document.getElementById("msNextBtn")?.addEventListener("click", () => stepTrack(1));
-    document.getElementById("msHeroUseBtn")?.addEventListener("click", () => useTrackInPostOrReel(curTrack));
-    document.getElementById("msVolRange")?.addEventListener("input", e => {
-      volumeVal = Number(e.target.value || 0.72);
-      if (masterGain) masterGain.gain.value = volumeVal * 0.42;
-      if (extAudioEl) extAudioEl.volume = volumeVal;
-    });
-    document.getElementById("msSleepBtn")?.addEventListener("click", () => {
-      clearTimeout(sleepTimerId);
-      sleepMins = sleepMins === 0 ? 15 : (sleepMins === 15 ? 30 : 0);
-      if (sleepMins > 0) {
-        sleepTimerId = setTimeout(() => { pausePlayback(); }, sleepMins * 60000);
-        if (typeof showToast === "function") showToast(hi ? `⏱️ ${sleepMins} मिनट का स्लीप टाइमर सेट` : `⏱️ Music sleep timer set for ${sleepMins} mins`);
-      }
-      renderMusicStage();
-    });
-
-    stage.querySelectorAll("[data-mplay]").forEach(el => {
-      el.addEventListener("click", () => {
-        const tid = el.getAttribute("data-mplay");
-        if (curTrack.id === tid && isPlaying) pausePlayback();
-        else {
-          const found = MUSIC_CATALOG.find(x => x.id === tid);
-          if (found) startTrackPlayback(found, "");
-        }
-      });
-    });
-
-    stage.querySelectorAll("[data-mfav]").forEach(b => {
+    listBox.querySelectorAll("[data-sp-audition]").forEach(b => {
       b.addEventListener("click", e => {
         e.stopPropagation();
-        const tid = b.getAttribute("data-mfav");
-        const idx = favIds.indexOf(tid);
-        if (idx >= 0) favIds.splice(idx, 1); else favIds.push(tid);
-        try { localStorage.setItem(FAV_TRACKS_KEY, JSON.stringify(favIds)); } catch (err) {}
-        renderMusicStage();
+        const trk = items[Number(b.getAttribute("data-sp-audition"))];
+        if (trk) playOrToggleRealSong(trk, "");
       });
     });
 
-    stage.querySelectorAll("[data-muse]").forEach(b => {
-      b.addEventListener("click", e => {
-        e.stopPropagation();
-        const found = MUSIC_CATALOG.find(x => x.id === b.getAttribute("data-muse"));
-        if (found) useTrackInPostOrReel(found);
+    listBox.querySelectorAll("[data-sp-pick]").forEach(b => {
+      b.addEventListener("click", () => {
+        const trk = items[Number(b.getAttribute("data-sp-pick"))];
+        stopSongPreview();
+        document.getElementById("vsMusicPickerSheet")?.classList.remove("open");
+        if (trk && pickerCallback) pickerCallback(trk);
       });
     });
-
-    startVisualizerLoop();
   }
 
-  /* ---------------- Music Picker Modal for Community Composer ---------------- */
-  function openMusicLibraryPicker(onSelect) {
+  function openSongPickerModal(onSelect) {
     pickerCallback = onSelect;
     const hi = isHi();
-    const listBox = document.getElementById("vsMpList");
-    if (listBox) {
-      listBox.innerHTML = MUSIC_CATALOG.map(t => {
-        const tTitle = (hi && t.hiTitle) ? t.hiTitle : t.title;
-        const playingThis = isPlaying && curTrack.id === t.id;
-        return `
-          <div class="ms-tcard ${playingThis ? "active" : ""}" style="padding:7px 9px">
-            <button type="button" class="ms-tplay" style="width:33px;height:33px;background:${t.color}" data-mp-audition="${esc(t.id)}">${playingThis ? "⏸" : "▶"}</button>
-            <div class="ms-tmeta" data-mp-select="${esc(t.id)}">
-              <div class="ms-ttitle" style="font-size:.78rem">${t.icon} ${esc(tTitle)}</div>
-              <div class="ms-tsub" style="font-size:.64rem">${esc(t.sub)}</div>
-            </div>
-            <button type="button" class="dbtn share" style="height:28px;padding:0 10px;font-size:.68rem;width:auto" data-mp-select="${esc(t.id)}">+ ${hi ? "जोड़ें" : "Attach"}</button>
-          </div>`;
-      }).join("");
+    document.getElementById("spModalTitle").textContent = hi ? "🎵 गाना चुनें या Spotify लिंक जोड़ें" : "🎵 Add Song or Spotify Track";
+    const inp = document.getElementById("spSearchInp");
+    if (inp) inp.value = "";
+    const dInp = document.getElementById("spDirectUrlInp");
+    if (dInp) dInp.value = "";
 
-      listBox.querySelectorAll("[data-mp-audition]").forEach(b => {
-        b.addEventListener("click", e => {
-          e.stopPropagation();
-          const tid = b.getAttribute("data-mp-audition");
-          if (isPlaying && curTrack.id === tid) pausePlayback();
-          else {
-            const trk = MUSIC_CATALOG.find(x => x.id === tid);
-            if (trk) startTrackPlayback(trk, "");
-          }
-          openMusicLibraryPicker(onSelect);
+    const chipsBox = document.getElementById("spVibeChips");
+    const paintVibes = () => {
+      if (!chipsBox) return;
+      chipsBox.innerHTML = VIBE_PRESETS.map(v =>
+        `<button type="button" class="sp-vchip ${v.id === activeVibe ? "on" : ""}" data-vid="${v.id}">${hi ? v.hi : v.en}</button>`
+      ).join("");
+      chipsBox.querySelectorAll("[data-vid]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          activeVibe = btn.getAttribute("data-vid");
+          paintVibes();
+          const preset = VIBE_PRESETS.find(x => x.id === activeVibe) || VIBE_PRESETS[0];
+          const listBox = document.getElementById("spResultsList");
+          if (listBox) listBox.innerHTML = `<div style="padding:26px;text-align:center;color:#64748b;font-size:.78rem;font-weight:700">🎵 Loading ${esc(hi ? preset.hi : preset.en)}...</div>`;
+          const hits = await searchRealSongsCatalog(preset.q, 16);
+          lastResults = hits;
+          renderSongResults(hits);
         });
       });
-
-      listBox.querySelectorAll("[data-mp-select]").forEach(b => {
-        b.addEventListener("click", () => {
-          const trk = MUSIC_CATALOG.find(x => x.id === b.getAttribute("data-mp-select"));
-          pausePlayback();
-          document.getElementById("vsMusicPickerSheet")?.classList.remove("open");
-          if (trk && pickerCallback) {
-            pickerCallback({ id: trk.id, title: hi && trk.hiTitle ? trk.hiTitle : trk.title, sub: trk.sub });
-          }
-        });
-      });
-    }
+    };
+    paintVibes();
     document.getElementById("vsMusicPickerSheet")?.classList.add("open");
+
+    const curPreset = VIBE_PRESETS.find(x => x.id === activeVibe) || VIBE_PRESETS[0];
+    searchRealSongsCatalog(curPreset.q, 16).then(hits => {
+      lastResults = hits;
+      renderSongResults(hits);
+    });
   }
 
-  /* ---------------- 1-on-1 Individual Direct Message (DM) Engine ---------------- */
+  /* ---------------- 1-on-1 Direct Message (DM) Engine (Zero Server Error Alerts) ---------------- */
   function getMyIdentityOrPrompt() {
     if (!window.fpVadSambad) return null;
     const me = window.fpVadSambad.getProfile();
     if (!me || !me.name) {
       window.fpVadSambad.openIdentity();
       if (typeof showToast === "function") {
-        showToast(isHi() ? "संदेश भेजने हेतु पहले अपना @username सेव करें" : "Claim your @username first to send 1-on-1 messages");
+        showToast(isHi() ? "संदेश भेजने हेतु पहले अपना @username सेव करें" : "Claim your @username first to message peers");
       }
       return null;
     }
@@ -11466,7 +11275,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
     if (!thread.length) {
       box.innerHTML = `<div style="margin:auto;text-align:center;color:#64748b;font-size:.77rem;padding:18px">
-        ✉️ ${isHi() ? `${esc(activeChatPeer.name)} के साथ सीधा 1-on-1 संवाद शुरू करें` : `Start a 1-on-1 direct conversation with ${esc(activeChatPeer.name)}`}
+        ✉️ ${isHi() ? `${esc(activeChatPeer.name)} के साथ सीधा संवाद शुरू करें` : `Start a 1-on-1 direct conversation with ${esc(activeChatPeer.name)}`}
       </div>`;
       return;
     }
@@ -11511,7 +11320,6 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     inp.value = "";
     renderDmConversation();
 
-    /* Persist quietly to Google Sheets VS_Messages without blocking UI */
     window.fpVadSambad.postGas({
       action: "vs_dm_send",
       id: msgObj.id,
@@ -11526,7 +11334,6 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const me = (window.fpVadSambad && window.fpVadSambad.getProfile()) || null;
     const myUid = (me && me.uid) || "me";
 
-    /* Group latest message per peer + list active peers ready for 1-tap contact */
     const otherPeers = peers.filter(p => !me || p.uid !== me.uid);
     const rowsHtml = otherPeers.map(p => {
       const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
@@ -11583,32 +11390,35 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   };
 
   window.fpMusicStudio = {
-    open: () => activateMusicVertical(true),
-    hideForOtherTab: hideMusicVertical,
-    openPicker: openMusicLibraryPicker,
-    catalog: MUSIC_CATALOG,
-    isPlayingTrack: (tid, pid) => Boolean(isPlaying && curTrack && curTrack.id === tid && (!pid || !activePostContextId || activePostContextId === pid)),
-    toggleTrackFromPost: (trackObj, postId) => {
-      if (isPlaying && curTrack && curTrack.id === trackObj.id && activePostContextId === postId) {
-        pausePlayback();
-      } else {
-        startTrackPlayback(trackObj, postId);
-      }
-    }
+    hideForOtherTab: stopSongPreview,
+    stop: stopSongPreview,
+    openPicker: openSongPickerModal,
+    isPlayingTrack: (tid, pid) => Boolean(playingSong && playingSong.id === tid && (!pid || !playingPostId || playingPostId === pid)),
+    toggleTrackFromPost: playOrToggleRealSong
   };
 
-  function bootMusicAndDm() {
-    loadMusicAndDmStorage();
+  function bootRealSongsAndDm() {
+    loadStorage();
     setTimeout(() => {
-      mountMusicAndDmDOM();
-      syncMusicTabLabels();
-      if ((location.hash || "").includes("tab=music")) {
-        activateMusicVertical(false);
-      }
+      mountSongsAndDmDOM();
       syncRemoteDmsQuiet();
+      /* Pre-hydrate the 2 seed song cover images & preview URLs quietly in background when online */
+      if (navigator.onLine && window.fpVadSambad) {
+        const allPosts = window.fpVadSambad.getPosts() || [];
+        allPosts.forEach(p => {
+          if (p.musicTrack && !p.musicTrack.artUrl && p.musicTrack.query) {
+            searchRealSongsCatalog(p.musicTrack.query, 1).then(hits => {
+              if (hits[0]) {
+                p.musicTrack.previewUrl = hits[0].previewUrl;
+                p.musicTrack.artUrl = hits[0].artUrl;
+              }
+            }).catch(() => {});
+          }
+        });
+      }
     }, 90);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootMusicAndDm);
-  else bootMusicAndDm();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootRealSongsAndDm);
+  else bootRealSongsAndDm();
 })();

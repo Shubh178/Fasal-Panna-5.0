@@ -2538,3 +2538,307 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
 }
 .vs-cway:hover{background: #eff6ff; border-color: #3b82f6}
 .vs-edited-tag{font-size: .6rem; color: #64748b; font-style: italic}
+
+/* =====================================================================
+   FASAL PANNA v23.1 — HIGH-RELIABILITY MOBILE AUDIO PLAYBACK UX
+   ===================================================================== */
+.sp-now-bar{
+  display: none; align-items: center; gap: 9px;
+  background: linear-gradient(135deg, #0b2218 0%, #121212 65%, #064e3b 100%);
+  color: #ffffff; border: 1.5px solid #1DB954; border-radius: 13px;
+  padding: 8px 10px; margin-bottom: 8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.2);
+}
+.sp-now-bar.show{display: flex}
+.sp-now-bar img{width: 38px; height: 38px; border-radius: 8px; object-fit: cover; flex-shrink: 0}
+.sp-now-meta{min-width: 0; flex: 1}
+.sp-now-title{font-size: .76rem; font-weight: 850; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.sp-now-sub{font-size: .65rem; color: #86efac; font-weight: 750; display: flex; align-items: center; gap: 6px; margin-top: 1px}
+.sp-now-prog{height: 3px; background: rgba(255,255,255,.18); border-radius: 99px; margin-top: 4px; overflow: hidden}
+.sp-now-prog i{display: block; height: 100%; width: 0%; background: #1DB954; transition: width .18s linear}
+.sp-now-toggle{
+  width: 34px; height: 34px; border-radius: 50%; border: none;
+  background: #1DB954; color: #04140a; font-size: .85rem; font-weight: 900;
+  cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+}
+
+.sp-track-row{
+  cursor: pointer; transition: border-color .14s, background .14s;
+}
+.sp-track-row:active{transform: scale(.99)}
+.sp-track-row.loading{border-color: #f59e0b; background: #fffbeb}
+.sp-preview-pill{
+  height: 29px; padding: 0 9.5px; border-radius: 999px;
+  border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a;
+  font-size: .67rem; font-weight: 850; cursor: pointer; flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 3.5px;
+}
+.sp-track-row.playing .sp-preview-pill{
+  background: #dcfce7; border-color: #1DB954; color: #065f46;
+}
+.fp-mini-music{z-index: 145!important}
+
+/* =====================================================================
+   FASAL PANNA v24.0 — MODERN VECTOR ICON BUTTONS, 3D LEFT-RIGHT SWIPE,
+   COMMUNITY TOP-DOWN REELS DECK & LIVE FLOATING EXPRESSIONS
+   ===================================================================== */
+.fp-svg-ic{display:inline-block;vertical-align:middle;flex-shrink:0}
+
+/* Modern Icon-First Community Action Dock & Pills */
+.vs-stool{
+  width: 34px!important; height: 34px!important; border-radius: 10px!important;
+  color: #334155; background: #f8fafc; border: 1px solid #e2e8f0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.vs-stool:hover{background: #eff6ff; color: #1d4ed8; border-color: #93c5fd}
+.vs-stool.music-tint{background: #f0fdf4; color: #15803d; border-color: #bbf7d0}
+
+.vs-comp-icon-grid{
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 8px;
+}
+.vs-cibtn{
+  height: 36px; border-radius: 11px; border: 1px solid #cbd5e1;
+  background: #f8fafc; color: #1e293b; font-size: .7rem; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4.5px;
+  cursor: pointer; transition: all .14s; padding: 0 4px;
+}
+.vs-cibtn:hover{background: #eff6ff; border-color: #60a5fa; color: #1d4ed8}
+.vs-cibtn.music{background: #f0fdf4; border-color: #86efac; color: #166534}
+
+.vs-act-btn{
+  height: 34px!important; border-radius: 10px!important;
+  font-size: .72rem!important; font-weight: 800!important;
+  gap: 5px!important; color: #475569;
+}
+.vs-act-btn.liked{color: #e11d48!important; background: #fff1f2!important}
+.vs-act-btn.reposted{color: #059669!important; background: #ecfdf5!important}
+.vs-act-btn.pinned{color: #d97706!important; background: #fffbeb!important}
+.vs-act-btn.thread-open{color: #2563eb!important; background: #eff6ff!important}
+
+.vs-pulse-btn{
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.vs-pulse-btn.icon-only{padding: 3px 6px!important}
+
+/* Detachable Dockable Mini-Song Player */
+.fp-mini-icbtn{
+  border: none; background: rgba(255,255,255,.16); color: #fff;
+  border-radius: 50%; width: 23px; height: 23px; cursor: pointer;
+  font-size: .68rem; font-weight: 900; display: inline-flex;
+  align-items: center; justify-content: center; flex-shrink: 0;
+}
+.fp-mini-music.dock-top{
+  bottom: auto!important; top: 96px!important;
+}
+
+/* 3D Left-to-Right Community Edge Preview Pill & Perspective Stage */
+#vadSambadStage{
+  perspective: 1350px;
+}
+.vs-3d-pill{
+  position: fixed; top: 52%; transform: translateY(-50%) scale(.92);
+  z-index: 65; background: rgba(9,19,50,.92); color: #ffffff;
+  border: 1px solid rgba(147,197,253,.45); border-radius: 999px;
+  padding: 8px 14px; font-size: .75rem; font-weight: 850;
+  display: inline-flex; align-items: center; gap: 6px;
+  box-shadow: 0 12px 28px rgba(0,0,0,.34); backdrop-filter: blur(8px);
+  pointer-events: none; opacity: 0; transition: opacity .14s ease, transform .14s ease;
+}
+.vs-3d-pill.left{left: 14px}
+.vs-3d-pill.right{right: 14px}
+.vs-3d-pill.show{opacity: 1; transform: translateY(-50%) scale(1)}
+
+/* =====================================================================
+   COMMUNITY VERTICAL REELS STAGE (Regular Top-Down Swipe + Expressions)
+   ===================================================================== */
+#vadSambadStage.reels-mode{
+  padding: 0!important; overflow: hidden!important;
+  background: #040914!important; display: flex!important; flex-direction: column;
+}
+.vr-shell{
+  position: relative; width: 100%; height: 100%; flex: 1; min-height: 0;
+  display: flex; flex-direction: column; background: #040914; overflow: hidden;
+}
+.vr-top-hud{
+  position: absolute; top: 10px; left: 10px; right: 10px; z-index: 25;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  pointer-events: none;
+}
+.vr-hud-pill{
+  pointer-events: auto; height: 31px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.22); background: rgba(15,23,42,.62);
+  color: #ffffff; font-size: .71rem; font-weight: 850; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.vr-hud-pill.pri{
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  border-color: #93c5fd;
+}
+.vr-hud-counter{
+  background: rgba(0,0,0,.48); color: #e2e8f0; border-radius: 999px;
+  padding: 3px 10px; font-size: .64rem; font-weight: 800;
+  backdrop-filter: blur(6px);
+}
+
+.vr-vdeck{
+  width: 100%; height: 100%; flex: 1; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  scroll-snap-type: y mandatory; scroll-behavior: smooth;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.vr-vdeck::-webkit-scrollbar{display: none}
+
+.vr-slide{
+  position: relative; width: 100%; height: 100%; min-height: 100%;
+  scroll-snap-align: start; scroll-snap-stop: always;
+  overflow: hidden; background: #050b18; user-select: none;
+}
+.vr-media-stage{position: absolute; inset: 0; overflow: hidden}
+.vr-media-el{width: 100%; height: 100%; object-fit: cover; display: block; border: none}
+.vr-kenburns{animation: vrKenBurns 14s ease-in-out infinite alternate}
+@keyframes vrKenBurns{from{transform: scale(1)}to{transform: scale(1.1)}}
+
+.vr-scrim-top{
+  position: absolute; top: 0; left: 0; right: 0; height: 90px;
+  background: linear-gradient(180deg, rgba(0,0,0,.64), transparent); pointer-events: none;
+}
+.vr-scrim-bot{
+  position: absolute; bottom: 0; left: 0; right: 0; height: 230px;
+  background: linear-gradient(0deg, rgba(3,7,18,.92) 0%, rgba(3,7,18,.52) 55%, transparent 100%);
+  pointer-events: none;
+}
+
+/* Right-Edge Modern Vector Icon Rail on Reel */
+.vr-side-rail{
+  position: absolute; right: 10px; bottom: 26px; z-index: 18;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.vr-av-box{
+  position: relative; width: 44px; height: 44px; cursor: pointer; margin-bottom: 4px;
+}
+.vr-av-box img{
+  width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
+  border: 2px solid #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,.35);
+}
+.vr-av-plus{
+  position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+  width: 19px; height: 19px; border-radius: 50%; border: 1.5px solid #fff;
+  background: #2563eb; color: #fff; font-size: .68rem; font-weight: 900;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.vr-av-plus.on{background: #10b981}
+
+.vr-rail-btn{
+  border: none; background: transparent; color: #ffffff; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0;
+}
+.vr-ric{
+  width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(15,23,42,.52); border: 1px solid rgba(255,255,255,.18);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .14s, background .14s;
+}
+.vr-rail-btn:active .vr-ric{transform: scale(.88)}
+.vr-rail-btn.liked .vr-ric{color: #fb7185; background: rgba(225,29,72,.28); border-color: rgba(251,113,133,.5)}
+.vr-rail-btn.active .vr-ric{color: #60a5fa; background: rgba(37,99,235,.32); border-color: #93c5fd}
+.vr-rail-btn small{font-size: .63rem; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,.85)}
+
+.vr-disc{
+  width: 38px; height: 38px; border-radius: 50%; padding: 5px;
+  background: radial-gradient(circle, #334155 0 28%, #0f172a 30% 100%);
+  border: 1.5px solid rgba(255,255,255,.35); cursor: pointer;
+}
+.vr-disc img{width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block}
+.vr-disc.spin{animation: fpSpinVinyl 4s linear infinite}
+
+/* Bottom Info + Live Tactile Expression Bar on Reel */
+.vr-bot-info{
+  position: absolute; left: 12px; right: 66px; bottom: 16px; z-index: 16;
+  color: #ffffff; display: flex; flex-direction: column; gap: 6px;
+}
+.vr-author-row{
+  display: inline-flex; align-items: center; gap: 6px; font-size: .86rem; cursor: pointer;
+}
+.vr-loc-pill{
+  font-size: .62rem; font-weight: 750; background: rgba(255,255,255,.15);
+  padding: 1.5px 7px; border-radius: 999px; color: #e2e8f0;
+}
+.vr-caption{
+  font-size: .77rem; line-height: 1.38; color: #f1f5f9;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  text-shadow: 0 1px 3px rgba(0,0,0,.75);
+}
+.vr-song-pill{
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  background: rgba(15,23,42,.66); border: 1px solid rgba(29,185,84,.45);
+  color: #86efac; border-radius: 999px; padding: 3px 10px;
+  font-size: .67rem; font-weight: 800; max-width: 100%; cursor: pointer;
+}
+.vr-song-marquee{white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+
+.vr-expr-bar{
+  display: flex; align-items: center; gap: 5px; overflow-x: auto;
+  scrollbar-width: none; padding-top: 2px;
+}
+.vr-expr-bar::-webkit-scrollbar{display: none}
+.vr-expr-chip{
+  height: 30px; padding: 0 9px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.22); background: rgba(15,23,42,.64);
+  color: #ffffff; font-size: .68rem; font-weight: 850; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.vr-expr-chip.pop{animation: vsPop .26s ease}
+.vr-em{font-size: .86rem}
+
+/* Floating 3D Expression Bubbles Rising on Reel */
+.vr-float-layer{
+  position: absolute; inset: 0; pointer-events: none; z-index: 17; overflow: hidden;
+}
+.vr-float-bubble{
+  position: absolute; bottom: 86px; font-size: 1.85rem;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,.45));
+  animation: vrFloatExpr 1.4s cubic-bezier(.18,.78,.34,1) forwards;
+}
+@keyframes vrFloatExpr{
+  0%{transform: translate3d(0, 0, 0) scale(.45); opacity: 0}
+  20%{transform: translate3d(calc(var(--vr-drift, 0px) * 0.4), -48px, 0) scale(1.18); opacity: 1}
+  75%{transform: translate3d(var(--vr-drift, 0px), -210px, 0) scale(1); opacity: .9}
+  100%{transform: translate3d(var(--vr-drift, 0px), -290px, 0) scale(.75); opacity: 0}
+}
+
+/* In-Reel Translucent Glass Comments Drawer */
+.vr-cmt-drawer{
+  position: absolute; left: 0; right: 0; bottom: 0; height: 56%; z-index: 28;
+  background: rgba(11,19,38,.95); color: #ffffff;
+  border-top: 1px solid rgba(147,197,253,.35); border-radius: 20px 20px 0 0;
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  transform: translateY(104%); transition: transform .24s cubic-bezier(.22,1,.36,1);
+}
+.vr-cmt-drawer.open{transform: translateY(0)}
+.vr-cd-hdr{display: flex; justify-content: space-between; align-items: center; font-size: .78rem}
+.vr-cd-close{
+  width: 28px; height: 28px; border-radius: 50%; border: none;
+  background: rgba(255,255,255,.12); color: #fff; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.vr-cd-list{flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px}
+.vr-dcmt{display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; background: rgba(255,255,255,.06); border-radius: 11px}
+.vr-dcmt img{width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0}
+.vr-cd-inp-row{display: flex; gap: 6px; align-items: center}
+.vr-cd-inp{
+  flex: 1; height: 35px; border-radius: 999px; border: 1px solid rgba(255,255,255,.24);
+  background: rgba(255,255,255,.1); color: #fff; padding: 0 13px; font-size: .76rem;
+}
+.vr-cd-inp::placeholder{color: #94a3b8}
+.vr-cd-send{
+  width: 35px; height: 35px; border-radius: 50%; border: none;
+  background: #2563eb; color: #fff; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+.vr-prog-track{position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.18); z-index: 22}
+.vr-prog-fill{height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #818cf8)}

@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v23.0";
-const DATA_CACHE  = "fasal-panna-data-v23.0";
+const SHELL_CACHE = "fasal-panna-shell-v24.0";
+const DATA_CACHE  = "fasal-panna-data-v24.0";
 
 const CORE_SHELL = [
   "./",
@@ -12,8 +12,12 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=23.0",
-  "./fp-bundle.js?v=23.0"
+  "./fp-bundle.css?v=24.0",
+  "./fp-icons.js?v=24.0",
+  "./fp-core.js?v=24.0",
+  "./fp-reels.js?v=24.0",
+  "./fp-community.js?v=24.0",
+  "./fp-connect.js?v=24.0"
 ];
 
 self.addEventListener("install", event => {
@@ -49,8 +53,13 @@ self.addEventListener("fetch", event => {
     url.hostname.includes("script.googleusercontent.com") ||
     url.hostname.includes("translate.googleapis.com") ||
     url.hostname.includes("mymemory.translated.net") ||
-    url.hostname.includes("itunes.apple.com") ||
+    url.hostname.includes("apple.com") ||
+    url.hostname.includes("mzstatic.com") ||
+    url.hostname.includes("deezer.com") ||
+    url.hostname.includes("dzcdn.net") ||
     url.hostname.includes("spotify.com") ||
+    req.destination === "audio" ||
+    req.destination === "video" ||
     url.pathname.endsWith("/admin.html") ||
     url.pathname.endsWith(".apk") ||
     url.pathname.includes("/.well-known/")

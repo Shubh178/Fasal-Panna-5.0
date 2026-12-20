@@ -297,7 +297,7 @@
     <button class="ntab" onclick="switchTab('agronomy', this)">🌾 Crops, Pests &amp; Search</button>
     <button class="ntab" onclick="switchTab('devices', this)">📱 All Visitors (<span id="tabDevCnt">0</span>)</button>
     <button class="ntab" onclick="switchTab('news', this)">📰 60w News Desk (<span id="tabNewsCnt">0</span>)</button>
-    <button class="ntab" onclick="switchTab('vadsambad', this)">💬 Vad Sambad (<span id="tabVsCnt">0</span>)</button>
+    <button class="ntab" onclick="switchTab('vadsambad', this)">🌐 Community (<span id="tabVsCnt">0</span>)</button>
     <button class="ntab" onclick="switchTab('stream', this)">⚡ Live Activity Stream</button>
   </div>
 
@@ -649,7 +649,7 @@
     <div class="panel" style="margin-bottom:14px;background:linear-gradient(135deg,#081d14,#064e3b);color:#fff;border-color:#064e3b">
       <div class="panel-hdr" style="margin-bottom:8px">
         <div>
-          <h3 style="color:#fff;font-size:.98rem">💬 Vad Sambad — Social Productivity &amp; UGC Moderation Desk</h3>
+          <h3 style="color:#fff;font-size:.98rem">🌐 Community — Social Productivity &amp; UGC Moderation Desk</h3>
           <small style="color:#a7f3d0;display:block;margin-top:2px">Approve Verified ticks (✓) for Agri Experts &amp; Dealers, globally feature-pin standout productivity threads, and moderate community reports (Google Play UGC compliance).</small>
         </div>
       </div>
@@ -750,7 +750,7 @@ async function autoDetectConfiguredEndpoint(){
 
   if(!savedUrl){
     try {
-      const res = await fetch("./fp-bundle.js?v=20.0", { cache: "no-store" });
+      const res = await fetch("./fp-bundle.js?v=21.0", { cache: "no-store" });
       if(res.ok){
         const txt = await res.text();
         const m = txt.match(/analyticsEndpoint\s*:\s*["'](https:\/\/script\.google\.com\/[^"']+)["']/);

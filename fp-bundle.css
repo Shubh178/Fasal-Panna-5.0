@@ -2252,3 +2252,97 @@ body[data-vertical="vad"] .vs-poll-opt.my-pick{border-color: #2563eb!important}
 body[data-vertical="vad"] .vs-poll-opct{color: #1e3a8a!important}
 body[data-vertical="vad"] .vs-read-more,
 body[data-vertical="vad"] .vs-hash{color: #2563eb!important}
+
+/* =====================================================================
+   FASAL PANNA v21.0 — GLOBAL @USERNAME IDENTITY, @MENTION AUTOCOMPLETE,
+   STREAMLINED ONBOARDING ACCORDION & 60FPS GPU SCROLL OPTIMIZATION
+   ===================================================================== */
+.vs-card, .vs-peer-card{
+  content-visibility: auto;
+  contain-intrinsic-size: 0 310px;
+}
+
+.vs-handle-tag{
+  display: inline-flex; align-items: center;
+  font-size: .7rem; font-weight: 750; color: #2563eb;
+  background: #eff6ff; border: 1px solid #dbeafe;
+  padding: 0.5px 6.5px; border-radius: 999px;
+  cursor: pointer; text-decoration: none; line-height: 1.35;
+  transition: background .14s, border-color .14s;
+}
+.vs-handle-tag:hover{background: #dbeafe; border-color: #93c5fd}
+body.sunlight .vs-handle-tag{background: #0f172a; color: #93c5fd; border-color: #3b82f6}
+
+.vs-handle-inp-wrap{
+  display: flex; align-items: center; border: 1.5px solid #cbd5e1;
+  border-radius: 11px; background: #ffffff; overflow: hidden; height: 38px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.vs-handle-inp-wrap:focus-within{border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.13)}
+.vs-handle-at{
+  padding: 0 9px 0 11px; font-size: .88rem; font-weight: 900;
+  color: #2563eb; background: #eff6ff; height: 100%;
+  display: inline-flex; align-items: center; border-right: 1px solid #dbeafe;
+}
+.vs-handle-inp-wrap input{
+  border: none!important; outline: none!important; box-shadow: none!important;
+  height: 100%!important; padding: 0 10px!important; font-weight: 750;
+  font-size: .83rem!important; color: #0f172a; flex: 1; min-width: 0;
+}
+.vs-handle-status{
+  font-size: .65rem; font-weight: 850; padding: 2px 8px; border-radius: 999px;
+  margin-right: 7px; white-space: nowrap;
+}
+.vs-handle-status.ok{background: #dcfce7; color: #166534}
+.vs-handle-status.err{background: #fee2e2; color: #991b1b}
+
+.vs-hsug-row{display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px}
+.vs-hsug-chip{
+  border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af;
+  border-radius: 999px; padding: 2.5px 9px; font-size: .67rem; font-weight: 800;
+  cursor: pointer; transition: all .13s;
+}
+.vs-hsug-chip:hover{background: #2563eb; color: #ffffff; border-color: #2563eb}
+
+/* Collapsible Optional Socials & PIN Accordion (Zero Onboarding Fatigue) */
+.vs-opt-acc{
+  border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc;
+  padding: 7px 11px; margin-bottom: 10px;
+}
+.vs-opt-acc summary{
+  font-size: .74rem; font-weight: 800; color: #334155; cursor: pointer;
+  list-style: none; display: flex; justify-content: space-between; align-items: center;
+}
+.vs-opt-acc summary::-webkit-details-marker{display: none}
+.vs-opt-acc[open] summary{margin-bottom: 8px; color: #1e40af}
+
+/* Floating @mention Autocomplete Picker */
+.vs-mention-pop{
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: 92px; width: min(92vw, 380px); z-index: 130;
+  background: #ffffff; border: 1.5px solid #93c5fd; border-radius: 15px;
+  box-shadow: 0 16px 38px rgba(15,23,42,.26);
+  padding: 5px; display: none; flex-direction: column; gap: 3px;
+  max-height: 210px; overflow-y: auto;
+}
+.vs-mention-pop.open{display: flex}
+.vs-mitem{
+  border: none; background: transparent; border-radius: 10px;
+  padding: 6px 9px; display: flex; align-items: center; gap: 9px;
+  text-align: left; cursor: pointer; width: 100%;
+}
+.vs-mitem:hover{background: #eff6ff}
+.vs-mitem img{width: 31px; height: 31px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1.5px solid #cbd5e1}
+.vs-mitem-meta{min-width: 0; flex: 1}
+.vs-mitem-name{font-size: .77rem; font-weight: 850; color: #0f172a; display: flex; align-items: center; gap: 5px}
+.vs-mitem-sub{font-size: .66rem; color: #2563eb; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+
+/* Sleek Intent Selector Chips inside Composer */
+.vs-intent-bar{display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; margin-bottom: 7px}
+.vs-intent-bar::-webkit-scrollbar{display: none}
+.vs-ichip{
+  border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
+  border-radius: 999px; padding: 4px 10px; font-size: .69rem; font-weight: 750;
+  white-space: nowrap; cursor: pointer; flex-shrink: 0; transition: all .13s;
+}
+.vs-ichip.on{background: #1e3a8a; border-color: #1e3a8a; color: #ffffff; font-weight: 850}

@@ -766,7 +766,15 @@ async function runServerDiagnostics(){
   for (const path of ["./js/app.js", "./js/analytics.js", "./js/live-news.js", "./css/main.css", "./sw.js"]) {
     try {
       const r = await fetch(path + "?_diag=" + Date.now(), { cache: "no-store" });
-      log(r.ok ? `✅ GitHub Pages ${path} -> HTTP ${r.status} OK` : `❌ MISSING ${path} -> HTTP ${r.status} (Upload into subfolder!)`);
+      if(!r.ok){
+        log(`❌ MISSING ${path} -> HTTP ${r.status} (Upload into subfolder!)`);
+      } else {
+        const bodyTxt = await r.text();
+        let verTag = "";
+        if(path.includes("live-news.js")) verTag = bodyTxt.includes("FASAL PANNA v16.1") ? " [v16.1 3D+Hindi OK]" : (bodyTxt.includes("initFasalPannaLiveNewsV16") ? " [v16.0 OK]" : " [⚠️ Old v15 file — replace js/live-news.js!]");
+        if(path.includes("sw.js")) verTag = bodyTxt.includes("v16.1") ? " [SW v16.1 OK]" : "";
+        log(`✅ GitHub Pages ${path} -> HTTP ${r.status}${verTag}`);
+      }
     } catch(e){
       log(`❌ Network error checking ${path}: ${e.message || e}`);
     }
@@ -1368,28 +1376,20 @@ async function publishCustomNewsStory(){
   btn.textContent = "Publishing to Google Sheets...";
 
   try {
-    const res = await fetch(gasUrl, {
-      method: "POST",
-      credentials: "omit",
-      cache: "no-store",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action: "news_save",
-        key: key,
-        id: editId,
-        pinned: pinned,
-        topic: topic,
-        source: source,
-        url: url,
-        image: image,
-        titleEn: tEn || tHi,
-        titleHi: tHi || tEn,
-        summaryEn: sEn || sHi,
-        summaryHi: sHi || sEn
-      }),
-      redirect: "follow"
-    });
-    const data = await res.json();
+    const data = await callGasApi(gasUrl, {
+      action: "news_save",
+      key: key,
+      id: editId,
+      pinned: pinned,
+      topic: topic,
+      source: source,
+      url: url,
+      image: image,
+      titleEn: tEn || tHi,
+      titleHi: tHi || tEn,
+      summaryEn: sEn || sHi,
+      summaryHi: sHi || sEn
+    }, 18000);
     if(!data || !data.ok){
       showNewsStatus((data && data.error) || "Could not save story. Ensure Code.gs v15.0 is deployed.", true);
       return;
@@ -1400,7 +1400,7 @@ async function publishCustomNewsStory(){
     resetNewsComposer();
     showNewsStatus("✓ Published! Story is now live in Fasal Panna's 60w News tab.", false);
   } catch(e){
-    showNewsStatus("Network error reaching Apps Script. Verify Code.gs v15.0 is deployed.", true);
+    showNewsStatus(String(e && e.message ? e.message : "Network error reaching Apps Script."), true);
   } finally {
     btn.disabled = false;
     btn.textContent = "🚀 Publish 60-Word Card to App";
@@ -1437,15 +1437,7 @@ async function togglePinStory(id){
   const gasUrl = (document.getElementById("gasUrlInp").value || localStorage.getItem(LS_URL_KEY) || "").trim();
   const key = (document.getElementById("passInp").value || localStorage.getItem(LS_PASS_KEY) || "").trim();
   try {
-    const res = await fetch(gasUrl, {
-      method: "POST",
-      credentials: "omit",
-      cache: "no-store",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "news_toggle_pin", key: key, id: id }),
-      redirect: "follow"
-    });
-    const data = await res.json();
+    const data = await callGasApi(gasUrl, { action: "news_toggle_pin", key: key, id: id }, 16000);
     if(data && data.ok){
       activeSummary.pinnedNews = data.pinnedNews || [];
       renderPinnedNewsTable();
@@ -1464,15 +1456,7 @@ async function deletePinnedStory(id){
   const gasUrl = (document.getElementById("gasUrlInp").value || localStorage.getItem(LS_URL_KEY) || "").trim();
   const key = (document.getElementById("passInp").value || localStorage.getItem(LS_PASS_KEY) || "").trim();
   try {
-    const res = await fetch(gasUrl, {
-      method: "POST",
-      credentials: "omit",
-      cache: "no-store",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "news_delete", key: key, id: id }),
-      redirect: "follow"
-    });
-    const data = await res.json();
+    const data = await callGasApi(gasUrl, { action: "news_delete", key: key, id: id }, 16000);
     if(data && data.ok){
       activeSummary.pinnedNews = data.pinnedNews || [];
       document.getElementById("tabNewsCnt").textContent = activeSummary.pinnedNews.length;
@@ -1492,22 +1476,14 @@ async function forceRefreshGenuineRss(){
   btn.disabled = true;
   btn.textContent = "🔄 Syncing Feeds...";
   try {
-    const res = await fetch(gasUrl, {
-      method: "POST",
-      credentials: "omit",
-      cache: "no-store",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "news_refresh_rss", key: key }),
-      redirect: "follow"
-    });
-    const data = await res.json();
+    const data = await callGasApi(gasUrl, { action: "news_refresh_rss", key: key }, 20000);
     if(data && data.ok){
       showNewsStatus(`✓ Fetched ${data.fetchedCount || 0} live stories from genuine RSS publishers (${data.updatedAt} IST).`, false);
     } else {
       showNewsStatus((data && data.error) || "Could not refresh RSS feeds.", true);
     }
   } catch(e){
-    showNewsStatus("Could not reach Apps Script. Deploy Code.gs v15.0 first.", true);
+    showNewsStatus(String(e && e.message ? e.message : "Could not reach Apps Script."), true);
   } finally {
     btn.disabled = false;
     btn.textContent = "🔄 Sync Genuine RSS Now";

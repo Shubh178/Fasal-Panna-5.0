@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v15.2";
-const DATA_CACHE  = "fasal-panna-data-v15.2";
+const SHELL_CACHE = "fasal-panna-shell-v16.1";
+const DATA_CACHE  = "fasal-panna-data-v16.1";
 
 const CORE_SHELL = [
   "./",
@@ -11,13 +11,13 @@ const CORE_SHELL = [
   "./icon-maskable-192.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
-  "./css/main.css?v=15.2",
-  "./js/weather.js?v=15.2",
-  "./js/data-loader.js?v=15.2",
-  "./js/qr-share.js?v=15.2",
-  "./js/app.js?v=15.2",
-  "./js/analytics.js?v=15.2",
-  "./js/live-news.js?v=15.2"
+  "./css/main.css?v=16.1",
+  "./js/weather.js?v=16.1",
+  "./js/data-loader.js?v=16.1",
+  "./js/qr-share.js?v=16.1",
+  "./js/app.js?v=16.1",
+  "./js/analytics.js?v=16.1",
+  "./js/live-news.js?v=16.1"
 ];
 
 self.addEventListener("install", event => {
@@ -52,6 +52,8 @@ self.addEventListener("fetch", event => {
   if (
     url.hostname.includes("script.google.com") ||
     url.hostname.includes("script.googleusercontent.com") ||
+    url.hostname.includes("translate.googleapis.com") ||
+    url.hostname.includes("mymemory.translated.net") ||
     url.pathname.endsWith("/admin.html") ||
     url.pathname.endsWith(".apk") ||
     url.pathname.includes("/.well-known/")

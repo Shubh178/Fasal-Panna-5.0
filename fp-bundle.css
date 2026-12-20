@@ -1950,3 +1950,305 @@ body.sunlight .vs-card{border:1.5px solid #0f172a}
   white-space:nowrap;cursor:pointer;flex-shrink:0;
 }
 .vs-tmpl-btn.on,.vs-tmpl-btn:hover{border-color:#059669;background:#ecfdf5;color:#065f46}
+
+/* =====================================================================
+   FASAL PANNA v20.0 — VIBRANT TRI-VERTICAL COLOR ARCHITECTURE &
+   INTERACTIVE UPPER MODULE (GLIDING PILL + ERGONOMIC QUICK DRAWER)
+   ===================================================================== */
+:root,
+body[data-vertical="crop"]{
+  --v-chrome-bg: linear-gradient(135deg, #052519 0%, #0a3c28 54%, #064e3b 100%);
+  --v-mark-bg: linear-gradient(145deg, #10b981 0%, #047857 100%);
+  --v-mark-shadow: rgba(16,185,129,.34);
+  --v-pill-bg: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+  --v-pill-bdr: #6ee7b7;
+  --v-pill-txt: #032617;
+  --v-pill-glow: rgba(16,185,129,.34);
+  --v-glider-bg: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%);
+  --v-glider-txt: #064e3b;
+  --v-badge-on: #059669;
+  --v-stage-bg: linear-gradient(180deg, #e5f0ec 0%, #eef4f1 100%);
+  --v-accent: #059669;
+  --v-accent-2: #10b981;
+  --v-soft-bg: #ecfdf5;
+  --v-soft-bdr: #a7f3d0;
+}
+
+/* VERTICAL 2: 60w LIVE NEWS — Rich Editorial Ruby-Sienna & Vibrant Indian Saffron-Gold */
+body[data-vertical="news"]{
+  --v-chrome-bg: linear-gradient(135deg, #260b14 0%, #4f1422 52%, #7c2d12 100%);
+  --v-mark-bg: linear-gradient(145deg, #f97316 0%, #d97706 100%);
+  --v-mark-shadow: rgba(249,115,22,.4);
+  --v-pill-bg: linear-gradient(135deg, #f97316 0%, #fbbf24 100%);
+  --v-pill-bdr: #fde68a;
+  --v-pill-txt: #2c0b02;
+  --v-pill-glow: rgba(249,115,22,.38);
+  --v-glider-bg: linear-gradient(180deg, #ffffff 0%, #fff7ed 100%);
+  --v-glider-txt: #7c2d12;
+  --v-badge-on: #ea580c;
+  --v-stage-bg: linear-gradient(180deg, #f4e9e4 0%, #f8f1ed 100%);
+  --v-accent: #ea580c;
+  --v-accent-2: #f59e0b;
+  --v-soft-bg: #fff7ed;
+  --v-soft-bdr: #fed7aa;
+}
+
+/* VERTICAL 3: VAD SAMBAD — Royal Midnight Sapphire & Vibrant Electric Indigo-Sky */
+body[data-vertical="vad"]{
+  --v-chrome-bg: linear-gradient(135deg, #091332 0%, #152766 52%, #1d4ed8 100%);
+  --v-mark-bg: linear-gradient(145deg, #3b82f6 0%, #4f46e5 100%);
+  --v-mark-shadow: rgba(59,130,246,.42);
+  --v-pill-bg: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+  --v-pill-bdr: #bae6fd;
+  --v-pill-txt: #081438;
+  --v-pill-glow: rgba(56,189,248,.38);
+  --v-glider-bg: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+  --v-glider-txt: #1e3a8a;
+  --v-badge-on: #2563eb;
+  --v-stage-bg: linear-gradient(180deg, #e4ecf9 0%, #edf2fa 100%);
+  --v-accent: #2563eb;
+  --v-accent-2: #4f46e5;
+  --v-soft-bg: #eff6ff;
+  --v-soft-bdr: #bfdbfe;
+}
+
+body.sunlight{
+  --v-chrome-bg: #051b11!important;
+  --v-stage-bg: #000000!important;
+}
+
+/* Dynamic Upper Chrome Morphing */
+.chrome-v11{
+  background: var(--v-chrome-bg)!important;
+  position: relative;
+  z-index: 45;
+  box-shadow: 0 6px 20px rgba(6,20,14,.2);
+  transition: background .32s ease;
+}
+.brand-mark{
+  background: var(--v-mark-bg)!important;
+  box-shadow: 0 3px 10px var(--v-mark-shadow), inset 0 1px 0 rgba(255,255,255,.3)!important;
+  transition: background .3s ease, transform .15s ease;
+}
+.brand-mark:active{transform:scale(.92)}
+
+/* Spacious Row 1 Appbar (Zero Crowding!) */
+.appbar-v11{
+  height: 52px!important;
+  padding: 0 11px!important;
+  gap: 8px!important;
+}
+.actions-v11{gap: 5.5px!important}
+.ic-btn{
+  width: 32px!important; height: 32px!important; border-radius: 10px!important;
+  background: rgba(255,255,255,.11)!important;
+  border: 1px solid rgba(255,255,255,.14)!important;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.ic-btn:hover{background: rgba(255,255,255,.2)!important}
+.lang-chip-v11{
+  height: 32px!important; padding: 0 9px!important; border-radius: 10px!important;
+  background: rgba(255,255,255,.12)!important; border: 1px solid rgba(255,255,255,.18)!important;
+  font-weight: 850!important;
+}
+.top-id-chip{width: 33px!important; height: 33px!important}
+
+/* Interactive Context Sub-Pill under Brand Name */
+.loc-sub-row{
+  display: inline-flex!important; align-items: center; gap: 3px;
+  background: rgba(0,0,0,.24); border: 1px solid rgba(255,255,255,.12);
+  border-radius: 999px; padding: 1.5px 8px 1.5px 6px; margin-top: 2px;
+  max-width: 100%;
+}
+.loc-btn{font-size: .68rem!important; color: #e2e8f0!important; font-weight: 700!important}
+.loc-btn:hover{color: #ffffff!important}
+
+/* Interactive Upper Quick-Control Popover Drawer */
+.upper-qdrawer{
+  position: absolute; top: 53px; right: 10px; width: min(92vw, 336px);
+  background: rgba(255,255,255,.98); color: #0f172a;
+  border: 1px solid rgba(15,23,42,.12); border-radius: 18px;
+  padding: 11px; z-index: 90;
+  box-shadow: 0 18px 42px rgba(6,20,14,.32);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  display: none; flex-direction: column; gap: 9px;
+  transform-origin: top right;
+  animation: uqdPop .18s cubic-bezier(.22,1,.36,1);
+}
+.upper-qdrawer.open{display: flex}
+@keyframes uqdPop{from{opacity:0;transform:scale(.93) translateY(-6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.uqd-top{display:flex;justify-content:space-between;align-items:center}
+.uqd-vtag{font-size:.67rem;font-weight:850;padding:3px 9px;border-radius:999px;background:var(--v-soft-bg);color:var(--v-glider-txt);border:1px solid var(--v-soft-bdr)}
+.uqd-close{width:26px;height:26px;border-radius:50%;border:none;background:#f1f5f9;color:#334155;font-size:.78rem;font-weight:800;cursor:pointer}
+.uqd-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.uqd-tile{
+  border:1px solid #e2e8f0;background:#f8fafc;border-radius:13px;
+  padding:8px 9px;text-align:left;cursor:pointer;
+  display:flex;align-items:center;gap:8px;transition:all .14s;
+}
+.uqd-tile:hover{background:var(--v-soft-bg);border-color:var(--v-accent)}
+.uqd-ico{font-size:1.12rem;flex-shrink:0}
+.uqd-tile b{display:block;font-size:.74rem;font-weight:850;color:#0f172a;line-height:1.2}
+.uqd-tile small{display:block;font-size:.62rem;color:#64748b;margin-top:1px}
+.uqd-foot{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding-top:4px;border-top:1px solid #f1f5f9}
+.uqd-fbtn{
+  height:31px;border-radius:9px;border:1px solid #cbd5e1;background:#ffffff;
+  color:#1e293b;font-size:.7rem;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+}
+.uqd-fbtn:hover{background:#f1f5f9}
+
+/* Row 2: Frosted Capsule 3-Vertical Switcher with Spring-Sliding Glider */
+.fp-mode-bar{
+  position: relative!important;
+  display: grid!important;
+  grid-template-columns: repeat(3, 1fr)!important;
+  gap: 0!important;
+  margin: 1px 10px 6px!important;
+  padding: 3px!important;
+  background: rgba(0,0,0,.28)!important;
+  border: 1px solid rgba(255,255,255,.13)!important;
+  border-radius: 13px!important;
+  overflow: hidden;
+}
+.fp-mode-glider{
+  position: absolute;
+  top: 3px; bottom: 3px; left: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: 10px;
+  background: var(--v-glider-bg);
+  box-shadow: 0 3px 12px rgba(0,0,0,.26), 0 0 0 1px rgba(255,255,255,.7);
+  transform: translate3d(0%, 0, 0);
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1), background .28s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+body[data-vertical="news"] .fp-mode-glider{transform: translate3d(100%, 0, 0)}
+body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)}
+
+.fp-mode-btn{
+  position: relative; z-index: 2;
+  height: 31px!important;
+  border: none!important;
+  border-radius: 10px!important;
+  background: transparent!important;
+  box-shadow: none!important;
+  color: rgba(248,250,252,.86)!important;
+  font-size: .72rem!important;
+  font-weight: 750!important;
+  transition: color .2s ease, transform .12s ease!important;
+}
+.fp-mode-btn:active{transform: scale(.96)}
+.fp-mode-btn.on{
+  color: var(--v-glider-txt)!important;
+  font-weight: 900!important;
+}
+
+/* Signature Jewel Dots & Count Badges per Vertical Tab */
+#fpTabCropBtn .fp-v-ico{filter: drop-shadow(0 1px 3px rgba(16,185,129,.45))}
+#fpTabNewsBtn .fp-live-pip{background: #fb923c!important; box-shadow: 0 0 0 3px rgba(251,146,60,.28)!important}
+body[data-vertical="news"] #fpTabNewsBtn .fp-live-pip{background: #ea580c!important; box-shadow: 0 0 0 3px rgba(234,88,12,.25)!important}
+#fpTabVadBtn .fp-vs-dot{background: #38bdf8!important; box-shadow: 0 0 0 3px rgba(56,189,248,.28)!important}
+body[data-vertical="vad"] #fpTabVadBtn .fp-vs-dot{background: #2563eb!important; box-shadow: 0 0 0 3px rgba(37,99,235,.24)!important}
+
+#fpTabNewsBtn .fp-news-cnt{background: rgba(249,115,22,.26)!important; color: #fed7aa!important}
+#fpTabNewsBtn.on .fp-news-cnt{background: #ea580c!important; color: #ffffff!important}
+#fpTabVadBtn .fp-news-cnt{background: rgba(56,189,248,.25)!important; color: #bae6fd!important}
+#fpTabVadBtn.on .fp-news-cnt{background: #2563eb!important; color: #ffffff!important}
+
+/* Row 3: Transparent Sub-Filter Rails Inheriting Active Vertical Palette + Soft Edge Fade */
+.crop-rail-wrap,
+#newsTopicRailWrap,
+#vadTopicRailWrap{
+  background: transparent!important;
+  transition: max-height .24s ease, opacity .2s ease, padding .22s ease;
+  max-height: 48px;
+}
+#vadTopicRailWrap.rail-collapsed{
+  max-height: 0!important;
+  padding-top: 0!important;
+  padding-bottom: 0!important;
+  opacity: 0;
+  overflow: hidden!important;
+  pointer-events: none;
+}
+
+.cpill.on,
+.ntopic-pill.on,
+.vtopic-pill.on{
+  background: var(--v-pill-bg)!important;
+  border-color: var(--v-pill-bdr)!important;
+  color: var(--v-pill-txt)!important;
+  box-shadow: 0 3px 11px var(--v-pill-glow)!important;
+  font-weight: 850!important;
+}
+.nsync-chip{
+  background: rgba(255,255,255,.12)!important;
+  border-color: rgba(255,255,255,.24)!important;
+  color: #ffffff!important;
+}
+
+/* Vertical-Specific Stage & Card Accent Differentiation */
+#stageWrap{background: var(--v-stage-bg)!important}
+#liveNewsStage{background: var(--v-stage-bg)!important}
+#vadSambadStage{background: var(--v-stage-bg)!important}
+
+/* 60w News Editorial Saffron-Ruby Card Highlights */
+body[data-vertical="news"] .nprog-fill{background: linear-gradient(90deg, #ea580c, #f59e0b)!important}
+body[data-vertical="news"] .ntake-box{
+  background: linear-gradient(135deg, #fffbeb, #fff7ed)!important;
+  border-color: #fed7aa!important;
+  border-left: 3.5px solid #ea580c!important;
+}
+body[data-vertical="news"] .ntake-content{color: #431407!important}
+body[data-vertical="news"] .ntake-content b{color: #c2410c!important}
+body[data-vertical="news"] .ndock .dbtn.share{
+  background: linear-gradient(135deg, #ea580c, #d97706)!important;
+  border-color: #ea580c!important;
+  color: #ffffff!important;
+}
+body[data-vertical="news"] .nrdot.on{background: #ea580c!important}
+body[data-vertical="news"] .nvoice-btn.on{background: #ea580c!important; color: #fff!important}
+
+/* Vad Sambad Royal Sapphire-Indigo Card Highlights */
+body[data-vertical="vad"] .vs-live-pulse-bar{
+  background: linear-gradient(90deg, #0d1b4c, #1e3a8a)!important;
+  border-color: rgba(147,197,253,.35)!important;
+}
+body[data-vertical="vad"] .vs-pulse-btn{
+  background: rgba(56,189,248,.22)!important;
+  border-color: rgba(186,230,253,.5)!important;
+  color: #e0f2fe!important;
+}
+body[data-vertical="vad"] .vs-follow-pill{
+  background: #eff6ff!important;
+  border-color: #bfdbfe!important;
+  color: #1d4ed8!important;
+}
+body[data-vertical="vad"] .vs-follow-pill.on{
+  background: #1e3a8a!important;
+  border-color: #1e3a8a!important;
+  color: #bae6fd!important;
+}
+body[data-vertical="vad"] .vs-imp-badge{
+  background: #eff6ff!important;
+  color: #1d4ed8!important;
+}
+body[data-vertical="vad"] .vs-reply-send,
+body[data-vertical="vad"] #vadFabCompose{
+  background: linear-gradient(135deg, #2563eb, #1e3a8a)!important;
+  border-color: #93c5fd!important;
+}
+body[data-vertical="vad"] .vs-poll-box{
+  background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%)!important;
+  border-color: #bfdbfe!important;
+}
+body[data-vertical="vad"] .vs-poll-hdr{color: #1d4ed8!important}
+body[data-vertical="vad"] .vs-poll-fill{
+  background: linear-gradient(90deg, rgba(59,130,246,.22), rgba(99,102,241,.32))!important;
+}
+body[data-vertical="vad"] .vs-poll-opt.voted,
+body[data-vertical="vad"] .vs-poll-opt.my-pick{border-color: #2563eb!important}
+body[data-vertical="vad"] .vs-poll-opct{color: #1e3a8a!important}
+body[data-vertical="vad"] .vs-read-more,
+body[data-vertical="vad"] .vs-hash{color: #2563eb!important}

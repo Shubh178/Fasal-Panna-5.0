@@ -14,8 +14,8 @@
 <meta property="og:url" content="https://fasalpanna.in/">
 <meta property="og:title" content="Fasal Panna (फ़सल पन्ना) — Smart Farming, 60w News &amp; Vad Sambad">
 <meta property="og:description" content="40-Crop Visual IPM &amp; Spray Dose Guide, Live Spray Weather &amp; Mandi Bhav, 60-Word Agri Briefs &amp; Vad Sambad Peer Community • fasalpanna.in">
-<meta property="og:image" content="https://fasalpanna.in/og-banner.png?v=19.0">
-<meta property="og:image:secure_url" content="https://fasalpanna.in/og-banner.png?v=19.0">
+<meta property="og:image" content="https://fasalpanna.in/og-banner.png?v=20.0">
+<meta property="og:image:secure_url" content="https://fasalpanna.in/og-banner.png?v=20.0">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,7 +25,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Fasal Panna (फ़सल पन्ना) — Smart Farming, 60w News &amp; Vad Sambad">
 <meta name="twitter:description" content="40-Crop Visual IPM &amp; Spray Calculator, Live Weather &amp; Mandi Bhav, 60w Agri News &amp; Vad Sambad Community.">
-<meta name="twitter:image" content="https://fasalpanna.in/og-banner.png?v=19.0">
+<meta name="twitter:image" content="https://fasalpanna.in/og-banner.png?v=20.0">
 
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -33,9 +33,9 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./fp-bundle.css?v=19.0">
+<link rel="stylesheet" href="./fp-bundle.css?v=20.0">
 </head>
-<body>
+<body data-vertical="crop">
 
 <div class="app">
   <!-- MODERN v13.5 UPPER CHROME: Spacious 4-Icon App Bar + Editorial Crop Rail + Seamless Market/Weather Bar -->
@@ -76,17 +76,42 @@
           <span class="ic-badge rt-badge" id="notifUnreadBadge">2</span>
         </button>
 
-        <button class="ic-btn" id="bmTopBtn" onclick="onSavedToolbarTap()" title="Saved Pages" aria-label="Saved">
-          <svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
-          <span class="ic-badge" id="lblSavedBtn">0</span>
-        </button>
+        <button class="lang-chip-v11" onclick="toggleLang()" id="langBtn">हिं</button>
 
-        <button class="top-id-chip" id="topIdentityBtn" onclick="openGlobalIdentityHub()" title="My Fasal Panna Identity" aria-label="Profile">
+        <button class="top-id-chip" id="topIdentityBtn" onclick="toggleUpperQuickDrawer(event)" title="Quick Controls, Saved Pages &amp; My Identity" aria-label="Profile &amp; Quick Menu">
           <img id="topIdentityImg" src="./icon-192.png" alt="Me">
           <span class="top-id-pip" id="topIdentityPip">+</span>
         </button>
+      </div>
+    </div>
 
-        <button class="lang-chip-v11" onclick="toggleLang()" id="langBtn">हिं</button>
+    <!-- Interactive Upper Quick-Control Popover (1-Tap Saved, Agri-ID, Region, Farm Setup & Contrast) -->
+    <div class="upper-qdrawer" id="upperQuickDrawer" role="menu" aria-label="Quick Platform Controls">
+      <div class="uqd-top">
+        <div class="uqd-vtag" id="uqdVerticalBadge">🌾 Crop &amp; IPM Vertical</div>
+        <button type="button" class="uqd-close" onclick="closeUpperQuickDrawer()">✕</button>
+      </div>
+      <div class="uqd-grid">
+        <button type="button" class="uqd-tile" onclick="closeUpperQuickDrawer();openGlobalIdentityHub()">
+          <span class="uqd-ico">🪪</span>
+          <div><b id="uqdIdTitle">My Agri-ID</b><small id="uqdIdSub">Photo &amp; Role Card</small></div>
+        </button>
+        <button type="button" class="uqd-tile" id="bmTopBtn" onclick="closeUpperQuickDrawer();onSavedToolbarTap()">
+          <span class="uqd-ico">🔖</span>
+          <div><b><span id="uqdSavedTitle">Saved Deck</span> (<span id="lblSavedBtn">0</span>)</b><small id="uqdSavedSub">Offline Cards</small></div>
+        </button>
+        <button type="button" class="uqd-tile" onclick="closeUpperQuickDrawer();openSheet('geoSheet')">
+          <span class="uqd-ico">📍</span>
+          <div><b id="uqdGeoTitle">Change Region</b><small id="uqdGeoSub">36 States &amp; GPS</small></div>
+        </button>
+        <button type="button" class="uqd-tile" onclick="closeUpperQuickDrawer();openSheet('setupSheet')">
+          <span class="uqd-ico">⚙️</span>
+          <div><b id="uqdFarmTitle">Farm &amp; Tank</b><small id="uqdFarmSub">Bigha / Acre / Pump</small></div>
+        </button>
+      </div>
+      <div class="uqd-foot">
+        <button type="button" class="uqd-fbtn" onclick="closeUpperQuickDrawer();openAppShare()">📲 <span id="uqdQrLbl">App QR Standee</span></button>
+        <button type="button" class="uqd-fbtn" onclick="toggleSun();closeUpperQuickDrawer()">☀️ <span id="uqdSunLbl">Field Contrast</span></button>
       </div>
     </div>
 
@@ -602,6 +627,6 @@
   <div class="modal-cap" id="modalCap"></div>
 </div>
 
-<script defer src="./fp-bundle.js?v=19.0"></script>
+<script defer src="./fp-bundle.js?v=20.0"></script>
 </body>
 </html>

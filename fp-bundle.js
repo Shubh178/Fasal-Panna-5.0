@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-20-v19.0";
+const ASSET_VERSION = "2026-12-20-v20.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -4774,6 +4774,14 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     return String(txt || "").trim().split(/\s+/).filter(Boolean).length;
   }
 
+  function isGenuineAgriStory(title, desc) {
+    const hay = `${title || ""} ${desc || ""}`.toLowerCase();
+    const offTopic = /\b(jewellery|jewelry|jeweller|bullion|gold consumption|gold revenue|gold import|hallmark|carat|diamond|bangles|sensex|nifty|bollywood|cricket|ipl |crypto|bitcoin|real estate|luxury car|suv |sedan)\b|आभूषण|ज्वैलरी|सोने की खपत|सोने की गिरती|सोना-चांदी|सेंसेक्स|निफ्टी|क्रिकेट|बॉलीवुड/i;
+    const agriCore = /\b(agri|farm|crop|kisan|fpo|fpc|mandi|msp|icar|apeda|nabard|mofpi|wheat|mustard|paddy|rice|pulse|oilseed|cotton|maize|millet|soybean|spice|jeera|tomato|onion|potato|dairy|milk|fish|livestock|soil|urea|fertilis|fertiliz|dap|seed|pest|drone|irrigat|monsoon|harvest|horticult|food processing|sugar|tea|coffee|rubber)\b|किसान|कृषि|फसल|मंडी|खाद|बीज|सिंचाई|डेयरी|पशुपालन|बागवानी/i;
+    if (offTopic.test(hay) && !agriCore.test(hay)) return false;
+    return true;
+  }
+
   function classifyTopic(title, desc, fallback) {
     const hay = `${title} ${desc}`.toLowerCase();
     if (/(startup|agritech|funding|seed|grant|venture|agrisure|incubat|rkvy|entrepreneur|स्टार्टअप|उद्यम|फंड)/.test(hay)) return "startups";
@@ -5181,6 +5189,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       if (!item) return;
       applyCachedTranslationsToStory(item);
       const tKey = typeof item.title === "object" ? (item.title.en || item.title.hi) : item.title;
+      const sKey = typeof item.summary === "object" ? (item.summary.en || item.summary.hi) : item.summary;
+      if (!item.custom && !isGenuineAgriStory(tKey, sKey)) return;
       const sig = item.custom
         ? ("custom_" + item.id)
         : String(tKey || "").toLowerCase().replace(/[^a-z0-9\u0900-\u097F]+/g, "").slice(0, 42);
@@ -5262,7 +5272,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           publisher = rawTitle.slice(dashIdx + 3).trim();
           rawTitle = rawTitle.slice(0, dashIdx).trim();
         }
-        if (!rawTitle) return;
+        if (!rawTitle || !isGenuineAgriStory(rawTitle, it.description || it.content || "")) return;
 
         const link = String(it.link || "").trim();
         const isGoogleNewsWrapper = link.includes("news.google.com");
@@ -5822,7 +5832,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const modeBar = document.createElement("div");
     modeBar.className = "fp-mode-bar";
     modeBar.innerHTML = `
-      <button type="button" class="fp-mode-btn on" id="fpTabCropBtn">🌾 <span id="fpLblCropTab">Crop &amp; IPM Guide</span></button>
+      <span class="fp-mode-glider" aria-hidden="true"></span>
+      <button type="button" class="fp-mode-btn on" id="fpTabCropBtn"><span class="fp-v-ico">🌾</span> <span id="fpLblCropTab">Crop Guide</span></button>
       <button type="button" class="fp-mode-btn" id="fpTabNewsBtn">
         <span class="fp-live-pip"></span>
         <span id="fpLblNewsTab">Live 60w News</span>
@@ -5965,10 +5976,17 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
   function switchTab(mode) {
     stopSpeech();
+    if (window.fpVadSambad && typeof window.fpVadSambad.hideForOtherTab === "function") {
+      window.fpVadSambad.hideForOtherTab();
+    }
     activeTab = mode;
     const isNews = mode === "news";
+    document.body.setAttribute("data-vertical", isNews ? "news" : "crop");
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", isNews ? "#260b14" : "#052519");
     document.getElementById("fpTabCropBtn")?.classList.toggle("on", !isNews);
     document.getElementById("fpTabNewsBtn")?.classList.toggle("on", isNews);
+    document.getElementById("fpTabVadBtn")?.classList.remove("on");
 
     const cropRailWrap = document.querySelector(".crop-rail-wrap");
     const mandiStrip   = document.querySelector(".mandi-strip");
@@ -6497,6 +6515,49 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     }
   }
 
+  let _bgFailStreak = 0;
+  async function syncRemoteFeedQuiet() {
+    /* Quiet cached poll: NEVER passes refresh=1 (zero Sheet quota strain), NEVER spams toasts,
+       and NEVER re-renders DOM unless post/comment count actually changed & user isn't typing! */
+    if (syncing || !navigator.onLine || document.visibilityState !== "visible") return false;
+    const activeTag = document.activeElement?.tagName || "";
+    const userTyping = (activeTag === "INPUT" || activeTag === "TEXTAREA") || Boolean(document.querySelector(".sheet-backdrop.open"));
+    try {
+      const ep = getEndpoint();
+      if (!ep || !ep.startsWith("https://script.google.com/")) return false;
+      const sep = ep.includes("?") ? "&" : "?";
+      const ctrl = new AbortController();
+      const tm = setTimeout(() => ctrl.abort(), 11000);
+      const res = await fetch(`${ep}${sep}action=vs_feed&_q=${ Math.floor(Date.now() / 30000) }`, {
+        credentials: "omit", cache: "no-store", redirect: "follow", signal: ctrl.signal
+      });
+      clearTimeout(tm);
+      if (!res.ok) { _bgFailStreak++; return false; }
+      const data = await res.json();
+      _bgFailStreak = 0;
+      if (data && data.ok && Array.isArray(data.posts)) {
+        if (Array.isArray(data.directory)) window._vsRemoteDirectory = data.directory;
+        if (Array.isArray(data.waves)) window._vsRemoteWaves = data.waves;
+        const prevSig = posts.map(p => `${p.id}:${(p.comments||[]).length}:${p.likes||0}`).join("|");
+        if (typeof window.onRealtimeFeedSnapshot === "function") {
+          window.onRealtimeFeedSnapshot(data.posts, data.waves || []);
+        }
+        posts = mergePosts(data.posts, posts);
+        const nextSig = posts.map(p => `${p.id}:${(p.comments||[]).length}:${p.likes||0}`).join("|");
+        saveLocalPosts();
+        updateTabCount();
+        if (isVadActive && prevSig !== nextSig && !userTyping) {
+          renderFilterRail();
+          renderFeed();
+        }
+        return true;
+      }
+    } catch (e) {
+      _bgFailStreak = Math.min(4, _bgFailStreak + 1);
+    }
+    return false;
+  }
+
   async function syncRemoteFeed(manual = false) {
     if (syncing || !navigator.onLine) return;
     syncing = true;
@@ -7005,12 +7066,16 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       const sy = vsStage.scrollTop;
       const fab = document.getElementById("vadFabCompose");
       if (!fab) return;
-      if (sy < 170) {
+      const railW = document.getElementById("vadTopicRailWrap");
+      if (sy < 90) {
         fab.classList.add("fab-hidden");
-      } else if (sy > lastScrollY + 10) {
+        railW?.classList.remove("rail-collapsed");
+      } else if (sy > lastScrollY + 12) {
         fab.classList.add("fab-hidden");
-      } else if (sy < lastScrollY - 8) {
+        if (sy > 150) railW?.classList.add("rail-collapsed");
+      } else if (sy < lastScrollY - 10) {
         fab.classList.remove("fab-hidden");
+        railW?.classList.remove("rail-collapsed");
       }
       lastScrollY = sy;
     }, { passive: true });
@@ -7230,6 +7295,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       window.fpLiveNews.closeForVad();
     }
     isVadActive = true;
+    document.body.setAttribute("data-vertical", "vad");
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", "#091332");
+    document.getElementById("vadTopicRailWrap")?.classList.remove("rail-collapsed");
     document.getElementById("fpTabCropBtn")?.classList.remove("on");
     document.getElementById("fpTabNewsBtn")?.classList.remove("on");
     document.getElementById("fpTabVadBtn")?.classList.add("on");
@@ -8817,8 +8886,24 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
   window.fpVadSambad = {
     open: () => activateVadSambad(true),
+    hideForOtherTab: () => {
+      if (!isVadActive) {
+        document.getElementById("vadTopicRailWrap") && (document.getElementById("vadTopicRailWrap").style.display = "none");
+        document.getElementById("vadSambadStage") && (document.getElementById("vadSambadStage").style.display = "none");
+        document.getElementById("vadFabCompose") && (document.getElementById("vadFabCompose").style.display = "none");
+        return;
+      }
+      isVadActive = false;
+      stopAllCanvasAndVideos();
+      flushImpressionsBatch();
+      document.getElementById("fpTabVadBtn")?.classList.remove("on");
+      document.getElementById("vadTopicRailWrap").style.display = "none";
+      document.getElementById("vadSambadStage").style.display = "none";
+      document.getElementById("vadFabCompose").style.display = "none";
+    },
     closeComposer: closeComposer,
     refresh: () => syncRemoteFeed(true),
+    refreshQuiet: syncRemoteFeedQuiet,
     setViewMode: setViewMode,
     getProfile: () => profile,
     getPosts: () => posts,
@@ -9797,12 +9882,16 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   }
 
   function startBackgroundRealtimePulse() {
-    /* Polite 22-second background feed & wave check whenever app is visible & online */
-    setInterval(() => {
-      if (document.visibilityState === "visible" && navigator.onLine && window.fpVadSambad) {
-        window.fpVadSambad.refresh();
+    let consecutiveMiss = 0;
+    async function tick() {
+      if (document.visibilityState === "visible" && navigator.onLine && window.fpVadSambad && typeof window.fpVadSambad.refreshQuiet === "function") {
+        const ok = await window.fpVadSambad.refreshQuiet();
+        consecutiveMiss = ok ? 0 : Math.min(3, consecutiveMiss + 1);
       }
-    }, 22000);
+      const nextDelay = 45000 * Math.pow(1.7, consecutiveMiss);
+      setTimeout(tick, Math.round(nextDelay));
+    }
+    setTimeout(tick, 45000);
   }
 
   function bootV19() {
@@ -9819,4 +9908,127 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootV19);
   else bootV19();
+})();
+;
+/* =======================================================================
+   FASAL PANNA v20.0 — INTERACTIVE UPPER MODULE & VERTICAL GESTURE ENGINE
+   ======================================================================= */
+(function initUpperModuleUXV20() {
+  const VERTICAL_ORDER = ["crop", "news", "vad"];
+
+  function isHi() {
+    return (typeof lang !== "undefined" && lang === "hi") || (document.getElementById("langBtn")?.textContent?.trim() === "EN");
+  }
+
+  function getCurrentVertical() {
+    return document.body.getAttribute("data-vertical") || "crop";
+  }
+
+  window.fpSwitchVertical = function(target) {
+    window.closeUpperQuickDrawer();
+    if (target === "crop") {
+      document.getElementById("fpTabCropBtn")?.click();
+    } else if (target === "news") {
+      document.getElementById("fpTabNewsBtn")?.click();
+    } else if (target === "vad") {
+      document.getElementById("fpTabVadBtn")?.click();
+    }
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+    syncUpperQuickDrawerLabels();
+  };
+
+  function syncUpperQuickDrawerLabels() {
+    const hi = isHi();
+    const v = getCurrentVertical();
+    const badge = document.getElementById("uqdVerticalBadge");
+    if (badge) {
+      if (v === "news") badge.textContent = hi ? "📰 60w लाइव ख़बरें वर्टिकल" : "📰 60w Live News Vertical";
+      else if (v === "vad") badge.textContent = hi ? "💬 वाद-संवाद कम्युनिटी वर्टिकल" : "💬 Vad Sambad Social Vertical";
+      else badge.textContent = hi ? "🌾 फ़सल व IPM गाइड वर्टिकल" : "🌾 Crop & IPM Guide Vertical";
+    }
+    const map = {
+      uqdIdTitle: hi ? "मेरी कृषि पहचान" : "My Agri-ID",
+      uqdIdSub: hi ? "फोटो व डिजिटल कार्ड" : "Photo & Role Card",
+      uqdSavedTitle: hi ? "सेव पन्ने" : "Saved Deck",
+      uqdSavedSub: hi ? "ऑफलाइन कार्ड्स" : "Offline Cards",
+      uqdGeoTitle: hi ? "राज्य व जिला" : "Change Region",
+      uqdGeoSub: hi ? "36 राज्य व GPS" : "36 States & GPS",
+      uqdFarmTitle: hi ? "खेत व स्प्रे टंकी" : "Farm & Tank",
+      uqdFarmSub: hi ? "बीघा / एकड़ / पंप" : "Bigha / Acre / Pump",
+      uqdQrLbl: hi ? "ऐप QR पोस्टर" : "App QR Standee",
+      uqdSunLbl: hi ? "धूप कंट्रास्ट" : "Field Contrast"
+    };
+    Object.keys(map).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = map[id];
+    });
+  }
+
+  window.toggleUpperQuickDrawer = function(ev) {
+    if (ev) ev.stopPropagation();
+    const dr = document.getElementById("upperQuickDrawer");
+    if (!dr) return;
+    syncUpperQuickDrawerLabels();
+    dr.classList.toggle("open");
+  };
+
+  window.closeUpperQuickDrawer = function() {
+    document.getElementById("upperQuickDrawer")?.classList.remove("open");
+  };
+
+  document.addEventListener("click", e => {
+    const dr = document.getElementById("upperQuickDrawer");
+    if (dr && dr.classList.contains("open")) {
+      if (!e.target.closest("#upperQuickDrawer") && !e.target.closest("#topIdentityBtn")) {
+        dr.classList.remove("open");
+      }
+    }
+    /* Auto-center any tapped sub-rail pill smoothly */
+    const pill = e.target.closest(".cpill, .ntopic-pill, .vtopic-pill");
+    if (pill && pill.scrollIntoView) {
+      try { pill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (err) {}
+    }
+  });
+
+  /* Horizontal Swipe on the 3-Tab Mode Switcher Bar to Glide Across Verticals */
+  function attachUpperSwitcherSwipe() {
+    const bar = document.querySelector(".fp-mode-bar");
+    if (!bar || bar._v20Swipe) return;
+    bar._v20Swipe = true;
+    let sx = 0, sy = 0, active = false;
+    bar.addEventListener("touchstart", e => {
+      if (e.touches.length !== 1) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      active = true;
+    }, { passive: true });
+    bar.addEventListener("touchend", e => {
+      if (!active) return;
+      active = false;
+      const ch = e.changedTouches && e.changedTouches[0];
+      if (!ch) return;
+      const dx = ch.clientX - sx;
+      const dy = ch.clientY - sy;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        const cur = getCurrentVertical();
+        const idx = VERTICAL_ORDER.indexOf(cur);
+        const nxtIdx = dx < 0 ? Math.min(2, idx + 1) : Math.max(0, idx - 1);
+        if (nxtIdx !== idx) window.fpSwitchVertical(VERTICAL_ORDER[nxtIdx]);
+      }
+    }, { passive: true });
+  }
+
+  function bootUpperV20() {
+    setTimeout(() => {
+      attachUpperSwitcherSwipe();
+      syncUpperQuickDrawerLabels();
+      const langBtn = document.getElementById("langBtn");
+      if (langBtn && typeof MutationObserver !== "undefined") {
+        new MutationObserver(syncUpperQuickDrawerLabels).observe(langBtn, { childList: true, characterData: true, subtree: true });
+      }
+    }, 120);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootUpperV20);
+  else bootUpperV20();
 })();

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b2218">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<title>Fasal Panna v16.2 — Live Debugger &amp; 1-Tap Cache Repair</title>
+<style>
+  :root{--forest:#0b2218;--emerald:#059669;--bg:#0f172a;--card:#1e293b;--bdr:#334155;--txt:#f8fafc;--mut:#94a3b8}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+  body{background:var(--bg);color:var(--txt);padding:16px 14px 48px;line-height:1.48}
+  .wrap{max-width:820px;margin:0 auto}
+  .hdr{background:linear-gradient(135deg,#064e3b,#0b2218);border:1px solid #10b981;border-radius:16px;padding:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .hdr h1{font-size:1.08rem;font-weight:850;color:#fff}
+  .hdr p{font-size:.76rem;color:#a7f3d0;margin-top:2px}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{border:1px solid var(--bdr);background:#334155;color:#fff;padding:9px 14px;border-radius:10px;font-size:.79rem;font-weight:750;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .btn.pri{background:#10b981;border-color:#10b981;color:#052e16;font-weight:850}
+  .btn.danger{background:#dc2626;border-color:#ef4444;color:#fff;font-weight:850}
+  .card{background:var(--card);border:1px solid var(--bdr);border-radius:15px;padding:15px;margin-bottom:13px}
+  .card h2{font-size:.92rem;font-weight:800;margin-bottom:4px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .card small.sub{display:block;font-size:.74rem;color:var(--mut);margin-bottom:11px}
+  .check-list{display:flex;flex-direction:column;gap:6px}
+  .chk-item{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 11px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.78rem;flex-wrap:wrap}
+  .chk-item.ok{border-left:4px solid #10b981}
+  .chk-item.err{border-left:4px solid #ef4444;background:#2a1215}
+  .chk-item.warn{border-left:4px solid #f59e0b}
+  .badge{padding:2px 8px;border-radius:999px;font-size:.68rem;font-weight:800}
+  .badge.ok{background:#064e3b;color:#6ee7b7}
+  .badge.err{background:#7f1d1d;color:#fecaca}
+  .badge.warn{background:#78350f;color:#fde68a}
+  pre{background:#020617;color:#cbd5e1;border:1px solid #1e293b;border-radius:11px;padding:11px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.72rem;line-height:1.52;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+  .inp-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .inp{flex:1;min-width:190px;height:38px;border-radius:9px;border:1px solid #475569;background:#0f172a;color:#fff;padding:0 11px;font-size:.8rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <h1>🐞 Fasal Panna v16.2 — Live Debugger &amp; Repair Console</h1>
+      <p>Uncached direct server inspector • Verifies GitHub root files, Service Worker cache, 3D Hindi News &amp; Google Sheets</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn pri" onclick="runAllChecks()">🔄 Re-Run All Checks</button>
+      <button class="btn" onclick="copyReport()">📋 Copy Report</button>
+    </div>
+  </div>
+
+  <!-- 1. ONE-TAP CACHE & SERVICE WORKER REPAIR -->
+  <div class="card">
+    <h2>
+      <span>🧹 1. Phone Service Worker &amp; Offline Cache Reset</span>
+      <span class="badge warn" id="swSummaryBadge">Checking...</span>
+    </h2>
+    <small class="sub">If your phone still shows an older app screen after GitHub turns green, tap the red button below once — no need to open Chrome Settings manually.</small>
+    <div id="swDetailsBox" class="check-list" style="margin-bottom:11px"></div>
+    <div class="btn-row">
+      <button class="btn danger" onclick="nukeCachesAndOpen('./index.html?v=16.2#tab=news')">🧹 Clear Old Cache &amp; Open 3D Live News →</button>
+      <button class="btn pri" onclick="nukeCachesAndOpen('./index.html?v=16.2')">🌾 Clear Cache &amp; Open Crop Guide →</button>
+      <a class="btn" href="./admin.html">🔒 Open Admin Console</a>
+    </div>
+  </div>
+
+  <!-- 2. GITHUB PAGES FLAT ROOT FILES & DATA PACKS -->
+  <div class="card">
+    <h2>
+      <span>📦 2. GitHub Pages Root Files &amp; Crop Data Health</span>
+      <span class="badge warn" id="ghSummaryBadge">Testing...</span>
+    </h2>
+    <small class="sub">Verifies that all v16.2 flat root files and /data/*.json packs return HTTP 200 without subfolder 404s.</small>
+    <div class="check-list" id="ghChecksList"></div>
+  </div>
+
+  <!-- 3. GOOGLE APPS SCRIPT & SHEETS BACKEND -->
+  <div class="card">
+    <h2>
+      <span>📊 3. Google Sheets &amp; Apps Script (/exec) Probe</span>
+      <span class="badge warn" id="gasSummaryBadge">Testing...</span>
+    </h2>
+    <small class="sub">Tests cookie-free connection to your Apps Script endpoint, live news feed, and admin authentication.</small>
+    <div class="inp-row">
+      <input class="inp" id="gasUrlBox" value="https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec">
+      <input class="inp" id="gasKeyBox" type="password" value="Shubh@178" style="max-width:170px" placeholder="ADMIN_PASSKEY">
+      <button class="btn pri" onclick="testGasRoundtrip(true)">🧪 Test Admin &amp; Ping</button>
+    </div>
+    <div class="check-list" id="gasChecksList"></div>
+  </div>
+
+  <!-- 4. LIVE 60W NEWS & HINDI TRANSLATION ENGINE -->
+  <div class="card">
+    <h2>
+      <span>🌐 4. Live RSS &amp; Hindi Translation Probe</span>
+      <span class="badge warn" id="trSummaryBadge">Testing...</span>
+    </h2>
+    <small class="sub">Confirms browser RSS fallback and automatic English → Hindi 60-word translation work on your network.</small>
+    <div class="check-list" id="trChecksList"></div>
+  </div>
+
+  <!-- 5. RAW DIAGNOSTIC REPORT -->
+  <div class="card">
+    <h2><span>📄 5. Copyable Diagnostic Log</span></h2>
+    <small class="sub">If any check above turns red, tap "Copy Report" at the top and paste this log in chat.</small>
+    <pre id="rawLogBox">Starting Fasal Panna v16.2 automated diagnostics...</pre>
+  </div>
+</div>
+
+<script>
+const reportLines = [];
+function logLine(s){
+  reportLines.push(s);
+  document.getElementById("rawLogBox").textContent = reportLines.join("\n");
+}
+
+function rowHtml(title, detail, state){
+  const cls = state === "ok" ? "ok" : (state === "err" ? "err" : "warn");
+  const icon = state === "ok" ? "✅" : (state === "err" ? "❌" : "⚠️");
+  return `<div class="chk-item ${cls}">
+    <div><strong>${icon} ${title}</strong><div style="font-size:.72rem;color:#94a3b8;margin-top:2px">${detail}</div></div>
+    <span class="badge ${cls}">${state.toUpperCase()}</span>
+  </div>`;
+}
+
+async function checkServiceWorkersAndCaches(){
+  const box = document.getElementById("swDetailsBox");
+  const badge = document.getElementById("swSummaryBadge");
+  const rows = [];
+  try {
+    let regs = [];
+    if ("serviceWorker" in navigator) {
+      regs = await navigator.serviceWorker.getRegistrations();
+    }
+    const cacheKeys = ("caches" in window) ? await caches.keys() : [];
+    const hasOldCache = cacheKeys.some(k => !k.includes("v16.2"));
+
+    rows.push(rowHtml(
+      "Registered Service Workers: " + regs.length,
+      regs.length ? regs.map(r => (r.active?.scriptURL || r.waiting?.scriptURL || r.scope)).join(" • ") : "No active Service Worker registered right now",
+      regs.length ? "ok" : "warn"
+    ));
+    rows.push(rowHtml(
+      "Browser Cache Buckets: " + (cacheKeys.length ? cacheKeys.join(", ") : "None (Clean)"),
+      hasOldCache ? "Old pre-v16.2 cache detected! Tap the red 'Clear Old Cache' button below once." : "No stale pre-v16.2 cache buckets blocking updates.",
+      hasOldCache ? "warn" : "ok"
+    ));
+
+    badge.className = "badge " + (hasOldCache ? "warn" : "ok");
+    badge.textContent = hasOldCache ? "OLD CACHE FOUND" : "CLEAN";
+    logLine("[SW & Cache] SWs=" + regs.length + " | Caches=" + (cacheKeys.join(",") || "none"));
+  } catch (e) {
+    rows.push(rowHtml("Cache Inspection Error", e.message || String(e), "err"));
+    logLine("[SW & Cache] ERROR: " + (e.message || e));
+  }
+  box.innerHTML = rows.join("");
+}
+
+async function nukeCachesAndOpen(targetUrl){
+  try {
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    try { localStorage.removeItem("fp_live_news_v15"); } catch(e){}
+  } catch (err) {}
+  const sep = targetUrl.includes("?") ? "&" : "?";
+  const parts = targetUrl.split("#");
+  const dest = parts[0] + sep + "_fresh=" + Date.now() + (parts[1] ? "#" + parts[1] : "");
+  location.href = dest;
+}
+
+async function checkGitHubFiles(){
+  const listEl = document.getElementById("ghChecksList");
+  const badge  = document.getElementById("ghSummaryBadge");
+  const targets = [
+    { path: "./index.html", mustContain: "fp-bundle.js?v=16.2", label: "Root index.html (v16.2 Flat Loader)" },
+    { path: "./fp-bundle.css", mustContain: "fp-dbg-fab", label: "Root fp-bundle.css (Complete Styles)" },
+    { path: "./fp-bundle.js", mustContain: "v16.2-flat-debug", label: "Root fp-bundle.js (All 6 Modules + 3D Hindi News)" },
+    { path: "./sw.js", mustContain: "fasal-panna-shell-v16.2", label: "Root sw.js (Service Worker v16.2)" },
+    { path: "./admin.html", mustContain: "Fasal Panna", label: "Root admin.html (Private Admin Console)" },
+    { path: "./data/states/registry.json", mustContain: "RJ", label: "Data Pack: data/states/registry.json" },
+    { path: "./data/crops/catalog.json", mustContain: "wheat", label: "Data Pack: data/crops/catalog.json" }
+  ];
+
+  const rows = [];
+  let fails = 0;
+  for (const t of targets) {
+    try {
+      const t0 = Date.now();
+      const r = await fetch(t.path + "?_nocache=" + t0, { cache: "no-store" });
+      const ms = Date.now() - t0;
+      if (!r.ok) {
+        fails++;
+        rows.push(rowHtml(t.label, `HTTP ${r.status} (${ms}ms) — File missing at ${t.path}`, "err"));
+        logLine(`[GitHub] FAIL ${t.path} -> HTTP ${r.status}`);
+      } else {
+        const txt = await r.text();
+        const sigOk = !t.mustContain || txt.includes(t.mustContain);
+        if (!sigOk) fails++;
+        rows.push(rowHtml(
+          t.label,
+          sigOk
+            ? `HTTP 200 OK • ${(txt.length/1024).toFixed(1)} KB • ${ms}ms • v16.2 signature verified`
+            : `HTTP 200 (${(txt.length/1024).toFixed(1)} KB) — Still older version (missing '${t.mustContain}'). Upload v16.2 ${t.path}!`,
+          sigOk ? "ok" : "warn"
+        ));
+        logLine(`[GitHub] ${sigOk ? "OK" : "OLD_VER"} ${t.path} (${txt.length}B, ${ms}ms)`);
+      }
+    } catch (e) {
+      fails++;
+      rows.push(rowHtml(t.label, "Network error: " + (e.message || e), "err"));
+      logLine(`[GitHub] ERR ${t.path} -> ${e.message || e}`);
+    }
+  }
+  listEl.innerHTML = rows.join("");
+  badge.className = "badge " + (fails === 0 ? "ok" : "err");
+  badge.textContent = fails === 0 ? "ALL 7 OK" : (fails + " ISSUE(S)");
+}
+
+async function testGasRoundtrip(includeAdminAndPing){
+  const listEl = document.getElementById("gasChecksList");
+  const badge  = document.getElementById("gasSummaryBadge");
+  const url = document.getElementById("gasUrlBox").value.trim();
+  const key = document.getElementById("gasKeyBox").value.trim();
+  const rows = [];
+  let fails = 0;
+
+  /* 1. GET Ping */
+  try {
+    const t0 = Date.now();
+    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "_ping=" + t0, {
+      method: "GET", credentials: "omit", cache: "no-store", redirect: "follow"
+    });
+    const raw = await r.text();
+    const ms = Date.now() - t0;
+    try {
+      const j = JSON.parse(raw);
+      rows.push(rowHtml("Apps Script Online Status", `HTTP ${r.status} • ${ms}ms • Service: ${j.service || "OK"} (${j.version || "v14+"})`, "ok"));
+      logLine(`[AppsScript] Ping OK (${ms}ms) ver=${j.version || "v14"}`);
+    } catch (pe) {
+      fails++;
+      const hint = raw.includes("ServiceLogin") || raw.includes("Sign in")
+        ? "Blocked by Google Sign-In -> Set 'Who has access: Anyone' in Apps Script Manage Deployments."
+        : "Returned HTML instead of JSON: " + raw.slice(0, 120).replace(/\s+/g, " ");
+      rows.push(rowHtml("Apps Script Online Status", hint, "err"));
+      logLine(`[AppsScript] Ping NON-JSON: ${hint}`);
+    }
+  } catch (e) {
+    fails++;
+    rows.push(rowHtml("Apps Script Online Status", "Network failure: " + (e.message || e), "err"));
+    logLine(`[AppsScript] Ping ERR: ${e.message || e}`);
+  }
+
+  /* 2. Live News Feed Endpoint */
+  try {
+    const t0 = Date.now();
+    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "action=live_news&_t=" + t0, {
+      method: "GET", credentials: "omit", cache: "no-store", redirect: "follow"
+    });
+    const j = await r.json();
+    const ms = Date.now() - t0;
+    if (j && j.ok && Array.isArray(j.items)) {
+      const hiCnt = j.items.filter(x => /[\u0900-\u097F]/.test(x.title?.hi || "")).length;
+      rows.push(rowHtml("Apps Script Live 60w News Feed", `${j.items.length} stories returned (${hiCnt} pre-translated to Hindi) • ${ms}ms`, "ok"));
+      logLine(`[AppsScript] live_news OK count=${j.items.length} hi=${hiCnt} (${ms}ms)`);
+    } else {
+      rows.push(rowHtml("Apps Script Live 60w News Feed", "Code.gs is still on v14 (live_news not deployed yet — browser RSS fallback will still run).", "warn"));
+      logLine(`[AppsScript] live_news still on v14 response`);
+    }
+  } catch (e) {
+    rows.push(rowHtml("Apps Script Live 60w News Feed", "Using browser RSS fallback (" + (e.message || e) + ")", "warn"));
+  }
+
+  /* 3. Optional Admin Summary Auth Check */
+  if (includeAdminAndPing && key) {
+    try {
+      const t0 = Date.now();
+      const r = await fetch(url, {
+        method: "POST", credentials: "omit", cache: "no-store",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "admin_summary", key: key, days: 14 }),
+        redirect: "follow"
+      });
+      const j = await r.json();
+      const ms = Date.now() - t0;
+      if (j && j.ok) {
+        rows.push(rowHtml("Admin Passkey & Sheets Read", `Authenticated in ${ms}ms • Devices: ${j.kpis?.totalDevices || 0} • Leads: ${j.kpis?.totalLeads || 0}`, "ok"));
+        logLine(`[AppsScript] admin_summary OK devices=${j.kpis?.totalDevices || 0}`);
+      } else {
+        fails++;
+        rows.push(rowHtml("Admin Passkey & Sheets Read", (j && j.error) || "Passkey mismatch", "err"));
+        logLine(`[AppsScript] admin_summary FAIL: ${(j && j.error) || "unknown"}`);
+      }
+    } catch (e) {
+      fails++;
+      rows.push(rowHtml("Admin Passkey & Sheets Read", "POST check error: " + (e.message || e), "err"));
+    }
+  }
+
+  listEl.innerHTML = rows.join("");
+  badge.className = "badge " + (fails === 0 ? "ok" : "err");
+  badge.textContent = fails === 0 ? "CONNECTED" : "CHECK SETTINGS";
+}
+
+async function testTranslationAndRss(){
+  const listEl = document.getElementById("trChecksList");
+  const badge  = document.getElementById("trSummaryBadge");
+  const rows = [];
+  let okCnt = 0;
+
+  /* Test EN -> HI live browser translation */
+  try {
+    const t0 = Date.now();
+    const sample = "Centre approves MSP procurement for pulses and oilseeds";
+    const u = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=" + encodeURIComponent(sample);
+    const r = await fetch(u, { credentials: "omit" });
+    const j = await r.json();
+    const tr = (j && j[0] && j[0].map(s => s[0]).join("")) || "";
+    const ms = Date.now() - t0;
+    if (/[\u0900-\u097F]/.test(tr)) {
+      okCnt++;
+      rows.push(rowHtml("Live English → Hindi Auto-Translator", `OK (${ms}ms) → "${tr}"`, "ok"));
+      logLine(`[Translator] OK (${ms}ms): ${tr}`);
+    } else {
+      rows.push(rowHtml("Live English → Hindi Auto-Translator", "Unexpected output: " + tr, "warn"));
+    }
+  } catch (e) {
+    rows.push(rowHtml("Live English → Hindi Auto-Translator", "Blocked on network: " + (e.message || e), "warn"));
+    logLine(`[Translator] WARN: ${e.message || e}`);
+  }
+
+  /* Test Direct Browser RSS Fallback */
+  try {
+    const t0 = Date.now();
+    const rss = "https://www.thehindubusinessline.com/economy/agri-business/feeder/default.rss";
+    const r = await fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rss));
+    const j = await r.json();
+    const ms = Date.now() - t0;
+    if (j && j.status === "ok" && Array.isArray(j.items)) {
+      okCnt++;
+      rows.push(rowHtml("Direct Browser Agri-RSS Fallback", `OK (${ms}ms) • Pulled ${j.items.length} stories from BusinessLine Agri`, "ok"));
+      logLine(`[DirectRSS] OK (${ms}ms) items=${j.items.length}`);
+    } else {
+      rows.push(rowHtml("Direct Browser Agri-RSS Fallback", "RSS proxy busy (Seed + Apps Script feeds remain active)", "warn"));
+    }
+  } catch (e) {
+    rows.push(rowHtml("Direct Browser Agri-RSS Fallback", "Offline or blocked: " + (e.message || e), "warn"));
+  }
+
+  listEl.innerHTML = rows.join("");
+  badge.className = "badge " + (okCnt >= 1 ? "ok" : "warn");
+  badge.textContent = okCnt === 2 ? "BOTH ACTIVE" : (okCnt === 1 ? "PARTIAL OK" : "OFFLINE SEED");
+}
+
+async function runAllChecks(){
+  reportLines.length = 0;
+  logLine("Fasal Panna v16.2 Diagnostic Run @ " + new Date().toLocaleString("en-IN"));
+  logLine("Origin: " + location.href);
+  await checkServiceWorkersAndCaches();
+  await checkGitHubFiles();
+  await testGasRoundtrip(false);
+  await testTranslationAndRss();
+}
+
+async function copyReport(){
+  const txt = reportLines.join("\n");
+  try {
+    await navigator.clipboard.writeText(txt);
+    alert("Diagnostic Report copied! Paste it in chat if any item shows an error.");
+  } catch (e) {
+    const pre = document.getElementById("rawLogBox");
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+}
+
+runAllChecks();
+</script>
+</body>
+</html>

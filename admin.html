@@ -285,6 +285,9 @@
     <button class="btn" style="width:100%;height:37px;justify-content:center;margin-top:8px;background:#f8fafc" onclick="runServerDiagnostics()">
       🩺 Run Live Server &amp; Path Diagnostics
     </button>
+    <a class="btn" href="./debug.html" style="width:100%;height:37px;justify-content:center;margin-top:7px;background:#0f172a;color:#6ee7b7;border-color:#10b981">
+      🐞 Open Full Repair &amp; Cache Debugger (debug.html)
+    </a>
     <div id="diagOut" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:#0f172a;color:#e2e8f0;font-size:.74rem;line-height:1.55;font-family:monospace;white-space:pre-wrap"></div>
   </div>
 </main>
@@ -669,7 +672,7 @@ async function autoDetectConfiguredEndpoint(){
 
   if(!savedUrl){
     try {
-      const res = await fetch("./js/app.js", { cache: "no-store" });
+      const res = await fetch("./fp-bundle.js", { cache: "no-store" });
       if(res.ok){
         const txt = await res.text();
         const m = txt.match(/analyticsEndpoint\s*:\s*["'](https:\/\/script\.google\.com\/[^"']+)["']/);
@@ -763,16 +766,16 @@ async function runServerDiagnostics(){
   const log = line => { box.textContent += line + "\n"; };
 
   /* 1. Check GitHub Pages file placement */
-  for (const path of ["./js/app.js", "./js/analytics.js", "./js/live-news.js", "./css/main.css", "./sw.js"]) {
+  for (const path of ["./index.html", "./fp-bundle.css", "./fp-bundle.js", "./sw.js", "./debug.html", "./data/states/registry.json"]) {
     try {
       const r = await fetch(path + "?_diag=" + Date.now(), { cache: "no-store" });
       if(!r.ok){
-        log(`❌ MISSING ${path} -> HTTP ${r.status} (Upload into subfolder!)`);
+        log(`❌ MISSING ${path} -> HTTP ${r.status} (Upload flat v16.2 files at repo root!)`);
       } else {
         const bodyTxt = await r.text();
         let verTag = "";
-        if(path.includes("live-news.js")) verTag = bodyTxt.includes("FASAL PANNA v16.1") ? " [v16.1 3D+Hindi OK]" : (bodyTxt.includes("initFasalPannaLiveNewsV16") ? " [v16.0 OK]" : " [⚠️ Old v15 file — replace js/live-news.js!]");
-        if(path.includes("sw.js")) verTag = bodyTxt.includes("v16.1") ? " [SW v16.1 OK]" : "";
+        if(path.includes("fp-bundle.js")) verTag = bodyTxt.includes("v16.2-flat-debug") ? " [v16.2 Flat 3D+Hindi OK]" : " [⚠️ Unexpected version]";
+        if(path.includes("sw.js")) verTag = bodyTxt.includes("v16.2") ? " [SW v16.2 OK]" : " [⚠️ Old SW]";
         log(`✅ GitHub Pages ${path} -> HTTP ${r.status}${verTag}`);
       }
     } catch(e){

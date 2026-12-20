@@ -11,7 +11,43 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./css/main.css?v=16.1">
+<link rel="stylesheet" href="./fp-bundle.css?v=16.2">
+<script>
+window.__FP_DIAG__ = { build: "v16.2-flat-debug", bootStart: Date.now(), modules: [], errors: [], probeLog: [] };
+window.addEventListener("error", function(ev) {
+  var msg = (ev.message || "Error") + (ev.filename ? " @ " + ev.filename.split("/").pop() + ":" + (ev.lineno || 0) : "");
+  window.__FP_DIAG__.errors.push(msg);
+  var fab = document.getElementById("fpDebugFab");
+  if (fab) { fab.classList.add("show", "has-err"); }
+}, true);
+window.addEventListener("unhandledrejection", function(ev) {
+  var r = ev.reason;
+  window.__FP_DIAG__.errors.push("PromiseRejection: " + (r && r.message ? r.message : String(r)));
+  var fab = document.getElementById("fpDebugFab");
+  if (fab) { fab.classList.add("show", "has-err"); }
+});
+window.fpNukeCacheAndReload = async function(targetHash) {
+  try {
+    if ("serviceWorker" in navigator) {
+      var regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(function(r) { return r.unregister(); }));
+    }
+    if ("caches" in window) {
+      var keys = await caches.keys();
+      await Promise.all(keys.map(function(k) { return caches.delete(k); }));
+    }
+    try { localStorage.removeItem("fp_live_news_v15"); } catch (e) {}
+  } catch (err) {}
+  var h = targetHash || location.hash || "#tab=news";
+  location.replace("./index.html?v=16.2&_reset=" + Date.now() + h);
+};
+setTimeout(function() {
+  if (!window.__FP_DIAG__ || window.__FP_DIAG__.modules.length < 6) {
+    var fab = document.getElementById("fpDebugFab");
+    if (fab) { fab.classList.add("show", "has-err"); }
+  }
+}, 5000);
+</script>
 <title>Fasal Panna — All-Crop, Weather &amp; Mandi Field Guide</title>
 </head>
 <body>
@@ -309,6 +345,10 @@
           <button class="dbtn" onclick="toggleSun()">☀️ Contrast</button>
           <button class="dbtn" onclick="closeSheets();window.print()">🖨️ Print</button>
         </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+          <button type="button" class="dbtn" style="background:#0f172a;color:#6ee7b7;border-color:#10b981" onclick="openInAppDebugger()">🐞 Live Debug Console</button>
+          <button type="button" class="dbtn" style="background:#fef2f2;color:#991b1b;border-color:#fecaca" onclick="fpNukeCacheAndReload()">🧹 Clear Cache &amp; Reload</button>
+        </div>
       </div>
     </div>
     <div id="zoneNote" style="font-size:.78rem;color:var(--mut);background:#f8fafc;padding:8px 10px;border-radius:9px;border:1px solid #e2e8f0;margin-bottom:8px"></div>
@@ -559,6 +599,36 @@
   </div>
 </div>
 
+<button type="button" class="fp-dbg-fab" id="fpDebugFab" onclick="openInAppDebugger()">🐞 Debug v16.2</button>
+
+<!-- 12. Built-In Live Debug & Cache Repair Console (Works in Browser & Android APK) -->
+<div class="sheet-backdrop" id="debugSheet" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet">
+    <div class="sheet-hdr">
+      <h3>🐞 Live Debugger &amp; Cache Repair</h3>
+      <button class="close-x" onclick="closeSheets()">✕</button>
+    </div>
+
+    <div class="dbg-kv-grid">
+      <div class="dbg-kv"><small>Active Build</small><b id="dbgBuildVer">v16.2-flat-debug</b></div>
+      <div class="dbg-kv"><small>JS Modules</small><b id="dbgModCnt">Checking...</b></div>
+      <div class="dbg-kv"><small>Cache Buckets</small><b id="dbgSwState">Checking...</b></div>
+      <div class="dbg-kv"><small>Runtime Errors</small><b id="dbgErrCnt">Checking...</b></div>
+    </div>
+
+    <div class="dbg-console" id="dbgConsoleOut">Collecting runtime diagnostics...</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px">
+      <button type="button" class="dbtn share" style="height:37px" onclick="runInAppLiveProbes()">🩺 Test Server &amp; Sheets</button>
+      <button type="button" class="dbtn" style="height:37px" onclick="copyInAppDebugReport()">📋 Copy Debug Report</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1.25fr .95fr;gap:7px">
+      <button type="button" class="dbtn" style="height:38px;background:#fef2f2;color:#991b1b;border-color:#fecaca;font-weight:800" onclick="fpNukeCacheAndReload()">🧹 Wipe Old Cache &amp; Reload</button>
+      <a class="dbtn" href="./debug.html" target="_blank" rel="noopener" style="height:38px;text-decoration:none">↗ Full debug.html</a>
+    </div>
+  </div>
+</div>
+
 <!-- Photo Zoom Modal -->
 <div class="modal" id="imgModal" onclick="closeModal()">
   <button class="modal-close" onclick="closeModal()">✕ Close</button>
@@ -566,11 +636,6 @@
   <div class="modal-cap" id="modalCap"></div>
 </div>
 
-<script defer src="./js/weather.js?v=16.1"></script>
-<script defer src="./js/data-loader.js?v=16.1"></script>
-<script defer src="./js/qr-share.js?v=16.1"></script>
-<script defer src="./js/app.js?v=16.1"></script>
-<script defer src="./js/analytics.js?v=16.1"></script>
-<script defer src="./js/live-news.js?v=16.1"></script>
+<script defer src="./fp-bundle.js?v=16.2"></script>
 </body>
 </html>

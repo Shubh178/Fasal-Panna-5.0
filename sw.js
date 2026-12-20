@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v16.1";
-const DATA_CACHE  = "fasal-panna-data-v16.1";
+const SHELL_CACHE = "fasal-panna-shell-v16.2";
+const DATA_CACHE  = "fasal-panna-data-v16.2";
 
 const CORE_SHELL = [
   "./",
@@ -11,19 +11,13 @@ const CORE_SHELL = [
   "./icon-maskable-192.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
-  "./css/main.css?v=16.1",
-  "./js/weather.js?v=16.1",
-  "./js/data-loader.js?v=16.1",
-  "./js/qr-share.js?v=16.1",
-  "./js/app.js?v=16.1",
-  "./js/analytics.js?v=16.1",
-  "./js/live-news.js?v=16.1"
+  "./fp-bundle.css?v=16.2",
+  "./fp-bundle.js?v=16.2"
 ];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(SHELL_CACHE).then(async cache => {
-      /* Resilient per-file precache: bypasses stale browser HTTP cache & never aborts SW install if 1 file lags */
       await Promise.allSettled(
         CORE_SHELL.map(async url => {
           const res = await fetch(new Request(url, { cache: "reload" }));
@@ -43,18 +37,27 @@ self.addEventListener("activate", event => {
   );
 });
 
+self.addEventListener("message", event => {
+  if (!event.data) return;
+  if (event.data.type === "SKIP_WAITING") self.skipWaiting();
+  if (event.data.type === "NUKE_CACHE") {
+    caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k))));
+  }
+});
+
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  /* Never intercept Google Apps Script API, admin console, .apk binaries, or assetlinks */
+  /* Never cache Google Apps Script, Translation APIs, Admin Console, Standalone Debugger, .apk, or assetlinks */
   if (
     url.hostname.includes("script.google.com") ||
     url.hostname.includes("script.googleusercontent.com") ||
     url.hostname.includes("translate.googleapis.com") ||
     url.hostname.includes("mymemory.translated.net") ||
     url.pathname.endsWith("/admin.html") ||
+    url.pathname.endsWith("/debug.html") ||
     url.pathname.endsWith(".apk") ||
     url.pathname.includes("/.well-known/")
   ) {
@@ -82,7 +85,7 @@ self.addEventListener("fetch", event => {
 
   if (url.origin !== self.location.origin) return;
 
-  /* 1. HTML Page Navigations: Network-First (4s timeout) so new GitHub deployments appear immediately */
+  /* 1. HTML Page Navigations: Network-First (4s timeout) so fresh GitHub commits appear immediately */
   if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")) {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async cache => {
@@ -119,7 +122,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  /* 3. JS / CSS / Manifest: Exact version-matched Cache-First (never return HTML for JS/CSS!) */
+  /* 3. Root Bundle JS / CSS / Manifest: Exact version-matched Cache-First */
   event.respondWith(
     caches.open(SHELL_CACHE).then(async cache => {
       const cached = await cache.match(req);

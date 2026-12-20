@@ -2346,3 +2346,229 @@ body.sunlight .vs-handle-tag{background: #0f172a; color: #93c5fd; border-color: 
   white-space: nowrap; cursor: pointer; flex-shrink: 0; transition: all .13s;
 }
 .vs-ichip.on{background: #1e3a8a; border-color: #1e3a8a; color: #ffffff; font-weight: 850}
+
+/* =====================================================================
+   FASAL PANNA v22.0 — 4-VERTICAL PLATFORM (MUSIC APP VERTICAL),
+   2–3 MIN REELS, POST-WITH-MUSIC EQUALIZER, EDIT/DELETE & 1-ON-1 DM CHAT
+   ===================================================================== */
+
+/* VERTICAL 4: ZERO-COPYRIGHT MUSIC STUDIO — Sunset Amethyst & Velvet Magenta */
+body[data-vertical="music"]{
+  --v-chrome-bg: linear-gradient(135deg, #18072b 0%, #4c1d95 52%, #9d174d 100%);
+  --v-mark-bg: linear-gradient(145deg, #c084fc 0%, #db2777 100%);
+  --v-mark-shadow: rgba(219,39,119,.42);
+  --v-pill-bg: linear-gradient(135deg, #e879f9 0%, #f472b6 100%);
+  --v-pill-bdr: #fbcfe8;
+  --v-pill-txt: #2e0724;
+  --v-pill-glow: rgba(232,121,249,.38);
+  --v-glider-bg: linear-gradient(180deg, #ffffff 0%, #fdf4ff 100%);
+  --v-glider-txt: #701a75;
+  --v-badge-on: #c026d3;
+  --v-stage-bg: linear-gradient(180deg, #f3e8ff 0%, #fce7f3 100%);
+  --v-accent: #9333ea;
+  --v-accent-2: #db2777;
+  --v-soft-bg: #fdf4ff;
+  --v-soft-bdr: #f5d0fe;
+}
+
+/* 4-Slot Responsive Mode Bar & Sliding Glider */
+.fp-mode-bar{
+  grid-template-columns: repeat(4, 1fr)!important;
+}
+.fp-mode-glider{
+  width: calc((100% - 6px) / 4)!important;
+}
+body[data-vertical="crop"]  .fp-mode-glider{transform: translate3d(0%, 0, 0)!important}
+body[data-vertical="news"]  .fp-mode-glider{transform: translate3d(100%, 0, 0)!important}
+body[data-vertical="vad"]   .fp-mode-glider{transform: translate3d(200%, 0, 0)!important}
+body[data-vertical="music"] .fp-mode-glider{transform: translate3d(300%, 0, 0)!important}
+
+.fp-mode-btn{
+  font-size: .675rem!important;
+  padding: 0 3px!important;
+  gap: 3px!important;
+}
+.fp-mode-btn .fp-news-cnt{
+  font-size: .58rem!important;
+  padding: 1px 4.5px!important;
+}
+.fp-mus-dot{
+  width: 6.5px; height: 6.5px; border-radius: 50%;
+  background: #e879f9; box-shadow: 0 0 0 3px rgba(232,121,249,.28); flex-shrink: 0;
+}
+body[data-vertical="music"] .fp-mus-dot{
+  background: #c026d3; box-shadow: 0 0 0 3px rgba(192,38,211,.25);
+}
+
+/* Music Mood Sub-Rail & Music App Stage */
+#musicMoodRailWrap{
+  display: none; padding: 1px 10px 7px; background: transparent;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+#musicMoodRailWrap::-webkit-scrollbar{display: none}
+.mmood-rail{display: flex; gap: 6px; align-items: center}
+.mmood-pill{
+  height: 27px; padding: 0 10.5px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.08);
+  color: #f8fafc; font-size: .7rem; font-weight: 750; white-space: nowrap;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+}
+.mmood-pill.on{
+  background: var(--v-pill-bg)!important; border-color: var(--v-pill-bdr)!important;
+  color: var(--v-pill-txt)!important; font-weight: 850;
+  box-shadow: 0 3px 11px var(--v-pill-glow);
+}
+
+#musicAppStage{
+  display: none; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  background: var(--v-stage-bg); padding: 9px 10px 68px; -webkit-overflow-scrolling: touch;
+}
+body.sunlight #musicAppStage{background: #000}
+
+/* Flagship Zero-Copyright Music Hero Player */
+.ms-hero-card{
+  background: linear-gradient(145deg, #160729 0%, #3b0764 55%, #701a75 100%);
+  color: #ffffff; border-radius: 22px; padding: 14px;
+  border: 1px solid rgba(244,114,182,.32);
+  box-shadow: 0 14px 32px -8px rgba(59,7,100,.42);
+  display: flex; flex-direction: column; gap: 11px; margin-bottom: 11px;
+}
+.ms-hero-top{display: flex; justify-content: space-between; align-items: center; gap: 8px}
+.ms-safe-badge{
+  background: rgba(16,185,129,.2); border: 1px solid rgba(110,231,183,.45);
+  color: #6ee7b7; font-size: .61rem; font-weight: 850; padding: 2.5px 9px;
+  border-radius: 999px; letter-spacing: .3px;
+}
+.ms-disc-row{display: flex; align-items: center; gap: 13px}
+.ms-vinyl{
+  width: 68px; height: 68px; border-radius: 50%; flex-shrink: 0;
+  background: radial-gradient(circle, #fdf4ff 0 13%, #701a75 14% 28%, #1e1b4b 29% 62%, #0f172a 63% 100%);
+  border: 2.5px solid #f472b6; position: relative;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 18px rgba(0,0,0,.4);
+}
+.ms-vinyl.playing{animation: fpSpinVinyl 4.5s linear infinite}
+@keyframes fpSpinVinyl{to{transform: rotate(360deg)}}
+.ms-vinyl-ico{font-size: 1.35rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+
+.ms-now-meta{min-width: 0; flex: 1}
+.ms-now-title{font-size: 1.02rem; font-weight: 900; color: #fff; line-height: 1.22}
+.ms-now-sub{font-size: .72rem; color: #f5d0fe; margin-top: 2px; font-weight: 650}
+.ms-now-tags{display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px}
+.ms-ntag{font-size: .6rem; font-weight: 800; padding: 1.5px 7px; border-radius: 6px; background: rgba(255,255,255,.13); color: #fbcfe8}
+
+.ms-viz-canvas{
+  width: 100%; height: 44px; border-radius: 11px;
+  background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.1); display: block;
+}
+.ms-transport{display: flex; align-items: center; justify-content: space-between; gap: 8px}
+.ms-tbtns{display: flex; align-items: center; gap: 8px}
+.ms-cbtn{
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.1); color: #fff; font-size: .86rem; font-weight: 800;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.ms-cbtn.play{
+  width: 46px; height: 46px; font-size: 1.05rem;
+  background: linear-gradient(135deg, #e879f9, #db2777); border-color: #fbcfe8;
+  color: #fff; box-shadow: 0 6px 16px rgba(219,39,119,.45);
+}
+.ms-use-btn{
+  height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #fbcfe8;
+  background: linear-gradient(135deg, #fdf4ff, #fce7f3); color: #701a75;
+  font-size: .72rem; font-weight: 900; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+
+.ms-track-list{display: flex; flex-direction: column; gap: 7px}
+.ms-tcard{
+  background: #ffffff; border: 1px solid rgba(112,26,117,.11); border-radius: 16px;
+  padding: 9px 11px; display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 4px 14px -4px rgba(88,28,135,.08); transition: transform .13s;
+}
+.ms-tcard.active{border-color: #d946ef; background: linear-gradient(90deg, #fdf4ff, #ffffff); box-shadow: 0 6px 18px rgba(192,38,211,.15)}
+.ms-tplay{
+  width: 38px; height: 38px; border-radius: 12px; border: none; flex-shrink: 0;
+  color: #fff; font-size: .95rem; font-weight: 900; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ms-tmeta{min-width: 0; flex: 1; cursor: pointer}
+.ms-ttitle{font-size: .82rem; font-weight: 850; color: #0f172a; display: flex; align-items: center; gap: 5px}
+.ms-tsub{font-size: .67rem; color: #64748b; margin-top: 1px}
+.ms-tacts{display: flex; align-items: center; gap: 5px; flex-shrink: 0}
+.ms-tact-btn{
+  height: 29px; padding: 0 9px; border-radius: 999px; border: 1px solid #f5d0fe;
+  background: #fdf4ff; color: #86198f; font-size: .66rem; font-weight: 850; cursor: pointer;
+}
+.ms-tact-btn:hover{background: #fae8ff}
+
+/* Persistent Floating Mini Music Bar (When Browsing Other Tabs While Playing) */
+.fp-mini-music{
+  position: fixed; left: 12px; bottom: 14px; z-index: 30;
+  background: rgba(24,7,43,.94); color: #fdf4ff; border: 1px solid #e879f9;
+  border-radius: 999px; padding: 5px 10px 5px 8px;
+  display: none; align-items: center; gap: 7px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.35); backdrop-filter: blur(8px);
+  max-width: calc(100vw - 120px);
+}
+.fp-mini-music.show{display: inline-flex}
+.fp-mini-music-lbl{font-size: .68rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 145px; cursor: pointer}
+
+/* Post-with-Music Equalizer Bar on Community Cards */
+.vs-music-strip{
+  margin: 0 11px 7px; padding: 6.5px 10px; border-radius: 12px;
+  background: linear-gradient(90deg, #1e1b4b 0%, #4c1d95 55%, #831843 100%);
+  color: #fdf4ff; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; cursor: pointer; border: 1px solid rgba(244,114,182,.35);
+}
+.vs-mstrip-left{display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1}
+.vs-eq-bars{display: inline-flex; align-items: flex-end; gap: 2px; height: 13px; width: 15px; flex-shrink: 0}
+.vs-eq-bars i{display: block; width: 3px; background: #f472b6; border-radius: 2px; height: 4px; transition: height .15s}
+.vs-music-strip.playing .vs-eq-bars i:nth-child(1){animation: fpEq 0.55s ease-in-out infinite alternate}
+.vs-music-strip.playing .vs-eq-bars i:nth-child(2){animation: fpEq 0.42s ease-in-out 0.15s infinite alternate}
+.vs-music-strip.playing .vs-eq-bars i:nth-child(3){animation: fpEq 0.62s ease-in-out 0.08s infinite alternate}
+@keyframes fpEq{0%{height: 3px}100%{height: 13px}}
+.vs-mstrip-title{font-size: .72rem; font-weight: 850; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.vs-mstrip-badge{font-size: .58rem; color: #fbcfe8; font-weight: 750}
+.vs-mstrip-btn{
+  background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28);
+  color: #fff; border-radius: 999px; padding: 2.5px 9px; font-size: .64rem;
+  font-weight: 850; white-space: nowrap; flex-shrink: 0;
+}
+
+/* 1-on-1 Direct Message (DM) Chat & Inbox Drawer */
+.dm-thread-box{
+  background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 15px;
+  padding: 10px; height: 42vh; min-height: 210px; max-height: 340px;
+  overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;
+}
+.dm-bubble{
+  max-width: 82%; padding: 8px 11px; border-radius: 14px;
+  font-size: .78rem; line-height: 1.42; position: relative; word-break: break-word;
+}
+.dm-bubble.mine{
+  align-self: flex-end; background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+  color: #ffffff; border-bottom-right-radius: 4px;
+}
+.dm-bubble.theirs{
+  align-self: flex-start; background: #ffffff; color: #0f172a;
+  border: 1px solid #cbd5e1; border-bottom-left-radius: 4px;
+}
+.dm-bmeta{font-size: .6rem; opacity: .75; margin-top: 3px; display: flex; justify-content: flex-end; gap: 5px}
+.dm-inbox-row{
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 13px;
+  cursor: pointer; transition: background .13s;
+}
+.dm-inbox-row:hover{background: #eff6ff; border-color: #93c5fd}
+
+/* Individual Contact Grid */
+.vs-contact-grid{display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 9px 0}
+.vs-cway{
+  border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 12px;
+  padding: 9px 10px; text-decoration: none; color: #0f172a;
+  display: flex; align-items: center; gap: 8px; font-size: .74rem; font-weight: 800;
+  cursor: pointer;
+}
+.vs-cway:hover{background: #eff6ff; border-color: #3b82f6}
+.vs-edited-tag{font-size: .6rem; color: #64748b; font-style: italic}

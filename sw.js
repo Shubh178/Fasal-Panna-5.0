@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v22.0";
-const DATA_CACHE  = "fasal-panna-data-v22.0";
+const SHELL_CACHE = "fasal-panna-shell-v23.0";
+const DATA_CACHE  = "fasal-panna-data-v23.0";
 
 const CORE_SHELL = [
   "./",
@@ -12,8 +12,8 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=22.0",
-  "./fp-bundle.js?v=22.0"
+  "./fp-bundle.css?v=23.0",
+  "./fp-bundle.js?v=23.0"
 ];
 
 self.addEventListener("install", event => {
@@ -49,6 +49,8 @@ self.addEventListener("fetch", event => {
     url.hostname.includes("script.googleusercontent.com") ||
     url.hostname.includes("translate.googleapis.com") ||
     url.hostname.includes("mymemory.translated.net") ||
+    url.hostname.includes("itunes.apple.com") ||
+    url.hostname.includes("spotify.com") ||
     url.pathname.endsWith("/admin.html") ||
     url.pathname.endsWith(".apk") ||
     url.pathname.includes("/.well-known/")

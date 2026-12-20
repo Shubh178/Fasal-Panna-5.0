@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-20-v21.0";
+const ASSET_VERSION = "2026-12-20-v22.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -2540,7 +2540,7 @@ function makeCardUrl(cId, cardId){
 }
 
 function syncUrlHashQuietly(){
-  if(document.getElementById("fpTabNewsBtn")?.classList.contains("on") || document.getElementById("fpTabVadBtn")?.classList.contains("on")) return;
+  if(document.getElementById("fpTabNewsBtn")?.classList.contains("on") || document.getElementById("fpTabVadBtn")?.classList.contains("on") || document.getElementById("fpTabMusicBtn")?.classList.contains("on")) return;
   const item = currentDeckKeys[curSlide];
   if(!item) return;
   const hash = `#state=${encodeURIComponent(stateCode)}&crop=${encodeURIComponent(item.cropId)}&card=${encodeURIComponent(item.cardId)}`;
@@ -5979,6 +5979,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if (window.fpVadSambad && typeof window.fpVadSambad.hideForOtherTab === "function") {
       window.fpVadSambad.hideForOtherTab();
     }
+    if (window.fpMusicStudio && typeof window.fpMusicStudio.hideForOtherTab === "function") {
+      window.fpMusicStudio.hideForOtherTab();
+    }
+    document.getElementById("fpTabMusicBtn")?.classList.remove("on");
     activeTab = mode;
     const isNews = mode === "news";
     document.body.setAttribute("data-vertical", isNews ? "news" : "crop");
@@ -6253,8 +6257,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const FILTERS = [
     { id: "all",     icon: "🔥", en: "Trending",    hi: "चर्चित" },
     { id: "peers",   icon: "👥", en: "Peers",       hi: "साथी" },
+    { id: "inbox",   icon: "✉️", en: "Messages",    hi: "संदेश" },
+    { id: "videos",  icon: "🎬", en: "Reels",       hi: "रील्स" },
+    { id: "music",   icon: "🎵", en: "With Music",  hi: "संगीत पोस्ट" },
     { id: "latest",  icon: "⚡", en: "Latest",      hi: "ताज़ा" },
-    { id: "videos",  icon: "🎬", en: "10s Clips",   hi: "10s क्लिप" },
     { id: "polls",   icon: "📊", en: "Polls",       hi: "राय" },
     { id: "pinned",  icon: "📌", en: "Pinned",      hi: "पिन" },
     { id: "advice",  icon: "❓", en: "Q&A",         hi: "सवाल" },
@@ -6337,6 +6343,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   let compMedia = { type: "none", url: "", thumb: "", base64: "", mime: "", fileName: "", videoSec: 0 };
   let compPollEnabled = false;
   let compQuotePost = null;
+  let compMusicTrack = null; // { id, title, sub, customUrl }
+  let editingPostId = "";
+  let deletedIds = [];
+  try { deletedIds = JSON.parse(localStorage.getItem("fp_vs_deleted_v22") || "[]") || []; } catch (e) {}
   let activeRepostTargetId = "";
   let activeMentionInput = null;
   let camStream = null;
@@ -6482,7 +6492,14 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if (p.quote && p.quote.kind === "v18_meta") {
       if (p.quote.poll && !p.poll) p.poll = p.quote.poll;
       if (p.quote.authorHandle && !p.username) p.username = p.quote.authorHandle;
+      if (p.quote.musicTrack && !p.musicTrack) p.musicTrack = p.quote.musicTrack;
+      if (p.quote.edited) p.edited = true;
       p.quote = p.quote.quote || null;
+    }
+    if (p.id === "vs_seed_video_tomato" && !p.musicTrack) {
+      p.musicTrack = { id: "mitti_lofi", title: "Mitti Lo-Fi Chill", sub: "Original Royalty-Free • 82 BPM" };
+    } else if (p.id === "vs_seed_farmer_mustard" && !p.musicTrack) {
+      p.musicTrack = { id: "bhor_flute", title: "Bhor Bansuri & Tanpura", sub: "Original Royalty-Free • 68 BPM" };
     }
     p.username = normalizeHandle(p.username || "", p.authorName || "member", p.uid || "");
     (p.comments || []).forEach(c => {
@@ -6562,7 +6579,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const map = {};
     const order = [];
     (primaryArr || []).concat(fallbackArr || []).forEach(rawP => {
-      if (!rawP || !rawP.id) return;
+      if (!rawP || !rawP.id || deletedIds.includes(rawP.id)) return;
       const p = unpackPostEnvelope(rawP);
       if (!map[p.id]) {
         map[p.id] = p;
@@ -6833,14 +6850,14 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       const progEl = box?.querySelector(".vs-reel-prog-fill");
       const playBtn = box?.querySelector("[data-vid-play]");
       const muteBtn = box?.querySelector("[data-vid-mute]");
-      const maxS = Math.min(10, Number(vid.getAttribute("data-max-sec") || 10) || 10);
+      const maxS = Math.min(185, Number(vid.getAttribute("data-max-sec") || 180) || 180);
 
       vid.addEventListener("timeupdate", () => {
         if (vid.currentTime >= maxS) vid.currentTime = 0;
         const dur = Math.min(maxS, Number(vid.duration || maxS) || maxS);
         const pct = Math.min(100, (vid.currentTime / dur) * 100);
         if (progEl) progEl.style.width = pct.toFixed(1) + "%";
-        if (timerEl) timerEl.textContent = `0:${String(Math.floor(vid.currentTime)).padStart(2, "0")} / 0:${String(Math.round(dur)).padStart(2, "0")}`;
+        if (timerEl) timerEl.textContent = `${fmtDurClock(vid.currentTime)} / ${fmtDurClock(dur)}`;
       });
 
       vid.addEventListener("error", () => {
@@ -7142,14 +7159,15 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           <div id="vsLiveCamBox" style="display:none;background:#06150f;border-radius:13px;overflow:hidden;margin-bottom:8px;position:relative;border:1px solid #10b981">
             <video id="vsCamPreviewVid" autoplay muted playsinline style="width:100%;max-height:190px;object-fit:cover;display:block"></video>
             <div style="padding:7px 10px;display:flex;justify-content:space-between;align-items:center;color:#ecfdf5;font-size:.75rem;font-weight:800">
-              <span id="vsCamTimerLbl">🔴 Ready (Max 10.0s)</span>
+              <span id="vsCamTimerLbl">🔴 Reel Cam (Up to 3:00 min)</span>
               <div style="display:flex;gap:6px">
-                <button type="button" class="dbtn share" style="height:29px;padding:0 11px" id="vsCamStartStopBtn">⏺ Start 10s</button>
+                <button type="button" class="dbtn share" style="height:29px;padding:0 11px" id="vsCamStartStopBtn">⏺ Record Reel</button>
                 <button type="button" class="dbtn" style="height:29px;padding:0 9px" id="vsCamCancelBtn">✕</button>
               </div>
             </div>
           </div>
 
+          <div id="vsMusicPrevBox" style="display:none;margin-bottom:8px"></div>
           <div id="vsMediaPrevBox" style="display:none;margin-bottom:8px;border-radius:13px;overflow:hidden;border:1px solid #a7f3d0;background:#f0fdf4;padding:8px"></div>
           <div id="vsQuotePrevBox" style="display:none;margin-bottom:8px"></div>
 
@@ -7167,19 +7185,20 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px">
-            <label class="dbtn" style="height:34px;cursor:pointer;font-size:.71rem">
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4.5px;margin-bottom:7px">
+            <label class="dbtn" style="height:34px;cursor:pointer;font-size:.68rem;padding:0 3px">
               🖼️ Photo
               <input type="file" id="vsPicInp" accept="image/*" style="display:none">
             </label>
-            <label class="dbtn" style="height:34px;cursor:pointer;font-size:.71rem">
-              🎬 10s Clip
+            <label class="dbtn" style="height:34px;cursor:pointer;font-size:.68rem;padding:0 3px">
+              🎬 Reel 3m
               <input type="file" id="vsVidInp" accept="video/*" style="display:none">
             </label>
-            <button type="button" class="dbtn" style="height:34px;font-size:.71rem" id="vsOpenCamBtn">🎥 10s Cam</button>
-            <button type="button" class="dbtn" style="height:34px;font-size:.71rem" id="vsTogglePollBtn">📊 Poll</button>
+            <button type="button" class="dbtn" style="height:34px;font-size:.68rem;padding:0 3px" id="vsOpenCamBtn">🎥 Cam 3m</button>
+            <button type="button" class="dbtn" style="height:34px;font-size:.68rem;padding:0 3px;background:#fdf4ff;color:#86198f;border-color:#f5d0fe" id="vsPickMusicBtn">🎵 Music</button>
+            <button type="button" class="dbtn" style="height:34px;font-size:.68rem;padding:0 3px" id="vsTogglePollBtn">📊 Poll</button>
           </div>
-          <input type="url" id="vsVidLinkInp" placeholder="Optional direct <=10s .mp4 link" style="display:none;width:100%;height:32px;border-radius:9px;border:1px solid #cbd5e1;padding:0 10px;font-size:.73rem;margin-bottom:8px">
+          <input type="url" id="vsVidLinkInp" placeholder="Or paste YouTube / Shorts / Drive / .mp4 Reel link (up to 3 min)" style="width:100%;height:32px;border-radius:9px;border:1px solid #cbd5e1;padding:0 10px;font-size:.72rem;margin-bottom:8px">
 
           <button type="button" class="dbtn share" style="width:100%;height:41px;font-size:.85rem" id="vsPublishBtn">🚀 Publish Post</button>
         </div>
@@ -7375,31 +7394,51 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       renderCompMediaPreview();
     });
 
+    document.getElementById("vsPickMusicBtn")?.addEventListener("click", () => {
+      if (window.fpMusicStudio && typeof window.fpMusicStudio.openPicker === "function") {
+        window.fpMusicStudio.openPicker(track => {
+          compMusicTrack = track;
+          renderCompMusicPreview();
+        });
+      }
+    });
+
     document.getElementById("vsVidInp")?.addEventListener("change", async e => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
       stopLiveCam();
       try {
         const meta = await inspectVideoFile(f);
-        if (meta.duration > 10.5) {
+        const isHi = getLang() === "hi";
+        if (meta.duration > 185) {
           if (typeof showToast === "function") {
-            showToast(getLang() === "hi" ? "⚠️ क्लिप 10 सेकंड या उससे छोटी होनी चाहिए" : "⚠️ Please pick a clip 10 seconds or shorter (" + meta.duration.toFixed(1) + "s)");
+            showToast(isHi ? "⚠️ रील 3 मिनट (180 सेकंड) या उससे छोटी चुनें" : "⚠️ Reel must be 3 minutes (180s) or shorter (" + Math.round(meta.duration) + "s)");
           }
           URL.revokeObjectURL(meta.blobUrl);
           e.target.value = "";
           return;
         }
-        if (f.size > 10 * 1024 * 1024) {
-          if (typeof showToast === "function") showToast("⚠️ Max 10 MB for 10s mobile clip");
-          URL.revokeObjectURL(meta.blobUrl);
+        if (f.size > 22 * 1024 * 1024) {
+          /* Zero-crash guard: Keep local blob playback & guide user without ever crashing Apps Script! */
+          compMedia = {
+            type: "video", url: meta.blobUrl, thumb: "",
+            base64: "", mime: f.type || "video/mp4",
+            fileName: "vs_reel_" + Date.now() + ".mp4",
+            videoSec: Math.min(180, Number(meta.duration.toFixed(1))),
+            localLargeFile: true
+          };
+          renderCompMediaPreview();
+          if (typeof showToast === "function") {
+            showToast(isHi ? "ℹ️ बड़ी HD फ़ाइल (22MB+): लोकल रील तैयार है (क्लाउड हेतु 720p या लिंक चुनें)" : "ℹ️ Large HD Reel (>22MB): Ready locally (use 720p or link for cloud sync)");
+          }
           return;
         }
         const b64 = await fileToBase64Raw(f);
         compMedia = {
           type: "video", url: meta.blobUrl, thumb: "",
           base64: b64, mime: f.type || "video/mp4",
-          fileName: "vs_10s_" + Date.now() + ".mp4",
-          videoSec: Math.min(10, Number(meta.duration.toFixed(1)))
+          fileName: "vs_reel_" + Date.now() + ".mp4",
+          videoSec: Math.min(180, Number(meta.duration.toFixed(1)))
         };
         renderCompMediaPreview();
       } catch (err) {}
@@ -7503,6 +7542,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if (window.fpLiveNews && typeof window.fpLiveNews.closeForVad === "function") {
       window.fpLiveNews.closeForVad();
     }
+    if (window.fpMusicStudio && typeof window.fpMusicStudio.hideForOtherTab === "function") {
+      window.fpMusicStudio.hideForOtherTab();
+    }
+    document.getElementById("fpTabMusicBtn")?.classList.remove("on");
     isVadActive = true;
     document.body.setAttribute("data-vertical", "vad");
     const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -7725,8 +7768,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       });
       document.getElementById("vsCamPreviewVid").srcObject = camStream;
       box.style.display = "block";
-      document.getElementById("vsCamTimerLbl").textContent = "🔴 Ready (Auto-stops at 10.0s)";
-      document.getElementById("vsCamStartStopBtn").textContent = "⏺ Start 10s";
+      document.getElementById("vsCamTimerLbl").textContent = "🔴 Ready (Up to 3:00 min Reel)";
+      document.getElementById("vsCamStartStopBtn").textContent = "⏺ Start Reel";
     } catch (e) {
       document.getElementById("vsVidInp")?.click();
     }
@@ -7737,12 +7780,12 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if (mediaRecorder && mediaRecorder.state === "recording") { mediaRecorder.stop(); return; }
     const chunks = [];
     const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/mp4";
-    mediaRecorder = new MediaRecorder(camStream, { mimeType: mime, videoBitsPerSecond: 900000 });
+    mediaRecorder = new MediaRecorder(camStream, { mimeType: mime, videoBitsPerSecond: 420000 });
     const tStart = Date.now();
     mediaRecorder.ondataavailable = ev => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
     mediaRecorder.onstop = async () => {
       clearInterval(camTimerInt);
-      const sec = Math.min(10, Math.max(1, Number(((Date.now() - tStart) / 1000).toFixed(1))));
+      const sec = Math.min(180, Math.max(1, Number(((Date.now() - tStart) / 1000).toFixed(1))));
       const blob = new Blob(chunks, { type: mediaRecorder.mimeType || "video/webm" });
       const bUrl = URL.createObjectURL(blob);
       const b64 = await fileToBase64Raw(blob);
@@ -7758,8 +7801,9 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     document.getElementById("vsCamStartStopBtn").textContent = "⏹ Stop & Use";
     camTimerInt = setInterval(() => {
       const el = (Date.now() - tStart) / 1000;
-      document.getElementById("vsCamTimerLbl").textContent = `🔴 ${el.toFixed(1)}s / 10.0s`;
-      if (el >= 10 && mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
+      const mm = Math.floor(el / 60), ss = String(Math.floor(el % 60)).padStart(2, "0");
+      document.getElementById("vsCamTimerLbl").textContent = `🔴 ${mm}:${ss} / 3:00`;
+      if (el >= 180 && mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
     }, 100);
   }
 
@@ -7797,6 +7841,46 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     });
   }
 
+  function fmtDurClock(secVal) {
+    const tot = Math.max(1, Math.round(Number(secVal || 10)));
+    const m = Math.floor(tot / 60);
+    const s = String(tot % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function parseExternalReelEmbed(rawUrl) {
+    const u = String(rawUrl || "").trim();
+    if (!u) return "";
+    let m = u.match(/(?:youtube\.com\/(?:shorts\/|watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,15})/);
+    if (m && m[1]) return `https://www.youtube.com/embed/${m[1]}?rel=0&playsinline=1`;
+    m = u.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/);
+    if (m && m[1]) return `https://drive.google.com/file/d/${m[1]}/preview`;
+    return "";
+  }
+
+  function renderCompMusicPreview() {
+    const box = document.getElementById("vsMusicPrevBox");
+    if (!box) return;
+    if (!compMusicTrack) { box.style.display = "none"; box.innerHTML = ""; return; }
+    box.style.display = "block";
+    box.innerHTML = `
+      <div class="vs-music-strip playing" style="margin:0">
+        <div class="vs-mstrip-left">
+          <span class="vs-eq-bars"><i></i><i></i><i></i></span>
+          <div style="min-width:0">
+            <div class="vs-mstrip-title">🎵 ${esc(compMusicTrack.title)}</div>
+            <div class="vs-mstrip-badge">${esc(compMusicTrack.sub || "Zero-Copyright Original Audio")}</div>
+          </div>
+        </div>
+        <button type="button" class="vs-mstrip-btn" id="vsClrMusicBtn">✕</button>
+      </div>`;
+    document.getElementById("vsClrMusicBtn")?.addEventListener("click", e => {
+      e.stopPropagation();
+      compMusicTrack = null;
+      renderCompMusicPreview();
+    });
+  }
+
   function openComposeModal(initialMode, presetObj) {
     const isHi = getLang() === "hi";
     if (!profile || !profile.name) {
@@ -7807,27 +7891,60 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       return;
     }
     populateComposerCrops();
-    compMedia = { type: "none", url: "", thumb: "", base64: "", mime: "", fileName: "", videoSec: 0 };
-    compQuotePost = (presetObj && presetObj.quote) || null;
-    compPollEnabled = initialMode === "poll";
+    const editPost = (presetObj && presetObj.editPost) || null;
+    editingPostId = editPost ? editPost.id : "";
 
-    document.getElementById("vsCompTitle").textContent = isHi ? "✍️ नई समुदाय पोस्ट" : "✍️ New Community Post";
-    document.getElementById("vsPublishBtn").textContent = isHi ? "🚀 प्रकाशित करें" : "🚀 Publish Post";
-    renderIntentChipsBar((presetObj && presetObj.intent) || "hack");
+    if (editPost) {
+      compMedia = {
+        type: editPost.mediaType || "none",
+        url: editPost.mediaUrl || "",
+        thumb: editPost.mediaThumb || "",
+        embedUrl: editPost.embedUrl || "",
+        base64: "", mime: "", fileName: "",
+        videoSec: editPost.videoSec || 0
+      };
+      compMusicTrack = editPost.musicTrack ? Object.assign({}, editPost.musicTrack) : null;
+      compQuotePost = editPost.quote || null;
+      compPollEnabled = Boolean(editPost.poll);
+      document.getElementById("vsCompTitle").textContent = isHi ? "✏️ पोस्ट संपादित करें (Edit)" : "✏️ Edit Your Post";
+      document.getElementById("vsPublishBtn").textContent = isHi ? "✓ बदलाव सेव करें" : "✓ Save Changes";
+      renderIntentChipsBar(editPost.intent || "hack");
+      document.getElementById("vsCompText").value = locText(editPost.text);
+      document.getElementById("vsCompTopic").value = editPost.topic || "yield";
+      document.getElementById("vsCompCrop").value = editPost.cropTag || "";
+      document.getElementById("vsVidLinkInp").value = "";
+      if (editPost.poll) {
+        document.getElementById("vsPollQInp").value = locText(editPost.poll.q);
+        (editPost.poll.opts || []).slice(0, 4).forEach((o, idx) => {
+          const el = document.getElementById("vsPollOpt" + (idx + 1));
+          if (el) el.value = locText(o);
+        });
+      }
+    } else {
+      compMedia = { type: "none", url: "", thumb: "", base64: "", mime: "", fileName: "", videoSec: 0 };
+      compQuotePost = (presetObj && presetObj.quote) || null;
+      compMusicTrack = (presetObj && presetObj.musicTrack) ? Object.assign({}, presetObj.musicTrack) : null;
+      compPollEnabled = initialMode === "poll";
 
-    document.getElementById("vsCompText").value = (presetObj && presetObj.text) || "";
-    document.getElementById("vsVidLinkInp").value = "";
-    document.getElementById("vsPollQInp").value = "";
-    ["vsPollOpt1", "vsPollOpt2", "vsPollOpt3", "vsPollOpt4"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = "";
-    });
+      document.getElementById("vsCompTitle").textContent = isHi ? "✍️ नई रील / समुदाय पोस्ट" : "✍️ New Post / 2–3m Reel";
+      document.getElementById("vsPublishBtn").textContent = isHi ? "🚀 प्रकाशित करें" : "🚀 Publish Post";
+      renderIntentChipsBar((presetObj && presetObj.intent) || "hack");
+
+      document.getElementById("vsCompText").value = (presetObj && presetObj.text) || "";
+      document.getElementById("vsVidLinkInp").value = "";
+      document.getElementById("vsPollQInp").value = "";
+      ["vsPollOpt1", "vsPollOpt2", "vsPollOpt3", "vsPollOpt4"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      if (presetObj && presetObj.topic) document.getElementById("vsCompTopic").value = presetObj.topic;
+      if (presetObj && presetObj.crop)  document.getElementById("vsCompCrop").value = presetObj.crop;
+    }
+
     document.getElementById("vsPollBuilderBox").style.display = compPollEnabled ? "block" : "none";
-
-    if (presetObj && presetObj.topic) document.getElementById("vsCompTopic").value = presetObj.topic;
-    if (presetObj && presetObj.crop)  document.getElementById("vsCompCrop").value = presetObj.crop;
-
+    renderCompMusicPreview();
     renderCompMediaPreview();
+
     const qBox = document.getElementById("vsQuotePrevBox");
     if (compQuotePost) {
       qBox.style.display = "block";
@@ -7838,12 +7955,25 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     }
 
     document.getElementById("vsComposeSheet").classList.add("open");
-    if (initialMode === "photo") setTimeout(() => document.getElementById("vsPicInp")?.click(), 120);
-    if (initialMode === "video") setTimeout(() => document.getElementById("vsVidInp")?.click(), 120);
-    if (initialMode === "poll")  setTimeout(() => document.getElementById("vsPollQInp")?.focus(), 120);
+    if (!editPost) {
+      if (initialMode === "photo") setTimeout(() => document.getElementById("vsPicInp")?.click(), 120);
+      if (initialMode === "video") setTimeout(() => document.getElementById("vsVidInp")?.click(), 120);
+      if (initialMode === "poll")  setTimeout(() => document.getElementById("vsPollQInp")?.focus(), 120);
+      if (initialMode === "music") {
+        setTimeout(() => {
+          if (window.fpMusicStudio && typeof window.fpMusicStudio.openPicker === "function") {
+            window.fpMusicStudio.openPicker(track => {
+              compMusicTrack = track;
+              renderCompMusicPreview();
+            });
+          }
+        }, 140);
+      }
+    }
   }
 
   function closeComposer() {
+    editingPostId = "";
     hideMentionPicker();
     stopLiveCam();
     document.getElementById("vsComposeSheet")?.classList.remove("open");
@@ -7852,12 +7982,17 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   function renderCompMediaPreview() {
     const box = document.getElementById("vsMediaPrevBox");
     if (!box) return;
-    if (compMedia.type === "none") { box.style.display = "none"; box.innerHTML = ""; return; }
+    if (compMedia.type === "none" || !compMedia.url) { box.style.display = "none"; box.innerHTML = ""; return; }
     box.style.display = "block";
     if (compMedia.type === "image") {
-      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.74rem;font-weight:800;color:#065f46"><span>🖼️ Photo Ready</span><button type="button" class="dbtn" style="height:24px;padding:0 8px" id="vsClrMediaBtn">✕</button></div><img src="${esc(compMedia.url)}" style="width:100%;max-height:160px;object-fit:cover;border-radius:9px">`;
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.74rem;font-weight:800;color:#065f46"><span>🖼️ Photo Attached</span><button type="button" class="dbtn" style="height:24px;padding:0 8px" id="vsClrMediaBtn">✕</button></div><img src="${esc(compMedia.url)}" style="width:100%;max-height:160px;object-fit:cover;border-radius:9px">`;
     } else {
-      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.74rem;font-weight:800;color:#065f46"><span>🎬 ${compMedia.videoSec}s / 10s Clip Ready ✓</span><button type="button" class="dbtn" style="height:24px;padding:0 8px" id="vsClrMediaBtn">✕</button></div><video src="${esc(compMedia.url)}" muted loop autoplay playsinline style="width:100%;max-height:160px;object-fit:cover;border-radius:9px"></video>`;
+      const durLbl = fmtDurClock(compMedia.videoSec || 60);
+      const extEmbed = parseExternalReelEmbed(compMedia.url);
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.74rem;font-weight:800;color:#065f46"><span>🎬 Reel Attached (${durLbl} / max 3:00) ✓</span><button type="button" class="dbtn" style="height:24px;padding:0 8px" id="vsClrMediaBtn">✕</button></div>` +
+        (extEmbed
+          ? `<iframe src="${esc(extEmbed)}" style="width:100%;height:165px;border:none;border-radius:9px" allowfullscreen></iframe>`
+          : `<video src="${esc(compMedia.url)}" muted loop autoplay playsinline style="width:100%;max-height:165px;object-fit:cover;border-radius:9px"></video>`);
     }
     document.getElementById("vsClrMediaBtn")?.addEventListener("click", () => {
       compMedia = { type: "none", url: "", thumb: "", base64: "", mime: "", fileName: "", videoSec: 0 };
@@ -7865,17 +8000,52 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     });
   }
 
+  function deleteOwnPost(postId) {
+    const isHi = getLang() === "hi";
+    const p = posts.find(x => x.id === postId);
+    if (!p) return;
+    const msg = isHi ? "क्या आप वाकई अपनी यह पोस्ट हटाना चाहते हैं?" : "Delete this post permanently from Community?";
+    if (!window.confirm(msg)) return;
+
+    if (!deletedIds.includes(postId)) deletedIds.push(postId);
+    try { localStorage.setItem("fp_vs_deleted_v22", JSON.stringify(deletedIds.slice(-200))); } catch (e) {}
+    posts = posts.filter(x => x.id !== postId);
+    saveLocalPosts();
+    updateTabCount();
+    renderFilterRail();
+    renderFeed();
+    if (typeof showToast === "function") showToast(isHi ? "🗑️ पोस्ट हटा दी गई" : "🗑️ Post deleted");
+    postGas({ action: "vs_engage", kind: "delete_own_post", postId: postId, uid: (profile && profile.uid) || getDeviceUid() });
+  }
+
+  function deleteOwnComment(postId, commentId) {
+    const isHi = getLang() === "hi";
+    const p = posts.find(x => x.id === postId);
+    if (!p || !Array.isArray(p.comments)) return;
+    p.comments = p.comments.filter(c => c.id !== commentId);
+    p.commentsCount = p.comments.length;
+    saveLocalPosts();
+    renderFeed();
+    if (typeof showToast === "function") showToast(isHi ? "🗑️ टिप्पणी हटाई गई" : "🗑️ Reply deleted");
+    postGas({ action: "vs_engage", kind: "delete_own_comment", postId: postId, commentId: commentId, uid: (profile && profile.uid) || getDeviceUid() });
+  }
+
   async function publishPostFromModal() {
     const isHi = getLang() === "hi";
     const txt = document.getElementById("vsCompText").value.trim();
     const extVid = document.getElementById("vsVidLinkInp").value.trim();
     if (compMedia.type === "none" && extVid) {
-      compMedia = { type: "video", url: extVid, thumb: "", base64: "", mime: "video/mp4", fileName: "", videoSec: 10 };
+      const emb = parseExternalReelEmbed(extVid);
+      compMedia = {
+        type: "video", url: extVid, embedUrl: emb, thumb: "",
+        base64: "", mime: "video/mp4", fileName: "", videoSec: 120
+      };
     }
 
     let pollObj = null;
     if (compPollEnabled) {
       const pq = document.getElementById("vsPollQInp").value.trim();
+      const existingPostForPoll = editingPostId ? posts.find(x => x.id === editingPostId) : null;
       const rawOpts = ["vsPollOpt1", "vsPollOpt2", "vsPollOpt3", "vsPollOpt4"]
         .map(id => document.getElementById(id)?.value.trim() || "")
         .filter(Boolean);
@@ -7883,37 +8053,47 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         if (typeof showToast === "function") showToast(isHi ? "राय प्रश्न और कम से कम 2 विकल्प लिखें" : "Enter poll question and at least 2 options");
         return;
       }
-      pollObj = { q: pq, opts: rawOpts.map(o => ({ en: o, hi: o, votes: 0 })) };
+      pollObj = {
+        q: pq,
+        opts: rawOpts.map((o, idx) => ({
+          en: o, hi: o,
+          votes: (existingPostForPoll && existingPostForPoll.poll && existingPostForPoll.poll.opts[idx])
+            ? Number(existingPostForPoll.poll.opts[idx].votes || 0) : 0
+        }))
+      };
     }
 
-    if (!txt && compMedia.type === "none" && !compQuotePost && !pollObj) {
-      if (typeof showToast === "function") showToast(isHi ? "कृपया संदेश, फोटो, 10s क्लिप या पोल जोड़ें" : "Write an update or add a photo, 10s Clip, or poll");
+    if (!txt && compMedia.type === "none" && !compQuotePost && !pollObj && !compMusicTrack) {
+      if (typeof showToast === "function") showToast(isHi ? "कृपया संदेश, फोटो, 2–3m रील या संगीत जोड़ें" : "Write an update or attach a photo, 2–3m Reel, or music track");
       return;
     }
 
     const btn = document.getElementById("vsPublishBtn");
     btn.disabled = true;
-    btn.textContent = isHi ? "प्रकाशित हो रहा है..." : "Publishing...";
+    btn.textContent = compMedia.base64
+      ? (isHi ? "रील अपलोड हो रही है..." : "Uploading Reel...")
+      : (isHi ? "सेव हो रहा है..." : "Saving...");
 
     let finalMediaUrl = compMedia.url;
-    let finalEmbedUrl = "";
+    let finalEmbedUrl = compMedia.embedUrl || parseExternalReelEmbed(compMedia.url);
     let finalThumb = compMedia.thumb || "";
 
+    /* Safe, non-crashing upload with 55s timeout for 2–3 min Reels */
     if (compMedia.base64 && navigator.onLine) {
       const up = await postGas({
         action: "vs_upload_media",
         base64: compMedia.base64,
         mimeType: compMedia.mime,
         fileName: compMedia.fileName
-      }, 28000);
+      }, 55000);
       if (up && up.ok && up.mediaUrl) {
         finalMediaUrl = up.mediaUrl;
-        finalEmbedUrl = up.embedUrl || "";
+        finalEmbedUrl = up.embedUrl || finalEmbedUrl;
         finalThumb = up.thumbUrl || finalThumb;
       }
     }
 
-    const nowIso = new Date().toISOString().slice(0, 19).replace("T", " ");
+    const myHandle = normalizeHandle(profile.username, profile.name, profile.uid);
     const quoteSnap = compQuotePost ? {
       id: compQuotePost.id,
       authorName: compQuotePost.authorName,
@@ -7922,7 +8102,57 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       text: locText(compQuotePost.text).slice(0, 220)
     } : null;
 
-    const myHandle = normalizeHandle(profile.username, profile.name, profile.uid);
+    const musicSnap = compMusicTrack ? {
+      id: compMusicTrack.id,
+      title: compMusicTrack.title,
+      sub: compMusicTrack.sub || "Original Royalty-Free",
+      customUrl: compMusicTrack.customUrl || ""
+    } : null;
+
+    /* CASE A: EDIT EXISTING POST */
+    if (editingPostId) {
+      const target = posts.find(x => x.id === editingPostId);
+      if (target) {
+        target.topic = document.getElementById("vsCompTopic").value;
+        target.cropTag = document.getElementById("vsCompCrop").value;
+        target.intent = document.getElementById("vsCompIntent").value;
+        target.text = txt || (pollObj ? pollObj.q : (musicSnap ? ("🎵 " + musicSnap.title) : ""));
+        target.mediaType = compMedia.type;
+        target.mediaUrl = finalMediaUrl;
+        target.embedUrl = finalEmbedUrl;
+        target.mediaThumb = finalThumb;
+        target.videoSec = compMedia.videoSec || 0;
+        target.poll = pollObj;
+        target.musicTrack = musicSnap;
+        target.edited = true;
+
+        saveLocalPosts();
+        const editedId = editingPostId;
+        closeComposer();
+        renderFilterRail();
+        renderFeed();
+        btn.disabled = false;
+        if (typeof showToast === "function") showToast(isHi ? "✓ पोस्ट अपडेट हो गई!" : "✓ Post updated!");
+
+        const remoteUrl = String(finalMediaUrl || "").startsWith("blob:") ? "" : finalMediaUrl;
+        const metaEnvelope = JSON.stringify({
+          kind: "v18_meta", authorHandle: myHandle, edited: true,
+          quote: quoteSnap, poll: pollObj, musicTrack: musicSnap
+        });
+        postGas({
+          action: "vs_post_edit",
+          id: editedId, uid: profile.uid,
+          topic: target.topic, cropTag: target.cropTag, intent: target.intent,
+          text: target.text, mediaType: target.mediaType,
+          mediaUrl: remoteUrl || finalThumb, mediaThumb: finalThumb,
+          videoSec: target.videoSec, quoteJson: metaEnvelope
+        });
+        return;
+      }
+    }
+
+    /* CASE B: CREATE NEW POST / 2-3m REEL / MUSIC POST */
+    const nowIso = new Date().toISOString().slice(0, 19).replace("T", " ");
     const newPost = {
       id: "vsp_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
       createdAt: nowIso,
@@ -7938,7 +8168,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       topic: document.getElementById("vsCompTopic").value,
       cropTag: document.getElementById("vsCompCrop").value,
       intent: document.getElementById("vsCompIntent").value,
-      text: txt || (pollObj ? pollObj.q : ""),
+      text: txt || (pollObj ? pollObj.q : (musicSnap ? ("🎵 " + musicSnap.title) : "")),
       mediaType: compMedia.type,
       mediaUrl: finalMediaUrl,
       embedUrl: finalEmbedUrl,
@@ -7946,6 +8176,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       videoSec: compMedia.videoSec || 0,
       quote: quoteSnap,
       poll: pollObj,
+      musicTrack: musicSnap,
       reactions: { heart: 0, field: 0, fire: 0, clap: 0 },
       impressions: 1, likes: 0, reposts: 0, commentsCount: 0, pins: 0, shares: 0,
       globalPinned: false,
@@ -7956,7 +8187,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     saveLocalPosts();
     updateTabCount();
     closeComposer();
-    activeFilter = "latest";
+    if (activeFilter === "peers" || activeFilter === "inbox") activeFilter = "latest";
     deckIdx = 0;
     renderFilterRail();
     renderFeed();
@@ -7964,8 +8195,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     btn.textContent = isHi ? "🚀 प्रकाशित करें" : "🚀 Publish Post";
     if (typeof showToast === "function") showToast(isHi ? "🚀 आपकी पोस्ट प्रकाशित हो गई!" : "🚀 Published to Community!");
 
-    const remoteMediaUrl = finalMediaUrl.startsWith("blob:") ? "" : finalMediaUrl;
-    const metaEnvelope = JSON.stringify({ kind: "v18_meta", authorHandle: myHandle, quote: quoteSnap, poll: pollObj });
+    const remoteMediaUrl = String(finalMediaUrl || "").startsWith("blob:") ? "" : finalMediaUrl;
+    const metaEnvelope = JSON.stringify({
+      kind: "v18_meta", authorHandle: myHandle,
+      quote: quoteSnap, poll: pollObj, musicTrack: musicSnap
+    });
 
     postGas({
       action: "vs_post_create",
@@ -8256,6 +8490,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           <div style="font-size:.71rem;color:var(--mut);margin-top:2px">📍 ${esc(sample.location || "India")}</div>
           ${cropBadges ? `<div class="vs-peer-crops" style="margin-top:7px">${cropBadges}</div>` : ""}
           ${buildSocialChipsHtml(sample, true)}
+          ${(!isMe && String(sample.whatsapp || "").replace(/\D+/g, "").length >= 10) ? `
+          <div class="vs-contact-grid">
+            <a class="vs-cway" href="tel:+91${esc(String(sample.whatsapp).replace(/\D+/g, "").slice(-10))}">📞 ${isHi ? "सीधा कॉल करें" : "Call Directly"}</a>
+            <a class="vs-cway" href="https://wa.me/91${esc(String(sample.whatsapp).replace(/\D+/g, "").slice(-10))}" target="_blank" rel="noopener">💬 WhatsApp</a>
+          </div>` : ""}
         </div>
       </div>
 
@@ -8269,7 +8508,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       ${!isMe ? `
       <div style="display:grid;grid-template-columns:1fr 1.15fr .85fr;gap:6px;margin-bottom:7px">
         <button type="button" class="dbtn" style="height:38px;background:#fefce8;border-color:#fde68a;color:#854d0e;font-weight:850" id="vsWavePeerBtn">👋 ${isHi ? "नमस्ते" : "Wave"}</button>
-        <button type="button" class="dbtn share" style="height:38px" id="vsAskPeerBtn">💬 ${isHi ? "बातचीत" : "Discuss"}</button>
+        <button type="button" class="dbtn share" style="height:38px" id="vsDmPeerBtn">✉️ ${isHi ? "निजी संदेश" : "Message"}</button>
         <button type="button" class="dbtn ${isFollowing ? "bm-on" : ""}" style="height:38px" id="vsCardFollowBtn">${isFollowing ? (isHi ? "✓ जुड़े" : "✓ Following") : (isHi ? "+ जुड़ें" : "+ Follow")}</button>
       </div>` : ""}
 
@@ -8292,9 +8531,9 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     document.getElementById("vsWavePeerBtn")?.addEventListener("click", () => {
       if (typeof window.sendRealtimePeerWave === "function") window.sendRealtimePeerWave(sample);
     });
-    document.getElementById("vsAskPeerBtn")?.addEventListener("click", () => {
+    document.getElementById("vsDmPeerBtn")?.addEventListener("click", () => {
       document.getElementById("vsMemberSheet").classList.remove("open");
-      if (typeof window.openDirectPeerDialogue === "function") window.openDirectPeerDialogue(Object.assign({}, sample, { username: handle }));
+      if (typeof window.fpOpenDirectChatWith === "function") window.fpOpenDirectChatWith(Object.assign({}, sample, { username: handle }));
     });
     document.getElementById("vsCardFollowBtn")?.addEventListener("click", () => {
       toggleFollowMember(sample.uid);
@@ -8326,7 +8565,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   function countForFilter(fid) {
     return posts.filter(p => {
       if (!p || blockedUids.includes(p.uid)) return false;
-      if (fid === "peers" || fid === "all" || fid === "latest") return true;
+      if (fid === "peers" || fid === "inbox" || fid === "all" || fid === "latest") return true;
+      if (fid === "music") return Boolean(p.musicTrack);
       if (fid === "polls")  return Boolean(p.poll);
       if (fid === "videos") return p.mediaType === "video";
       if (fid === "pinned") return Boolean(engaged.pinned[p.id] || p.globalPinned);
@@ -8364,7 +8604,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
     const pillsHtml = FILTERS.map(f => {
       const cnt = countForFilter(f.id);
-      const showCnt = ["polls", "videos", "pinned"].includes(f.id) && cnt > 0;
+      const showCnt = ["polls", "videos", "music", "pinned"].includes(f.id) && cnt > 0;
       return `<button type="button" class="vtopic-pill ${f.id === activeFilter ? "on" : ""}" data-vf="${f.id}">
         <span>${f.icon}</span><span>${isHi ? f.hi : f.en}</span>
         ${showCnt ? `<span class="vtopic-cnt">${cnt}</span>` : ""}
@@ -8391,6 +8631,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const filtered = posts.filter(p => {
       if (!p || blockedUids.includes(p.uid)) return false;
       if (filterMemberUid && p.uid !== filterMemberUid) return false;
+      if (activeFilter === "music")  return Boolean(p.musicTrack);
       if (activeFilter === "polls")  return Boolean(p.poll);
       if (activeFilter === "videos") return p.mediaType === "video";
       if (activeFilter === "pinned") return Boolean(engaged.pinned[p.id] || p.globalPinned);
@@ -8453,31 +8694,40 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           <button type="button" class="vs-img-zoom-pill" data-zoom-img="${esc(p.mediaUrl)}">🔍 ${isHi ? "ज़ूम" : "Zoom"}</button>
         </div>`;
     } else if (p.mediaType === "video" && p.mediaUrl) {
-      const vSec = Math.min(10, Number(p.videoSec || 10) || 10);
-      const cap = locText(p.reelCaption) || (isHi ? "10-सेकंड फील्ड क्लिप" : "10-Sec Field Clip");
+      const vSec = Math.min(180, Number(p.videoSec || 60) || 60);
+      const durClock = fmtDurClock(vSec);
+      const cap = locText(p.reelCaption) || (isHi ? "फील्ड रील" : "Community Reel");
+      const extEmb = p.embedUrl && p.embedUrl.includes("youtube.com/embed") ? p.embedUrl : parseExternalReelEmbed(p.mediaUrl);
       if (String(p.mediaUrl).startsWith("canvas_reel://")) {
         const rKind = p.mediaUrl.replace("canvas_reel://", "");
         mediaHtml = `
           <div class="vs-media-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
-            <div class="vs-reel-box">
+            <div class="vs-reel-box" style="height:226px">
               <canvas width="640" height="320" data-reel="${esc(rKind)}" data-sec="${vSec}"></canvas>
               <div class="vs-reel-top">
-                <span class="vs-reel-pill">🎬 ${vSec}s CLIP</span>
-                <span class="vs-reel-timer">0:00 / 0:${String(Math.round(vSec)).padStart(2, "0")}</span>
+                <span class="vs-reel-pill">🎬 REEL • ${durClock}</span>
+                <span class="vs-reel-timer">0:00 / ${durClock}</span>
               </div>
               <div class="vs-reel-cap">${esc(cap)}</div>
               <div class="vs-reel-ctrls"><button type="button" class="vs-reel-cbtn" data-reel-toggle>⏸</button></div>
               <div class="vs-reel-prog"><div class="vs-reel-prog-fill"></div></div>
             </div>
           </div>`;
+      } else if (extEmb) {
+        mediaHtml = `
+          <div class="vs-media-wrap">
+            <div class="vs-reel-box" style="height:236px">
+              <iframe src="${esc(extEmb)}" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+            </div>
+          </div>`;
       } else {
         mediaHtml = `
           <div class="vs-media-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
-            <div class="vs-reel-box">
+            <div class="vs-reel-box" style="height:236px">
               <video src="${esc(p.mediaUrl)}" data-vs-vid="1" data-max-sec="${vSec}" data-embed-fallback="${esc(p.embedUrl || "")}" muted loop autoplay playsinline></video>
               <div class="vs-reel-top">
-                <span class="vs-reel-pill">🎬 ${vSec}s CLIP</span>
-                <span class="vs-reel-timer">0:00 / 0:${String(Math.round(vSec)).padStart(2, "0")}</span>
+                <span class="vs-reel-pill">🎬 REEL • ${durClock}</span>
+                <span class="vs-reel-timer">0:00 / ${durClock}</span>
               </div>
               <div class="vs-reel-ctrls">
                 <button type="button" class="vs-reel-cbtn" data-vid-mute>🔇</button>
@@ -8487,6 +8737,22 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
             </div>
           </div>`;
       }
+    }
+
+    let musicStripHtml = "";
+    if (p.musicTrack && p.musicTrack.id) {
+      const isPlayingThis = Boolean(window.fpMusicStudio && window.fpMusicStudio.isPlayingTrack && window.fpMusicStudio.isPlayingTrack(p.musicTrack.id, p.id));
+      musicStripHtml = `
+        <div class="vs-music-strip ${isPlayingThis ? "playing" : ""}" data-play-post-track="${esc(p.id)}">
+          <div class="vs-mstrip-left">
+            <span class="vs-eq-bars"><i></i><i></i><i></i></span>
+            <div style="min-width:0">
+              <div class="vs-mstrip-title">🎵 ${esc(p.musicTrack.title)}</div>
+              <div class="vs-mstrip-badge">${esc(p.musicTrack.sub || (isHi ? "कॉपीराइट-मुक्त संगीत" : "Zero-Copyright Original"))}</div>
+            </div>
+          </div>
+          <span class="vs-mstrip-btn">${isPlayingThis ? (isHi ? "⏸ रोकें" : "⏸ Pause") : (isHi ? "▶ सुनें" : "▶ Listen")}</span>
+        </div>`;
     }
 
     let pollHtml = "";
@@ -8571,6 +8837,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
             <div style="display:flex;gap:11px;margin-top:3px;font-size:.64rem;font-weight:750;color:#64748b">
               <button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#64748b" data-cmt-reply="${esc(p.id)}" data-cmt-handle="${esc(ch)}">↩ ${isHi ? "जवाब" : "Reply"}</button>
               <button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#059669" data-cmt-sol="${esc(p.id)}::${esc(c.id)}">✓ ${isHi ? "उपयोगी" : "Helpful"}</button>
+              ${(profile && profile.uid === c.uid) ? `<button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#dc2626" data-cmt-del="${esc(p.id)}::${esc(c.id)}">🗑️ ${isHi ? "हटाएं" : "Delete"}</button>` : ""}
             </div>
           </div>
         </div>`;
@@ -8602,18 +8869,27 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
               <span>•</span>
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:155px">${esc(p.location || p.position)}</span>
               <span>•</span>
-              <span>${esc(fmtPostRelTime(p.createdAt, isHi))}</span>
+              <span>${esc(fmtPostRelTime(p.createdAt, isHi))}</span>${p.edited ? `<span class="vs-edited-tag">• ${isHi ? "संपादित" : "edited"}</span>` : ""}
             </div>
           </div>
         </div>
         <div class="vs-hdr-right">
-          ${!isMe ? `<button type="button" class="vs-follow-pill ${isFollowing ? "on" : ""}" data-follow-uid="${esc(p.uid)}">${isFollowing ? (isHi ? "✓ जुड़े" : "✓") : (isHi ? "+ जुड़ें" : "+ Follow")}</button>` : ""}
+          ${isMe
+            ? `<button type="button" class="vs-follow-pill" data-edit-post="${esc(p.id)}" title="Edit">✏️ ${isHi ? "एडिट" : "Edit"}</button>`
+            : `<button type="button" class="vs-follow-pill" data-dm-uid="${esc(p.uid)}" title="Direct Message">✉️ ${isHi ? "संदेश" : "Message"}</button>
+               <button type="button" class="vs-follow-pill ${isFollowing ? "on" : ""}" data-follow-uid="${esc(p.uid)}">${isFollowing ? "✓" : "+"}</button>`}
           <button type="button" class="vs-dots-btn" data-menu-btn="${esc(p.id)}" aria-label="More">⋯</button>
           <div class="vs-menu-pop ${openMenuId === p.id ? "open" : ""}" data-menu-box="${esc(p.id)}">
+            ${isMe ? `
+              <button type="button" class="vs-menu-item" data-edit-post="${esc(p.id)}">✏️ ${isHi ? "पोस्ट संपादित करें" : "Edit Post"}</button>
+              <button type="button" class="vs-menu-item danger" data-del-post="${esc(p.id)}">🗑️ ${isHi ? "पोस्ट हटाएं (Delete)" : "Delete Post"}</button>
+            ` : `
+              <button type="button" class="vs-menu-item" data-dm-uid="${esc(p.uid)}">✉️ ${isHi ? "निजी संदेश भेजें" : "Send Direct Message"}</button>
+              <button type="button" class="vs-menu-item" data-open-uid="${esc(p.uid)}">📞 ${isHi ? "व्यक्तिगत संपर्क" : "Individual Contact"}</button>
+            `}
             <button type="button" class="vs-menu-item" data-copy-post="${esc(p.id)}">📋 ${isHi ? "टेक्स्ट कॉपी" : "Copy Text"}</button>
-            <button type="button" class="vs-menu-item" data-open-uid="${esc(p.uid)}">🪪 @${esc(handle)}</button>
-            <button type="button" class="vs-menu-item danger" data-report-post="${esc(p.id)}">🚩 ${isHi ? "रिपोर्ट" : "Report"}</button>
-            ${!isMe ? `<button type="button" class="vs-menu-item danger" data-hide-uid="${esc(p.uid)}">🚫 ${isHi ? "हाइड करें" : "Hide User"}</button>` : ""}
+            ${!isMe ? `<button type="button" class="vs-menu-item danger" data-report-post="${esc(p.id)}">🚩 ${isHi ? "रिपोर्ट" : "Report"}</button>
+                       <button type="button" class="vs-menu-item danger" data-hide-uid="${esc(p.uid)}">🚫 ${isHi ? "हाइड करें" : "Hide User"}</button>` : ""}
           </div>
         </div>
       </div>
@@ -8626,6 +8902,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
       ${bodyHtml}
       ${mediaHtml}
+      ${musicStripHtml}
       ${pollHtml}
       ${quoteHtml}
     `;
@@ -8744,11 +9021,12 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           <img class="vs-av-img" src="${esc(myAv)}" alt="">
         </div>
         <button type="button" class="vs-slim-trigger" id="vsQuickTextTrigger">
-          ${isHi ? "खेत का अपडेट, सवाल या 10s क्लिप साझा करें..." : "Share a field update, question, or 10s Clip..."}
+          ${isHi ? "अपडेट, 2–3m रील या संगीत पोस्ट साझा करें..." : "Post update, 2–3m Reel, or share with music..."}
         </button>
         <div class="vs-slim-tools">
           <button type="button" class="vs-stool" data-qmode="photo" title="Photo">🖼️</button>
-          <button type="button" class="vs-stool" data-qmode="video" title="10s Clip">🎬<span class="vs-stool-tag">10s</span></button>
+          <button type="button" class="vs-stool" data-qmode="video" title="2-3m Reel">🎬<span class="vs-stool-tag">3m</span></button>
+          <button type="button" class="vs-stool" data-qmode="music" title="Post with Music" style="background:#fdf4ff;border-color:#f5d0fe">🎵</button>
           <button type="button" class="vs-stool" data-qmode="poll" title="Poll">📊</button>
         </div>
       </section>`;
@@ -8772,6 +9050,14 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if (!stage) return;
     stopAllCanvasAndVideos();
     const isHi = getLang() === "hi";
+
+    /* MODE INBOX: 1-ON-1 DIRECT MESSAGES & INDIVIDUAL CONTACTS */
+    if (activeFilter === "inbox") {
+      if (typeof window.fpRenderInlineInbox === "function") {
+        window.fpRenderInlineInbox(stage, isHi);
+        return;
+      }
+    }
 
     /* MODE PEERS: GLOBAL @USERNAME PEER DIRECTORY */
     if (activeFilter === "peers") {
@@ -8826,7 +9112,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
                    </div>`
                 : `<div class="vs-peer-actions">
                      <button type="button" class="dbtn" style="height:33px;font-size:.71rem;background:#fefce8;border-color:#fde68a;color:#854d0e;font-weight:800" data-wave-peer="${esc(m.uid)}">👋 ${isHi ? "नमस्ते" : "Wave"}</button>
-                     <button type="button" class="dbtn share" style="height:33px;font-size:.71rem" data-ask-peer="${esc(m.uid)}">💬 ${isHi ? "बातचीत" : "Discuss"}</button>
+                     <button type="button" class="dbtn share" style="height:33px;font-size:.71rem" data-dm-uid="${esc(m.uid)}">✉️ ${isHi ? "संदेश" : "Message"}</button>
                      <button type="button" class="dbtn ${isFol ? "bm-on" : ""}" style="height:33px;font-size:.71rem" data-follow-uid="${esc(m.uid)}">${isFol ? (isHi ? "✓ जुड़े" : "✓ Following") : (isHi ? "+ जुड़ें" : "+ Follow")}</button>
                    </div>`}
             </div>
@@ -8856,9 +9142,9 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         const target = peers.find(x => x.uid === b.getAttribute("data-wave-peer"));
         if (target && typeof window.sendRealtimePeerWave === "function") window.sendRealtimePeerWave(target);
       }));
-      stage.querySelectorAll("[data-ask-peer]").forEach(b => b.addEventListener("click", () => {
-        const target = peers.find(x => x.uid === b.getAttribute("data-ask-peer"));
-        if (target && typeof window.openDirectPeerDialogue === "function") window.openDirectPeerDialogue(target);
+      stage.querySelectorAll("[data-dm-uid]").forEach(b => b.addEventListener("click", () => {
+        const target = peers.find(x => x.uid === b.getAttribute("data-dm-uid"));
+        if (target && typeof window.fpOpenDirectChatWith === "function") window.fpOpenDirectChatWith(target);
       }));
       stage.querySelectorAll("[data-share-idcard]").forEach(b => b.addEventListener("click", () => {
         const target = peers.find(x => x.uid === b.getAttribute("data-share-idcard"));
@@ -9104,6 +9390,51 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         }
       });
     });
+    stage.querySelectorAll("[data-edit-post]").forEach(b => {
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        openMenuId = "";
+        const p = posts.find(x => x.id === b.getAttribute("data-edit-post"));
+        if (p) openComposeModal("text", { editPost: p });
+      });
+    });
+
+    stage.querySelectorAll("[data-del-post]").forEach(b => {
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        openMenuId = "";
+        deleteOwnPost(b.getAttribute("data-del-post"));
+      });
+    });
+
+    stage.querySelectorAll("[data-cmt-del]").forEach(b => {
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        const [pid, cid] = String(b.getAttribute("data-cmt-del")).split("::");
+        deleteOwnComment(pid, cid);
+      });
+    });
+
+    stage.querySelectorAll("[data-dm-uid]").forEach(b => {
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        openMenuId = "";
+        const peer = findPeerByHandleOrUid(b.getAttribute("data-dm-uid"));
+        if (peer && typeof window.fpOpenDirectChatWith === "function") window.fpOpenDirectChatWith(peer);
+      });
+    });
+
+    stage.querySelectorAll("[data-play-post-track]").forEach(strip => {
+      strip.addEventListener("click", e => {
+        e.stopPropagation();
+        const p = posts.find(x => x.id === strip.getAttribute("data-play-post-track"));
+        if (p && p.musicTrack && window.fpMusicStudio) {
+          window.fpMusicStudio.toggleTrackFromPost(p.musicTrack, p.id);
+          renderFeed();
+        }
+      });
+    });
+
     stage.querySelectorAll("[data-report-post]").forEach(b => {
       b.addEventListener("click", e => {
         e.stopPropagation();
@@ -9138,6 +9469,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     refresh: () => syncRemoteFeed(true),
     refreshQuiet: syncRemoteFeedQuiet,
     setViewMode: setViewMode,
+    openFilter: fId => { if (!isVadActive) activateVadSambad(true); activeFilter = fId; filterMemberUid = ''; renderFilterRail(); renderFeed(); },
     getProfile: () => profile,
     getPosts: () => posts,
     getPeers: collectKnownPeers,
@@ -10164,7 +10496,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
    FASAL PANNA v21.0 — INTERACTIVE UPPER MODULE & VERTICAL GESTURE ENGINE
    ======================================================================= */
 (function initUpperModuleUXV20() {
-  const VERTICAL_ORDER = ["crop", "news", "vad"];
+  const VERTICAL_ORDER = ["crop", "news", "vad", "music"];
 
   function isHi() {
     return (typeof lang !== "undefined" && lang === "hi") || (document.getElementById("langBtn")?.textContent?.trim() === "EN");
@@ -10182,6 +10514,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       document.getElementById("fpTabNewsBtn")?.click();
     } else if (target === "vad") {
       document.getElementById("fpTabVadBtn")?.click();
+    } else if (target === "music") {
+      document.getElementById("fpTabMusicBtn")?.click();
     }
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
     syncUpperQuickDrawerLabels();
@@ -10205,7 +10539,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       uqdGeoSub: hi ? "36 राज्य व GPS" : "36 States & GPS",
       uqdFarmTitle: hi ? "खेत व स्प्रे टंकी" : "Farm & Tank",
       uqdFarmSub: hi ? "बीघा / एकड़ / पंप" : "Bigha / Acre / Pump",
-      uqdQrLbl: hi ? "ऐप QR पोस्टर" : "App QR Standee",
+      uqdQrLbl: hi ? "निजी संदेश (DM)" : "Direct Messages",
       uqdSunLbl: hi ? "धूप कंट्रास्ट" : "Field Contrast"
     };
     Object.keys(map).forEach(id => {
@@ -10234,7 +10568,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       }
     }
     /* Auto-center any tapped sub-rail pill smoothly */
-    const pill = e.target.closest(".cpill, .ntopic-pill, .vtopic-pill");
+    const pill = e.target.closest(".cpill, .ntopic-pill, .vtopic-pill, .mmood-pill");
     if (pill && pill.scrollIntoView) {
       try { pill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (err) {}
     }
@@ -10262,7 +10596,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.3) {
         const cur = getCurrentVertical();
         const idx = VERTICAL_ORDER.indexOf(cur);
-        const nxtIdx = dx < 0 ? Math.min(2, idx + 1) : Math.max(0, idx - 1);
+        const nxtIdx = dx < 0 ? Math.min(VERTICAL_ORDER.length - 1, idx + 1) : Math.max(0, idx - 1);
         if (nxtIdx !== idx) window.fpSwitchVertical(VERTICAL_ORDER[nxtIdx]);
       }
     }, { passive: true });
@@ -10281,4 +10615,1000 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootUpperV20);
   else bootUpperV20();
+})();
+;
+/* =======================================================================
+   FASAL PANNA v22.0 — ZERO-COPYRIGHT MUSIC APP VERTICAL, MUSIC LIBRARY
+   PICKER & 1-ON-1 INDIVIDUAL DIRECT MESSAGING (DM) ENGINE
+   ======================================================================= */
+(function initFasalPannaMusicAndDmV22() {
+  const FAV_TRACKS_KEY = "fp_music_favs_v22";
+  const DM_STORE_KEY   = "fp_vs_dms_v22";
+
+  /* 100% Original Procedural Royalty-Free Instrumental Catalog (Zero Copyright / Play Store Safe) */
+  const MUSIC_CATALOG = [
+    {
+      id: "bhor_flute", mood: "morning", icon: "🪈", color: "#059669",
+      title: "Bhor Bansuri & Tanpura", hiTitle: "भोर बांसुरी व तानपुरा",
+      sub: "Original Morning Raga • 68 BPM • Zero-Copyright",
+      bpm: 68, rootHz: 261.63, scale: [0, 1, 4, 5, 7, 8, 11, 12], wave: "sine", style: "flute", drone: true, beat: false
+    },
+    {
+      id: "mitti_lofi", mood: "focus", icon: "🎧", color: "#7c3aed",
+      title: "Mitti Lo-Fi Chill", hiTitle: "मिट्टी लो-फ़ाई चिल",
+      sub: "Warm Keys & Soft Groove • 82 BPM • Zero-Copyright",
+      bpm: 82, rootHz: 220.00, scale: [0, 3, 5, 7, 10, 12], wave: "triangle", style: "lofi", drone: false, beat: true
+    },
+    {
+      id: "harvest_dhol", mood: "beats", icon: "🥁", color: "#ea580c",
+      title: "Harvest Folk Groove", hiTitle: "फ़सल उत्सव ढोल बीट",
+      sub: "Upbeat Folk Percussion • 108 BPM • Zero-Copyright",
+      bpm: 108, rootHz: 293.66, scale: [0, 2, 4, 7, 9, 12], wave: "triangle", style: "pluck", drone: true, beat: true
+    },
+    {
+      id: "sawan_santoor", mood: "calm", icon: "🌧️", color: "#0284c7",
+      title: "Monsoon Santoor & Rain", hiTitle: "सावन संतूर व फुहार",
+      sub: "Gentle Rain & Plucked Strings • 74 BPM • Zero-Copyright",
+      bpm: 74, rootHz: 246.94, scale: [0, 2, 5, 7, 9, 12], wave: "sine", style: "pluck", drone: false, beat: false, rain: true
+    },
+    {
+      id: "agritech_pulse", mood: "beats", icon: "🚀", color: "#2563eb",
+      title: "Agri-Builder Synth Pulse", hiTitle: "एग्री-बिल्डर सिंथ पल्स",
+      sub: "Modern Creator Drive • 114 BPM • Zero-Copyright",
+      bpm: 114, rootHz: 196.00, scale: [0, 2, 4, 7, 9, 11, 12], wave: "sawtooth", style: "synth", drone: false, beat: true
+    },
+    {
+      id: "evening_strings", mood: "morning", icon: "🎸", color: "#d97706",
+      title: "Sunset Acoustic Fields", hiTitle: "शाम की एकॉस्टिक धुन",
+      sub: "Warm Arpeggio Strings • 86 BPM • Zero-Copyright",
+      bpm: 86, rootHz: 261.63, scale: [0, 2, 4, 5, 7, 9, 12], wave: "triangle", style: "pluck", drone: false, beat: true
+    },
+    {
+      id: "scholar_alpha", mood: "focus", icon: "🎓", color: "#4f46e5",
+      title: "Scholar Deep Focus", hiTitle: "स्कॉलर डीप फ़ोकस",
+      sub: "Ambient Study Pad & Bell • 70 BPM • Zero-Copyright",
+      bpm: 70, rootHz: 174.61, scale: [0, 4, 7, 11, 12], wave: "sine", style: "bell", drone: true, beat: false
+    },
+    {
+      id: "marudhar_folk", mood: "morning", icon: "🐪", color: "#b45309",
+      title: "Desert Sunrise Melody", hiTitle: "मरुधर सूर्योदय धुन",
+      sub: "Folk Pentatonic & Drone • 78 BPM • Zero-Copyright",
+      bpm: 78, rootHz: 293.66, scale: [0, 2, 4, 7, 9, 12], wave: "sine", style: "flute", drone: true, beat: true
+    },
+    {
+      id: "greenhouse_zen", mood: "calm", icon: "🌿", color: "#0d9488",
+      title: "Orchard Breeze Zen", hiTitle: "बागवानी शांत मरिम्बा",
+      sub: "Marimba & Soft Wind • 76 BPM • Zero-Copyright",
+      bpm: 76, rootHz: 329.63, scale: [0, 2, 4, 7, 9, 12], wave: "sine", style: "bell", drone: false, beat: false
+    },
+    {
+      id: "mandi_sunrise", mood: "beats", icon: "⚡", color: "#db2777",
+      title: "Mandi Express Rhythm", hiTitle: "मंडी एक्सप्रेस रिदम",
+      sub: "Energetic Reel Soundtrack • 118 BPM • Zero-Copyright",
+      bpm: 118, rootHz: 220.00, scale: [0, 3, 5, 7, 10, 12], wave: "triangle", style: "synth", drone: false, beat: true
+    }
+  ];
+
+  const MOODS = [
+    { id: "all",     icon: "🎵", en: "All Tracks",    hi: "सभी धुनें" },
+    { id: "morning", icon: "🌅", en: "Morning Field", hi: "सुबह की धुन" },
+    { id: "beats",   icon: "🥁", en: "Reel Beats",    hi: "रील बीट्स" },
+    { id: "focus",   icon: "🎧", en: "Focus & Study", hi: "एकाग्रता" },
+    { id: "calm",    icon: "🌧️", en: "Monsoon Calm",  hi: "शांत सावन" },
+    { id: "favs",    icon: "❤️", en: "Favorites",     hi: "पसंदीदा" }
+  ];
+
+  let isMusicTabActive = false;
+  let activeMood = "all";
+  let curTrack = MUSIC_CATALOG[0];
+  let isPlaying = false;
+  let activePostContextId = "";
+  let volumeVal = 0.72;
+  let sleepMins = 0; // 0 = continuous, 15, 30
+  let sleepTimerId = null;
+  let favIds = [];
+  let pickerCallback = null;
+
+  /* Web Audio Synthesizer State */
+  let audioCtx = null;
+  let masterGain = null;
+  let analyser = null;
+  let seqTimer = null;
+  let droneNodes = [];
+  let rainNode = null;
+  let extAudioEl = null;
+  let stepCounter = 0;
+  let vizRaf = 0;
+
+  /* Direct Messaging State */
+  let dms = [];
+  let activeChatPeer = null;
+  let dmMusicAttach = null;
+
+  function isHi() {
+    return (typeof lang !== "undefined" && lang === "hi") || (document.getElementById("langBtn")?.textContent?.trim() === "EN");
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function loadMusicAndDmStorage() {
+    try { favIds = JSON.parse(localStorage.getItem(FAV_TRACKS_KEY) || "[]") || []; } catch (e) { favIds = []; }
+    try { dms = JSON.parse(localStorage.getItem(DM_STORE_KEY) || "null") || []; } catch (e) { dms = []; }
+    if (!dms.length) {
+      dms = [
+        {
+          id: "dm_welcome_1",
+          createdAt: "2026-12-20 09:00:00",
+          fromUid: "vsu_expert_arvind",
+          fromHandle: "arvind.agronomy",
+          fromName: "Dr. Arvind Shekhawat",
+          fromAvatar: "",
+          toUid: "me",
+          toHandle: "you",
+          toName: "You",
+          text: "👋 Welcome to Fasal Panna Community! Feel free to message any Agronomist, Farmer, Supplier, or Student 1-on-1 here.",
+          trackId: ""
+        }
+      ];
+    }
+  }
+
+  function saveDmsLocal() {
+    try { localStorage.setItem(DM_STORE_KEY, JSON.stringify(dms.slice(-160))); } catch (e) {}
+  }
+
+  /* ---------------- Real-Time Web Audio Royalty-Free Synthesizer ---------------- */
+  function ensureAudioContext() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) {
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = volumeVal * 0.42;
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      masterGain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function stopSynthNodes() {
+    clearInterval(seqTimer);
+    seqTimer = null;
+    droneNodes.forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} });
+    droneNodes = [];
+    if (rainNode) { try { rainNode.stop(); rainNode.disconnect(); } catch (e) {} rainNode = null; }
+    if (extAudioEl) { try { extAudioEl.pause(); } catch (e) {} }
+  }
+
+  function triggerSynthNote(freq, durSec, trk) {
+    if (!audioCtx || !masterGain) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+
+    if (trk.style === "synth") {
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = "lowpass";
+      flt.frequency.setValueAtTime(980, now);
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.18, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+      osc.connect(flt); flt.connect(g); g.connect(masterGain);
+    } else if (trk.style === "flute") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      /* Gentle bansuri breath vibrato */
+      const vib = audioCtx.createOscillator();
+      const vibG = audioCtx.createGain();
+      vib.frequency.value = 5.2;
+      vibG.gain.value = 3.2;
+      vib.connect(vibG); vibG.connect(osc.frequency);
+      vib.start(now); vib.stop(now + durSec + 0.05);
+
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.26, now + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+      osc.connect(g); g.connect(masterGain);
+    } else {
+      osc.type = trk.wave || "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.24, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+      osc.connect(g); g.connect(masterGain);
+    }
+    osc.start(now);
+    osc.stop(now + durSec + 0.04);
+  }
+
+  function triggerSoftPercussion(isKick) {
+    if (!audioCtx || !masterGain) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = "sine";
+    if (isKick) {
+      osc.frequency.setValueAtTime(128, now);
+      osc.frequency.exponentialRampToValueAtTime(46, now + 0.14);
+      g.gain.setValueAtTime(0.32, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    } else {
+      /* Dholak / Tabla high resonant tap */
+      osc.frequency.setValueAtTime(295, now);
+      osc.frequency.exponentialRampToValueAtTime(185, now + 0.09);
+      g.gain.setValueAtTime(0.16, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    }
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  function startTrackPlayback(trackObj, postIdContext) {
+    stopSynthNodes();
+    const found = MUSIC_CATALOG.find(t => t.id === (trackObj && trackObj.id)) || trackObj || MUSIC_CATALOG[0];
+    curTrack = found;
+    activePostContextId = postIdContext || "";
+    isPlaying = true;
+
+    /* Custom CC0 / User Audio URL support */
+    if (found.customUrl) {
+      if (!extAudioEl) {
+        extAudioEl = new Audio();
+        extAudioEl.crossOrigin = "anonymous";
+        extAudioEl.loop = true;
+      }
+      extAudioEl.src = found.customUrl;
+      extAudioEl.volume = volumeVal;
+      extAudioEl.play().catch(() => {});
+      syncMiniPlayerBar();
+      if (isMusicTabActive) renderMusicStage();
+      return;
+    }
+
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+
+    /* Optional warm Tanpura / Pad fifth drone */
+    if (found.drone) {
+      [found.rootHz * 0.5, found.rootHz * 0.75].forEach(dHz => {
+        const dOsc = ctx.createOscillator();
+        const dGain = ctx.createGain();
+        dOsc.type = "sine";
+        dOsc.frequency.value = dHz;
+        dGain.gain.value = 0.055;
+        dOsc.connect(dGain);
+        dGain.connect(masterGain);
+        dOsc.start();
+        droneNodes.push(dOsc);
+      });
+    }
+
+    /* Optional gentle Monsoon Rain pink-noise ambience */
+    if (found.rain) {
+      const bufSize = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2) * 0.18;
+      }
+      const src = ctx.createBufferSource();
+      const rg = ctx.createGain();
+      src.buffer = buf;
+      src.loop = true;
+      rg.gain.value = 0.09;
+      src.connect(rg);
+      rg.connect(masterGain);
+      src.start();
+      rainNode = src;
+    }
+
+    stepCounter = 0;
+    const stepMs = Math.round((60 / (found.bpm || 80)) * 500); // Eighth-note pulse
+    const patternIdx = [0, 2, 4, 3, 5, 4, 2, 1, 0, 4, 5, 3, 2, 4, 1, 0];
+
+    const fireStep = () => {
+      if (!isPlaying) return;
+      const sc = found.scale || [0, 2, 4, 7, 9, 12];
+      const deg = sc[patternIdx[stepCounter % patternIdx.length] % sc.length];
+      const octaveShift = (stepCounter % 8 === 4) ? 12 : 0;
+      const freq = (found.rootHz || 240) * Math.pow(2, (deg + octaveShift) / 12);
+
+      if (stepCounter % 2 === 0 || (stepCounter % 3 === 0 && found.style !== "flute")) {
+        const dur = found.style === "flute" ? (stepMs / 1000) * 2.1 : (stepMs / 1000) * 1.45;
+        triggerSynthNote(freq, dur, found);
+      }
+      if (found.beat) {
+        if (stepCounter % 4 === 0) triggerSoftPercussion(true);
+        else if (stepCounter % 4 === 2 || stepCounter % 8 === 7) triggerSoftPercussion(false);
+      }
+      stepCounter++;
+    };
+
+    fireStep();
+    seqTimer = setInterval(fireStep, stepMs);
+    syncMiniPlayerBar();
+    if (isMusicTabActive) renderMusicStage();
+  }
+
+  function pausePlayback() {
+    isPlaying = false;
+    activePostContextId = "";
+    stopSynthNodes();
+    syncMiniPlayerBar();
+    if (isMusicTabActive) renderMusicStage();
+  }
+
+  function togglePlayCurrent() {
+    if (isPlaying) pausePlayback();
+    else startTrackPlayback(curTrack, "");
+  }
+
+  function stepTrack(dir) {
+    const list = getVisibleTracks();
+    const curI = Math.max(0, list.findIndex(t => t.id === curTrack.id));
+    const nxt = list[(curI + dir + list.length) % list.length] || MUSIC_CATALOG[0];
+    startTrackPlayback(nxt, "");
+  }
+
+  function getVisibleTracks() {
+    if (activeMood === "favs") return MUSIC_CATALOG.filter(t => favIds.includes(t.id));
+    if (activeMood === "all") return MUSIC_CATALOG;
+    return MUSIC_CATALOG.filter(t => t.mood === activeMood);
+  }
+
+  function syncMiniPlayerBar() {
+    const bar = document.getElementById("fpMiniMusicBar");
+    if (!bar) return;
+    if (isPlaying && !isMusicTabActive) {
+      bar.classList.add("show");
+      const hi = isHi();
+      document.getElementById("fpMiniMusicTxt").textContent = `🎵 ${(hi && curTrack.hiTitle) ? curTrack.hiTitle : curTrack.title}`;
+    } else {
+      bar.classList.remove("show");
+    }
+  }
+
+  function startVisualizerLoop() {
+    cancelAnimationFrame(vizRaf);
+    const cv = document.getElementById("msVizCanvas");
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const bins = new Uint8Array(32);
+
+    function paint() {
+      if (!cv.isConnected) return;
+      const W = cv.width, H = cv.height;
+      ctx.clearRect(0, 0, W, H);
+      if (analyser && isPlaying) {
+        analyser.getByteFrequencyData(bins);
+      }
+      const nBars = 26;
+      const gap = 4;
+      const bw = (W - gap * (nBars + 1)) / nBars;
+      for (let i = 0; i < nBars; i++) {
+        const val = isPlaying
+          ? Math.max(6, ((bins[i % 16] || 40) / 255) * (H - 8) + Math.sin(Date.now() / 160 + i) * 4)
+          : 5;
+        const h = Math.min(H - 6, Math.max(4, val));
+        const grd = ctx.createLinearGradient(0, H, 0, H - h);
+        grd.addColorStop(0, "#ec4899");
+        grd.addColorStop(1, "#e879f9");
+        ctx.fillStyle = grd;
+        ctx.fillRect(gap + i * (bw + gap), H - h - 3, bw, h);
+      }
+      vizRaf = requestAnimationFrame(paint);
+    }
+    vizRaf = requestAnimationFrame(paint);
+  }
+
+  /* ---------------- Mount 4th Vertical (`🎵 Music`) + Picker + DM Sheet ---------------- */
+  function mountMusicAndDmDOM() {
+    const chrome = document.querySelector(".chrome-v11");
+    const modeBar = document.querySelector(".fp-mode-bar");
+    const vadStage = document.getElementById("vadSambadStage") || document.getElementById("stageWrap");
+    if (!chrome || !modeBar || !vadStage) return;
+
+    /* 1. 4th Top Vertical Button: Music */
+    const musBtn = document.createElement("button");
+    musBtn.type = "button";
+    musBtn.className = "fp-mode-btn";
+    musBtn.id = "fpTabMusicBtn";
+    musBtn.innerHTML = `<span class="fp-mus-dot"></span><span id="fpLblMusicTab">Music</span><span class="fp-news-cnt" id="fpMusicCntBadge">${MUSIC_CATALOG.length}</span>`;
+    modeBar.appendChild(musBtn);
+
+    /* 2. Music Mood Sub-Rail */
+    const mRail = document.createElement("div");
+    mRail.id = "musicMoodRailWrap";
+    mRail.innerHTML = `<div class="mmood-rail" id="musicMoodRail"></div>`;
+    chrome.appendChild(mRail);
+
+    /* 3. Music App Stage */
+    const mStage = document.createElement("main");
+    mStage.id = "musicAppStage";
+    vadStage.insertAdjacentElement("afterend", mStage);
+
+    /* 4. Floating Mini Player + Music Library Picker Sheet + 1-on-1 DM Sheet */
+    const overlays = document.createElement("div");
+    overlays.innerHTML = `
+      <div class="fp-mini-music" id="fpMiniMusicBar">
+        <span class="vs-eq-bars" style="height:11px"><i style="height:10px"></i><i style="height:6px"></i><i style="height:11px"></i></span>
+        <span class="fp-mini-music-lbl" id="fpMiniMusicTxt">🎵 Playing</span>
+        <button type="button" style="border:none;background:rgba(255,255,255,.18);color:#fff;border-radius:50%;width:23px;height:23px;cursor:pointer;font-size:.66rem" id="fpMiniMusicStop">⏸</button>
+      </div>
+
+      <!-- Zero-Copyright Music Picker for Posts & 2-3m Reels -->
+      <div class="sheet-backdrop" id="vsMusicPickerSheet" onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="sheet">
+          <div class="sheet-hdr">
+            <h3 id="vsMpTitle">🎵 Royalty-Free Music Library</h3>
+            <button class="close-x" onclick="document.getElementById('vsMusicPickerSheet').classList.remove('open')">✕</button>
+          </div>
+          <div style="font-size:.72rem;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:7px 10px;border-radius:10px;margin-bottom:9px;font-weight:700">
+            ✓ 100% Original Synthesized Tracks — Zero Copyright Claims, Safe for Reels &amp; Global Sharing.
+          </div>
+          <div id="vsMpList" style="display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow-y:auto;margin-bottom:9px"></div>
+          <div style="display:flex;gap:6px">
+            <input type="url" id="vsCustomAudioUrl" placeholder="Or paste your own CC0 / original .mp3 link" style="flex:1;height:35px;border-radius:9px;border:1px solid #cbd5e1;padding:0 10px;font-size:.74rem">
+            <button type="button" class="dbtn share" style="height:35px;padding:0 12px;width:auto" id="vsUseCustomAudioBtn">Use Link</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1-on-1 Individual Direct Message (DM) Chat Drawer -->
+      <div class="sheet-backdrop" id="vsDmSheet" onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="sheet">
+          <div class="sheet-hdr">
+            <div style="display:flex;align-items:center;gap:9px;min-width:0">
+              <img id="dmPeerAv" src="./icon-192.png" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #2563eb">
+              <div style="min-width:0">
+                <h3 id="dmPeerName" style="font-size:.9rem;line-height:1.15">Direct Message</h3>
+                <div id="dmPeerSub" style="font-size:.67rem;color:#2563eb;font-weight:750"></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <a id="dmPeerCallBtn" href="#" style="display:none;text-decoration:none;height:30px;padding:0 9px" class="dbtn">📞 Call</a>
+              <a id="dmPeerWaBtn" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;height:30px;padding:0 9px;background:#ecfdf5;color:#065f46;border-color:#86efac" class="dbtn">💬 WA</a>
+              <button class="close-x" onclick="document.getElementById('vsDmSheet').classList.remove('open')">✕</button>
+            </div>
+          </div>
+
+          <div class="dm-thread-box" id="dmThreadBox"></div>
+
+          <div class="vs-quick-chips" style="margin-bottom:7px" id="dmIcebreakers"></div>
+
+          <div style="display:flex;gap:6px;align-items:center">
+            <input type="text" id="dmMsgInput" placeholder="Write a direct message..." maxlength="800" style="flex:1;height:38px;border-radius:999px;border:1px solid #cbd5e1;padding:0 14px;font-size:.8rem">
+            <button type="button" class="dbtn share" style="height:38px;padding:0 15px;border-radius:999px;width:auto" id="dmSendBtn">Send ➤</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlays);
+
+    musBtn.addEventListener("click", () => activateMusicVertical(true));
+    document.getElementById("fpMiniMusicTxt")?.addEventListener("click", () => activateMusicVertical(true));
+    document.getElementById("fpMiniMusicStop")?.addEventListener("click", pausePlayback);
+
+    document.getElementById("vsUseCustomAudioBtn")?.addEventListener("click", () => {
+      const u = document.getElementById("vsCustomAudioUrl")?.value.trim() || "";
+      if (!u) return;
+      const customTrk = { id: "custom_" + Date.now().toString(36), title: "Original Custom Audio", sub: "Creator Audio Link", customUrl: u };
+      document.getElementById("vsMusicPickerSheet")?.classList.remove("open");
+      if (pickerCallback) pickerCallback(customTrk);
+    });
+
+    document.getElementById("dmSendBtn")?.addEventListener("click", sendDirectMessageNow);
+    document.getElementById("dmMsgInput")?.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); sendDirectMessageNow(); }
+    });
+
+    const langBtn = document.getElementById("langBtn");
+    if (langBtn && typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => {
+        syncMusicTabLabels();
+        if (isMusicTabActive) { renderMusicMoodRail(); renderMusicStage(); }
+      }).observe(langBtn, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
+  function syncMusicTabLabels() {
+    const hi = isHi();
+    const cLbl = document.getElementById("fpLblCropTab");
+    const nLbl = document.getElementById("fpLblNewsTab");
+    const vLbl = document.getElementById("fpLblVadTab");
+    const mLbl = document.getElementById("fpLblMusicTab");
+    if (cLbl) cLbl.textContent = hi ? "फ़सलें" : "Crops";
+    if (nLbl) nLbl.textContent = hi ? "60w" : "60w";
+    if (vLbl) vLbl.textContent = hi ? "समुदाय" : "Community";
+    if (mLbl) mLbl.textContent = hi ? "संगीत" : "Music";
+  }
+
+  function activateMusicVertical(pushHash) {
+    if (window.fpLiveNews && typeof window.fpLiveNews.closeForVad === "function") window.fpLiveNews.closeForVad();
+    if (window.fpVadSambad && typeof window.fpVadSambad.hideForOtherTab === "function") window.fpVadSambad.hideForOtherTab();
+
+    isMusicTabActive = true;
+    document.body.setAttribute("data-vertical", "music");
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", "#18072b");
+
+    ["fpTabCropBtn", "fpTabNewsBtn", "fpTabVadBtn"].forEach(id => document.getElementById(id)?.classList.remove("on"));
+    document.getElementById("fpTabMusicBtn")?.classList.add("on");
+
+    [".crop-rail-wrap", ".mandi-strip", "#stageWrap", "#rail", "#newsTopicRailWrap", "#liveNewsStage", "#newsRail", "#vadTopicRailWrap", "#vadSambadStage", "#vadFabCompose"].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.style.display = "none";
+    });
+
+    document.getElementById("musicMoodRailWrap").style.display = "block";
+    document.getElementById("musicAppStage").style.display = "block";
+    syncMiniPlayerBar();
+
+    if (pushHash) {
+      try { history.replaceState(null, "", location.pathname + location.search + "#tab=music"); } catch (e) {}
+    }
+    renderMusicMoodRail();
+    renderMusicStage();
+  }
+
+  function hideMusicVertical() {
+    isMusicTabActive = false;
+    cancelAnimationFrame(vizRaf);
+    document.getElementById("fpTabMusicBtn")?.classList.remove("on");
+    const mr = document.getElementById("musicMoodRailWrap"); if (mr) mr.style.display = "none";
+    const ms = document.getElementById("musicAppStage");     if (ms) ms.style.display = "none";
+    syncMiniPlayerBar();
+  }
+
+  function renderMusicMoodRail() {
+    const rail = document.getElementById("musicMoodRail");
+    if (!rail) return;
+    const hi = isHi();
+    rail.innerHTML = MOODS.map(m =>
+      `<button type="button" class="mmood-pill ${m.id === activeMood ? "on" : ""}" data-mood="${m.id}"><span>${m.icon}</span><span>${hi ? m.hi : m.en}</span></button>`
+    ).join("");
+    rail.querySelectorAll("[data-mood]").forEach(b => {
+      b.addEventListener("click", () => {
+        activeMood = b.getAttribute("data-mood");
+        renderMusicMoodRail();
+        renderMusicStage();
+      });
+    });
+  }
+
+  function useTrackInPostOrReel(trk) {
+    if (!window.fpVadSambad) return;
+    window.fpVadSambad.openComposerWithPreset("text", {
+      musicTrack: { id: trk.id, title: isHi() && trk.hiTitle ? trk.hiTitle : trk.title, sub: trk.sub }
+    });
+  }
+
+  function renderMusicStage() {
+    const stage = document.getElementById("musicAppStage");
+    if (!stage) return;
+    const hi = isHi();
+    const list = getVisibleTracks();
+    const curTitle = (hi && curTrack.hiTitle) ? curTrack.hiTitle : curTrack.title;
+
+    const tracksHtml = list.map(t => {
+      const active = t.id === curTrack.id;
+      const playingThis = active && isPlaying;
+      const fav = favIds.includes(t.id);
+      const tTitle = (hi && t.hiTitle) ? t.hiTitle : t.title;
+      return `
+        <article class="ms-tcard ${active ? "active" : ""}">
+          <button type="button" class="ms-tplay" style="background:${t.color}" data-mplay="${esc(t.id)}">${playingThis ? "⏸" : "▶"}</button>
+          <div class="ms-tmeta" data-mplay="${esc(t.id)}">
+            <div class="ms-ttitle"><span>${t.icon} ${esc(tTitle)}</span></div>
+            <div class="ms-tsub">${esc(t.sub)}</div>
+          </div>
+          <div class="ms-tacts">
+            <button type="button" style="border:none;background:none;font-size:.92rem;cursor:pointer" data-mfav="${esc(t.id)}">${fav ? "❤️" : "🤍"}</button>
+            <button type="button" class="ms-tact-btn" data-muse="${esc(t.id)}">✍️ ${hi ? "रील/पोस्ट" : "Use"}</button>
+          </div>
+        </article>`;
+    }).join("");
+
+    stage.innerHTML = `
+      <section class="ms-hero-card">
+        <div class="ms-hero-top">
+          <span class="ms-safe-badge">✓ ${hi ? "100% कॉपीराइट-मुक्त मूल संगीत" : "100% ROYALTY-FREE • ZERO COPYRIGHT"}</span>
+          <button type="button" class="ms-cbtn" style="width:auto;height:26px;border-radius:999px;padding:0 10px;font-size:.66rem" id="msSleepBtn">⏱️ ${sleepMins ? (sleepMins + "m") : "∞"}</button>
+        </div>
+        <div class="ms-disc-row">
+          <div class="ms-vinyl ${isPlaying ? "playing" : ""}"><span class="ms-vinyl-ico">${curTrack.icon || "🎵"}</span></div>
+          <div class="ms-now-meta">
+            <div class="ms-now-title">${esc(curTitle)}</div>
+            <div class="ms-now-sub">${esc(curTrack.sub || "")}</div>
+            <div class="ms-now-tags">
+              <span class="ms-ntag">🔊 Web Audio Synth</span>
+              <span class="ms-ntag">🎬 Safe for 2–3m Reels</span>
+            </div>
+          </div>
+        </div>
+        <canvas class="ms-viz-canvas" id="msVizCanvas" width="520" height="72"></canvas>
+        <div class="ms-transport">
+          <div class="ms-tbtns">
+            <button type="button" class="ms-cbtn" id="msPrevBtn">⏮</button>
+            <button type="button" class="ms-cbtn play" id="msPlayPauseBtn">${isPlaying ? "⏸" : "▶"}</button>
+            <button type="button" class="ms-cbtn" id="msNextBtn">⏭</button>
+            <input type="range" id="msVolRange" min="0.1" max="1" step="0.05" value="${volumeVal}" style="width:68px;accent-color:#e879f9" title="Volume">
+          </div>
+          <button type="button" class="ms-use-btn" id="msHeroUseBtn">✍️ ${hi ? "पोस्ट / रील में जोड़ें" : "Post with Track"}</button>
+        </div>
+      </section>
+
+      <div class="ms-track-list">
+        ${tracksHtml || `<div style="padding:22px;text-align:center;color:#6b21a8;font-size:.82rem;background:#fff;border-radius:16px">${hi ? "अभी कोई पसंदीदा धुन सेव नहीं है।" : "No favorite tracks yet. Tap 🤍 on any track!"}</div>`}
+      </div>
+    `;
+
+    document.getElementById("msPlayPauseBtn")?.addEventListener("click", togglePlayCurrent);
+    document.getElementById("msPrevBtn")?.addEventListener("click", () => stepTrack(-1));
+    document.getElementById("msNextBtn")?.addEventListener("click", () => stepTrack(1));
+    document.getElementById("msHeroUseBtn")?.addEventListener("click", () => useTrackInPostOrReel(curTrack));
+    document.getElementById("msVolRange")?.addEventListener("input", e => {
+      volumeVal = Number(e.target.value || 0.72);
+      if (masterGain) masterGain.gain.value = volumeVal * 0.42;
+      if (extAudioEl) extAudioEl.volume = volumeVal;
+    });
+    document.getElementById("msSleepBtn")?.addEventListener("click", () => {
+      clearTimeout(sleepTimerId);
+      sleepMins = sleepMins === 0 ? 15 : (sleepMins === 15 ? 30 : 0);
+      if (sleepMins > 0) {
+        sleepTimerId = setTimeout(() => { pausePlayback(); }, sleepMins * 60000);
+        if (typeof showToast === "function") showToast(hi ? `⏱️ ${sleepMins} मिनट का स्लीप टाइमर सेट` : `⏱️ Music sleep timer set for ${sleepMins} mins`);
+      }
+      renderMusicStage();
+    });
+
+    stage.querySelectorAll("[data-mplay]").forEach(el => {
+      el.addEventListener("click", () => {
+        const tid = el.getAttribute("data-mplay");
+        if (curTrack.id === tid && isPlaying) pausePlayback();
+        else {
+          const found = MUSIC_CATALOG.find(x => x.id === tid);
+          if (found) startTrackPlayback(found, "");
+        }
+      });
+    });
+
+    stage.querySelectorAll("[data-mfav]").forEach(b => {
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        const tid = b.getAttribute("data-mfav");
+        const idx = favIds.indexOf(tid);
+        if (idx >= 0) favIds.splice(idx, 1); else favIds.push(tid);
+        try { localStorage.setItem(FAV_TRACKS_KEY, JSON.stringify(favIds)); } catch (err) {}
+        renderMusicStage();
+      });
+    });
+
+    stage.querySelectorAll("[data-muse]").forEach(b => {
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        const found = MUSIC_CATALOG.find(x => x.id === b.getAttribute("data-muse"));
+        if (found) useTrackInPostOrReel(found);
+      });
+    });
+
+    startVisualizerLoop();
+  }
+
+  /* ---------------- Music Picker Modal for Community Composer ---------------- */
+  function openMusicLibraryPicker(onSelect) {
+    pickerCallback = onSelect;
+    const hi = isHi();
+    const listBox = document.getElementById("vsMpList");
+    if (listBox) {
+      listBox.innerHTML = MUSIC_CATALOG.map(t => {
+        const tTitle = (hi && t.hiTitle) ? t.hiTitle : t.title;
+        const playingThis = isPlaying && curTrack.id === t.id;
+        return `
+          <div class="ms-tcard ${playingThis ? "active" : ""}" style="padding:7px 9px">
+            <button type="button" class="ms-tplay" style="width:33px;height:33px;background:${t.color}" data-mp-audition="${esc(t.id)}">${playingThis ? "⏸" : "▶"}</button>
+            <div class="ms-tmeta" data-mp-select="${esc(t.id)}">
+              <div class="ms-ttitle" style="font-size:.78rem">${t.icon} ${esc(tTitle)}</div>
+              <div class="ms-tsub" style="font-size:.64rem">${esc(t.sub)}</div>
+            </div>
+            <button type="button" class="dbtn share" style="height:28px;padding:0 10px;font-size:.68rem;width:auto" data-mp-select="${esc(t.id)}">+ ${hi ? "जोड़ें" : "Attach"}</button>
+          </div>`;
+      }).join("");
+
+      listBox.querySelectorAll("[data-mp-audition]").forEach(b => {
+        b.addEventListener("click", e => {
+          e.stopPropagation();
+          const tid = b.getAttribute("data-mp-audition");
+          if (isPlaying && curTrack.id === tid) pausePlayback();
+          else {
+            const trk = MUSIC_CATALOG.find(x => x.id === tid);
+            if (trk) startTrackPlayback(trk, "");
+          }
+          openMusicLibraryPicker(onSelect);
+        });
+      });
+
+      listBox.querySelectorAll("[data-mp-select]").forEach(b => {
+        b.addEventListener("click", () => {
+          const trk = MUSIC_CATALOG.find(x => x.id === b.getAttribute("data-mp-select"));
+          pausePlayback();
+          document.getElementById("vsMusicPickerSheet")?.classList.remove("open");
+          if (trk && pickerCallback) {
+            pickerCallback({ id: trk.id, title: hi && trk.hiTitle ? trk.hiTitle : trk.title, sub: trk.sub });
+          }
+        });
+      });
+    }
+    document.getElementById("vsMusicPickerSheet")?.classList.add("open");
+  }
+
+  /* ---------------- 1-on-1 Individual Direct Message (DM) Engine ---------------- */
+  function getMyIdentityOrPrompt() {
+    if (!window.fpVadSambad) return null;
+    const me = window.fpVadSambad.getProfile();
+    if (!me || !me.name) {
+      window.fpVadSambad.openIdentity();
+      if (typeof showToast === "function") {
+        showToast(isHi() ? "संदेश भेजने हेतु पहले अपना @username सेव करें" : "Claim your @username first to send 1-on-1 messages");
+      }
+      return null;
+    }
+    return me;
+  }
+
+  async function syncRemoteDmsQuiet() {
+    if (!navigator.onLine || !window.fpVadSambad) return;
+    const me = window.fpVadSambad.getProfile();
+    if (!me || !me.uid) return;
+    try {
+      const res = await window.fpVadSambad.postGas({
+        action: "vs_dm_list",
+        uid: me.uid,
+        handle: me.username || ""
+      }, 12000);
+      if (res && res.ok && Array.isArray(res.messages)) {
+        const seen = new Set(dms.map(m => m.id));
+        let added = false;
+        res.messages.forEach(m => {
+          if (m && m.id && !seen.has(m.id)) {
+            dms.push(m);
+            seen.add(m.id);
+            added = true;
+          }
+        });
+        if (added) {
+          saveDmsLocal();
+          if (document.getElementById("vsDmSheet")?.classList.contains("open") && activeChatPeer) {
+            renderDmConversation();
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  window.fpOpenDirectChatWith = function(peer) {
+    if (!peer) return;
+    const me = getMyIdentityOrPrompt();
+    if (!me) return;
+    activeChatPeer = peer;
+    const hi = isHi();
+    const pHandle = (window.fpVadSambad && window.fpVadSambad.normalizeHandle)
+      ? window.fpVadSambad.normalizeHandle(peer.username, peer.name, peer.uid)
+      : (peer.username || "peer");
+
+    document.getElementById("dmPeerAv").src = peer.avatar || "./icon-192.png";
+    document.getElementById("dmPeerName").textContent = peer.name || "Member";
+    document.getElementById("dmPeerSub").textContent = `@${pHandle} • ${peer.location || "Online"}`;
+
+    const phone = String(peer.whatsapp || "").replace(/\D+/g, "").slice(-10);
+    const callBtn = document.getElementById("dmPeerCallBtn");
+    const waBtn   = document.getElementById("dmPeerWaBtn");
+    if (callBtn) {
+      callBtn.style.display = phone.length === 10 ? "inline-flex" : "none";
+      if (phone.length === 10) callBtn.href = `tel:+91${phone}`;
+    }
+    if (waBtn) {
+      waBtn.style.display = phone.length === 10 ? "inline-flex" : "none";
+      if (phone.length === 10) waBtn.href = `https://wa.me/91${phone}`;
+    }
+
+    const ice = hi
+      ? ["👋 नमस्ते! आपकी पोस्ट बहुत उपयोगी लगी।", "🌾 क्या हम फ़सल अनुभव साझा कर सकते हैं?", "📞 कृपया संपर्क विवरण साझा करें।"]
+      : ["👋 Hi! Loved your recent field insight.", "🌾 Can we exchange notes on this crop?", "🤝 Let's connect for regional collaboration."];
+    const iceBox = document.getElementById("dmIcebreakers");
+    if (iceBox) {
+      iceBox.innerHTML = ice.map(txt => `<button type="button" class="vs-qreply-chip" data-dm-ice="${esc(txt)}">${esc(txt)}</button>`).join("");
+      iceBox.querySelectorAll("[data-dm-ice]").forEach(b => {
+        b.addEventListener("click", () => {
+          document.getElementById("dmMsgInput").value = b.getAttribute("data-dm-ice");
+          sendDirectMessageNow();
+        });
+      });
+    }
+
+    renderDmConversation();
+    document.getElementById("vsDmSheet")?.classList.add("open");
+    syncRemoteDmsQuiet();
+    setTimeout(() => document.getElementById("dmMsgInput")?.focus(), 100);
+  };
+
+  function renderDmConversation() {
+    const box = document.getElementById("dmThreadBox");
+    if (!box || !activeChatPeer) return;
+    const me = (window.fpVadSambad && window.fpVadSambad.getProfile()) || { uid: "me", username: "you" };
+    const pUid = activeChatPeer.uid;
+    const pHnd = String(activeChatPeer.username || "").toLowerCase();
+
+    const thread = dms.filter(m => {
+      if (m.id === "dm_welcome_1" && pUid === "vsu_expert_arvind") return true;
+      const betweenUids = (m.fromUid === me.uid && m.toUid === pUid) || (m.fromUid === pUid && m.toUid === me.uid);
+      const betweenHnds = pHnd && ((String(m.fromHandle).toLowerCase() === pHnd && m.toUid === me.uid) || (m.fromUid === me.uid && String(m.toHandle).toLowerCase() === pHnd));
+      return betweenUids || betweenHnds;
+    });
+
+    if (!thread.length) {
+      box.innerHTML = `<div style="margin:auto;text-align:center;color:#64748b;font-size:.77rem;padding:18px">
+        ✉️ ${isHi() ? `${esc(activeChatPeer.name)} के साथ सीधा 1-on-1 संवाद शुरू करें` : `Start a 1-on-1 direct conversation with ${esc(activeChatPeer.name)}`}
+      </div>`;
+      return;
+    }
+
+    box.innerHTML = thread.map(m => {
+      const mine = m.fromUid === me.uid;
+      return `
+        <div class="dm-bubble ${mine ? "mine" : "theirs"}">
+          <div>${esc(m.text)}</div>
+          <div class="dm-bmeta"><span>${esc(String(m.createdAt || "").slice(11, 16) || "Now")}</span>${mine ? "<span>✓</span>" : ""}</div>
+        </div>`;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendDirectMessageNow() {
+    if (!activeChatPeer || !window.fpVadSambad) return;
+    const me = getMyIdentityOrPrompt();
+    if (!me) return;
+    const inp = document.getElementById("dmMsgInput");
+    const txt = (inp?.value || "").trim();
+    if (!txt) return;
+
+    const myH = window.fpVadSambad.normalizeHandle(me.username, me.name, me.uid);
+    const toH = window.fpVadSambad.normalizeHandle(activeChatPeer.username, activeChatPeer.name, activeChatPeer.uid);
+    const msgObj = {
+      id: "dm_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      createdAt: new Date().toISOString().slice(0, 19).replace("T", " "),
+      fromUid: me.uid,
+      fromHandle: myH,
+      fromName: me.name,
+      fromAvatar: String(me.avatar || "").startsWith("data:image/svg") ? "" : String(me.avatar || "").slice(0, 14000),
+      toUid: activeChatPeer.uid,
+      toHandle: toH,
+      toName: activeChatPeer.name,
+      text: txt,
+      trackId: ""
+    };
+
+    dms.push(msgObj);
+    saveDmsLocal();
+    inp.value = "";
+    renderDmConversation();
+
+    /* Persist quietly to Google Sheets VS_Messages without blocking UI */
+    window.fpVadSambad.postGas({
+      action: "vs_dm_send",
+      id: msgObj.id,
+      fromUid: msgObj.fromUid, fromHandle: msgObj.fromHandle, fromName: msgObj.fromName, fromAvatar: msgObj.fromAvatar,
+      toUid: msgObj.toUid, toHandle: msgObj.toHandle, toName: msgObj.toName,
+      text: msgObj.text
+    }, 15000);
+  }
+
+  window.fpRenderInlineInbox = function(stage, hi) {
+    const peers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
+    const me = (window.fpVadSambad && window.fpVadSambad.getProfile()) || null;
+    const myUid = (me && me.uid) || "me";
+
+    /* Group latest message per peer + list active peers ready for 1-tap contact */
+    const otherPeers = peers.filter(p => !me || p.uid !== me.uid);
+    const rowsHtml = otherPeers.map(p => {
+      const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
+      const lastMsg = dms.slice().reverse().find(m =>
+        (m.fromUid === p.uid && (m.toUid === myUid || m.toUid === "me")) ||
+        (m.fromUid === myUid && m.toUid === p.uid)
+      );
+      const preview = lastMsg ? lastMsg.text : (hi ? "सीधा संदेश भेजने या संपर्क करने हेतु टैप करें" : "Tap to message 1-on-1 or view direct contact");
+      return `
+        <div class="dm-inbox-row" data-open-dm="${esc(p.uid)}">
+          <img src="${esc(p.avatar || "./icon-192.png")}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #3b82f6;flex-shrink:0">
+          <div style="min-width:0;flex:1">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <strong style="font-size:.84rem;color:#0f172a">${esc(p.name)} <span style="color:#2563eb;font-size:.7rem">@${esc(h)}</span></strong>
+              <span style="font-size:.63rem;color:#64748b">${lastMsg ? esc(String(lastMsg.createdAt).slice(11, 16)) : "🟢"}</span>
+            </div>
+            <div style="font-size:.73rem;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${esc(preview)}</div>
+          </div>
+          <button type="button" class="dbtn share" style="height:30px;padding:0 10px;font-size:.69rem;width:auto">✉️ ${hi ? "चैट" : "Chat"}</button>
+        </div>`;
+    }).join("");
+
+    stage.innerHTML = `
+      <div class="vs-feed-col">
+        <div class="vs-live-pulse-bar">
+          <div class="vs-pulse-left">
+            <span>✉️</span>
+            <span class="vs-pulse-txt">${hi ? "1-on-1 निजी संदेश व व्यक्तिगत संपर्क (Direct Inbox)" : "1-on-1 Direct Messages & Individual Contacts"}</span>
+          </div>
+          <button type="button" class="vs-pulse-btn" id="dmRefreshInboxBtn">↻ ${hi ? "सिंक" : "Sync"}</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px">${rowsHtml}</div>
+      </div>
+    `;
+
+    document.getElementById("dmRefreshInboxBtn")?.addEventListener("click", async () => {
+      await syncRemoteDmsQuiet();
+      window.fpRenderInlineInbox(stage, hi);
+      if (typeof showToast === "function") showToast(hi ? "✓ इनबॉक्स अपडेट हो गया" : "✓ Inbox synced");
+    });
+    stage.querySelectorAll("[data-open-dm]").forEach(row => {
+      row.addEventListener("click", () => {
+        const peer = peers.find(x => x.uid === row.getAttribute("data-open-dm"));
+        if (peer) window.fpOpenDirectChatWith(peer);
+      });
+    });
+  };
+
+  window.fpOpenDmInbox = function() {
+    if (window.fpVadSambad && typeof window.fpVadSambad.openFilter === "function") {
+      window.fpVadSambad.openFilter("inbox");
+      syncRemoteDmsQuiet();
+    }
+  };
+
+  window.fpMusicStudio = {
+    open: () => activateMusicVertical(true),
+    hideForOtherTab: hideMusicVertical,
+    openPicker: openMusicLibraryPicker,
+    catalog: MUSIC_CATALOG,
+    isPlayingTrack: (tid, pid) => Boolean(isPlaying && curTrack && curTrack.id === tid && (!pid || !activePostContextId || activePostContextId === pid)),
+    toggleTrackFromPost: (trackObj, postId) => {
+      if (isPlaying && curTrack && curTrack.id === trackObj.id && activePostContextId === postId) {
+        pausePlayback();
+      } else {
+        startTrackPlayback(trackObj, postId);
+      }
+    }
+  };
+
+  function bootMusicAndDm() {
+    loadMusicAndDmStorage();
+    setTimeout(() => {
+      mountMusicAndDmDOM();
+      syncMusicTabLabels();
+      if ((location.hash || "").includes("tab=music")) {
+        activateMusicVertical(false);
+      }
+      syncRemoteDmsQuiet();
+    }, 90);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootMusicAndDm);
+  else bootMusicAndDm();
 })();

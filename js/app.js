@@ -13,7 +13,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-19-v15.2";
+const ASSET_VERSION = "2026-12-20-v16.1";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -1505,7 +1505,7 @@ function switchMed(cardId, idx){ medChoice[cardId] = idx; renderAll(); }
 
 
 function updateDots(){
-  document.querySelectorAll(".rdot").forEach((d,i) => d.classList.toggle("on", i===curSlide));
+  document.querySelectorAll("#rail .rdot").forEach((d,i) => d.classList.toggle("on", i===curSlide));
   const activeBody = document.querySelector("#slidesHost .slide.active .cbody");
   if(activeBody) activeBody.scrollTop = 0;
   syncUrlHashQuietly();

@@ -1,5 +1,5 @@
 /* =======================================================================
-   FASAL PANNA v16.0 — 3D SPLIT-HINGE BILINGUAL 60-WORD NEWS DECK
+   FASAL PANNA v16.1 — 3D SPLIT-HINGE BILINGUAL 60-WORD NEWS DECK
    - True 3D Split-Page Flip Gesture (Up/Down) + 3D Tilt Topic Swipe (Left/Right)
    - Instant English <-> Hindi Switching + Automatic Live RSS Bilingual Translator
    - Magazine-Grade Visual Hero (Publisher Photo + 10 Illustrated Agri Scenes + Voice Brief)
@@ -311,6 +311,22 @@
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
+  function safeAttrSelectorVal(id) {
+    const s = String(id == null ? "" : id);
+    if (typeof CSS !== "undefined" && typeof CSS.escape === "function") return CSS.escape(s);
+    return s.replace(/["\\]/g, "\\$&");
+  }
+
+  function fpHashId(prefix, text) {
+    const str = String(text || "");
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return prefix + (h >>> 0).toString(36);
+  }
+
   function capTo60Words(rawText, fallbackTitle) {
     let clean = String(rawText || "")
       .replace(/<[^>]+>/g, " ")
@@ -535,7 +551,7 @@
     const idx = list.findIndex(x => x.id === storyId);
     if (idx < 0) return;
     const st = list[idx];
-    const slideEl = document.querySelector(`#newsSlidesHost .slide[data-sid="${CSS.escape ? CSS.escape(storyId) : storyId}"]`);
+    const slideEl = document.querySelector(`#newsSlidesHost .slide[data-sid="${safeAttrSelectorVal(storyId)}"]`);
     if (!slideEl) return;
 
     const titleTxt = isHi ? (st.title?.hi || st.title?.en) : (st.title?.en || st.title?.hi);
@@ -801,7 +817,7 @@
     const sep = ep.includes("?") ? "&" : "?";
     const url = `${ep}${sep}action=live_news${forceRefresh ? "&refresh=1" : ""}`;
     const ctrl = new AbortController();
-    const tm = setTimeout(() => ctrl.abort(), 9000);
+    const tm = setTimeout(() => ctrl.abort(), 15000);
     const res = await fetch(url, { credentials: "omit", cache: "no-store", redirect: "follow", signal: ctrl.signal });
     clearTimeout(tm);
     if (!res.ok) return null;
@@ -845,7 +861,7 @@
         const topic = classifyTopic(rawTitle, summary60, feed.topic);
 
         collected.push({
-          id: "live_" + btoa(unescape(encodeURIComponent(rawTitle.slice(0, 28) + idx))).replace(/[^a-zA-Z0-9]/g, "").slice(0, 16),
+          id: fpHashId("live_", rawTitle + "|" + link + "|" + idx),
           pinned: false,
           topic: topic,
           source: publisher,
@@ -938,7 +954,7 @@
     utter.rate = isHi ? 0.98 : 1.02;
     speakingId = id;
 
-    document.querySelectorAll(`.nvoice-btn[data-speak="${id}"]`).forEach(b => {
+    document.querySelectorAll(`.nvoice-btn[data-speak="${safeAttrSelectorVal(id)}"]`).forEach(b => {
       b.classList.add("on");
       const lbl = b.querySelector(".nv-lbl");
       if (lbl) lbl.textContent = isHi ? "रोकें" : "Stop";
@@ -1333,6 +1349,8 @@
 
       #liveNewsStage{display:none;user-select:none;-webkit-user-select:none}
       #newsRail{display:none}
+      .nrdot{width:4px;height:4px;border-radius:99px;background:rgba(15,23,42,.22);transition:.2s;cursor:pointer;border:none;padding:0}
+      .nrdot.on{height:16px;background:var(--emerald)}
 
       /* Magazine-Grade 3D Studio News Card */
       .nscard{border-radius:20px;border:1px solid rgba(15,23,42,.08);box-shadow:0 10px 30px rgba(11,34,24,.12),0 2px 6px rgba(15,23,42,.05)}
@@ -1458,7 +1476,7 @@
     }
 
     /* 3. Auto-return to Crop tab if user selects a crop via Brand Logo, Search, or Saved Bookmarks */
-    ["selectCrop", "openSavedDeck", "jumpToBookmarkKey"].forEach(fnName => {
+    ["selectCrop", "jumpToCropSlide", "openSavedDeck", "jumpToBookmarkKey"].forEach(fnName => {
       if (typeof window[fnName] === "function" && !window[fnName]._fpNewsV16) {
         const _orig = window[fnName];
         window[fnName] = function() {
@@ -1471,23 +1489,25 @@
 
     /* 4. Keyboard Up/Down/Left/Right support when News tab is open */
     window.addEventListener("keydown", e => {
-      if (activeTab !== "news" || newsAnimating) return;
-      if (document.querySelector(".sheet-backdrop.open") || document.activeElement?.tagName === "INPUT") return;
-      const list = getFilteredStories();
-      if (e.key === "ArrowDown" || e.key === "PageDown") {
+      if (activeTab !== "news") return;
+      const tag = document.activeElement?.tagName || "";
+      if (document.querySelector(".sheet-backdrop.open") || document.querySelector(".modal.open") || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (["ArrowDown", "PageDown", "ArrowUp", "PageUp", "ArrowRight", "ArrowLeft"].includes(e.key)) {
         e.preventDefault();
-        if (list.length > 1) goToNewsSlide((curNewsIdx + 1) % list.length, true, 1);
-      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
-        e.preventDefault();
-        if (curNewsIdx > 0) goToNewsSlide(curNewsIdx - 1, true, -1);
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        switchNewsTopicAnimated(getNeighborTopic(1).id, 1);
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        switchNewsTopicAnimated(getNeighborTopic(-1).id, -1);
+        e.stopImmediatePropagation();
+        if (newsAnimating) return;
+        const list = getFilteredStories();
+        if (e.key === "ArrowDown" || e.key === "PageDown") {
+          if (list.length > 1) goToNewsSlide((curNewsIdx + 1) % list.length, true, 1);
+        } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+          if (curNewsIdx > 0) goToNewsSlide(curNewsIdx - 1, true, -1);
+        } else if (e.key === "ArrowRight") {
+          switchNewsTopicAnimated(getNeighborTopic(1).id, 1);
+        } else if (e.key === "ArrowLeft") {
+          switchNewsTopicAnimated(getNeighborTopic(-1).id, -1);
+        }
       }
-    });
+    }, true);
   }
 
   function onAppLanguageChanged() {
@@ -1614,7 +1634,7 @@
     }
     const html = [];
     for (let i = start; i < end; i++) {
-      html.push(`<button type="button" class="rdot ${i === curNewsIdx ? "on" : ""}" data-jump="${i}" aria-label="Story ${i + 1}"></button>`);
+      html.push(`<button type="button" class="nrdot ${i === curNewsIdx ? "on" : ""}" data-jump="${i}" aria-label="Story ${i + 1}"></button>`);
     }
     railEl.innerHTML = html.join("");
     railEl.querySelectorAll("[data-jump]").forEach(b => {
@@ -1664,7 +1684,7 @@
       return `<section class="slide ${idx === curNewsIdx ? "active" : ""}" data-nidx="${idx}" data-sid="${escHtml(st.id)}">
         <article class="scard nscard">
           <div class="npic-wrap">
-            <img src="${imgSrc}" alt="${escHtml(titleTxt)}" loading="lazy" data-fallback="${fallbackImg}">
+            <img src="${imgSrc}" alt="${escHtml(titleTxt)}" ${Math.abs(idx - curNewsIdx) <= 2 ? 'decoding="async"' : 'loading="lazy"'} data-fallback="${fallbackImg}" onerror="this.onerror=null;if(this.dataset.fallback&&this.src!==this.dataset.fallback)this.src=this.dataset.fallback;">
             <div class="npic-scrim"></div>
             <div class="npic-top">
               <div class="npic-badges-left">

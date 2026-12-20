@@ -1,7 +1,7 @@
-/* FASAL PANNA v16.2 — FLAT SINGLE-FILE BUNDLE (ZERO SUBFOLDER UPLOADS) */
-window.__FP_DIAG__ = window.__FP_DIAG__ || { build: 'v16.2-flat-debug', bootStart: Date.now(), modules: [], errors: [] };
+/* =======================================================================
+   FASAL PANNA v16.3 — UNIFIED PRODUCTION BUNDLE (CROP + ANALYTICS + 3D NEWS)
+   ======================================================================= */
 
-/* --- [1/6] weather.js --- */
 /* =======================================================================
    FASAL PANNA v12 — LIVE WEATHER PHENOMENA, RAINFALL PATTERN & SPRAY ENGINE
    - Open-Meteo 7-Day Forecast + Past 30-Day ERA5 Rainfall (No API Key Needed)
@@ -412,9 +412,8 @@ function simulateWeatherScenario(presetKey, zoneObj, activeCropObj){
   }
   evaluateWeatherIntelligence(zoneObj, activeCropObj);
 }
-;window.__FP_DIAG__.modules.push('weather');
+;
 
-/* --- [2/6] data-loader.js --- */
 /* =======================================================================
    FASAL PANNA v12 — PAN-INDIA 36-STATE/UT & LAZY CROP DATA LOADER
    - Embedded instant-boot catalog + Jaipur/Mustard seed (0ms initial paint)
@@ -591,9 +590,8 @@ async function ensureSearchIndexLoaded(){
     .catch(() => null);
   return _searchIndexPromise;
 }
-;window.__FP_DIAG__.modules.push('data-loader');
+;
 
-/* --- [3/6] qr-share.js --- */
 let _detectedApkUrl = null;
 let _apkCheckDone = false;
 async function checkApkAvailability(){
@@ -1441,9 +1439,8 @@ async function shareAppQrStandeePng(){
     lang==="en" ? "🖼️ App QR Standee Downloaded!" : "🖼️ ऐप QR पोस्टर डाउनलोड हो गया!"
   );
 }
-;window.__FP_DIAG__.modules.push('qr-share');
+;
 
-/* --- [4/6] app.js --- */
 /* =======================================================================
    FASAL PANNA v12 — MODULAR ALL-CROP, PAN-INDIA & LIVE WEATHER CONTROLLER
    ======================================================================= */
@@ -1459,7 +1456,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-20-v16.2";
+const ASSET_VERSION = "2026-12-20-v17.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -2537,7 +2534,7 @@ function makeCardUrl(cId, cardId){
 }
 
 function syncUrlHashQuietly(){
-  if(document.getElementById("fpTabNewsBtn")?.classList.contains("on")) return;
+  if(document.getElementById("fpTabNewsBtn")?.classList.contains("on") || document.getElementById("fpTabVadBtn")?.classList.contains("on")) return;
   const item = currentDeckKeys[curSlide];
   if(!item) return;
   const hash = `#state=${encodeURIComponent(stateCode)}&crop=${encodeURIComponent(item.cropId)}&card=${encodeURIComponent(item.cardId)}`;
@@ -3814,7 +3811,7 @@ window.addEventListener("offline", () => { updateNetStatus(); showToast(lang==="
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).then(r => r.update().catch(() => {})).catch(() => {});
   });
 }
 
@@ -3863,9 +3860,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     }).catch(() => {});
   }
 })();
-;window.__FP_DIAG__.modules.push('app-core');
+;
 
-/* --- [5/6] analytics.js --- */
 /* =======================================================================
    FASAL PANNA v14.0 — GOOGLE SHEETS TELEMETRY & OPTIONAL FARMER/DEALER CRM
    - Zero-CORS-preflight batching (text/plain POST + offline queue sync)
@@ -4414,11 +4410,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     attachHooks();
   }
 })();
-;window.__FP_DIAG__.modules.push('analytics');
+;
 
-/* --- [6/6] live-news.js (v16.2 3D + Bilingual) --- */
 /* =======================================================================
-   FASAL PANNA v16.2 — 3D SPLIT-HINGE BILINGUAL 60-WORD NEWS DECK
+   FASAL PANNA v16.3 — 3D SPLIT-HINGE BILINGUAL 60-WORD NEWS DECK
    - True 3D Split-Page Flip Gesture (Up/Down) + 3D Tilt Topic Swipe (Left/Right)
    - Instant English <-> Hindi Switching + Automatic Live RSS Bilingual Translator
    - Magazine-Grade Visual Hero (Publisher Photo + 10 Illustrated Agri Scenes + Voice Brief)
@@ -5908,7 +5903,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
     /* 4. Keyboard Up/Down/Left/Right support when News tab is open */
     window.addEventListener("keydown", e => {
-      if (activeTab !== "news") return;
+      if (activeTab !== "news" || !document.getElementById("fpTabNewsBtn")?.classList.contains("on")) return;
       const tag = document.activeElement?.tagName || "";
       if (document.querySelector(".sheet-backdrop.open") || document.querySelector(".modal.open") || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (["ArrowDown", "PageDown", "ArrowUp", "PageUp", "ArrowRight", "ArrowLeft"].includes(e.key)) {
@@ -6194,6 +6189,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
   window.fpLiveNews = {
     open: () => switchTab("news"),
+    closeForVad: () => { stopSpeech(); activeTab = "vad"; },
     refresh: () => syncLiveNews(true),
     flipNext: () => {
       const list = getFilteredStories();
@@ -6204,149 +6200,1744 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
-;window.__FP_DIAG__.modules.push('live-news-3d');
-
+;
 /* =======================================================================
-   MODULE 7: FASAL PANNA v16.2 IN-APP LIVE DEBUGGER & 1-TAP CACHE REPAIR
+   FASAL PANNA v17.0 — VAD SAMBAD (वाद-संवाद) SOCIAL PRODUCTIVITY HUB
+   5-Role Profiles • Photos & 10s Field Videos • On-Feed Productivity Threads
    ======================================================================= */
-(function initFpInAppDebugger() {
-  const D = window.__FP_DIAG__ || (window.__FP_DIAG__ = { build: "v16.2-flat-debug", bootStart: Date.now(), modules: [], errors: [] });
-  D.modules.push("debugger-v16.2");
+(function initFasalPannaVadSambadV17() {
+  const VS_PROFILE_KEY = "fp_vs_profile_v17";
+  const VS_POSTS_KEY   = "fp_vs_posts_v17";
+  const VS_ENGAGE_KEY  = "fp_vs_engaged_v17";
+  const VS_BLOCKED_KEY = "fp_vs_blocked_v17";
+  const DEFAULT_GAS_EP = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
 
-  function fmtDiagReport() {
-    const lines = [];
-    lines.push("=== FASAL PANNA LIVE DEBUG REPORT ===");
-    lines.push("Build       : " + D.build + " (" + (typeof ASSET_VERSION !== "undefined" ? ASSET_VERSION : "n/a") + ")");
-    lines.push("Time (Local): " + new Date().toLocaleString("en-IN"));
-    lines.push("URL         : " + location.href);
-    lines.push("Online      : " + navigator.onLine);
-    lines.push("Modules OK  : " + D.modules.join(", ") + " (" + D.modules.length + "/7)");
-    lines.push("Active Lang : " + (typeof lang !== "undefined" ? lang : "n/a") + " | State: " + (typeof stateCode !== "undefined" ? stateCode : "n/a") + " | Crop: " + (typeof cropId !== "undefined" ? cropId : "n/a"));
-    lines.push("News Engine : " + (window.fpLiveNews ? "MOUNTED (3D + Bilingual)" : "NOT MOUNTED"));
-    lines.push("Analytics   : " + (window.fpAnalytics ? ("READY (" + window.fpAnalytics.platform + ", uid=" + window.fpAnalytics.uid + ")") : "NOT MOUNTED"));
-    if (D.swInfo) lines.push("ServiceWkr  : " + D.swInfo);
-    if (D.cachesList) lines.push("CacheBuckets: " + D.cachesList);
-    if (D.probeLog && D.probeLog.length) {
-      lines.push("--- Live Server Probes ---");
-      D.probeLog.forEach(p => lines.push(p));
+  const ROLES = [
+    { id: "farmer",  icon: "👨‍🌾", en: "Farmer",      hi: "किसान" },
+    { id: "dealer",  icon: "🏪",   en: "Dealer",      hi: "डीलर / कृषि केंद्र" },
+    { id: "student", icon: "🎓",   en: "Student",     hi: "कृषि छात्र" },
+    { id: "expert",  icon: "🔬",   en: "Agri Expert", hi: "कृषि विशेषज्ञ" },
+    { id: "user",    icon: "🌱",   en: "User",        hi: "यूज़र / उद्यमी" }
+  ];
+
+  const TOPICS = [
+    { id: "all",    icon: "🔥", en: "All Sambad",   hi: "सभी संवाद" },
+    { id: "pinned", icon: "📌", en: "Pinned",       hi: "पिन किए गए" },
+    { id: "videos", icon: "🎬", en: "10s Videos",   hi: "10s वीडियो" },
+    { id: "yield",  icon: "🌾", en: "Yield & Soil", hi: "उत्पादन व मिट्टी" },
+    { id: "pest",   icon: "🐛", en: "Pest & IPM",   hi: "कीट व रोग" },
+    { id: "tech",   icon: "🚜", en: "Tech & Drip",  hi: "ड्रोन व ड्रिप" },
+    { id: "market", icon: "📈", en: "Mandi & FPO",  hi: "मंडी व FPO" },
+    { id: "study",  icon: "🎓", en: "Student Lab",  hi: "कृषि शोध" }
+  ];
+
+  const INTENTS = [
+    { id: "hack",   en: "💡 Proven Field Hack", hi: "💡 सफल प्रयोग" },
+    { id: "advice", en: "❓ Seeking Advice",    hi: "❓ सलाह चाहिए" },
+    { id: "trial",  en: "📊 Trial Result",      hi: "📊 फील्ड ट्रायल" },
+    { id: "collab", en: "🤝 Connect / FPO",     hi: "🤝 सहयोग / व्यापार" }
+  ];
+
+  const DAILY_PROMPTS = [
+    {
+      topic: "yield",
+      crop: "mustard",
+      en: "Mustard at 45–55 days: Which foliar Boron / Sulphur schedule gave you the highest branching & oil % per acre?",
+      hi: "45–55 दिन की सरसों: किस घुलनशील बोरॉन व सल्फर स्प्रे से आपको प्रति बीघा सर्वाधिक शाखाएं और तेल प्रतिशत मिला?"
+    },
+    {
+      topic: "tech",
+      crop: "tomato",
+      en: "Drip & Sticky Traps: Share a photo or 10-sec clip of your low-cost pest or water-saving setup this season.",
+      hi: "ड्रिप व स्टिकी ट्रैप: इस सीजन अपनी कम लागत वाली कीट नियंत्रण या जल-बचत तकनीक का फोटो या 10s वीडियो साझा करें।"
+    },
+    {
+      topic: "market",
+      crop: "wheat",
+      en: "Dealers, FPOs & Students: Which input or custom-hiring service is saving farmers the most money per acre right now?",
+      hi: "डीलर, FPO व कृषि छात्र: वर्तमान में कौन-सी कृषि सेवा या तकनीक किसानों की प्रति एकड़ लागत सबसे अधिक बचा रही है?"
     }
-    lines.push("--- Runtime JS Errors (" + D.errors.length + ") ---");
-    if (!D.errors.length) {
-      lines.push("✅ 0 runtime errors recorded.");
-    } else {
-      D.errors.forEach((er, i) => lines.push((i + 1) + ". " + er));
-    }
-    return lines.join("\n");
+  ];
+
+  const PRESET_AVATARS = ["data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23064e3b%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%2310b981%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23eab676%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%231e293b%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%23d97706%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3ERM%3C/text%3E%20%3C/svg%3E", "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%231e3a8a%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%232563eb%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23e2ab79%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%231e293b%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%23047857%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EAS%3C/text%3E%20%3C/svg%3E", "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%2378350f%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%23d97706%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23e0ac69%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%230f172a%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%23065f46%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EMK%3C/text%3E%20%3C/svg%3E", "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23312e81%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%236366f1%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23f1c27d%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%231e293b%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%230284c7%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EPC%3C/text%3E%20%3C/svg%3E", "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23134e4a%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%2314b8a6%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23e5b887%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%230f172a%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%231e40af%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EVS%3C/text%3E%20%3C/svg%3E", "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%230c4a6e%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%230284c7%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23f3c69f%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%230f172a%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%230f766e%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EKR%3C/text%3E%20%3C/svg%3E"];
+  const SEED_POSTS = [{"id": "vs_seed_expert_cri", "createdAt": "2026-12-20 07:40:00", "uid": "vsu_expert_arvind", "authorName": "Dr. Arvind Shekhawat", "role": "expert", "position": "Senior Agronomist • Soil & Wheat Productivity, Jaipur", "authorAvatar": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%231e3a8a%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%232563eb%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23e2ab79%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%231e293b%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%23047857%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EAS%3C/text%3E%20%3C/svg%3E", "verified": true, "socials": {"linkedin": "https://www.linkedin.com/", "youtube": "https://www.youtube.com/"}, "location": "Jaipur, RJ", "topic": "yield", "cropTag": "wheat", "intent": "hack", "globalPinned": true, "text": {"en": "Wheat productivity alert for 20–25 DAS crops: Avoid mixing Zinc Sulphate directly with DAP—it forms insoluble Zinc Phosphate and locks up both nutrients.\n\nComplete your first CRI irrigation at 21 days, top-dress 45 kg Urea/acre in moist soil, and spray Chelated Zinc (12% EDTA @ 0.5 g/L) 5–6 days later for +3 to 4 Q/acre stronger tillering. #WheatProductivity #SoilHealth #CRI", "hi": "20–25 दिन की गेहूं फसल के लिए महत्वपूर्ण उत्पादकता सलाह: जिंक सल्फेट को कभी भी सीधे DAP के साथ मिलाकर न डालें—इससे अघुलनशील जिंक फॉस्फेट बन जाता है और दोनों पोषक तत्व लॉक हो जाते हैं।\n\n21वें दिन पहली CRI सिंचाई करें, नमी में 45 किग्रा यूरिया/एकड़ दें और 5–6 दिन बाद चिलेटेड जिंक (12% EDTA @ 0.5 ग्राम/लीटर) का स्प्रे करें—कल्लों व पैदावार में 3–4 क्विंटल/एकड़ तक सीधा लाभ मिलता है। #WheatProductivity #SoilHealth"}, "mediaType": "image", "mediaUrl": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22800%22%20height=%22420%22%20viewBox=%220%200%20800%20420%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22bgw%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%230f172a%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%231e3a8a%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22800%22%20height=%22420%22%20fill=%22url%28%23bgw%29%22/%3E%20%3Crect%20x=%2234%22%20y=%2228%22%20width=%22732%22%20height=%2258%22%20rx=%2214%22%20fill=%22rgba%28255,255,255,0.1%29%22/%3E%20%3Ctext%20x=%2256%22%20y=%2264%22%20fill=%22%23fde047%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22900%22%3EWHEAT%2021-DAY%20CRI%20%2B%20ZINC-PHOSPHORUS%20SEPARATION%20PROTOCOL%3C/text%3E%20%3Crect%20x=%2234%22%20y=%22108%22%20width=%22352%22%20height=%22278%22%20rx=%2216%22%20fill=%22rgba%28239,68,68,0.16%29%22%20stroke=%22%23f87171%22/%3E%20%3Ctext%20x=%2256%22%20y=%22146%22%20fill=%22%23fca5a5%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2218%22%20font-weight=%22900%22%3E%E2%9C%95%20AVOID:%20DAP%20%2B%20ZINC%20TANK/BAG%20MIX%3C/text%3E%20%3Ctext%20x=%2256%22%20y=%22186%22%20fill=%22%23e2e8f0%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Forms%20insoluble%20Zinc%20Phosphate%3C/text%3E%20%3Ctext%20x=%2256%22%20y=%22220%22%20fill=%22%23e2e8f0%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Locks%20P%20%26amp;%20Zn%20away%20from%20crown%20roots%3C/text%3E%20%3Ctext%20x=%2256%22%20y=%22254%22%20fill=%22%23e2e8f0%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Pale%20yellow%20tillers%20at%2025%E2%80%9330%20DAS%3C/text%3E%20%3Crect%20x=%22414%22%20y=%22108%22%20width=%22352%22%20height=%22278%22%20rx=%2216%22%20fill=%22rgba%2816,185,129,0.2%29%22%20stroke=%22%2334d399%22%20stroke-width=%222%22/%3E%20%3Ctext%20x=%22436%22%20y=%22146%22%20fill=%22%236ee7b7%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2218%22%20font-weight=%22900%22%3E%E2%9C%93%20PROVEN:%2021d%20CRI%20%2B%205-DAY%20GAP%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22186%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Basal:%2050%20kg%20DAP%20%2B%2025%20kg%20MOP/acre%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22220%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%2021%20DAS%20CRI%20Irrigation%20%2B%2045%20kg%20Urea%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22254%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Chelated%20Zn%2012%25%20EDTA%200.5g/L%20foliar%3C/text%3E%20%3Crect%20x=%22436%22%20y=%22324%22%20width=%22308%22%20height=%2242%22%20rx=%2210%22%20fill=%22%2310b981%22/%3E%20%3Ctext%20x=%22590%22%20y=%22351%22%20text-anchor=%22middle%22%20fill=%22%23042f1e%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2217%22%20font-weight=%22900%22%3E%2B3.2%20to%204.0%20Q/Acre%20Extra%20Yield%3C/text%3E%20%3C/svg%3E", "mediaThumb": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22800%22%20height=%22420%22%20viewBox=%220%200%20800%20420%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22bgw%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%230f172a%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%231e3a8a%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22800%22%20height=%22420%22%20fill=%22url%28%23bgw%29%22/%3E%20%3Crect%20x=%2234%22%20y=%2228%22%20width=%22732%22%20height=%2258%22%20rx=%2214%22%20fill=%22rgba%28255,255,255,0.1%29%22/%3E%20%3Ctext%20x=%2256%22%20y=%2264%22%20fill=%22%23fde047%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22900%22%3EWHEAT%2021-DAY%20CRI%20%2B%20ZINC-PHOSPHORUS%20SEPARATION%20PROTOCOL%3C/text%3E%20%3Crect%20x=%2234%22%20y=%22108%22%20width=%22352%22%20height=%22278%22%20rx=%2216%22%20fill=%22rgba%28239,68,68,0.16%29%22%20stroke=%22%23f87171%22/%3E%20%3Ctext%20x=%2256%22%20y=%22146%22%20fill=%22%23fca5a5%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2218%22%20font-weight=%22900%22%3E%E2%9C%95%20AVOID:%20DAP%20%2B%20ZINC%20TANK/BAG%20MIX%3C/text%3E%20%3Ctext%20x=%2256%22%20y=%22186%22%20fill=%22%23e2e8f0%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Forms%20insoluble%20Zinc%20Phosphate%3C/text%3E%20%3Ctext%20x=%2256%22%20y=%22220%22%20fill=%22%23e2e8f0%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Locks%20P%20%26amp;%20Zn%20away%20from%20crown%20roots%3C/text%3E%20%3Ctext%20x=%2256%22%20y=%22254%22%20fill=%22%23e2e8f0%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Pale%20yellow%20tillers%20at%2025%E2%80%9330%20DAS%3C/text%3E%20%3Crect%20x=%22414%22%20y=%22108%22%20width=%22352%22%20height=%22278%22%20rx=%2216%22%20fill=%22rgba%2816,185,129,0.2%29%22%20stroke=%22%2334d399%22%20stroke-width=%222%22/%3E%20%3Ctext%20x=%22436%22%20y=%22146%22%20fill=%22%236ee7b7%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2218%22%20font-weight=%22900%22%3E%E2%9C%93%20PROVEN:%2021d%20CRI%20%2B%205-DAY%20GAP%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22186%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Basal:%2050%20kg%20DAP%20%2B%2025%20kg%20MOP/acre%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22220%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%2021%20DAS%20CRI%20Irrigation%20%2B%2045%20kg%20Urea%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22254%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Chelated%20Zn%2012%25%20EDTA%200.5g/L%20foliar%3C/text%3E%20%3Crect%20x=%22436%22%20y=%22324%22%20width=%22308%22%20height=%2242%22%20rx=%2210%22%20fill=%22%2310b981%22/%3E%20%3Ctext%20x=%22590%22%20y=%22351%22%20text-anchor=%22middle%22%20fill=%22%23042f1e%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2217%22%20font-weight=%22900%22%3E%2B3.2%20to%204.0%20Q/Acre%20Extra%20Yield%3C/text%3E%20%3C/svg%3E", "videoSec": 0, "impressions": 2480, "likes": 164, "reposts": 38, "commentsCount": 2, "pins": 72, "shares": 49, "comments": [{"id": "vsc_s1", "postId": "vs_seed_expert_cri", "createdAt": "2026-12-20 08:05:00", "parentId": "", "uid": "vsu_farmer_rameshwar", "authorName": "Rameshwar Meena", "role": "farmer", "position": "Wheat & Mustard Grower • 14 Bigha, Dausa", "authorAvatar": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23064e3b%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%2310b981%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23eab676%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%231e293b%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%23d97706%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3ERM%3C/text%3E%20%3C/svg%3E", "verified": false, "text": {"en": "Separated DAP and Chelated Zinc spray in Raj-4079 last Rabi—counted 11–13 productive tillers per hill instead of 7. Can we co-spray NPK 19:19:19 with EDTA Zinc?", "hi": "पिछली रबी में राज-4079 गेहूं में DAP और चिलेटेड जिंक अलग रखने से प्रति पौधे 7 के बजाय 11–13 फुटाव मिले थे। क्या EDTA जिंक के साथ 19:19:19 मिलाकर स्प्रे कर सकते हैं?"}, "likes": 19, "isSolution": false}, {"id": "vsc_s2", "postId": "vs_seed_expert_cri", "createdAt": "2026-12-20 08:18:00", "parentId": "vsc_s1", "uid": "vsu_expert_arvind", "authorName": "Dr. Arvind Shekhawat", "role": "expert", "position": "Senior Agronomist • Soil & Wheat Productivity, Jaipur", "authorAvatar": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%231e3a8a%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%232563eb%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23e2ab79%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%231e293b%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%23047857%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EAS%3C/text%3E%20%3C/svg%3E", "verified": true, "text": {"en": "@Rameshwar Meena Yes—Chelated EDTA Zinc (0.5 g/L) is compatible with water-soluble 19:19:19 (5 g/L) because the EDTA chelate ring prevents phosphate precipitation. Dissolve separately first.", "hi": "@Rameshwar Meena जी हां—चिलेटेड EDTA जिंक (0.5 ग्राम/लीटर) को घुलनशील 19:19:19 (5 ग्राम/लीटर) के साथ मिलाया जा सकता है क्योंकि EDTA रिंग फॉस्फेट रिएक्शन रोकती है। दोनों को अलग घोलकर टैंक में मिलाएं।"}, "likes": 34, "isSolution": true}]}, {"id": "vs_seed_video_tomato", "createdAt": "2026-12-20 08:45:00", "uid": "vsu_user_vikram", "authorName": "Vikramaditya Singh", "role": "user", "position": "Founder • Marudhar Drip & Protected Horti Farm, Jaipur", "authorAvatar": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23134e4a%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%2314b8a6%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23e5b887%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%230f172a%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%231e40af%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EVS%3C/text%3E%20%3C/svg%3E", "verified": true, "socials": {"linkedin": "https://www.linkedin.com/", "youtube": "https://www.youtube.com/", "social": "https://www.instagram.com/"}, "location": "Chomu, Jaipur", "topic": "tech", "cropTag": "tomato", "intent": "trial", "globalPinned": false, "text": {"en": "10-sec field clip from our staked Tomato block (Day 42): Maintaining 1.2 kg/cm² drip lateral pressure + 24 staggered yellow/blue sticky traps per acre (15 cm above canopy) cut whitefly & thrips chemical sprays from 6 rounds down to 2, saving ₹3,400/acre. #10sFieldClip #TomatoIPM #AgriEntrepreneur", "hi": "हमारे बांस-बंधाई टमाटर प्लॉट (42 दिन) का 10-सेकंड फील्ड वीडियो: 1.2 kg/cm² ड्रिप प्रेशर और फसल से 15 सेमी ऊपर 24 पीले/नीले स्टिकी ट्रैप प्रति एकड़ लगाने से सफेद मक्खी व थ्रिप्स के रासायनिक स्प्रे 6 से घटकर मात्र 2 रह गए—₹3,400/एकड़ की सीधी बचत! #10sFieldClip #TomatoIPM"}, "mediaType": "video", "mediaUrl": "canvas_reel://tomato_drip", "mediaThumb": "", "videoSec": 10.0, "reelCaption": {"en": "Live 10s Telemetry: 1.2 bar Drip Venturi + 24 Sticky Traps/Acre", "hi": "10s फील्ड रील: 1.2 बार ड्रिप वेंचुरी + 24 स्टिकी ट्रैप/एकड़"}, "impressions": 1845, "likes": 129, "reposts": 27, "commentsCount": 2, "pins": 46, "shares": 33, "comments": [{"id": "vsc_s3", "postId": "vs_seed_video_tomato", "createdAt": "2026-12-20 09:02:00", "parentId": "", "uid": "vsu_student_priya", "authorName": "Priya Choudhary", "role": "student", "position": "Final Year B.Sc. (Hons) Agri • SKNAU Jobner", "authorAvatar": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23312e81%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%236366f1%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23f1c27d%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%231e293b%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%230284c7%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EPC%3C/text%3E%20%3C/svg%3E", "verified": false, "text": {"en": "Super clean setup! What yellow-to-blue trap ratio worked best against early thrips vectors for Tomato Leaf Curl & Spotted Wilt?", "hi": "बहुत शानदार मॉडल! टमाटर में पत्ती मरोड़ (सफेद मक्खी) और थ्रिप्स दोनों को रोकने के लिए पीले व नीले ट्रैप का क्या अनुपात सबसे प्रभावी रहा?"}, "likes": 14, "isSolution": false}, {"id": "vsc_s4", "postId": "vs_seed_video_tomato", "createdAt": "2026-12-20 09:14:00", "parentId": "vsc_s3", "uid": "vsu_user_vikram", "authorName": "Vikramaditya Singh", "role": "user", "position": "Founder • Marudhar Drip & Protected Horti Farm, Jaipur", "authorAvatar": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23134e4a%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%2314b8a6%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23e5b887%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%230f172a%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%231e40af%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EVS%3C/text%3E%20%3C/svg%3E", "verified": true, "text": {"en": "@Priya Choudhary 16 Yellow + 8 Blue traps per acre (2:1 ratio), placing 4 extra yellow traps along the windward border rows!", "hi": "@Priya Choudhary प्रति एकड़ 16 पीले + 8 नीले ट्रैप (2:1 अनुपात), जिसमें हवा की दिशा वाली बाहरी मेड़ पर 4 अतिरिक्त पीले ट्रैप लगाए हैं!"}, "likes": 22, "isSolution": true}]}, {"id": "vs_seed_farmer_mustard", "createdAt": "2026-12-20 09:10:00", "uid": "vsu_farmer_rameshwar", "authorName": "Rameshwar Meena", "role": "farmer", "position": "Progressive Mustard & Wheat Grower • 14 Bigha, Dausa", "authorAvatar": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23064e3b%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%2310b981%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23eab676%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%231e293b%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%23d97706%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3ERM%3C/text%3E%20%3C/svg%3E", "verified": false, "socials": {}, "location": "Lalsot, Dausa", "topic": "yield", "cropTag": "mustard", "intent": "advice", "globalPinned": false, "text": {"en": "Side-by-side trial on my 45S46 Mustard field at 52 days: Foliar spray of NPK 00:52:34 (1 kg/acre) + Boron 20% (150 g/acre) pushed primary branching from 6 to 11 shoots per plant!\n\nWith night temperatures dipping to 5°C next week in Dausa, what is the safest foliar sulphur dose against frost & white rust? #Mustard45S46 #DausaFarming", "hi": "मेरी 52 दिन की 45S46 सरसों में सीधा तुलनात्मक परिणाम: NPK 00:52:34 (1 किग्रा/एकड़) + बोरॉन 20% (150 ग्राम/एकड़) के स्प्रे से प्रति पौधा मुख्य शाखाएं 6 से बढ़कर 11 हो गईं!\n\nअगले सप्ताह दौसा में रात का तापमान 5°C तक गिरने की संभावना है—पाले और सफेद रोली से बचाव हेतु घुलनशील सल्फर की सबसे सुरक्षित मात्रा क्या रहेगी? #Mustard45S46"}, "mediaType": "image", "mediaUrl": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22800%22%20height=%22440%22%20viewBox=%220%200%20800%20440%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22sky%22%20x1=%220%22%20y1=%220%22%20x2=%220%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23064e3b%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%23065f46%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22800%22%20height=%22440%22%20fill=%22url%28%23sky%29%22/%3E%20%3Crect%20x=%2228%22%20y=%2224%22%20width=%22356%22%20height=%22392%22%20rx=%2218%22%20fill=%22rgba%280,0,0,0.28%29%22%20stroke=%22rgba%28255,255,255,0.18%29%22/%3E%20%3Crect%20x=%22416%22%20y=%2224%22%20width=%22356%22%20height=%22392%22%20rx=%2218%22%20fill=%22rgba%2816,185,129,0.18%29%22%20stroke=%22%23fde047%22%20stroke-width=%222%22/%3E%20%3Ctext%20x=%2252%22%20y=%2260%22%20fill=%22%23cbd5e1%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2217%22%20font-weight=%22800%22%3EPLOT%20A%20%E2%80%A2%20BROADCAST%20UREA%20ONLY%3C/text%3E%20%3Ctext%20x=%22440%22%20y=%2260%22%20fill=%22%23fde047%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2217%22%20font-weight=%22900%22%3EPLOT%20B%20%E2%80%A2%20FOLIAR%2000:52:34%20%2B%20BORON%3C/text%3E%20%3Cpath%20d=%22M206%20352%20L206%20162%20M206%20252%20L155%20202%20M206%20232%20L255%20188%20M206%20282%20L165%20242%22%20stroke=%22%2386efac%22%20stroke-width=%227%22%20stroke-linecap=%22round%22/%3E%20%3Cg%20fill=%22%23facc15%22%3E%3Ccircle%20cx=%22206%22%20cy=%22152%22%20r=%2214%22/%3E%3Ccircle%20cx=%22152%22%20cy=%22196%22%20r=%2212%22/%3E%3Ccircle%20cx=%22258%22%20cy=%22182%22%20r=%2212%22/%3E%3Ccircle%20cx=%22162%22%20cy=%22236%22%20r=%2210%22/%3E%3C/g%3E%20%3Cpath%20d=%22M594%20352%20L594%20122%20M594%20292%20L515%20222%20M594%20288%20L672%20220%20M594%20248%20L522%20176%20M594%20242%20L668%20172%20M594%20198%20L545%20140%20M594%20196%20L645%20138%22%20stroke=%22%234ade80%22%20stroke-width=%228%22%20stroke-linecap=%22round%22/%3E%20%3Cg%20fill=%22%23fde047%22%3E%3Ccircle%20cx=%22594%22%20cy=%22112%22%20r=%2218%22/%3E%3Ccircle%20cx=%22512%22%20cy=%22216%22%20r=%2215%22/%3E%3Ccircle%20cx=%22676%22%20cy=%22214%22%20r=%2215%22/%3E%3Ccircle%20cx=%22518%22%20cy=%22168%22%20r=%2216%22/%3E%3Ccircle%20cx=%22672%22%20cy=%22166%22%20r=%2216%22/%3E%3Ccircle%20cx=%22542%22%20cy=%22132%22%20r=%2215%22/%3E%3Ccircle%20cx=%22648%22%20cy=%22130%22%20r=%2215%22/%3E%3C/g%3E%20%3Crect%20x=%2252%22%20y=%22364%22%20width=%22308%22%20height=%2236%22%20rx=%2210%22%20fill=%22rgba%280,0,0,0.45%29%22/%3E%20%3Ctext%20x=%22206%22%20y=%22388%22%20text-anchor=%22middle%22%20fill=%22%23e2e8f0%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%20font-weight=%22800%22%3E6%20Primary%20Branches%20%E2%80%A2%2038%20Pods/Shoot%3C/text%3E%20%3Crect%20x=%22440%22%20y=%22364%22%20width=%22308%22%20height=%2236%22%20rx=%2210%22%20fill=%22%23fde047%22/%3E%20%3Ctext%20x=%22594%22%20y=%22388%22%20text-anchor=%22middle%22%20fill=%22%23451a03%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%20font-weight=%22900%22%3E11%20Primary%20Branches%20%E2%80%A2%2064%20Pods/Shoot%20%E2%9C%93%3C/text%3E%20%3C/svg%3E", "mediaThumb": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22800%22%20height=%22440%22%20viewBox=%220%200%20800%20440%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22sky%22%20x1=%220%22%20y1=%220%22%20x2=%220%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23064e3b%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%23065f46%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22800%22%20height=%22440%22%20fill=%22url%28%23sky%29%22/%3E%20%3Crect%20x=%2228%22%20y=%2224%22%20width=%22356%22%20height=%22392%22%20rx=%2218%22%20fill=%22rgba%280,0,0,0.28%29%22%20stroke=%22rgba%28255,255,255,0.18%29%22/%3E%20%3Crect%20x=%22416%22%20y=%2224%22%20width=%22356%22%20height=%22392%22%20rx=%2218%22%20fill=%22rgba%2816,185,129,0.18%29%22%20stroke=%22%23fde047%22%20stroke-width=%222%22/%3E%20%3Ctext%20x=%2252%22%20y=%2260%22%20fill=%22%23cbd5e1%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2217%22%20font-weight=%22800%22%3EPLOT%20A%20%E2%80%A2%20BROADCAST%20UREA%20ONLY%3C/text%3E%20%3Ctext%20x=%22440%22%20y=%2260%22%20fill=%22%23fde047%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2217%22%20font-weight=%22900%22%3EPLOT%20B%20%E2%80%A2%20FOLIAR%2000:52:34%20%2B%20BORON%3C/text%3E%20%3Cpath%20d=%22M206%20352%20L206%20162%20M206%20252%20L155%20202%20M206%20232%20L255%20188%20M206%20282%20L165%20242%22%20stroke=%22%2386efac%22%20stroke-width=%227%22%20stroke-linecap=%22round%22/%3E%20%3Cg%20fill=%22%23facc15%22%3E%3Ccircle%20cx=%22206%22%20cy=%22152%22%20r=%2214%22/%3E%3Ccircle%20cx=%22152%22%20cy=%22196%22%20r=%2212%22/%3E%3Ccircle%20cx=%22258%22%20cy=%22182%22%20r=%2212%22/%3E%3Ccircle%20cx=%22162%22%20cy=%22236%22%20r=%2210%22/%3E%3C/g%3E%20%3Cpath%20d=%22M594%20352%20L594%20122%20M594%20292%20L515%20222%20M594%20288%20L672%20220%20M594%20248%20L522%20176%20M594%20242%20L668%20172%20M594%20198%20L545%20140%20M594%20196%20L645%20138%22%20stroke=%22%234ade80%22%20stroke-width=%228%22%20stroke-linecap=%22round%22/%3E%20%3Cg%20fill=%22%23fde047%22%3E%3Ccircle%20cx=%22594%22%20cy=%22112%22%20r=%2218%22/%3E%3Ccircle%20cx=%22512%22%20cy=%22216%22%20r=%2215%22/%3E%3Ccircle%20cx=%22676%22%20cy=%22214%22%20r=%2215%22/%3E%3Ccircle%20cx=%22518%22%20cy=%22168%22%20r=%2216%22/%3E%3Ccircle%20cx=%22672%22%20cy=%22166%22%20r=%2216%22/%3E%3Ccircle%20cx=%22542%22%20cy=%22132%22%20r=%2215%22/%3E%3Ccircle%20cx=%22648%22%20cy=%22130%22%20r=%2215%22/%3E%3C/g%3E%20%3Crect%20x=%2252%22%20y=%22364%22%20width=%22308%22%20height=%2236%22%20rx=%2210%22%20fill=%22rgba%280,0,0,0.45%29%22/%3E%20%3Ctext%20x=%22206%22%20y=%22388%22%20text-anchor=%22middle%22%20fill=%22%23e2e8f0%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%20font-weight=%22800%22%3E6%20Primary%20Branches%20%E2%80%A2%2038%20Pods/Shoot%3C/text%3E%20%3Crect%20x=%22440%22%20y=%22364%22%20width=%22308%22%20height=%2236%22%20rx=%2210%22%20fill=%22%23fde047%22/%3E%20%3Ctext%20x=%22594%22%20y=%22388%22%20text-anchor=%22middle%22%20fill=%22%23451a03%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%20font-weight=%22900%22%3E11%20Primary%20Branches%20%E2%80%A2%2064%20Pods/Shoot%20%E2%9C%93%3C/text%3E%20%3C/svg%3E", "videoSec": 0, "impressions": 1390, "likes": 94, "reposts": 16, "commentsCount": 1, "pins": 31, "shares": 19, "comments": [{"id": "vsc_s5", "postId": "vs_seed_farmer_mustard", "createdAt": "2026-12-20 09:28:00", "parentId": "", "uid": "vsu_expert_kavita", "authorName": "Dr. Kavita Rathore", "role": "expert", "position": "Plant Pathologist • Oilseeds & Pulses IPM", "authorAvatar": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%230c4a6e%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%230284c7%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23f3c69f%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%230f172a%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%230f766e%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EKR%3C/text%3E%20%3C/svg%3E", "verified": true, "text": {"en": "Spray Wettable Sulphur 80% WP @ 2.5 g/L (400 g/acre in 160L water) between 12:30 PM and 3:30 PM + light border irrigation if frost forecast drops below 4°C. Boosts oil % too!", "hi": "दोपहर 12:30 से 3:30 बजे के बीच घुलनशील सल्फर 80% WP @ 2.5 ग्राम/लीटर (400 ग्राम/एकड़, 160 लीटर पानी) का स्प्रे करें और पाला 4°C से नीचे जाने पर हल्की सिंचाई दें। इससे तेल प्रतिशत भी 1.5–2% बढ़ता है!"}, "likes": 29, "isSolution": true}]}, {"id": "vs_seed_student_drone", "createdAt": "2026-12-20 09:35:00", "uid": "vsu_student_priya", "authorName": "Priya Choudhary", "role": "student", "position": "Final Year B.Sc. (Hons) Agri • SKNAU Jobner", "authorAvatar": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23312e81%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%236366f1%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23f1c27d%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%231e293b%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%230284c7%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EPC%3C/text%3E%20%3C/svg%3E", "verified": false, "socials": {"linkedin": "https://www.linkedin.com/"}, "location": "Jobner, Jaipur", "topic": "study", "cropTag": "gram", "intent": "trial", "globalPinned": false, "text": {"en": "9-sec clip from our campus agronomy trial on Chickpea (Gram): Flat-fan anti-drift drone nozzles at 2.1m height delivered 255-micron droplets & 42 droplets/cm² on lower leaves using just 10L water/acre in 7.5 minutes—zero pod trampling! Rural youth custom-hiring units charging ₹400/acre break even within 2 seasons. #AgriStudent #KisanDrone #Chickpea", "hi": "चना (Gram) फसल पर हमारे कृषि महाविद्यालय ट्रायल का 9-सेकंड क्लिप: 2.1 मीटर ऊंचाई पर एंटी-ड्रिफ्ट ड्रोन नोजल से निचली पत्तियों तक 42 बूंदें/सेमी² कवरेज मात्र 10 लीटर पानी और 7.5 मिनट/एकड़ में मिला—फसल कुचलने का नुकसान शून्य! ₹400/एकड़ किराए पर ग्रामीण युवाओं के लिए बेहतरीन उद्यम मॉडल। #AgriStudent #KisanDrone"}, "mediaType": "video", "mediaUrl": "canvas_reel://drone_gram", "mediaThumb": "", "videoSec": 9.0, "reelCaption": {"en": "9s Agronomy Trial: 2.1m Altitude • 42 Droplets/cm² • 10L/Acre", "hi": "9s ड्रोन ट्रायल: 2.1 मीटर ऊंचाई • 42 बूंदें/सेमी² • 10 लीटर/एकड़"}, "impressions": 1120, "likes": 86, "reposts": 21, "commentsCount": 0, "pins": 24, "shares": 17, "comments": []}, {"id": "vs_seed_dealer_jeera", "createdAt": "2026-12-20 09:50:00", "uid": "vsu_dealer_mahaveer", "authorName": "Mahaveer Krishi Seva Kendra", "role": "dealer", "position": "Licensed Seed, Bio-Input & IPM Counter • Ramganjmandi, Kota", "authorAvatar": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%22160%22%20viewBox=%220%200%20160%20160%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%2378350f%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%23d97706%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2280%22%20fill=%22url%28%23g%29%22/%3E%20%3Ccircle%20cx=%2280%22%20cy=%2258%22%20r=%2226%22%20fill=%22%23e0ac69%22/%3E%20%3Cpath%20d=%22M54%2054%20C54%2031%20106%2031%20106%2054%20C101%2044%2092%2041%2080%2041%20C68%2041%2059%2044%2054%2054%20Z%22%20fill=%22%230f172a%22/%3E%20%3Cpath%20d=%22M28%20152%20C33%20108%2055%2095%2080%2095%20C105%2095%20127%20108%20132%20152%20Z%22%20fill=%22%23065f46%22/%3E%20%3Ctext%20x=%2280%22%20y=%22136%22%20text-anchor=%22middle%22%20fill=%22%23ffffff%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22800%22%3EMK%3C/text%3E%20%3C/svg%3E", "verified": true, "socials": {}, "location": "Kota, RJ", "topic": "pest", "cropTag": "coriander", "intent": "hack", "globalPinned": false, "text": {"en": "Counter tip saving farmers ₹750/acre this morning in Coriander & Jeera: Split 1 drooping root collar lengthwise before buying foliar blight spray.\n\n• Brown inner vascular ring = Fusarium Wilt (needs soil drench).\n• Clean white stem + dark leaf-tip lesions after fog = Alternaria Blight (needs foliar strobe/triazole). Diagnosis first, billing second! #KrishiKendra #Jeera #Coriander", "hi": "धनिया और जीरा किसानों के ₹750/एकड़ बचाने वाली आज सुबह की प्रैक्टिकल जांच: झुलसा की महंगी दवा खरीदने से पहले मुरझाए पौधे की जड़ के पास तने को लंबाई में चीरकर अवश्य देखें।\n\n• अंदर भूरी धारी दिखे = उकठा/विल्ट (जड़ ड्रेंचिंग जरूरी)।\n• तना अंदर से सफेद और कोहरे बाद पत्तियों पर काले धब्बे = अल्टरनेरिया झुलसा (पर्णीय स्प्रे)। सही पहचान पहले, दवा बाद में! #KrishiKendra #Coriander"}, "mediaType": "image", "mediaUrl": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22800%22%20height=%22420%22%20viewBox=%220%200%20800%20420%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22bgd%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23451a03%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%2378350f%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22800%22%20height=%22420%22%20fill=%22url%28%23bgd%29%22/%3E%20%3Ctext%20x=%2242%22%20y=%2256%22%20fill=%22%23fde68a%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22900%22%3EJEERA%20%26amp;%20CORIANDER:%20WILT%20vs%20BLIGHT%2030-SEC%20FIELD%20CHECK%3C/text%3E%20%3Crect%20x=%2240%22%20y=%2284%22%20width=%22348%22%20height=%22298%22%20rx=%2216%22%20fill=%22rgba%28255,255,255,0.09%29%22%20stroke=%22%23fbbf24%22/%3E%20%3Ctext%20x=%2264%22%20y=%22124%22%20fill=%22%23fcd34d%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2219%22%20font-weight=%22900%22%3E1.%20FUSARIUM%20WILT%20%28%E0%A4%89%E0%A4%95%E0%A4%A0%E0%A4%BE%20%E0%A4%B0%E0%A5%8B%E0%A4%97%29%3C/text%3E%20%3Ctext%20x=%2264%22%20y=%22162%22%20fill=%22%23fffbeb%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Split%20lower%20stem:%20brown%20vascular%20ring%3C/text%3E%20%3Ctext%20x=%2264%22%20y=%22196%22%20fill=%22%23fffbeb%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Whole%20plant%20droops%20green%20in%20patches%3C/text%3E%20%3Ctext%20x=%2264%22%20y=%22232%22%20fill=%22%23fde047%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%20font-weight=%22700%22%3E%E2%86%92%20Soil%20Drench:%20Trichoderma%20/%20Carbendazim%3C/text%3E%20%3Crect%20x=%22412%22%20y=%2284%22%20width=%22348%22%20height=%22298%22%20rx=%2216%22%20fill=%22rgba%2816,185,129,0.16%29%22%20stroke=%22%236ee7b7%22/%3E%20%3Ctext%20x=%22436%22%20y=%22124%22%20fill=%22%236ee7b7%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2219%22%20font-weight=%22900%22%3E2.%20ALTERNARIA%20BLIGHT%20%28%E0%A4%9D%E0%A5%81%E0%A4%B2%E0%A4%B8%E0%A4%BE%29%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22162%22%20fill=%22%23ecfdf5%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Dark%20brown%20necrotic%20spots%20on%20tips%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22196%22%20fill=%22%23ecfdf5%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Spreads%20fast%20after%20cloudy%20dew/fog%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22232%22%20fill=%22%23a7f3d0%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%20font-weight=%22700%22%3E%E2%86%92%20Foliar:%20Azoxystrobin%20%2B%20Tebuconazole%3C/text%3E%20%3C/svg%3E", "mediaThumb": "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22800%22%20height=%22420%22%20viewBox=%220%200%20800%20420%22%3E%20%3Cdefs%3E%3ClinearGradient%20id=%22bgd%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23451a03%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%2378350f%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width=%22800%22%20height=%22420%22%20fill=%22url%28%23bgd%29%22/%3E%20%3Ctext%20x=%2242%22%20y=%2256%22%20fill=%22%23fde68a%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2221%22%20font-weight=%22900%22%3EJEERA%20%26amp;%20CORIANDER:%20WILT%20vs%20BLIGHT%2030-SEC%20FIELD%20CHECK%3C/text%3E%20%3Crect%20x=%2240%22%20y=%2284%22%20width=%22348%22%20height=%22298%22%20rx=%2216%22%20fill=%22rgba%28255,255,255,0.09%29%22%20stroke=%22%23fbbf24%22/%3E%20%3Ctext%20x=%2264%22%20y=%22124%22%20fill=%22%23fcd34d%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2219%22%20font-weight=%22900%22%3E1.%20FUSARIUM%20WILT%20%28%E0%A4%89%E0%A4%95%E0%A4%A0%E0%A4%BE%20%E0%A4%B0%E0%A5%8B%E0%A4%97%29%3C/text%3E%20%3Ctext%20x=%2264%22%20y=%22162%22%20fill=%22%23fffbeb%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Split%20lower%20stem:%20brown%20vascular%20ring%3C/text%3E%20%3Ctext%20x=%2264%22%20y=%22196%22%20fill=%22%23fffbeb%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Whole%20plant%20droops%20green%20in%20patches%3C/text%3E%20%3Ctext%20x=%2264%22%20y=%22232%22%20fill=%22%23fde047%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%20font-weight=%22700%22%3E%E2%86%92%20Soil%20Drench:%20Trichoderma%20/%20Carbendazim%3C/text%3E%20%3Crect%20x=%22412%22%20y=%2284%22%20width=%22348%22%20height=%22298%22%20rx=%2216%22%20fill=%22rgba%2816,185,129,0.16%29%22%20stroke=%22%236ee7b7%22/%3E%20%3Ctext%20x=%22436%22%20y=%22124%22%20fill=%22%236ee7b7%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2219%22%20font-weight=%22900%22%3E2.%20ALTERNARIA%20BLIGHT%20%28%E0%A4%9D%E0%A5%81%E0%A4%B2%E0%A4%B8%E0%A4%BE%29%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22162%22%20fill=%22%23ecfdf5%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Dark%20brown%20necrotic%20spots%20on%20tips%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22196%22%20fill=%22%23ecfdf5%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%3E%E2%80%A2%20Spreads%20fast%20after%20cloudy%20dew/fog%3C/text%3E%20%3Ctext%20x=%22436%22%20y=%22232%22%20fill=%22%23a7f3d0%22%20font-family=%22system-ui,sans-serif%22%20font-size=%2216%22%20font-weight=%22700%22%3E%E2%86%92%20Foliar:%20Azoxystrobin%20%2B%20Tebuconazole%3C/text%3E%20%3C/svg%3E", "videoSec": 0, "impressions": 965, "likes": 78, "reposts": 19, "commentsCount": 0, "pins": 29, "shares": 23, "comments": []}];
+
+  let isVadActive = false;
+  let activeFilter = "all";
+  let filterMemberUid = "";
+  let promptIdx = 0;
+  let profile = null;
+  let posts = [];
+  let engaged = { liked: {}, pinned: {}, reposted: {}, cmtLiked: {} };
+  let blockedUids = [];
+  let pendingImpressions = {};
+  let seenSessionImpressions = {};
+  let syncing = false;
+
+  let compMedia = { type: "none", url: "", thumb: "", base64: "", mime: "", fileName: "", videoSec: 0 };
+  let compQuotePost = null;
+  let activeRepostTargetId = "";
+  let camStream = null;
+  let mediaRecorder = null;
+  let camTimerInt = null;
+
+  function getLang() {
+    try { if (typeof lang !== "undefined" && (lang === "hi" || lang === "en")) return lang; } catch (e) {}
+    const b = (document.getElementById("langBtn")?.textContent || "").trim();
+    return b === "EN" ? "hi" : "en";
   }
 
-  async function inspectSwAndCaches() {
-    try {
-      if ("serviceWorker" in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        D.swInfo = regs.length
-          ? regs.map(r => (r.active ? "active:" : (r.waiting ? "waiting:" : "installing:")) + (r.active?.scriptURL || r.waiting?.scriptURL || r.scope)).join(" | ")
-          : "none registered";
-      } else {
-        D.swInfo = "unsupported";
-      }
-      if ("caches" in window) {
-        const ks = await caches.keys();
-        D.cachesList = ks.length ? ks.join(", ") : "empty";
-      }
-    } catch (e) {
-      D.swInfo = "error: " + e.message;
-    }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  window.refreshInAppDebugUI = async function() {
-    await inspectSwAndCaches();
-    const bVer = document.getElementById("dbgBuildVer");
-    const bMod = document.getElementById("dbgModCnt");
-    const bSw  = document.getElementById("dbgSwState");
-    const bErr = document.getElementById("dbgErrCnt");
-    const box  = document.getElementById("dbgConsoleOut");
+  function safeAttr(s) {
+    const str = String(s == null ? "" : s);
+    if (typeof CSS !== "undefined" && typeof CSS.escape === "function") return CSS.escape(str);
+    return str.replace(/["\\]/g, "\\$&");
+  }
 
-    if (bVer) bVer.textContent = D.build;
-    if (bMod) bMod.textContent = D.modules.length + " / 7 Loaded";
-    if (bSw)  bSw.textContent  = D.cachesList || "Checking...";
-    if (bErr) {
-      bErr.textContent = D.errors.length === 0 ? "✅ 0 Errors" : ("❌ " + D.errors.length + " Error(s)");
-      bErr.style.color = D.errors.length === 0 ? "#059669" : "#dc2626";
+  function getEndpoint() {
+    if (typeof APP_CONFIG !== "undefined" && APP_CONFIG.analyticsEndpoint) return String(APP_CONFIG.analyticsEndpoint).trim();
+    return localStorage.getItem("fp_gas_endpoint_v14") || DEFAULT_GAS_EP;
+  }
+
+  function getDeviceUid() {
+    if (window.fpAnalytics && window.fpAnalytics.uid) return window.fpAnalytics.uid;
+    let id = localStorage.getItem("fp_vs_uid_v17");
+    if (!id) {
+      id = "vsu_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      try { localStorage.setItem("fp_vs_uid_v17", id); } catch (e) {}
     }
-    if (box) box.textContent = fmtDiagReport();
-  };
+    return id;
+  }
 
-  window.openInAppDebugger = function() {
-    if (typeof closeSheets === "function") closeSheets();
-    document.getElementById("debugSheet")?.classList.add("open");
-    window.refreshInAppDebugUI();
-  };
+  function hashPin(pin) {
+    const s = "fp_pin_" + String(pin || "").trim();
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return "ph_" + (h >>> 0).toString(36);
+  }
 
-  window.runInAppLiveProbes = async function() {
-    D.probeLog = ["Running live GitHub + Google Apps Script + News checks..."];
-    await window.refreshInAppDebugUI();
-    const out = [];
+  function roleMeta(roleId) {
+    return ROLES.find(r => r.id === roleId) || ROLES[0];
+  }
 
-    /* 1. Check Root Bundle & Data JSON */
-    for (const p of ["./fp-bundle.js?v=16.2", "./fp-bundle.css?v=16.2", "./data/states/registry.json", "./sw.js"]) {
-      try {
-        const t0 = Date.now();
-        const r = await fetch(p + (p.includes("?") ? "&" : "?") + "_t=" + t0, { cache: "no-store" });
-        out.push((r.ok ? "✅ " : "❌ ") + p + " -> HTTP " + r.status + " (" + (Date.now() - t0) + "ms)");
-      } catch (e) {
-        out.push("❌ " + p + " -> " + (e.message || e));
-      }
+  function locText(val) {
+    if (val && typeof val === "object") {
+      const lg = getLang();
+      return val[lg] || val.en || val.hi || "";
     }
+    return String(val == null ? "" : val);
+  }
 
-    /* 2. Check Google Apps Script /exec */
-    const ep = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.analyticsEndpoint) || "";
-    if (ep) {
+  function fmtCount(n) {
+    const v = Number(n || 0);
+    if (v >= 1000) return (v / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+    return String(v);
+  }
+
+  function formatBodyHtml(raw) {
+    return esc(raw).replace(/(#[A-Za-z0-9_\u0900-\u097F]+|@[A-Za-z0-9_\u0900-\u097F]+)/g, '<span class="vs-hash">$1</span>');
+  }
+
+  function loadLocalState() {
+    try { profile = JSON.parse(localStorage.getItem(VS_PROFILE_KEY) || "null"); } catch (e) {}
+    if (!profile) {
       try {
-        const t0 = Date.now();
-        const r = await fetch(ep + "?_ping=" + t0, { method: "GET", credentials: "omit", cache: "no-store", redirect: "follow" });
-        const txt = await r.text();
-        try {
-          const j = JSON.parse(txt);
-          out.push("✅ Apps Script /exec (" + (Date.now() - t0) + "ms) -> " + (j.version || "online") + " (" + (j.status || "ok") + ")");
-        } catch (pe) {
-          out.push("❌ Apps Script returned HTML instead of JSON (HTTP " + r.status + ") -> Check 'Who has access: Anyone'");
+        const oldP = JSON.parse(localStorage.getItem("fp_user_profile_v14") || "null");
+        if (oldP && oldP.name) {
+          const rLow = String(oldP.role || "").toLowerCase();
+          const mappedRole = rLow.includes("dealer") ? "dealer" : (rLow.includes("agro") ? "expert" : "farmer");
+          profile = {
+            uid: getDeviceUid(),
+            name: oldP.name,
+            role: mappedRole,
+            position: (oldP.crops ? (oldP.crops + " • ") : "") + (oldP.village || oldP.district || "India"),
+            location: [oldP.district, oldP.state].filter(Boolean).join(", "),
+            avatar: PRESET_AVATARS[mappedRole === "dealer" ? 2 : (mappedRole === "expert" ? 1 : 0)],
+            whatsapp: oldP.mobile || "",
+            linkedin: "", youtube: "", social: "",
+            pinHash: "", verified: false
+          };
         }
-      } catch (e) {
-        out.push("❌ Apps Script unreachable -> " + (e.message || e));
-      }
+      } catch (e) {}
     }
-
-    D.probeLog = out;
-    await window.refreshInAppDebugUI();
-  };
-
-  window.copyInAppDebugReport = async function() {
-    await inspectSwAndCaches();
-    const txt = fmtDiagReport();
     try {
-      await navigator.clipboard.writeText(txt);
-      if (typeof showToast === "function") showToast("📋 Debug Report Copied!");
-    } catch (e) {
-      const box = document.getElementById("dbgConsoleOut");
-      if (box) {
-        const range = document.createRange();
-        range.selectNodeContents(box);
-        const sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(range);
+      engaged = Object.assign({ liked: {}, pinned: {}, reposted: {}, cmtLiked: {} }, JSON.parse(localStorage.getItem(VS_ENGAGE_KEY) || "{}"));
+    } catch (e) {}
+    try { blockedUids = JSON.parse(localStorage.getItem(VS_BLOCKED_KEY) || "[]") || []; } catch (e) {}
+    try {
+      const cachedPosts = JSON.parse(localStorage.getItem(VS_POSTS_KEY) || "null");
+      if (Array.isArray(cachedPosts) && cachedPosts.length) {
+        posts = mergePosts(cachedPosts, SEED_POSTS);
+        return;
       }
-    }
-  };
+    } catch (e) {}
+    posts = JSON.parse(JSON.stringify(SEED_POSTS));
+  }
 
-  /* Show floating Debug Pill if ?debug=1 is in URL or if any runtime error happens */
-  const fab = document.getElementById("fpDebugFab");
-  if (fab) {
-    if (location.search.includes("debug=1") || location.hash.includes("debug=1") || D.errors.length > 0) {
-      fab.classList.add("show");
-      if (D.errors.length > 0) fab.classList.add("has-err");
-    }
-    if (location.search.includes("debug=1")) {
-      setTimeout(() => window.openInAppDebugger(), 450);
+  function saveLocalPosts() {
+    try { localStorage.setItem(VS_POSTS_KEY, JSON.stringify(posts.slice(0, 80))); } catch (e) {}
+  }
+
+  function saveEngaged() {
+    try { localStorage.setItem(VS_ENGAGE_KEY, JSON.stringify(engaged)); } catch (e) {}
+  }
+
+  function mergePosts(primaryArr, fallbackArr) {
+    const map = {};
+    const order = [];
+    (primaryArr || []).concat(fallbackArr || []).forEach(p => {
+      if (!p || !p.id) return;
+      if (!map[p.id]) {
+        map[p.id] = p;
+        order.push(p.id);
+      } else {
+        const cur = map[p.id];
+        cur.impressions = Math.max(Number(cur.impressions || 0), Number(p.impressions || 0));
+        cur.likes = Math.max(Number(cur.likes || 0), Number(p.likes || 0));
+        cur.reposts = Math.max(Number(cur.reposts || 0), Number(p.reposts || 0));
+        cur.pins = Math.max(Number(cur.pins || 0), Number(p.pins || 0));
+        const seenC = new Set((cur.comments || []).map(c => c.id));
+        (p.comments || []).forEach(c => { if (c && c.id && !seenC.has(c.id)) cur.comments.push(c); });
+        cur.commentsCount = Math.max(Number(cur.commentsCount || 0), (cur.comments || []).length);
+      }
+    });
+    return order.map(id => map[id]).sort((a, b) => {
+      if (Boolean(a.globalPinned) !== Boolean(b.globalPinned)) return a.globalPinned ? -1 : 1;
+      return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+    });
+  }
+
+  async function postGas(payload, timeoutMs = 15000) {
+    const ep = getEndpoint();
+    if (!ep || !ep.startsWith("https://script.google.com/")) return null;
+    const ctrl = new AbortController();
+    const tm = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(ep, {
+        method: "POST",
+        credentials: "omit",
+        cache: "no-store",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+        redirect: "follow",
+        signal: ctrl.signal
+      });
+      clearTimeout(tm);
+      return await res.json();
+    } catch (e) {
+      clearTimeout(tm);
+      return null;
     }
   }
+
+  async function syncRemoteFeed(manual = false) {
+    if (syncing || !navigator.onLine) return;
+    syncing = true;
+    renderFilterRail();
+    try {
+      const ep = getEndpoint();
+      const sep = ep.includes("?") ? "&" : "?";
+      const res = await fetch(`${ep}${sep}action=vs_feed${manual ? "&refresh=1" : ""}&_t=${Date.now()}`, {
+        credentials: "omit", cache: "no-store", redirect: "follow"
+      });
+      const data = await res.json();
+      if (data && data.ok && Array.isArray(data.posts)) {
+        posts = mergePosts(data.posts, posts);
+        saveLocalPosts();
+        if (manual && typeof showToast === "function") {
+          showToast(getLang() === "hi" ? "✓ वाद-संवाद फ़ीड अपडेट हो गया" : "✓ Vad Sambad feed synced");
+        }
+      }
+    } catch (e) {} finally {
+      syncing = false;
+      updateTabCount();
+      if (isVadActive) {
+        renderFilterRail();
+        renderFeed();
+      }
+    }
+  }
+
+  /* ---------------- Client-Side Image Cropper & 10s Video Validator ---------------- */
+  function compressImageFile(file, maxSide, squareCrop, quality) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let sx = 0, sy = 0, sw = img.width, sh = img.height, dw = img.width, dh = img.height;
+          if (squareCrop) {
+            const side = Math.min(sw, sh);
+            sx = Math.round((sw - side) / 2);
+            sy = Math.round((sh - side) / 2);
+            sw = sh = side;
+            dw = dh = maxSide;
+          } else {
+            const scale = Math.min(1, maxSide / Math.max(sw, sh));
+            dw = Math.max(1, Math.round(sw * scale));
+            dh = Math.max(1, Math.round(sh * scale));
+          }
+          canvas.width = dw;
+          canvas.height = dh;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+          resolve(canvas.toDataURL("image/jpeg", quality || 0.78));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function inspectVideoFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const vid = document.createElement("video");
+      vid.preload = "metadata";
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.onloadedmetadata = () => {
+        const dur = Number(vid.duration || 0);
+        resolve({ blobUrl: url, duration: isFinite(dur) && dur > 0 ? dur : 10.0 });
+      };
+      vid.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Invalid video file")); };
+      vid.src = url;
+    });
+  }
+
+  function fileToBase64Raw(fileOrBlob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const s = String(r.result || "");
+        const comma = s.indexOf(",");
+        resolve(comma >= 0 ? s.slice(comma + 1) : s);
+      };
+      r.onerror = reject;
+      r.readAsDataURL(fileOrBlob);
+    });
+  }
+
+  /* ---------------- Animated 10-Second Field Micro-Reel Engine ---------------- */
+  const activeCanvasLoops = new Map();
+
+  function stopAllCanvasAndVideos() {
+    activeCanvasLoops.forEach(st => { st.paused = true; cancelAnimationFrame(st.raf); });
+    activeCanvasLoops.clear();
+    document.querySelectorAll("#vadSambadStage video").forEach(v => { try { v.pause(); } catch (e) {} });
+  }
+
+  function mountInteractive10sReels(container) {
+    container.querySelectorAll("canvas[data-reel]").forEach(cv => {
+      const kind = cv.getAttribute("data-reel");
+      const maxSec = Number(cv.getAttribute("data-sec") || 10);
+      const box = cv.closest(".vs-reel-box");
+      const timerEl = box?.querySelector(".vs-reel-timer");
+      const progEl = box?.querySelector(".vs-reel-prog-fill");
+      const playBtn = box?.querySelector("[data-reel-toggle]");
+      const ctx = cv.getContext("2d");
+      const state = { t0: performance.now(), elapsed: 0, paused: false, raf: 0 };
+
+      function drawFrame(now) {
+        if (!cv.isConnected) return;
+        if (!state.paused) {
+          const dt = (now - state.t0) / 1000;
+          state.t0 = now;
+          state.elapsed = (state.elapsed + dt) % maxSec;
+        } else {
+          state.t0 = now;
+        }
+        const t = state.elapsed;
+        const pct = Math.min(100, (t / maxSec) * 100);
+        if (progEl) progEl.style.width = pct.toFixed(1) + "%";
+        if (timerEl) timerEl.textContent = `0:${String(Math.floor(t)).padStart(2, "0")} / 0:${String(Math.round(maxSec)).padStart(2, "0")}`;
+
+        const W = cv.width, H = cv.height;
+        const grd = ctx.createLinearGradient(0, 0, 0, H);
+        if (kind.includes("tomato")) {
+          grd.addColorStop(0, "#052e16"); grd.addColorStop(1, "#064e3b");
+          ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = "#34d399"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(30, H - 36); ctx.lineTo(W - 30, H - 36); ctx.stroke();
+          for (let i = 0; i < 6; i++) {
+            const x = 75 + i * 95;
+            ctx.strokeStyle = "#a3e635"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(x, H - 36); ctx.lineTo(x, 82); ctx.stroke();
+            ctx.fillStyle = "#16a34a";
+            ctx.beginPath(); ctx.arc(x, 122 + Math.sin(t * 2.4 + i) * 3, 22, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath(); ctx.arc(x - 8, 126, 6, 0, Math.PI * 2); ctx.arc(x + 9, 118, 5.5, 0, Math.PI * 2); ctx.fill();
+            const dropY = (H - 34) + ((t * 36 + i * 7) % 24);
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath(); ctx.arc(x, dropY, 3.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = i % 2 === 0 ? "#facc15" : "#38bdf8";
+            ctx.fillRect(x - 11, 52 + Math.sin(t * 2 + i) * 2, 22, 16);
+          }
+        } else {
+          grd.addColorStop(0, "#0f172a"); grd.addColorStop(0.62, "#134e4a"); grd.addColorStop(1, "#052e16");
+          ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
+          for (let r = 0; r < 11; r++) {
+            ctx.fillStyle = "#15803d";
+            ctx.beginPath(); ctx.arc(40 + r * 56, H - 28, 18, 0, Math.PI * 2); ctx.fill();
+          }
+          const dx = 90 + ((Math.sin(t * 0.75) + 1) / 2) * (W - 180);
+          const dy = 74 + Math.sin(t * 3.2) * 4;
+          const cone = ctx.createLinearGradient(dx, dy + 12, dx, H - 24);
+          cone.addColorStop(0, "rgba(110,231,183,0.48)"); cone.addColorStop(1, "rgba(56,189,248,0.05)");
+          ctx.fillStyle = cone;
+          ctx.beginPath(); ctx.moveTo(dx - 18, dy + 12); ctx.lineTo(dx - 78, H - 24); ctx.lineTo(dx + 78, H - 24); ctx.lineTo(dx + 18, dy + 12); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(dx - 46, dy); ctx.lineTo(dx + 46, dy); ctx.stroke();
+          ctx.fillStyle = "#f8fafc"; ctx.fillRect(dx - 18, dy - 8, 36, 15);
+          ctx.fillStyle = "#10b981"; ctx.fillRect(dx - 9, dy - 4, 18, 7);
+        }
+        state.raf = requestAnimationFrame(drawFrame);
+      }
+
+      state.raf = requestAnimationFrame(drawFrame);
+      activeCanvasLoops.set(cv, state);
+
+      const togglePlay = e => {
+        if (e) e.stopPropagation();
+        state.paused = !state.paused;
+        if (playBtn) playBtn.textContent = state.paused ? "▶" : "⏸";
+      };
+      box?.addEventListener("click", togglePlay);
+      playBtn?.addEventListener("click", togglePlay);
+    });
+
+    container.querySelectorAll("video[data-vs-vid]").forEach(vid => {
+      const box = vid.closest(".vs-reel-box");
+      const timerEl = box?.querySelector(".vs-reel-timer");
+      const progEl = box?.querySelector(".vs-reel-prog-fill");
+      const playBtn = box?.querySelector("[data-vid-play]");
+      const muteBtn = box?.querySelector("[data-vid-mute]");
+      const maxS = Math.min(10, Number(vid.getAttribute("data-max-sec") || 10) || 10);
+
+      vid.addEventListener("timeupdate", () => {
+        if (vid.currentTime >= maxS) vid.currentTime = 0;
+        const dur = Math.min(maxS, Number(vid.duration || maxS) || maxS);
+        const pct = Math.min(100, (vid.currentTime / dur) * 100);
+        if (progEl) progEl.style.width = pct.toFixed(1) + "%";
+        if (timerEl) timerEl.textContent = `0:${String(Math.floor(vid.currentTime)).padStart(2, "0")} / 0:${String(Math.round(dur)).padStart(2, "0")}`;
+      });
+
+      vid.addEventListener("error", () => {
+        const embed = vid.getAttribute("data-embed-fallback");
+        if (embed && box) {
+          box.innerHTML = `<iframe src="${esc(embed)}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+        }
+      }, { once: true });
+
+      playBtn?.addEventListener("click", e => {
+        e.stopPropagation();
+        if (vid.paused) { vid.play().catch(() => {}); playBtn.textContent = "⏸"; }
+        else { vid.pause(); playBtn.textContent = "▶"; }
+      });
+      muteBtn?.addEventListener("click", e => {
+        e.stopPropagation();
+        vid.muted = !vid.muted;
+        muteBtn.textContent = vid.muted ? "🔇" : "🔊";
+      });
+      box?.addEventListener("click", () => {
+        if (vid.paused) { vid.play().catch(() => {}); if (playBtn) playBtn.textContent = "⏸"; }
+        else { vid.pause(); if (playBtn) playBtn.textContent = "▶"; }
+      });
+    });
+  }
+
+  /* ---------------- Viewport Impressions Engine ---------------- */
+  let impObserver = null;
+  function observePostImpressions(container) {
+    if (!("IntersectionObserver" in window)) return;
+    if (impObserver) impObserver.disconnect();
+    impObserver = new IntersectionObserver(entries => {
+      entries.forEach(ent => {
+        if (!ent.isIntersecting || ent.intersectionRatio < 0.52) return;
+        const pid = ent.target.getAttribute("data-post-id");
+        if (!pid || seenSessionImpressions[pid]) return;
+        setTimeout(() => {
+          if (!isVadActive || seenSessionImpressions[pid]) return;
+          seenSessionImpressions[pid] = true;
+          const p = posts.find(x => x.id === pid);
+          if (p) {
+            p.impressions = Number(p.impressions || 0) + 1;
+            pendingImpressions[pid] = (pendingImpressions[pid] || 0) + 1;
+            const el = ent.target.querySelector("[data-imp-cnt]");
+            if (el) el.textContent = fmtCount(p.impressions);
+            saveLocalPosts();
+          }
+        }, 700);
+      });
+    }, { threshold: [0.55] });
+
+    container.querySelectorAll(".vs-card[data-post-id]").forEach(card => impObserver.observe(card));
+  }
+
+  function flushImpressionsBatch() {
+    const keys = Object.keys(pendingImpressions);
+    if (!keys.length || !navigator.onLine) return;
+    const batch = Object.assign({}, pendingImpressions);
+    pendingImpressions = {};
+    postGas({ action: "vs_engage", kind: "impressions_batch", impressions: batch });
+  }
+
+  function buildSocialChipsHtml(socials, lightTheme) {
+    if (!socials) return "";
+    const cls = lightTheme ? "vs-soc-chip light" : "vs-soc-chip";
+    const out = [];
+    const wa = String(socials.whatsapp || "").replace(/\D+/g, "").slice(-10);
+    if (wa.length === 10) out.push(`<a class="${cls}" href="https://wa.me/91${wa}" target="_blank" rel="noopener">💬 WhatsApp</a>`);
+    if (socials.linkedin) {
+      const u = socials.linkedin.startsWith("http") ? socials.linkedin : ("https://www.linkedin.com/in/" + socials.linkedin.replace(/^@/, ""));
+      out.push(`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">in LinkedIn</a>`);
+    }
+    if (socials.youtube) {
+      const u = socials.youtube.startsWith("http") ? socials.youtube : ("https://www.youtube.com/@" + socials.youtube.replace(/^@/, ""));
+      out.push(`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">▶ YouTube</a>`);
+    }
+    if (socials.social) {
+      const u = socials.social.startsWith("http") ? socials.social : ("https://www.instagram.com/" + socials.social.replace(/^@/, ""));
+      out.push(`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">🌐 Social</a>`);
+    }
+    return out.length ? `<div class="vs-soc-strip">${out.join("")}</div>` : "";
+  }
+
+  function mountVadSambadDOM() {
+    const chrome = document.querySelector(".chrome-v11");
+    const modeBar = document.querySelector(".fp-mode-bar");
+    const stageWrap = document.getElementById("stageWrap");
+    const appShell = document.querySelector(".app") || document.body;
+    if (!chrome || !stageWrap) return;
+
+    let bar = modeBar;
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "fp-mode-bar";
+      bar.innerHTML = `<button type="button" class="fp-mode-btn on" id="fpTabCropBtn">🌾 <span id="fpLblCropTab">Crop Guide</span></button>`;
+      chrome.insertBefore(bar, chrome.querySelector(".crop-rail-wrap"));
+    }
+    const vadBtn = document.createElement("button");
+    vadBtn.type = "button";
+    vadBtn.className = "fp-mode-btn";
+    vadBtn.id = "fpTabVadBtn";
+    vadBtn.innerHTML = `<span class="fp-vs-dot"></span><span id="fpLblVadTab">Vad Sambad</span><span class="fp-news-cnt" id="fpVadCntBadge">${posts.length}</span>`;
+    bar.appendChild(vadBtn);
+
+    const railWrap = document.createElement("div");
+    railWrap.id = "vadTopicRailWrap";
+    railWrap.innerHTML = `<div class="vtopic-rail" id="vadTopicRail"></div>`;
+    chrome.appendChild(railWrap);
+
+    const vsStage = document.createElement("main");
+    vsStage.id = "vadSambadStage";
+    stageWrap.insertAdjacentElement("afterend", vsStage);
+
+    const fab = document.createElement("button");
+    fab.type = "button";
+    fab.id = "vadFabCompose";
+    fab.innerHTML = `✍️ <span id="vsFabLbl">Post</span>`;
+    fab.addEventListener("click", () => openComposeModal("text"));
+    appShell.appendChild(fab);
+
+    const sheetsHost = document.createElement("div");
+    sheetsHost.innerHTML = `
+      <div class="sheet-backdrop" id="vsIdentitySheet" onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="sheet">
+          <div class="sheet-hdr">
+            <h3 id="vsIdSheetTitle">🪪 Vad Sambad Profile Identity</h3>
+            <button class="close-x" onclick="document.getElementById('vsIdentitySheet').classList.remove('open')">✕</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+            <div class="vs-av-ring lg role-farmer" id="vsIdAvRing"><img class="vs-av-img" id="vsIdAvPrev" src="${PRESET_AVATARS[0]}" alt="Avatar"></div>
+            <div style="flex:1">
+              <label class="dbtn share" style="height:33px;display:inline-flex;padding:0 12px;cursor:pointer;width:auto">
+                📷 <span id="vsLblUploadAv">Upload Photo</span>
+                <input type="file" id="vsAvFileInp" accept="image/*" style="display:none">
+              </label>
+              <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap" id="vsAvPresetsBox"></div>
+            </div>
+          </div>
+          <label style="font-size:.73rem;font-weight:800;color:var(--mut);display:block;margin-bottom:4px" id="vsLblPickRole">Select Your Role</label>
+          <div class="vs-role-grid" id="vsRoleGrid"></div>
+          <div class="form-grid" style="margin-bottom:10px">
+            <div class="form-full">
+              <label>Full Name / Counter Name *</label>
+              <input type="text" id="vsInpName" placeholder="e.g. Rameshwar Meena / Dr. Kavita" maxlength="60">
+            </div>
+            <div class="form-full">
+              <label>Position / Expertise / Headline *</label>
+              <input type="text" id="vsInpPos" placeholder="e.g. Mustard Grower • 14 Bigha / M.Sc. Agronomy" maxlength="105">
+            </div>
+            <div>
+              <label>District &amp; State</label>
+              <input type="text" id="vsInpLoc" placeholder="e.g. Dausa, RJ" maxlength="54">
+            </div>
+            <div>
+              <label>4-Digit Edit PIN</label>
+              <input type="password" id="vsInpPin" inputmode="numeric" placeholder="e.g. 1234" maxlength="8">
+            </div>
+            <div>
+              <label>💬 WhatsApp (Optional)</label>
+              <input type="tel" id="vsInpWa" placeholder="10-digit mobile" maxlength="14">
+            </div>
+            <div>
+              <label>in LinkedIn Link / @ID</label>
+              <input type="text" id="vsInpLi" placeholder="linkedin.com/in/..." maxlength="160">
+            </div>
+            <div>
+              <label>▶ YouTube Channel</label>
+              <input type="text" id="vsInpYt" placeholder="@channel or link" maxlength="160">
+            </div>
+            <div>
+              <label>📸 Instagram / X</label>
+              <input type="text" id="vsInpSoc" placeholder="@handle or link" maxlength="160">
+            </div>
+          </div>
+          <label style="display:flex;align-items:flex-start;gap:7px;font-size:.73rem;color:var(--txt-2);margin-bottom:11px;cursor:pointer">
+            <input type="checkbox" id="vsTermsChk" checked style="margin-top:2px">
+            <span>I agree to keep Vad Sambad focused on respectful agriculture &amp; entrepreneurship productivity (no spam or misleading claims).</span>
+          </label>
+          <button type="button" class="dbtn share" style="width:100%;height:40px;font-size:.84rem" id="vsSaveIdBtn">✓ Save My Identity</button>
+        </div>
+      </div>
+
+      <div class="sheet-backdrop" id="vsComposeSheet" onclick="if(event.target===this)window.fpVadSambad.closeComposer()">
+        <div class="sheet">
+          <div class="sheet-hdr">
+            <h3 id="vsCompTitle">✍️ New Productivity Sambad</h3>
+            <button class="close-x" onclick="window.fpVadSambad.closeComposer()">✕</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:8px">
+            <div>
+              <label>Productivity Topic</label>
+              <select id="vsCompTopic">
+                <option value="yield">🌾 Yield &amp; Soil</option>
+                <option value="pest">🐛 Pest &amp; IPM</option>
+                <option value="tech">🚜 Tech, Drip &amp; Drone</option>
+                <option value="market">📈 Mandi, FPO &amp; Business</option>
+                <option value="study">🎓 Agri Study &amp; Trial</option>
+              </select>
+            </div>
+            <div>
+              <label>Post Type</label>
+              <select id="vsCompIntent">
+                <option value="hack">💡 Proven Field Hack</option>
+                <option value="advice">❓ Seeking Advice</option>
+                <option value="trial">📊 Field Trial Data</option>
+                <option value="collab">🤝 Connect / FPO</option>
+              </select>
+            </div>
+            <div class="form-full">
+              <label>Related Crop (Optional)</label>
+              <select id="vsCompCrop"><option value="">All / General Agri-Productivity</option></select>
+            </div>
+          </div>
+          <textarea id="vsCompText" rows="4" maxlength="1800" placeholder="Share your field result, cost-saving technique, crop question, or 10-sec clip insight... Use #hashtags" style="width:100%;border-radius:12px;border:1px solid #cbd5e1;padding:10px;font-size:.83rem;margin-bottom:8px;resize:vertical"></textarea>
+
+          <div id="vsLiveCamBox" style="display:none;background:#06150f;border-radius:13px;overflow:hidden;margin-bottom:8px;position:relative;border:1px solid #10b981">
+            <video id="vsCamPreviewVid" autoplay muted playsinline style="width:100%;max-height:200px;object-fit:cover;display:block"></video>
+            <div style="padding:7px 10px;display:flex;justify-content:space-between;align-items:center;color:#ecfdf5;font-size:.75rem;font-weight:800">
+              <span id="vsCamTimerLbl">🔴 Ready (Max 10.0s)</span>
+              <div style="display:flex;gap:6px">
+                <button type="button" class="dbtn share" style="height:29px;padding:0 11px" id="vsCamStartStopBtn">⏺ Start 10s Rec</button>
+                <button type="button" class="dbtn" style="height:29px;padding:0 9px" id="vsCamCancelBtn">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="vsMediaPrevBox" style="display:none;margin-bottom:9px;border-radius:13px;overflow:hidden;border:1px solid #a7f3d0;background:#f0fdf4;padding:8px"></div>
+          <div id="vsQuotePrevBox" style="display:none;margin-bottom:9px"></div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">
+            <label class="dbtn" style="height:34px;cursor:pointer">
+              🖼️ Picture
+              <input type="file" id="vsPicInp" accept="image/*" style="display:none">
+            </label>
+            <label class="dbtn" style="height:34px;cursor:pointer">
+              🎬 10s Video
+              <input type="file" id="vsVidInp" accept="video/*" style="display:none">
+            </label>
+            <button type="button" class="dbtn" style="height:34px" id="vsOpenCamBtn">🎥 Live 10s Cam</button>
+          </div>
+          <input type="url" id="vsVidLinkInp" placeholder="Or paste direct <=10s .mp4 video link (optional)" style="width:100%;height:34px;border-radius:9px;border:1px solid #cbd5e1;padding:0 10px;font-size:.75rem;margin-bottom:10px">
+
+          <button type="button" class="dbtn share" style="width:100%;height:41px;font-size:.86rem" id="vsPublishBtn">🚀 Publish Sambad</button>
+        </div>
+      </div>
+
+      <div class="sheet-backdrop" id="vsMemberSheet" onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="sheet"><div id="vsMemberCardHost"></div></div>
+      </div>
+
+      <div class="sheet-backdrop" id="vsRepostSheet" onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="sheet">
+          <div class="sheet-hdr">
+            <h3>🔁 Repost to Vad Sambad</h3>
+            <button class="close-x" onclick="document.getElementById('vsRepostSheet').classList.remove('open')">✕</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button type="button" class="dbtn share" style="height:42px;justify-content:flex-start;padding:0 14px;font-size:.82rem" id="vsInstantRepostBtn">⚡ Instant Repost — Boost straight to community stream</button>
+            <button type="button" class="dbtn" style="height:42px;justify-content:flex-start;padding:0 14px;font-size:.82rem" id="vsQuoteRepostBtn">✍️ Quote Sambad — Add your own productivity insight above it</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(sheetsHost);
+
+    wireTabAndModalEvents();
+  }
+
+  function wireTabAndModalEvents() {
+    const cropBtn = document.getElementById("fpTabCropBtn");
+    const newsBtn = document.getElementById("fpTabNewsBtn");
+    const vadBtn  = document.getElementById("fpTabVadBtn");
+
+    vadBtn?.addEventListener("click", () => activateVadSambad(true));
+    cropBtn?.addEventListener("click", () => { if (isVadActive) deactivateVadSambad("crop"); });
+    newsBtn?.addEventListener("click", () => { if (isVadActive) deactivateVadSambad("news"); });
+
+    window.addEventListener("keydown", e => {
+      if (!isVadActive) return;
+      if (["ArrowDown", "PageDown", "ArrowUp", "PageUp", "ArrowRight", "ArrowLeft"].includes(e.key)) {
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
+    ["selectCrop", "jumpToCropSlide", "openSavedDeck", "jumpToBookmarkKey"].forEach(fn => {
+      if (typeof window[fn] === "function" && !window[fn]._vsWrapped) {
+        const orig = window[fn];
+        window[fn] = function() {
+          if (isVadActive) deactivateVadSambad("crop");
+          return orig.apply(this, arguments);
+        };
+        window[fn]._vsWrapped = true;
+      }
+    });
+
+    const langBtn = document.getElementById("langBtn");
+    if (langBtn && typeof MutationObserver !== "undefined") {
+      const obs = new MutationObserver(() => {
+        syncVadChromeLabels();
+        if (isVadActive) { renderFilterRail(); renderFeed(); }
+      });
+      obs.observe(langBtn, { childList: true, characterData: true, subtree: true });
+    }
+
+    document.getElementById("vsAvFileInp")?.addEventListener("change", async e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        const uri = await compressImageFile(f, 128, true, 0.78);
+        document.getElementById("vsIdAvPrev").src = uri;
+      } catch (err) {}
+    });
+
+    document.getElementById("vsSaveIdBtn")?.addEventListener("click", saveIdentityFromModal);
+
+    document.getElementById("vsPicInp")?.addEventListener("change", async e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      stopLiveCam();
+      const hd = await compressImageFile(f, 1024, false, 0.8);
+      const th = await compressImageFile(f, 440, false, 0.72);
+      compMedia = {
+        type: "image", url: th, thumb: th,
+        base64: hd.split(",")[1] || "", mime: "image/jpeg",
+        fileName: "vs_pic_" + Date.now() + ".jpg", videoSec: 0
+      };
+      renderCompMediaPreview();
+    });
+
+    document.getElementById("vsVidInp")?.addEventListener("change", async e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      stopLiveCam();
+      try {
+        const meta = await inspectVideoFile(f);
+        if (meta.duration > 10.5) {
+          if (typeof showToast === "function") {
+            showToast(getLang() === "hi" ? "⚠️ वीडियो 10 सेकंड या उससे छोटा होना चाहिए" : "⚠️ Please pick a video 10 seconds or shorter (" + meta.duration.toFixed(1) + "s)");
+          }
+          URL.revokeObjectURL(meta.blobUrl);
+          e.target.value = "";
+          return;
+        }
+        if (f.size > 10 * 1024 * 1024) {
+          if (typeof showToast === "function") showToast("⚠️ Max 10 MB for 10-sec mobile video");
+          URL.revokeObjectURL(meta.blobUrl);
+          return;
+        }
+        const b64 = await fileToBase64Raw(f);
+        compMedia = {
+          type: "video", url: meta.blobUrl, thumb: "",
+          base64: b64, mime: f.type || "video/mp4",
+          fileName: "vs_10s_" + Date.now() + ".mp4",
+          videoSec: Math.min(10, Number(meta.duration.toFixed(1)))
+        };
+        renderCompMediaPreview();
+      } catch (err) {}
+    });
+
+    document.getElementById("vsOpenCamBtn")?.addEventListener("click", toggleLive10sCam);
+    document.getElementById("vsCamStartStopBtn")?.addEventListener("click", startOrStop10sRecording);
+    document.getElementById("vsCamCancelBtn")?.addEventListener("click", stopLiveCam);
+    document.getElementById("vsPublishBtn")?.addEventListener("click", publishPostFromModal);
+
+    document.getElementById("vsInstantRepostBtn")?.addEventListener("click", () => executeRepost(false));
+    document.getElementById("vsQuoteRepostBtn")?.addEventListener("click", () => executeRepost(true));
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushImpressionsBatch();
+    });
+  }
+
+  function syncVadChromeLabels() {
+    const isHi = getLang() === "hi";
+    const cLbl = document.getElementById("fpLblCropTab");
+    const nLbl = document.getElementById("fpLblNewsTab");
+    const vLbl = document.getElementById("fpLblVadTab");
+    const fabL = document.getElementById("vsFabLbl");
+    if (cLbl) cLbl.textContent = isHi ? "फ़सल गाइड" : "Crop Guide";
+    if (nLbl) nLbl.textContent = isHi ? "60w ख़बरें" : "60w News";
+    if (vLbl) vLbl.textContent = isHi ? "वाद-संवाद" : "Vad Sambad";
+    if (fabL) fabL.textContent = isHi ? "संवाद लिखें" : "Post";
+    updateTabCount();
+  }
+
+  function updateTabCount() {
+    const b = document.getElementById("fpVadCntBadge");
+    if (b) b.textContent = posts.length;
+  }
+
+  function activateVadSambad(pushHash) {
+    if (window.fpLiveNews && typeof window.fpLiveNews.closeForVad === "function") {
+      window.fpLiveNews.closeForVad();
+    }
+    isVadActive = true;
+    document.getElementById("fpTabCropBtn")?.classList.remove("on");
+    document.getElementById("fpTabNewsBtn")?.classList.remove("on");
+    document.getElementById("fpTabVadBtn")?.classList.add("on");
+
+    [".crop-rail-wrap", ".mandi-strip", "#stageWrap", "#rail", "#newsTopicRailWrap", "#liveNewsStage", "#newsRail"].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.style.display = "none";
+    });
+
+    document.getElementById("vadTopicRailWrap").style.display = "block";
+    document.getElementById("vadSambadStage").style.display   = "block";
+    document.getElementById("vadFabCompose").style.display    = "inline-flex";
+
+    if (pushHash) {
+      try { history.replaceState(null, "", location.pathname + location.search + "#tab=vadsambad"); } catch (e) {}
+    }
+    renderFilterRail();
+    renderFeed();
+    syncRemoteFeed(false);
+    if (window.fpAnalytics && typeof window.fpAnalytics.track === "function") {
+      window.fpAnalytics.track("vadsambad_open", { card: activeFilter });
+    }
+  }
+
+  function deactivateVadSambad(targetMode) {
+    isVadActive = false;
+    stopAllCanvasAndVideos();
+    flushImpressionsBatch();
+    document.getElementById("fpTabVadBtn")?.classList.remove("on");
+    document.getElementById("vadTopicRailWrap").style.display = "none";
+    document.getElementById("vadSambadStage").style.display   = "none";
+    document.getElementById("vadFabCompose").style.display    = "none";
+
+    if (targetMode === "crop") {
+      document.getElementById("fpTabCropBtn")?.classList.add("on");
+      [".crop-rail-wrap", ".mandi-strip", "#stageWrap", "#rail"].forEach(sel => {
+        const el = document.querySelector(sel);
+        if (el) el.style.display = "";
+      });
+      if (typeof syncUrlHashQuietly === "function") syncUrlHashQuietly();
+    }
+  }
+
+  function openIdentityModal() {
+    const isHi = getLang() === "hi";
+    let selRole = (profile && profile.role) || "farmer";
+    const avPrev = document.getElementById("vsIdAvPrev");
+    const avRing = document.getElementById("vsIdAvRing");
+    avPrev.src = (profile && profile.avatar) || PRESET_AVATARS[0];
+    avRing.className = `vs-av-ring lg role-${selRole}`;
+
+    const presetsBox = document.getElementById("vsAvPresetsBox");
+    presetsBox.innerHTML = PRESET_AVATARS.map(u =>
+      `<button type="button" class="vs-av-pbtn ${avPrev.src === u ? "on" : ""}" data-av="${esc(u)}"><img src="${esc(u)}" alt=""></button>`
+    ).join("");
+    presetsBox.querySelectorAll("[data-av]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        avPrev.src = btn.getAttribute("data-av");
+        presetsBox.querySelectorAll(".vs-av-pbtn").forEach(x => x.classList.toggle("on", x === btn));
+      });
+    });
+
+    const rGrid = document.getElementById("vsRoleGrid");
+    function paintRoles() {
+      rGrid.innerHTML = ROLES.map(r =>
+        `<div class="vs-role-opt ${r.id === selRole ? "on" : ""}" data-rid="${r.id}">${r.icon} ${isHi ? r.hi : r.en}</div>`
+      ).join("");
+      rGrid.querySelectorAll("[data-rid]").forEach(el => {
+        el.addEventListener("click", () => {
+          selRole = el.getAttribute("data-rid");
+          avRing.className = `vs-av-ring lg role-${selRole}`;
+          paintRoles();
+        });
+      });
+    }
+    paintRoles();
+
+    const curDist = document.getElementById("dist")?.value || "Jaipur";
+    const curSt = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
+    document.getElementById("vsInpName").value = (profile && profile.name) || "";
+    document.getElementById("vsInpPos").value  = (profile && profile.position) || "";
+    document.getElementById("vsInpLoc").value  = (profile && profile.location) || `${curDist}, ${curSt}`;
+    document.getElementById("vsInpWa").value   = (profile && profile.whatsapp) || "";
+    document.getElementById("vsInpLi").value   = (profile && profile.linkedin) || "";
+    document.getElementById("vsInpYt").value   = (profile && profile.youtube) || "";
+    document.getElementById("vsInpSoc").value  = (profile && profile.social) || "";
+
+    document.getElementById("vsIdentitySheet").classList.add("open");
+  }
+
+  async function saveIdentityFromModal() {
+    const isHi = getLang() === "hi";
+    const name = document.getElementById("vsInpName").value.trim();
+    const pos  = document.getElementById("vsInpPos").value.trim();
+    if (!name || !pos) {
+      if (typeof showToast === "function") showToast(isHi ? "कृपया नाम और पद/पहचान लिखें" : "Please enter your Name and Position");
+      return;
+    }
+    if (!document.getElementById("vsTermsChk").checked) {
+      if (typeof showToast === "function") showToast(isHi ? "कृपया समुदाय नियम स्वीकार करें" : "Please accept the community productivity guidelines");
+      return;
+    }
+    const activeRoleEl = document.querySelector("#vsRoleGrid .vs-role-opt.on");
+    const role = activeRoleEl ? activeRoleEl.getAttribute("data-rid") : "farmer";
+    const loc  = document.getElementById("vsInpLoc").value.trim() || "India";
+    const rawPin = document.getElementById("vsInpPin").value.trim();
+    const pHash = rawPin ? hashPin(rawPin) : ((profile && profile.pinHash) || "");
+
+    profile = {
+      uid: (profile && profile.uid) || getDeviceUid(),
+      name: name,
+      role: role,
+      position: pos,
+      location: loc,
+      avatar: document.getElementById("vsIdAvPrev").src || PRESET_AVATARS[0],
+      whatsapp: document.getElementById("vsInpWa").value.replace(/\D+/g, "").slice(-10),
+      linkedin: document.getElementById("vsInpLi").value.trim(),
+      youtube: document.getElementById("vsInpYt").value.trim(),
+      social: document.getElementById("vsInpSoc").value.trim(),
+      pinHash: pHash,
+      verified: Boolean(profile && profile.verified)
+    };
+    try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
+    document.getElementById("vsIdentitySheet").classList.remove("open");
+    renderFeed();
+    if (typeof showToast === "function") showToast(isHi ? "✓ आपकी वाद-संवाद पहचान सेव हो गई!" : "✓ Vad Sambad Identity Saved!");
+
+    const parts = loc.split(",");
+    const resp = await postGas({
+      action: "vs_profile_upsert",
+      uid: profile.uid, name: profile.name, role: profile.role,
+      position: profile.position, district: (parts[0] || "").trim(),
+      state: (parts[1] || "RJ").trim(), avatar: profile.avatar,
+      whatsapp: profile.whatsapp, linkedin: profile.linkedin,
+      youtube: profile.youtube, social: profile.social, pinHash: pHash
+    });
+    if (resp && resp.ok && resp.verified) {
+      profile.verified = true;
+      try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
+      renderFeed();
+    }
+  }
+
+  async function toggleLive10sCam() {
+    const box = document.getElementById("vsLiveCamBox");
+    if (box.style.display === "block") { stopLiveCam(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+      document.getElementById("vsVidInp")?.click();
+      return;
+    }
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: true
+      });
+      document.getElementById("vsCamPreviewVid").srcObject = camStream;
+      box.style.display = "block";
+      document.getElementById("vsCamTimerLbl").textContent = "🔴 Ready (Auto-stops at 10.0s)";
+      document.getElementById("vsCamStartStopBtn").textContent = "⏺ Start 10s Rec";
+    } catch (e) {
+      document.getElementById("vsVidInp")?.click();
+    }
+  }
+
+  function startOrStop10sRecording() {
+    if (!camStream) return;
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      mediaRecorder.stop();
+      return;
+    }
+    const chunks = [];
+    const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/mp4";
+    mediaRecorder = new MediaRecorder(camStream, { mimeType: mime, videoBitsPerSecond: 900000 });
+    const tStart = Date.now();
+    mediaRecorder.ondataavailable = ev => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+    mediaRecorder.onstop = async () => {
+      clearInterval(camTimerInt);
+      const sec = Math.min(10, Math.max(1, Number(((Date.now() - tStart) / 1000).toFixed(1))));
+      const blob = new Blob(chunks, { type: mediaRecorder.mimeType || "video/webm" });
+      const bUrl = URL.createObjectURL(blob);
+      const b64 = await fileToBase64Raw(blob);
+      compMedia = {
+        type: "video", url: bUrl, thumb: "",
+        base64: b64, mime: blob.type || "video/webm",
+        fileName: "vs_live10s_" + Date.now() + ".webm",
+        videoSec: sec
+      };
+      stopLiveCam();
+      renderCompMediaPreview();
+    };
+    mediaRecorder.start(250);
+    document.getElementById("vsCamStartStopBtn").textContent = "⏹ Stop & Use";
+    camTimerInt = setInterval(() => {
+      const el = (Date.now() - tStart) / 1000;
+      document.getElementById("vsCamTimerLbl").textContent = `🔴 Recording ${el.toFixed(1)}s / 10.0s`;
+      if (el >= 10 && mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
+    }, 100);
+  }
+
+  function stopLiveCam() {
+    clearInterval(camTimerInt);
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      try { mediaRecorder.stop(); } catch (e) {}
+    }
+    if (camStream) {
+      camStream.getTracks().forEach(t => t.stop());
+      camStream = null;
+    }
+    const box = document.getElementById("vsLiveCamBox");
+    if (box) box.style.display = "none";
+  }
+
+  function populateComposerCrops() {
+    const sel = document.getElementById("vsCompCrop");
+    if (!sel || sel.options.length > 2) return;
+    const list = (typeof CROPS !== "undefined" && Array.isArray(CROPS)) ? CROPS : [];
+    list.forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = `${c.icon} ${c.name.en} (${c.name.hi})`;
+      sel.appendChild(opt);
+    });
+  }
+
+  function openComposeModal(initialMode, presetObj) {
+    if (!profile || !profile.name) {
+      openIdentityModal();
+      if (typeof showToast === "function") {
+        showToast(getLang() === "hi" ? "पहले अपनी पहचान बनाएं, फिर पोस्ट करें" : "Set your quick profile identity first to post");
+      }
+      return;
+    }
+    populateComposerCrops();
+    compMedia = { type: "none", url: "", thumb: "", base64: "", mime: "", fileName: "", videoSec: 0 };
+    compQuotePost = (presetObj && presetObj.quote) || null;
+    document.getElementById("vsCompText").value = (presetObj && presetObj.text) || "";
+    document.getElementById("vsVidLinkInp").value = "";
+    if (presetObj && presetObj.topic) document.getElementById("vsCompTopic").value = presetObj.topic;
+    if (presetObj && presetObj.crop)  document.getElementById("vsCompCrop").value = presetObj.crop;
+
+    renderCompMediaPreview();
+    const qBox = document.getElementById("vsQuotePrevBox");
+    if (compQuotePost) {
+      qBox.style.display = "block";
+      qBox.innerHTML = `<div class="vs-quote-card" style="margin:0"><div style="font-size:.73rem;font-weight:800">🔁 Quoting ${esc(compQuotePost.authorName)}</div><div style="font-size:.75rem;color:#475569">${esc(locText(compQuotePost.text).slice(0, 130))}</div></div>`;
+    } else {
+      qBox.style.display = "none";
+      qBox.innerHTML = "";
+    }
+
+    document.getElementById("vsComposeSheet").classList.add("open");
+    if (initialMode === "photo") setTimeout(() => document.getElementById("vsPicInp")?.click(), 120);
+    if (initialMode === "video") setTimeout(() => document.getElementById("vsVidInp")?.click(), 120);
+  }
+
+  function closeComposer() {
+    stopLiveCam();
+    document.getElementById("vsComposeSheet")?.classList.remove("open");
+  }
+
+  function renderCompMediaPreview() {
+    const box = document.getElementById("vsMediaPrevBox");
+    if (!box) return;
+    if (compMedia.type === "none") { box.style.display = "none"; box.innerHTML = ""; return; }
+    box.style.display = "block";
+    if (compMedia.type === "image") {
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.74rem;font-weight:800;color:#065f46"><span>🖼️ Compressed Field Photo Ready</span><button type="button" class="dbtn" style="height:24px;padding:0 8px" id="vsClrMediaBtn">✕</button></div><img src="${esc(compMedia.url)}" style="width:100%;max-height:170px;object-fit:cover;border-radius:9px">`;
+    } else {
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.74rem;font-weight:800;color:#065f46"><span>🎬 Verified ${compMedia.videoSec}s / 10s Field Video ✓</span><button type="button" class="dbtn" style="height:24px;padding:0 8px" id="vsClrMediaBtn">✕</button></div><video src="${esc(compMedia.url)}" muted loop autoplay playsinline style="width:100%;max-height:170px;object-fit:cover;border-radius:9px"></video>`;
+    }
+    document.getElementById("vsClrMediaBtn")?.addEventListener("click", () => {
+      compMedia = { type: "none", url: "", thumb: "", base64: "", mime: "", fileName: "", videoSec: 0 };
+      renderCompMediaPreview();
+    });
+  }
+
+  async function publishPostFromModal() {
+    const isHi = getLang() === "hi";
+    const txt = document.getElementById("vsCompText").value.trim();
+    const extVid = document.getElementById("vsVidLinkInp").value.trim();
+    if (compMedia.type === "none" && extVid) {
+      compMedia = { type: "video", url: extVid, thumb: "", base64: "", mime: "video/mp4", fileName: "", videoSec: 10 };
+    }
+    if (!txt && compMedia.type === "none" && !compQuotePost) {
+      if (typeof showToast === "function") showToast(isHi ? "कृपया संदेश लिखें या फोटो/10s वीडियो जोड़ें" : "Write your insight or attach a photo / 10s video");
+      return;
+    }
+
+    const btn = document.getElementById("vsPublishBtn");
+    btn.disabled = true;
+    btn.textContent = isHi ? "प्रकाशित हो रहा है..." : "Publishing...";
+
+    let finalMediaUrl = compMedia.url;
+    let finalEmbedUrl = "";
+    let finalThumb = compMedia.thumb || "";
+
+    if (compMedia.base64 && navigator.onLine) {
+      const up = await postGas({
+        action: "vs_upload_media",
+        base64: compMedia.base64,
+        mimeType: compMedia.mime,
+        fileName: compMedia.fileName
+      }, 28000);
+      if (up && up.ok && up.mediaUrl) {
+        finalMediaUrl = up.mediaUrl;
+        finalEmbedUrl = up.embedUrl || "";
+        finalThumb = up.thumbUrl || finalThumb;
+      }
+    }
+
+    const nowIso = new Date().toISOString().slice(0, 19).replace("T", " ");
+    const quoteSnap = compQuotePost ? {
+      id: compQuotePost.id,
+      authorName: compQuotePost.authorName,
+      role: compQuotePost.role,
+      text: locText(compQuotePost.text).slice(0, 220)
+    } : null;
+
+    const newPost = {
+      id: "vsp_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      createdAt: nowIso,
+      uid: profile.uid,
+      authorName: profile.name,
+      role: profile.role,
+      position: profile.position,
+      authorAvatar: profile.avatar,
+      verified: Boolean(profile.verified),
+      socials: { whatsapp: profile.whatsapp, linkedin: profile.linkedin, youtube: profile.youtube, social: profile.social },
+      location: profile.location || "India",
+      topic: document.getElementById("vsCompTopic").value,
+      cropTag: document.getElementById("vsCompCrop").value,
+      intent: document.getElementById("vsCompIntent").value,
+      text: txt,
+      mediaType: compMedia.type,
+      mediaUrl: finalMediaUrl,
+      embedUrl: finalEmbedUrl,
+      mediaThumb: finalThumb,
+      videoSec: compMedia.videoSec || 0,
+      quote: quoteSnap,
+      impressions: 1, likes: 0, reposts: 0, commentsCount: 0, pins: 0, shares: 0,
+      globalPinned: false,
+      comments: []
+    };
+
+    posts.unshift(newPost);
+    saveLocalPosts();
+    updateTabCount();
+    closeComposer();
+    activeFilter = "all";
+    renderFilterRail();
+    renderFeed();
+    btn.disabled = false;
+    btn.textContent = "🚀 Publish Sambad";
+    if (typeof showToast === "function") showToast(isHi ? "🚀 आपका संवाद प्रकाशित हो गया!" : "🚀 Published to Vad Sambad!");
+
+    const remoteMediaUrl = finalMediaUrl.startsWith("blob:") ? "" : finalMediaUrl;
+    postGas({
+      action: "vs_post_create",
+      id: newPost.id, uid: newPost.uid, authorName: newPost.authorName,
+      role: newPost.role, position: newPost.position, authorAvatar: newPost.authorAvatar,
+      location: newPost.location, topic: newPost.topic, cropTag: newPost.cropTag,
+      intent: newPost.intent, text: newPost.text, mediaType: newPost.mediaType,
+      mediaUrl: remoteMediaUrl || finalThumb, mediaThumb: finalThumb,
+      videoSec: newPost.videoSec,
+      quoteJson: quoteSnap ? JSON.stringify(quoteSnap) : "",
+      quotedPostId: quoteSnap ? quoteSnap.id : ""
+    });
+  }
+
+  function toggleLike(postId, btnEl) {
+    const p = posts.find(x => x.id === postId);
+    if (!p) return;
+    const isOn = Boolean(engaged.liked[postId]);
+    engaged.liked[postId] = !isOn;
+    p.likes = Math.max(0, Number(p.likes || 0) + (isOn ? -1 : 1));
+    saveEngaged(); saveLocalPosts();
+    if (btnEl) { btnEl.classList.add("pop"); setTimeout(() => renderFeed(), 140); }
+    else renderFeed();
+    postGas({ action: "vs_engage", kind: isOn ? "unlike" : "like", postId: postId });
+  }
+
+  function togglePin(postId) {
+    const isHi = getLang() === "hi";
+    const p = posts.find(x => x.id === postId);
+    if (!p) return;
+    const isOn = Boolean(engaged.pinned[postId]);
+    engaged.pinned[postId] = !isOn;
+    p.pins = Math.max(0, Number(p.pins || 0) + (isOn ? -1 : 1));
+    saveEngaged(); saveLocalPosts(); renderFilterRail(); renderFeed();
+    if (typeof showToast === "function") {
+      showToast(isOn ? (isHi ? "पिन बोर्ड से हटाया गया" : "Removed from Pinned Board") : (isHi ? "📌 आपके पिन बोर्ड में सेव हो गया!" : "📌 Pinned to your board!"));
+    }
+    postGas({ action: "vs_engage", kind: isOn ? "unpin" : "pin", postId: postId });
+  }
+
+  function openRepostPrompt(postId) {
+    activeRepostTargetId = postId;
+    document.getElementById("vsRepostSheet")?.classList.add("open");
+  }
+
+  function executeRepost(asQuote) {
+    document.getElementById("vsRepostSheet")?.classList.remove("open");
+    const target = posts.find(x => x.id === activeRepostTargetId);
+    if (!target) return;
+    if (!profile || !profile.name) { openIdentityModal(); return; }
+
+    if (asQuote) {
+      target.reposts = Number(target.reposts || 0) + 1;
+      engaged.reposted[target.id] = true;
+      saveEngaged(); saveLocalPosts();
+      openComposeModal("text", { quote: target, topic: target.topic, crop: target.cropTag });
+      return;
+    }
+
+    target.reposts = Number(target.reposts || 0) + 1;
+    engaged.reposted[target.id] = true;
+    const clone = JSON.parse(JSON.stringify(target));
+    clone.id = "vsp_rp_" + Date.now().toString(36);
+    clone.createdAt = new Date().toISOString().slice(0, 19).replace("T", " ");
+    clone.globalPinned = false;
+    clone.repostedBy = { name: profile.name, role: profile.role };
+    clone.impressions = 1;
+    posts.unshift(clone);
+    saveEngaged(); saveLocalPosts(); updateTabCount(); renderFeed();
+    if (typeof showToast === "function") showToast(getLang() === "hi" ? "🔁 वाद-संवाद में रीपोस्ट हो गया!" : "🔁 Reposted to Vad Sambad!");
+    postGas({ action: "vs_engage", kind: "repost", postId: target.id });
+  }
+
+  function submitInlineComment(postId, inputEl, parentId = "") {
+    const isHi = getLang() === "hi";
+    if (!profile || !profile.name) { openIdentityModal(); return; }
+    const txt = (inputEl?.value || "").trim();
+    if (!txt) return;
+    const p = posts.find(x => x.id === postId);
+    if (!p) return;
+    if (!Array.isArray(p.comments)) p.comments = [];
+
+    const cObj = {
+      id: "vsc_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      postId: postId,
+      createdAt: new Date().toISOString().slice(0, 19).replace("T", " "),
+      parentId: parentId,
+      uid: profile.uid,
+      authorName: profile.name,
+      role: profile.role,
+      position: profile.position,
+      authorAvatar: profile.avatar,
+      verified: Boolean(profile.verified),
+      text: txt,
+      likes: 0,
+      isSolution: false
+    };
+    p.comments.push(cObj);
+    p.commentsCount = p.comments.length;
+    inputEl.value = "";
+    saveLocalPosts();
+    renderFeed();
+
+    postGas({
+      action: "vs_comment_create",
+      id: cObj.id, postId: postId, parentId: parentId,
+      uid: cObj.uid, authorName: cObj.authorName, role: cObj.role,
+      position: cObj.position, authorAvatar: cObj.authorAvatar, text: txt
+    });
+    if (typeof showToast === "function") showToast(isHi ? "💬 टिप्पणी जुड़ गई" : "💬 Reply posted");
+  }
+
+  function sharePost(postId) {
+    const p = posts.find(x => x.id === postId);
+    if (!p) return;
+    p.shares = Number(p.shares || 0) + 1;
+    saveLocalPosts();
+    const base = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.publicUrl)
+      ? APP_CONFIG.publicUrl.replace(/\/?$/, "/")
+      : (location.origin + location.pathname);
+    const link = `${base}#tab=vadsambad&post=${encodeURIComponent(p.id)}`;
+    const rm = roleMeta(p.role);
+    const msg = `${rm.icon} *${p.authorName}* (${p.position})\n\n${locText(p.text)}\n\n💬 Join Vad Sambad on Fasal Panna:\n${link}`;
+    if (navigator.share) navigator.share({ title: p.authorName + " — Vad Sambad", text: msg, url: link }).catch(() => {});
+    else window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    postGas({ action: "vs_engage", kind: "share", postId: postId });
+    renderFeed();
+  }
+
+  function openMemberCard(uid) {
+    const isHi = getLang() === "hi";
+    const isMe = profile && profile.uid === uid;
+    const authored = posts.filter(x => x.uid === uid);
+    const sample = isMe ? profile : (authored[0] ? {
+      uid: uid, name: authored[0].authorName, role: authored[0].role,
+      position: authored[0].position, location: authored[0].location,
+      avatar: authored[0].authorAvatar, verified: authored[0].verified,
+      whatsapp: authored[0].socials?.whatsapp || "",
+      linkedin: authored[0].socials?.linkedin || "",
+      youtube: authored[0].socials?.youtube || "",
+      social: authored[0].socials?.social || ""
+    } : null);
+    if (!sample) return;
+
+    const rm = roleMeta(sample.role);
+    const totImp = authored.reduce((a, b) => a + Number(b.impressions || 0), 0);
+    const totLikes = authored.reduce((a, b) => a + Number(b.likes || 0), 0);
+    const totPins = authored.reduce((a, b) => a + Number(b.pins || 0), 0);
+
+    const host = document.getElementById("vsMemberCardHost");
+    host.innerHTML = `
+      <div class="sheet-hdr">
+        <h3>🪪 ${isHi ? "सदस्य पहचान कार्ड" : "Member Identity Card"}</h3>
+        <button class="close-x" onclick="document.getElementById('vsMemberSheet').classList.remove('open')">✕</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:13px;margin-bottom:11px">
+        <div class="vs-av-ring xl role-${esc(sample.role)}">
+          <img class="vs-av-img" src="${esc(sample.avatar || PRESET_AVATARS[0])}" alt="">
+          <span class="vs-av-emblem">${rm.icon}</span>
+        </div>
+        <div style="min-width:0;flex:1">
+          <div style="font-size:1.02rem;font-weight:850;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+            <span>${esc(sample.name)}</span>
+            ${sample.verified ? '<span class="vs-ver-tick" title="Verified">✓</span>' : ""}
+            <span class="vs-role-chip role-${esc(sample.role)}">${rm.icon} ${isHi ? rm.hi : rm.en}</span>
+          </div>
+          <div style="font-size:.78rem;color:var(--txt-2);margin-top:2px;font-weight:650">${esc(sample.position)}</div>
+          <div style="font-size:.71rem;color:var(--mut);margin-top:2px">📍 ${esc(sample.location || "India")}</div>
+          ${buildSocialChipsHtml(sample, true)}
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;text-align:center">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:7px 4px"><b style="font-size:.9rem;display:block">${authored.length}</b><small style="font-size:.63rem;color:var(--mut)">Posts</small></div>
+        <div style="background:#ecfdf5;border:1px solid #bbf7d0;border-radius:11px;padding:7px 4px"><b style="font-size:.9rem;display:block;color:#065f46">${fmtCount(totImp)}</b><small style="font-size:.63rem;color:#047857">Impressions</small></div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:7px 4px"><b style="font-size:.9rem;display:block">${fmtCount(totLikes)}</b><small style="font-size:.63rem;color:var(--mut)">Likes</small></div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:7px 4px"><b style="font-size:.9rem;display:block">${fmtCount(totPins)}</b><small style="font-size:.63rem;color:var(--mut)">Pins</small></div>
+      </div>
+      <div style="display:flex;gap:7px">
+        <button type="button" class="dbtn share" style="flex:1;height:38px" id="vsFilterByMemBtn">🔍 ${isHi ? "इनकी पोस्ट देखें" : "View Member Posts"}</button>
+        ${isMe
+          ? `<button type="button" class="dbtn" style="height:38px;padding:0 13px" id="vsEditMeFromCardBtn">✏️ Edit</button>`
+          : `<button type="button" class="dbtn" style="height:38px;padding:0 12px;color:#dc2626" id="vsBlockMemBtn">🚫 ${isHi ? "हाइड" : "Block"}</button>`}
+      </div>
+    `;
+    document.getElementById("vsFilterByMemBtn")?.addEventListener("click", () => {
+      filterMemberUid = sample.uid;
+      document.getElementById("vsMemberSheet").classList.remove("open");
+      renderFeed();
+    });
+    document.getElementById("vsEditMeFromCardBtn")?.addEventListener("click", () => {
+      document.getElementById("vsMemberSheet").classList.remove("open");
+      openIdentityModal();
+    });
+    document.getElementById("vsBlockMemBtn")?.addEventListener("click", () => {
+      if (!blockedUids.includes(sample.uid)) blockedUids.push(sample.uid);
+      try { localStorage.setItem(VS_BLOCKED_KEY, JSON.stringify(blockedUids)); } catch (e) {}
+      document.getElementById("vsMemberSheet").classList.remove("open");
+      renderFeed();
+      if (typeof showToast === "function") showToast(isHi ? "सदस्य की पोस्ट हाइड कर दी गईं" : "Hidden posts from this user");
+    });
+    document.getElementById("vsMemberSheet").classList.add("open");
+  }
+
+  function renderFilterRail() {
+    const rail = document.getElementById("vadTopicRail");
+    if (!rail) return;
+    const isHi = getLang() === "hi";
+    rail.innerHTML = TOPICS.map(t =>
+      `<button type="button" class="vtopic-pill ${t.id === activeFilter ? "on" : ""}" data-vf="${t.id}"><span>${t.icon}</span><span>${isHi ? t.hi : t.en}</span></button>`
+    ).join("") + `<button type="button" class="nsync-chip ${syncing ? "busy" : ""}" id="vsSyncChip"><span class="nsync-ico">↻</span><span>${syncing ? "..." : (isHi ? "ताज़ा" : "Sync")}</span></button>`;
+
+    rail.querySelectorAll("[data-vf]").forEach(b => {
+      b.addEventListener("click", () => {
+        activeFilter = b.getAttribute("data-vf");
+        filterMemberUid = "";
+        renderFilterRail();
+        renderFeed();
+      });
+    });
+    document.getElementById("vsSyncChip")?.addEventListener("click", () => syncRemoteFeed(true));
+  }
+
+  function getVisiblePosts() {
+    return posts.filter(p => {
+      if (!p || blockedUids.includes(p.uid)) return false;
+      if (filterMemberUid && p.uid !== filterMemberUid) return false;
+      if (activeFilter === "pinned") return Boolean(engaged.pinned[p.id] || p.globalPinned);
+      if (activeFilter === "videos") return p.mediaType === "video";
+      if (activeFilter !== "all" && p.topic !== activeFilter) return false;
+      return true;
+    });
+  }
+
+  function renderFeed() {
+    const stage = document.getElementById("vadSambadStage");
+    if (!stage) return;
+    stopAllCanvasAndVideos();
+    const isHi = getLang() === "hi";
+
+    let idHtml = "";
+    if (profile && profile.name) {
+      const rm = roleMeta(profile.role);
+      const myPosts = posts.filter(x => x.uid === profile.uid);
+      const myImp = myPosts.reduce((s, x) => s + Number(x.impressions || 0), 0);
+      idHtml = `
+        <div class="vs-id-row">
+          <div class="vs-id-left" data-open-uid="${esc(profile.uid)}" style="cursor:pointer">
+            <div class="vs-av-ring lg role-${esc(profile.role)}">
+              <img class="vs-av-img" src="${esc(profile.avatar || PRESET_AVATARS[0])}" alt="">
+              <span class="vs-av-emblem">${rm.icon}</span>
+            </div>
+            <div style="min-width:0;flex:1">
+              <div class="vs-id-name">
+                <span>${esc(profile.name)}</span>
+                ${profile.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
+                <span class="vs-role-chip role-${esc(profile.role)}">${rm.icon} ${isHi ? rm.hi : rm.en}</span>
+              </div>
+              <div class="vs-id-pos">${esc(profile.position)} • 👁️ ${fmtCount(myImp)} ${isHi ? "इम्प्रेशन" : "impressions"}</div>
+              ${buildSocialChipsHtml(profile, false)}
+            </div>
+          </div>
+          <button type="button" class="vs-id-btn" id="vsEditProfileTopBtn">✏️ ${isHi ? "पहचान" : "Edit"}</button>
+        </div>`;
+    } else {
+      idHtml = `
+        <div class="vs-id-row">
+          <div style="min-width:0;flex:1">
+            <div class="vs-id-name">💬 ${isHi ? "वाद-संवाद पहचान बनाएं" : "Create Your Vad Sambad Identity"}</div>
+            <div class="vs-id-pos" style="white-space:normal">${isHi ? "किसान • डीलर • छात्र • कृषि विशेषज्ञ • उद्यमी (फोटो व सोशल लिंक सहित)" : "Farmer • Dealer • Student • Agri Expert • User (with Photo & Socials)"}</div>
+          </div>
+          <button type="button" class="vs-id-btn pri" id="vsSetupProfileTopBtn">${isHi ? "प्रोफ़ाइल बनाएं →" : "Set Identity →"}</button>
+        </div>`;
+    }
+
+    const pr = DAILY_PROMPTS[promptIdx % DAILY_PROMPTS.length];
+    const list = getVisiblePosts();
+
+    const cardsHtml = list.map(p => {
+      const rm = roleMeta(p.role);
+      const liked = Boolean(engaged.liked[p.id]);
+      const pinned = Boolean(engaged.pinned[p.id]);
+      const reposted = Boolean(engaged.reposted[p.id]);
+      const intentObj = INTENTS.find(i => i.id === p.intent) || INTENTS[0];
+      const topicObj = TOPICS.find(t => t.id === p.topic) || TOPICS[3];
+
+      let cropChip = "";
+      if (p.cropTag && typeof CROPS !== "undefined") {
+        const cr = CROPS.find(c => c.id === p.cropTag);
+        if (cr) cropChip = `<span class="vs-ctx-tag crop" data-jump-crop="${esc(cr.id)}">${cr.icon} ${esc(cr.name[isHi ? "hi" : "en"])} ↗</span>`;
+      }
+
+      let ribbonHtml = "";
+      if (p.globalPinned) {
+        ribbonHtml = `<div class="vs-ribbon pin"><span>📌 ${isHi ? "चयनित उत्पादकता संवाद" : "FEATURED PRODUCTIVITY SAMBAD"}</span><span>✓ Verified</span></div>`;
+      } else if (p.repostedBy) {
+        ribbonHtml = `<div class="vs-ribbon repost"><span>🔁 ${isHi ? "रीपोस्ट:" : "Reposted by"} <b>${esc(p.repostedBy.name)}</b></span></div>`;
+      }
+
+      let mediaHtml = "";
+      if (p.mediaType === "image" && p.mediaUrl) {
+        mediaHtml = `<div class="vs-media-wrap"><img class="vs-post-img" src="${esc(p.mediaUrl)}" alt="" data-zoom-img="${esc(p.mediaUrl)}"></div>`;
+      } else if (p.mediaType === "video" && p.mediaUrl) {
+        const vSec = Math.min(10, Number(p.videoSec || 10) || 10);
+        const cap = locText(p.reelCaption) || (isHi ? "10-सेकंड फील्ड क्लिप" : "10-Sec Field Productivity Clip");
+        if (String(p.mediaUrl).startsWith("canvas_reel://")) {
+          const rKind = p.mediaUrl.replace("canvas_reel://", "");
+          mediaHtml = `
+            <div class="vs-media-wrap">
+              <div class="vs-reel-box">
+                <canvas width="640" height="320" data-reel="${esc(rKind)}" data-sec="${vSec}"></canvas>
+                <div class="vs-reel-top">
+                  <span class="vs-reel-pill">🎬 ${vSec}s FIELD VIDEO</span>
+                  <span class="vs-reel-timer">0:00 / 0:${String(Math.round(vSec)).padStart(2, "0")}</span>
+                </div>
+                <div class="vs-reel-cap">${esc(cap)}</div>
+                <div class="vs-reel-ctrls"><button type="button" class="vs-reel-cbtn" data-reel-toggle>⏸</button></div>
+                <div class="vs-reel-prog"><div class="vs-reel-prog-fill"></div></div>
+              </div>
+            </div>`;
+        } else {
+          mediaHtml = `
+            <div class="vs-media-wrap">
+              <div class="vs-reel-box">
+                <video src="${esc(p.mediaUrl)}" data-vs-vid="1" data-max-sec="${vSec}" data-embed-fallback="${esc(p.embedUrl || "")}" muted loop autoplay playsinline></video>
+                <div class="vs-reel-top">
+                  <span class="vs-reel-pill">🎬 ${vSec}s FIELD VIDEO</span>
+                  <span class="vs-reel-timer">0:00 / 0:${String(Math.round(vSec)).padStart(2, "0")}</span>
+                </div>
+                <div class="vs-reel-ctrls">
+                  <button type="button" class="vs-reel-cbtn" data-vid-mute>🔇</button>
+                  <button type="button" class="vs-reel-cbtn" data-vid-play>⏸</button>
+                </div>
+                <div class="vs-reel-prog"><div class="vs-reel-prog-fill"></div></div>
+              </div>
+            </div>`;
+        }
+      }
+
+      let quoteHtml = "";
+      if (p.quote && p.quote.authorName) {
+        quoteHtml = `<div class="vs-quote-card"><div style="font-size:.72rem;font-weight:850;color:#065f46;margin-bottom:2px">🔁 ${esc(p.quote.authorName)}</div><div style="font-size:.76rem;color:#334155">${esc(p.quote.text)}</div></div>`;
+      }
+
+      const cmts = (p.comments || []).slice().sort((a, b) => (Boolean(b.isSolution) - Boolean(a.isSolution)));
+      const cmtsHtml = cmts.map(c => {
+        const crm = roleMeta(c.role);
+        return `
+          <div class="vs-cmt-item ${c.parentId ? "is-reply" : ""} ${c.isSolution ? "solution" : ""}">
+            <div class="vs-av-ring sm role-${esc(c.role)}" data-open-uid="${esc(c.uid)}"><img class="vs-av-img" src="${esc(c.authorAvatar || PRESET_AVATARS[0])}" alt=""></div>
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:.72rem">
+                <strong style="cursor:pointer" data-open-uid="${esc(c.uid)}">${esc(c.authorName)}</strong>
+                ${c.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
+                <span class="vs-role-chip role-${esc(c.role)}">${crm.icon} ${isHi ? crm.hi : crm.en}</span>
+                ${c.isSolution ? `<span class="vs-sol-pill">✓ ${isHi ? "उपयोगी समाधान" : "Productivity Solution"}</span>` : ""}
+              </div>
+              <div style="font-size:.63rem;color:#64748b">${esc(c.position)}</div>
+              <div style="font-size:.77rem;line-height:1.44;color:#1e293b;margin-top:2px">${formatBodyHtml(locText(c.text))}</div>
+              <div style="display:flex;gap:11px;margin-top:4px;font-size:.65rem;font-weight:750;color:#64748b">
+                <button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#64748b" data-cmt-reply="${esc(p.id)}" data-cmt-author="${esc(c.authorName)}">↩ ${isHi ? "जवाब" : "Reply"}</button>
+                <button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#059669" data-cmt-sol="${esc(p.id)}::${esc(c.id)}">✓ ${isHi ? "सटीक उपाय" : "Helpful"}</button>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+
+      return `
+        <article class="vs-card" data-post-id="${esc(p.id)}">
+          ${ribbonHtml}
+          <div class="vs-card-hdr">
+            <div class="vs-author-box">
+              <div class="vs-av-ring role-${esc(p.role)}" data-open-uid="${esc(p.uid)}">
+                <img class="vs-av-img" src="${esc(p.authorAvatar || PRESET_AVATARS[0])}" alt="">
+                <span class="vs-av-emblem">${rm.icon}</span>
+              </div>
+              <div style="min-width:0;flex:1">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+                  <span class="vs-author-name" data-open-uid="${esc(p.uid)}">${esc(p.authorName)}</span>
+                  ${p.verified ? '<span class="vs-ver-tick" title="Verified">✓</span>' : ""}
+                  <span class="vs-role-chip role-${esc(p.role)}">${rm.icon} ${isHi ? rm.hi : rm.en}</span>
+                </div>
+                <div class="vs-author-pos">${esc(p.position)}</div>
+                <div class="vs-author-sub"><span>📍 ${esc(p.location || "India")}</span><span>•</span><span>${esc(String(p.createdAt || "Live").slice(5, 16))}</span></div>
+              </div>
+            </div>
+            <button type="button" style="border:none;background:transparent;color:var(--mut);font-size:.76rem;cursor:pointer;padding:4px" data-report-post="${esc(p.id)}" title="Report">🚩</button>
+          </div>
+
+          <div class="vs-ctx-row">
+            ${cropChip}
+            <span class="vs-ctx-tag">${topicObj.icon} ${isHi ? topicObj.hi : topicObj.en}</span>
+            <span class="vs-ctx-tag intent">${isHi ? intentObj.hi : intentObj.en}</span>
+          </div>
+
+          <div class="vs-text">${formatBodyHtml(locText(p.text))}</div>
+          ${mediaHtml}
+          ${quoteHtml}
+
+          <div class="vs-metrics-row">
+            <span class="vs-imp-badge">👁️ <span data-imp-cnt>${fmtCount(p.impressions)}</span> ${isHi ? "इम्प्रेशन" : "Impressions"}</span>
+            <span>${fmtCount(p.likes)} ${isHi ? "लाइक" : "Likes"} • ${p.commentsCount || cmts.length} ${isHi ? "चर्चा" : "Replies"} • ${fmtCount(p.reposts)} ${isHi ? "रीपोस्ट" : "Reposts"}</span>
+          </div>
+
+          <div class="vs-act-bar">
+            <button type="button" class="vs-act-btn ${liked ? "liked" : ""}" data-act-like="${esc(p.id)}">${liked ? "❤️" : "🤍"} <span>${fmtCount(p.likes)}</span></button>
+            <button type="button" class="vs-act-btn" data-act-focus-cmt="${esc(p.id)}">💬 <span>${p.commentsCount || cmts.length}</span></button>
+            <button type="button" class="vs-act-btn ${reposted ? "reposted" : ""}" data-act-repost="${esc(p.id)}">🔁 <span>${fmtCount(p.reposts)}</span></button>
+            <button type="button" class="vs-act-btn ${pinned ? "pinned" : ""}" data-act-pin="${esc(p.id)}">📌 <span>${fmtCount(p.pins)}</span></button>
+            <button type="button" class="vs-act-btn" data-act-share="${esc(p.id)}">📤 <span>${isHi ? "शेयर" : "Share"}</span></button>
+          </div>
+
+          <div class="vs-thread-wrap">
+            ${cmtsHtml ? `<div class="vs-cmt-list">${cmtsHtml}</div>` : ""}
+            <div class="vs-inline-reply">
+              <input type="text" class="vs-reply-inp" data-cmt-inp="${esc(p.id)}" placeholder="${isHi ? "उत्पादकता चर्चा में अपना सुझाव लिखें..." : "Add a productivity reply on this thread..."}" maxlength="600">
+              <button type="button" class="vs-reply-send" data-cmt-send="${esc(p.id)}">${isHi ? "भेजें ➤" : "Reply ➤"}</button>
+            </div>
+          </div>
+        </article>`;
+    }).join("");
+
+    stage.innerHTML = `
+      <div class="vs-feed-col">
+        <section class="vs-bento-top">
+          ${idHtml}
+          <div class="vs-qcomp">
+            <div class="vs-qcomp-input" id="vsQuickTextTrigger">
+              <span>✍️</span>
+              <span>${isHi ? "अपना कृषि अनुभव, फोटो या 10-सेकंड फील्ड वीडियो साझा करें..." : "Share a crop hack, field picture, or 10-sec productivity video..."}</span>
+            </div>
+            <div class="vs-qcomp-btns">
+              <button type="button" class="vs-qbtn" data-qmode="text">✍️ ${isHi ? "संवाद" : "Text"}</button>
+              <button type="button" class="vs-qbtn" data-qmode="photo">🖼️ ${isHi ? "फोटो" : "Picture"}</button>
+              <button type="button" class="vs-qbtn" data-qmode="video">🎬 ${isHi ? "10s वीडियो" : "10s Video"}</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="vs-prompt-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:.63rem;font-weight:850;color:#047857;text-transform:uppercase">⚡ ${isHi ? "आज का उत्पादकता संवाद" : "TODAY'S PRODUCTIVITY SAMBAD"}</span>
+            <button type="button" style="border:none;background:transparent;color:#047857;font-size:.72rem;font-weight:800;cursor:pointer" id="vsNextPromptBtn">${isHi ? "अगला विषय ↻" : "Next Topic ↻"}</button>
+          </div>
+          <div style="font-size:.8rem;font-weight:800;color:#0f172a;line-height:1.36">${esc(isHi ? pr.hi : pr.en)}</div>
+          <div><button type="button" class="dbtn share" style="height:29px;padding:0 12px;font-size:.71rem;width:auto" id="vsAnswerPromptBtn">💬 ${isHi ? "अपना अनुभव साझा करें →" : "Respond to Prompt →"}</button></div>
+        </section>
+
+        ${filterMemberUid ? `<div style="background:#0f172a;color:#fff;border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-size:.75rem;font-weight:750"><span>🔍 ${isHi ? "चयनित सदस्य की पोस्ट" : "Showing posts by selected member"}</span><button type="button" class="vs-id-btn" style="padding:3px 9px" id="vsClearMemFilterBtn">✕ ${isHi ? "सभी देखें" : "Show All"}</button></div>` : ""}
+
+        ${cardsHtml || `<div class="vs-card" style="padding:26px;text-align:center;color:var(--mut);font-size:.84rem">${isHi ? "इस श्रेणी में अभी कोई पोस्ट नहीं है। पहला संवाद शुरू करें!" : "No posts in this filter yet. Start the first productivity Sambad!"}</div>`}
+      </div>
+    `;
+
+    document.getElementById("vsSetupProfileTopBtn")?.addEventListener("click", openIdentityModal);
+    document.getElementById("vsEditProfileTopBtn")?.addEventListener("click", openIdentityModal);
+    document.getElementById("vsQuickTextTrigger")?.addEventListener("click", () => openComposeModal("text"));
+    stage.querySelectorAll("[data-qmode]").forEach(b => b.addEventListener("click", () => openComposeModal(b.getAttribute("data-qmode"))));
+
+    document.getElementById("vsNextPromptBtn")?.addEventListener("click", () => { promptIdx++; renderFeed(); });
+    document.getElementById("vsAnswerPromptBtn")?.addEventListener("click", () => {
+      openComposeModal("text", { topic: pr.topic, crop: pr.crop });
+    });
+    document.getElementById("vsClearMemFilterBtn")?.addEventListener("click", () => { filterMemberUid = ""; renderFeed(); });
+
+    stage.querySelectorAll("[data-open-uid]").forEach(el => {
+      el.addEventListener("click", e => { e.stopPropagation(); openMemberCard(el.getAttribute("data-open-uid")); });
+    });
+    stage.querySelectorAll("[data-zoom-img]").forEach(img => {
+      img.addEventListener("click", () => { if (typeof openModal === "function") openModal(img.getAttribute("data-zoom-img"), ""); });
+    });
+    stage.querySelectorAll("[data-jump-crop]").forEach(tag => {
+      tag.addEventListener("click", () => {
+        const cid = tag.getAttribute("data-jump-crop");
+        if (typeof selectCrop === "function") selectCrop(cid);
+      });
+    });
+
+    stage.querySelectorAll("[data-act-like]").forEach(b => b.addEventListener("click", () => toggleLike(b.getAttribute("data-act-like"), b)));
+    stage.querySelectorAll("[data-act-pin]").forEach(b => b.addEventListener("click", () => togglePin(b.getAttribute("data-act-pin"))));
+    stage.querySelectorAll("[data-act-repost]").forEach(b => b.addEventListener("click", () => openRepostPrompt(b.getAttribute("data-act-repost"))));
+    stage.querySelectorAll("[data-act-share]").forEach(b => b.addEventListener("click", () => sharePost(b.getAttribute("data-act-share"))));
+    stage.querySelectorAll("[data-act-focus-cmt]").forEach(b => {
+      b.addEventListener("click", () => {
+        const pid = b.getAttribute("data-act-focus-cmt");
+        stage.querySelector(`input[data-cmt-inp="${safeAttr(pid)}"]`)?.focus();
+      });
+    });
+
+    stage.querySelectorAll("[data-cmt-send]").forEach(b => {
+      b.addEventListener("click", () => {
+        const pid = b.getAttribute("data-cmt-send");
+        const inp = stage.querySelector(`input[data-cmt-inp="${safeAttr(pid)}"]`);
+        submitInlineComment(pid, inp, inp?.getAttribute("data-parent-id") || "");
+      });
+    });
+    stage.querySelectorAll("input[data-cmt-inp]").forEach(inp => {
+      inp.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitInlineComment(inp.getAttribute("data-cmt-inp"), inp, inp.getAttribute("data-parent-id") || "");
+        }
+      });
+    });
+    stage.querySelectorAll("[data-cmt-reply]").forEach(b => {
+      b.addEventListener("click", () => {
+        const pid = b.getAttribute("data-cmt-reply");
+        const who = b.getAttribute("data-cmt-author");
+        const inp = stage.querySelector(`input[data-cmt-inp="${safeAttr(pid)}"]`);
+        if (inp) { inp.value = `@${who} `; inp.focus(); }
+      });
+    });
+    stage.querySelectorAll("[data-cmt-sol]").forEach(b => {
+      b.addEventListener("click", () => {
+        const [pid, cid] = String(b.getAttribute("data-cmt-sol")).split("::");
+        const p = posts.find(x => x.id === pid);
+        const c = (p && p.comments || []).find(x => x.id === cid);
+        if (c) {
+          c.isSolution = !c.isSolution;
+          saveLocalPosts(); renderFeed();
+          postGas({ action: "vs_engage", kind: "mark_solution", postId: pid, commentId: cid });
+        }
+      });
+    });
+    stage.querySelectorAll("[data-report-post]").forEach(b => {
+      b.addEventListener("click", () => {
+        const pid = b.getAttribute("data-report-post");
+        postGas({ action: "vs_report", targetType: "post", targetId: pid, uid: getDeviceUid(), reason: "Flagged for moderation" });
+        if (typeof showToast === "function") showToast(isHi ? "🚩 समीक्षा हेतु रिपोर्ट भेज दी गई" : "🚩 Reported to moderation desk");
+      });
+    });
+
+    mountInteractive10sReels(stage);
+    observePostImpressions(stage);
+  }
+
+  function bootVadSambad() {
+    loadLocalState();
+    mountVadSambadDOM();
+    syncVadChromeLabels();
+    const h = location.hash || "";
+    if (h.includes("tab=vadsambad")) {
+      setTimeout(() => {
+        activateVadSambad(false);
+        const m = h.match(/post=([^&]+)/);
+        if (m && m[1]) {
+          setTimeout(() => {
+            const card = document.querySelector(`.vs-card[data-post-id="${safeAttr(decodeURIComponent(m[1]))}"]`);
+            card?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }, 220);
+        }
+      }, 40);
+    }
+  }
+
+  window.fpVadSambad = {
+    open: () => activateVadSambad(true),
+    closeComposer: closeComposer,
+    refresh: () => syncRemoteFeed(true)
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootVadSambad);
+  else bootVadSambad();
 })();

@@ -281,14 +281,6 @@
     <button class="btn" style="width:100%;height:39px;justify-content:center" onclick="loadDemoMode()">
       ✨ Preview Interactive Demo Dashboard
     </button>
-
-    <button class="btn" style="width:100%;height:37px;justify-content:center;margin-top:8px;background:#f8fafc" onclick="runServerDiagnostics()">
-      🩺 Run Live Server &amp; Path Diagnostics
-    </button>
-    <a class="btn" href="./debug.html" style="width:100%;height:37px;justify-content:center;margin-top:7px;background:#0f172a;color:#6ee7b7;border-color:#10b981">
-      🐞 Open Full Repair &amp; Cache Debugger (debug.html)
-    </a>
-    <div id="diagOut" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:#0f172a;color:#e2e8f0;font-size:.74rem;line-height:1.55;font-family:monospace;white-space:pre-wrap"></div>
   </div>
 </main>
 
@@ -305,6 +297,7 @@
     <button class="ntab" onclick="switchTab('agronomy', this)">🌾 Crops, Pests &amp; Search</button>
     <button class="ntab" onclick="switchTab('devices', this)">📱 All Visitors (<span id="tabDevCnt">0</span>)</button>
     <button class="ntab" onclick="switchTab('news', this)">📰 60w News Desk (<span id="tabNewsCnt">0</span>)</button>
+    <button class="ntab" onclick="switchTab('vadsambad', this)">💬 Vad Sambad (<span id="tabVsCnt">0</span>)</button>
     <button class="ntab" onclick="switchTab('stream', this)">⚡ Live Activity Stream</button>
   </div>
 
@@ -650,6 +643,91 @@
       </div>
     </div>
   </div>
+
+  <!-- TAB 7: VAD SAMBAD MODERATION & EXPERT VERIFICATION DESK -->
+  <div class="tab-pane" id="pane-vadsambad">
+    <div class="panel" style="margin-bottom:14px;background:linear-gradient(135deg,#081d14,#064e3b);color:#fff;border-color:#064e3b">
+      <div class="panel-hdr" style="margin-bottom:8px">
+        <div>
+          <h3 style="color:#fff;font-size:.98rem">💬 Vad Sambad — Social Productivity &amp; UGC Moderation Desk</h3>
+          <small style="color:#a7f3d0;display:block;margin-top:2px">Approve Verified ticks (✓) for Agri Experts &amp; Dealers, globally feature-pin standout productivity threads, and moderate community reports (Google Play UGC compliance).</small>
+        </div>
+      </div>
+      <div class="kpi-grid" id="vsAdminKpis" style="margin-bottom:0"></div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="panel">
+        <div class="panel-hdr">
+          <div>
+            <h3>🪪 Community Profiles &amp; Verification</h3>
+            <small>Grant or revoke blue Verified ✓ badges for Experts, Dealers &amp; FPOs</small>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Member &amp; Position</th>
+                <th>Role</th>
+                <th>Region</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="vsUsersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <div>
+            <h3>🚩 UGC Reports Queue</h3>
+            <small>Posts flagged by community members for review</small>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time (IST)</th>
+                <th>Target ID</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="vsReportsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <h3>📌 Community Posts, Impressions &amp; Global Pinning</h3>
+          <small>Feature high-impact crop trials at the top of Vad Sambad or remove spam</small>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Created</th>
+              <th>Author</th>
+              <th>Sambad Excerpt &amp; Media</th>
+              <th>Impressions / Likes / Replies</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="vsPostsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 </section>
 
 <script>
@@ -672,7 +750,7 @@ async function autoDetectConfiguredEndpoint(){
 
   if(!savedUrl){
     try {
-      const res = await fetch("./fp-bundle.js", { cache: "no-store" });
+      const res = await fetch("./fp-bundle.js?v=17.0", { cache: "no-store" });
       if(res.ok){
         const txt = await res.text();
         const m = txt.match(/analyticsEndpoint\s*:\s*["'](https:\/\/script\.google\.com\/[^"']+)["']/);
@@ -759,57 +837,6 @@ async function callGasApi(url, payload, timeoutMs = 14000){
   }
 }
 
-async function runServerDiagnostics(){
-  const box = document.getElementById("diagOut");
-  box.style.display = "block";
-  box.textContent = "Running live checks...\n";
-  const log = line => { box.textContent += line + "\n"; };
-
-  /* 1. Check GitHub Pages file placement */
-  for (const path of ["./index.html", "./fp-bundle.css", "./fp-bundle.js", "./sw.js", "./debug.html", "./data/states/registry.json"]) {
-    try {
-      const r = await fetch(path + "?_diag=" + Date.now(), { cache: "no-store" });
-      if(!r.ok){
-        log(`❌ MISSING ${path} -> HTTP ${r.status} (Upload flat v16.2 files at repo root!)`);
-      } else {
-        const bodyTxt = await r.text();
-        let verTag = "";
-        if(path.includes("fp-bundle.js")) verTag = bodyTxt.includes("v16.2-flat-debug") ? " [v16.2 Flat 3D+Hindi OK]" : " [⚠️ Unexpected version]";
-        if(path.includes("sw.js")) verTag = bodyTxt.includes("v16.2") ? " [SW v16.2 OK]" : " [⚠️ Old SW]";
-        log(`✅ GitHub Pages ${path} -> HTTP ${r.status}${verTag}`);
-      }
-    } catch(e){
-      log(`❌ Network error checking ${path}: ${e.message || e}`);
-    }
-  }
-
-  /* 2. Check Google Apps Script /exec endpoint */
-  const url = (document.getElementById("gasUrlInp").value || DEFAULT_GAS_URL || "").trim();
-  if(!url){
-    log("❌ Apps Script URL box is empty.");
-    return;
-  }
-  try {
-    const t0 = Date.now();
-    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "_ping=" + t0, {
-      method: "GET",
-      credentials: "omit",
-      cache: "no-store",
-      redirect: "follow"
-    });
-    const txt = await r.text();
-    const ms = Date.now() - t0;
-    try {
-      const j = JSON.parse(txt);
-      log(`✅ Apps Script Online (${ms}ms) -> ${j.service || "OK"} ${j.version || "v14"}`);
-    } catch(pe){
-      log(`❌ Apps Script returned HTML instead of JSON (${ms}ms):\n   ${decodeGasHtmlError(txt, r.status)}`);
-    }
-  } catch(e){
-    log(`❌ Apps Script unreachable: ${e.message || e}`);
-  }
-}
-
 async function connectSheet(){
   showErr("");
   const url = (document.getElementById("gasUrlInp").value || "").trim();
@@ -848,7 +875,7 @@ async function connectSheet(){
     activeSummary = data;
     openDashboardUI();
   } catch(err){
-    showErr(String(err && err.message ? err.message : "Could not reach Apps Script. Tap 'Run Live Server & Path Diagnostics' below."));
+    showErr(String(err && err.message ? err.message : "Could not reach Google Apps Script. Verify your internet connection and Web App deployment."));
   } finally {
     btn.disabled = false;
     btn.textContent = "Unlock Live Dashboard →";
@@ -923,6 +950,7 @@ function renderDashboard(d){
   document.getElementById("tabLeadCnt").textContent = k.totalLeads || 0;
   document.getElementById("tabDevCnt").textContent = k.totalDevices || 0;
   document.getElementById("tabNewsCnt").textContent = (d.pinnedNews || []).length;
+  document.getElementById("tabVsCnt").textContent = (d.vadSambad && d.vadSambad.stats ? d.vadSambad.stats.activePosts : 0);
 
   const instTotal = (k.apkDevices || 0) + (k.pwaDevices || 0);
   const instPct = k.totalDevices ? Math.round((instTotal / k.totalDevices) * 100) : 0;
@@ -974,6 +1002,7 @@ function renderDashboard(d){
   renderEventsTable();
   renderPinnedNewsTable();
   updateNewsCardPreview();
+  renderVadSambadAdmin();
 }
 
 function platBadge(p){
@@ -1186,6 +1215,22 @@ function loadDemoMode(){
       { uid:"fp_m4z09q", firstSeen:"2026-12-19 15:04:11", lastActive:"2026-12-19 15:08:45", sessions:1, actions:6, platform:"Mobile Web", state:"RJ", district:"Jaipur", lang:"hi", farmSize:"1 Acre", lastCrop:"wheat", name:"", mobile:"", role:"" },
       { uid:"fp_m4x82c", firstSeen:"2026-12-15 10:22:00", lastActive:"2026-12-19 13:25:10", sessions:5, actions:31, platform:"APK / TWA", state:"RJ", district:"Jaipur", lang:"hi", farmSize:"1 Acre", lastCrop:"tomato", name:"Balaji Krishi Seva Kendra", mobile:"9414056789", role:"Agri-Dealer" }
     ],
+    vadSambad: {
+      stats: { totalUsers: 5, activePosts: 5, totalImpressions: 7800, totalLikes: 551, totalComments: 5, openReports: 0 },
+      users: [
+        { uid: "vsu_expert_arvind", name: "Dr. Arvind Shekhawat", role: "expert", position: "Senior Agronomist • Wheat & Soil", location: "Jaipur, RJ", verified: true, status: "ACTIVE" },
+        { uid: "vsu_user_vikram", name: "Vikramaditya Singh", role: "user", position: "Founder • Marudhar Drip Farm", location: "Chomu, RJ", verified: true, status: "ACTIVE" },
+        { uid: "vsu_dealer_mahaveer", name: "Mahaveer Krishi Seva Kendra", role: "dealer", position: "Licensed Seed & IPM Counter", location: "Kota, RJ", verified: true, status: "ACTIVE" },
+        { uid: "vsu_farmer_rameshwar", name: "Rameshwar Meena", role: "farmer", position: "Mustard & Wheat Grower • 14 Bigha", location: "Dausa, RJ", verified: false, status: "ACTIVE" },
+        { uid: "vsu_student_priya", name: "Priya Choudhary", role: "student", position: "Final Year B.Sc. Agri • SKNAU", location: "Jobner, RJ", verified: false, status: "ACTIVE" }
+      ],
+      posts: [
+        { id: "vs_seed_expert_cri", createdAt: "2026-12-20 07:40", authorName: "Dr. Arvind Shekhawat", role: "expert", text: "Wheat 21-Day CRI rule: Avoid mixing Zinc Sulphate directly with DAP...", mediaType: "image", impressions: 2480, likes: 164, comments: 2, globalPinned: true, status: "ACTIVE" },
+        { id: "vs_seed_video_tomato", createdAt: "2026-12-20 08:45", authorName: "Vikramaditya Singh", role: "user", text: "10-sec field clip from our staked Tomato block: 1.2 bar drip + 24 sticky traps...", mediaType: "video", impressions: 1845, likes: 129, comments: 2, globalPinned: false, status: "ACTIVE" },
+        { id: "vs_seed_farmer_mustard", createdAt: "2026-12-20 09:10", authorName: "Rameshwar Meena", role: "farmer", text: "Side-by-side trial on 45S46 Mustard at 52 days: 00:52:34 + Boron...", mediaType: "image", impressions: 1390, likes: 94, comments: 1, globalPinned: false, status: "ACTIVE" }
+      ],
+      reports: []
+    },
     pinnedNews: [
       {
         id: "pin_demo_1",
@@ -1526,6 +1571,98 @@ function renderPinnedNewsTable(){
       </td>
     </tr>`;
   }).join("");
+}
+
+function renderVadSambadAdmin(){
+  const vs = (activeSummary && activeSummary.vadSambad) || { stats: {}, users: [], posts: [], reports: [] };
+  const st = vs.stats || {};
+  const kpiBox = document.getElementById("vsAdminKpis");
+  if(kpiBox){
+    kpiBox.innerHTML = `
+      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#a7f3d0">Members</small><b style="color:#fff">${st.totalUsers || 0}</b><span style="color:#cbd5e1">5 Roles Active</span></div>
+      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#a7f3d0">Active Posts</small><b style="color:#fff">${st.activePosts || 0}</b><span style="color:#cbd5e1">Text • Photo • 10s Video</span></div>
+      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#a7f3d0">Total Impressions</small><b style="color:#6ee7b7">${(st.totalImpressions || 0).toLocaleString("en-IN")}</b><span style="color:#cbd5e1">${st.totalLikes || 0} Likes • ${st.totalComments || 0} Replies</span></div>
+      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#a7f3d0">Open UGC Reports</small><b style="color:${(st.openReports||0)>0?'#fca5a5':'#6ee7b7'}">${st.openReports || 0}</b><span style="color:#cbd5e1">Play Policy Guard</span></div>
+    `;
+  }
+
+  const uTb = document.getElementById("vsUsersTbody");
+  if(uTb){
+    const uList = vs.users || [];
+    uTb.innerHTML = uList.length ? uList.map(u => `<tr>
+      <td><strong>${esc(u.name)}</strong> ${u.verified ? '<span class="pill pwa">✓ Verified</span>' : ''}<small style="display:block;color:var(--mut)">${esc(u.position || "")}</small></td>
+      <td style="text-transform:uppercase;font-size:.72rem;font-weight:800">${esc(u.role)}</td>
+      <td>${esc(u.location || "—")}</td>
+      <td><span class="pill ${u.status==='BLOCKED'?'web':'apk'}">${esc(u.status || "ACTIVE")}</span></td>
+      <td style="white-space:nowrap">
+        <button type="button" class="btn" style="height:27px;padding:0 8px;font-size:.71rem" onclick="runVsModAction('verify_user','${esc(u.uid)}')">${u.verified ? "Unverify" : "✓ Verify"}</button>
+        <button type="button" class="btn" style="height:27px;padding:0 8px;font-size:.71rem;color:#991b1b" onclick="runVsModAction('block_user','${esc(u.uid)}')">${u.status==='BLOCKED' ? "Unblock" : "🚫 Block"}</button>
+      </td>
+    </tr>`).join("") : `<tr><td colspan="5" style="text-align:center;padding:16px;color:var(--mut)">No Vad Sambad profiles registered in Google Sheets yet.</td></tr>`;
+  }
+
+  const rTb = document.getElementById("vsReportsTbody");
+  if(rTb){
+    const rList = vs.reports || [];
+    rTb.innerHTML = rList.length ? rList.map(r => `<tr>
+      <td style="font-size:.73rem;color:var(--mut)">${esc(r.ts)}</td>
+      <td><code>${esc(r.targetId)}</code></td>
+      <td>${esc(r.reason)}</td>
+      <td><span class="pill ${r.status==='OPEN'?'pin':'apk'}">${esc(r.status)}</span></td>
+      <td><button type="button" class="btn" style="height:27px;padding:0 8px;font-size:.71rem" onclick="runVsModAction('resolve_report','${esc(r.targetId)}')">✓ Resolve</button></td>
+    </tr>`).join("") : `<tr><td colspan="5" style="text-align:center;padding:16px;color:var(--mut)">✅ 0 flagged posts — community stream is clean.</td></tr>`;
+  }
+
+  const pTb = document.getElementById("vsPostsTbody");
+  if(pTb){
+    const pList = vs.posts || [];
+    pTb.innerHTML = pList.length ? pList.map(p => `<tr>
+      <td style="white-space:nowrap;font-size:.73rem;color:var(--mut)">${esc(p.createdAt)}</td>
+      <td><strong>${esc(p.authorName)}</strong><small style="display:block;color:var(--mut);text-transform:uppercase">${esc(p.role)}</small></td>
+      <td>
+        ${p.globalPinned ? '<span class="pill pin">📌 Featured Top</span> ' : ''}
+        <span class="pill web" style="text-transform:uppercase">${esc(p.mediaType || "text")}</span>
+        <div style="margin-top:3px;font-size:.78rem;color:var(--txt)">${esc(p.text)}</div>
+      </td>
+      <td style="white-space:nowrap;font-size:.76rem;font-weight:700">👁️ ${p.impressions || 0} • ❤️ ${p.likes || 0} • 💬 ${p.comments || 0}</td>
+      <td><span class="pill ${p.status==='ACTIVE'?'apk':'web'}">${esc(p.status)}</span></td>
+      <td style="white-space:nowrap">
+        <button type="button" class="btn" style="height:27px;padding:0 8px;font-size:.71rem" onclick="runVsModAction('feature_pin_post','${esc(p.id)}')">${p.globalPinned ? "Unpin" : "📌 Feature"}</button>
+        ${p.status === "ACTIVE" ? `<button type="button" class="btn" style="height:27px;padding:0 8px;font-size:.71rem;color:#991b1b" onclick="runVsModAction('remove_post','${esc(p.id)}')">🗑️ Remove</button>` : ""}
+      </td>
+    </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;padding:16px;color:var(--mut)">No user posts stored in VS_Posts yet.</td></tr>`;
+  }
+}
+
+async function runVsModAction(modAction, targetId){
+  if(isDemo){
+    const vs = activeSummary.vadSambad;
+    if(modAction === "verify_user"){
+      const u = vs.users.find(x => x.uid === targetId);
+      if(u) u.verified = !u.verified;
+    } else if(modAction === "block_user"){
+      const u = vs.users.find(x => x.uid === targetId);
+      if(u) u.status = u.status === "BLOCKED" ? "ACTIVE" : "BLOCKED";
+    } else if(modAction === "feature_pin_post"){
+      const p = vs.posts.find(x => x.id === targetId);
+      if(p) p.globalPinned = !p.globalPinned;
+    } else if(modAction === "remove_post"){
+      const p = vs.posts.find(x => x.id === targetId);
+      if(p) p.status = "REMOVED";
+    }
+    renderVadSambadAdmin();
+    return;
+  }
+  const gasUrl = (document.getElementById("gasUrlInp").value || localStorage.getItem(LS_URL_KEY) || "").trim();
+  const key = (document.getElementById("passInp").value || localStorage.getItem(LS_PASS_KEY) || "").trim();
+  try {
+    const res = await callGasApi(gasUrl, { action: "vs_admin_mod", key: key, modAction: modAction, targetId: targetId }, 18000);
+    if(res && res.ok && res.vadSambad){
+      activeSummary.vadSambad = res.vadSambad;
+      document.getElementById("tabVsCnt").textContent = (res.vadSambad.stats && res.vadSambad.stats.activePosts) || 0;
+      renderVadSambadAdmin();
+    }
+  } catch(e){}
 }
 
 autoDetectConfiguredEndpoint();

@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v16.2";
-const DATA_CACHE  = "fasal-panna-data-v16.2";
+const SHELL_CACHE = "fasal-panna-shell-v17.0";
+const DATA_CACHE  = "fasal-panna-data-v17.0";
 
 const CORE_SHELL = [
   "./",
@@ -11,8 +11,8 @@ const CORE_SHELL = [
   "./icon-maskable-192.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
-  "./fp-bundle.css?v=16.2",
-  "./fp-bundle.js?v=16.2"
+  "./fp-bundle.css?v=17.0",
+  "./fp-bundle.js?v=17.0"
 ];
 
 self.addEventListener("install", event => {
@@ -37,27 +37,18 @@ self.addEventListener("activate", event => {
   );
 });
 
-self.addEventListener("message", event => {
-  if (!event.data) return;
-  if (event.data.type === "SKIP_WAITING") self.skipWaiting();
-  if (event.data.type === "NUKE_CACHE") {
-    caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k))));
-  }
-});
-
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  /* Never cache Google Apps Script, Translation APIs, Admin Console, Standalone Debugger, .apk, or assetlinks */
+  /* Bypass caching for Google Apps Script, Translation APIs, Admin Console, .apk, and assetlinks */
   if (
     url.hostname.includes("script.google.com") ||
     url.hostname.includes("script.googleusercontent.com") ||
     url.hostname.includes("translate.googleapis.com") ||
     url.hostname.includes("mymemory.translated.net") ||
     url.pathname.endsWith("/admin.html") ||
-    url.pathname.endsWith("/debug.html") ||
     url.pathname.endsWith(".apk") ||
     url.pathname.includes("/.well-known/")
   ) {
@@ -85,7 +76,7 @@ self.addEventListener("fetch", event => {
 
   if (url.origin !== self.location.origin) return;
 
-  /* 1. HTML Page Navigations: Network-First (4s timeout) so fresh GitHub commits appear immediately */
+  /* 1. HTML Page Navigations: Network-First (4s timeout) -> offline shell fallback */
   if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")) {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async cache => {

@@ -4022,3 +4022,197 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
   justify-content: space-between!important;
   gap: 7px!important;
 }
+
+/* =====================================================================
+   FASAL PANNA v34.0 — HIGH-FOOTFALL VERTICAL PIVOT, LIVE PULSE BENTO
+   & MOBILE THUMB-ZONE BOTTOM NAVIGATION DOCK
+   ===================================================================== */
+
+/* 1. Canonical Glider Positions: [1] Community (0%) | [2] 60w News (100%) | [3] Crop Guide (200%) */
+body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(0%, 0, 0)!important}
+body[data-vertical="news"] .fp-mode-glider{transform: translate3d(100%, 0, 0)!important}
+body[data-vertical="crop"] .fp-mode-glider{transform: translate3d(200%, 0, 0)!important}
+
+/* 2. Today's Live Agri-Pulse & Discovery Bento (Top of Tab #1 Community) */
+.vs-pulse-hub{
+  background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+  border-radius: 16px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+}
+.vs-pulse-grid{
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 7px;
+}
+.vs-ptile{
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 7px 9px;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  transition: transform .13s ease, border-color .15s ease;
+}
+.vs-ptile:active{transform: scale(.98)}
+.vs-ptile.mandi{background: linear-gradient(135deg, #f0fdf4, #ffffff); border-color: #bbf7d0}
+.vs-ptile.wx{background: linear-gradient(135deg, #eff6ff, #ffffff); border-color: #bfdbfe}
+.vs-pt-eyebrow{
+  font-size: .59rem; font-weight: 900; letter-spacing: .35px;
+  text-transform: uppercase; color: #64748b;
+  display: flex; align-items: center; gap: 4px;
+}
+.vs-pt-dot{width: 6px; height: 6px; border-radius: 50%; background: #10b981; display: inline-block}
+.vs-pt-main{
+  font-size: .75rem; font-weight: 900; color: #0f172a;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vs-pt-delta{font-size: .65rem; font-weight: 800; color: #059669}
+.vs-ptile.wx .vs-pt-delta{color: #2563eb}
+
+.vs-pulse-wire{
+  width: 100%; border: 1px solid #fed7aa;
+  background: linear-gradient(90deg, #fff7ed 0%, #ffffff 100%);
+  border-radius: 11px; padding: 6px 9px;
+  display: flex; align-items: center; gap: 7px;
+  cursor: pointer; text-align: left; min-width: 0;
+}
+.vs-pw-tag{
+  background: #ea580c; color: #ffffff;
+  font-size: .58rem; font-weight: 900; padding: 2px 6px;
+  border-radius: 6px; flex-shrink: 0; letter-spacing: .3px;
+}
+.vs-pw-txt{
+  font-size: .72rem; font-weight: 800; color: #1e293b;
+  flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vs-pw-go{font-size: .67rem; font-weight: 900; color: #ea580c; flex-shrink: 0}
+
+.vs-pulse-rxrail{
+  display: flex; align-items: center; gap: 6px;
+  overflow-x: auto; scrollbar-width: none; padding: 1px 0;
+}
+.vs-pulse-rxrail::-webkit-scrollbar{display: none}
+.vs-rx-jump{
+  height: 27px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a;
+  font-size: .68rem; font-weight: 850; white-space: nowrap;
+  cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
+}
+.vs-rx-jump.reels{
+  background: linear-gradient(135deg, #1e1b4b, #312e81);
+  border-color: #4338ca; color: #ffffff;
+}
+.vs-rx-jump.crop{background: #ecfdf5; border-color: #a7f3d0; color: #065f46}
+
+/* Cross-Vertical Bridge Pills on 60w News & Crop Guide Cards */
+.fp-xbridge-pill{
+  border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8;
+  border-radius: 999px; padding: 2.5px 9px; font-size: .66rem; font-weight: 900;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+  flex-shrink: 0; text-decoration: none;
+}
+.fp-xbridge-pill:active{transform: scale(.96)}
+
+/* 3. Mobile Thumb-Zone Bottom Navigation Dock (< 1024px) */
+.fp-bottom-dock{display: none}
+
+@media (max-width: 1023px) {
+  body.fp-bnav-ready .app .fp-mode-bar,
+  body.fp-bnav-ready #vadFabCompose{
+    display: none!important;
+  }
+  body.fp-bnav-ready #vadSambadStage{
+    padding-bottom: 18px;
+  }
+
+  .fp-bottom-dock{
+    display: grid;
+    grid-template-columns: 1.08fr 1.05fr 0.92fr 1.05fr 0.9fr;
+    align-items: center;
+    gap: 2px;
+    height: calc(56px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+    background: #ffffff;
+    border-top: 1px solid rgba(15, 23, 42, 0.1);
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
+    flex-shrink: 0;
+    z-index: 28;
+  }
+  .fp-bottom-dock.dark-reels{
+    background: #060c1c;
+    border-top-color: rgba(255, 255, 255, 0.12);
+  }
+  .fp-bottom-dock.dark-reels .fp-bnav-btn{color: #94a3b8}
+  .fp-bottom-dock.dark-reels .fp-bnav-btn.on[data-bnav="vad"]{background: rgba(37, 99, 235, 0.22); color: #93c5fd}
+
+  .fp-bnav-btn{
+    height: 46px; border: none; border-radius: 12px;
+    background: transparent; color: #64748b;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; cursor: pointer; position: relative;
+    font-size: .63rem; font-weight: 800;
+    transition: color .15s ease, background .15s ease, transform .12s ease;
+  }
+  .fp-bnav-btn:active{transform: scale(.94)}
+  .fp-bnav-ico{font-size: 1.02rem; line-height: 1}
+  .fp-bnav-lbl{white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%}
+  .fp-bnav-cnt{
+    position: absolute; top: 3px; right: 8px;
+    min-width: 16px; height: 15px; padding: 0 4px;
+    border-radius: 999px; background: #e2e8f0; color: #334155;
+    font-size: .56rem; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  .fp-bnav-btn.on[data-bnav="vad"]{color: #1d4ed8; background: #eff6ff}
+  .fp-bnav-btn.on[data-bnav="vad"] .fp-bnav-cnt{background: #2563eb; color: #ffffff}
+  .fp-bnav-btn.on[data-bnav="news"]{color: #c2410c; background: #fff7ed}
+  .fp-bnav-btn.on[data-bnav="news"] .fp-bnav-cnt{background: #ea580c; color: #ffffff}
+  .fp-bnav-btn.on[data-bnav="crop"]{color: #047857; background: #ecfdf5}
+
+  .fp-bnav-compose{
+    height: 40px; border: none; border-radius: 999px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #ffffff; font-size: .72rem; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    cursor: pointer; box-shadow: 0 5px 14px rgba(37, 99, 235, 0.32);
+  }
+  .fp-bnav-compose:active{transform: scale(.94)}
+}
+
+/* =====================================================================
+   FASAL PANNA v34.1 — DESKTOP WIDESCREEN DE-DUPLICATION & RAIL POLISH
+   On >= 1024px, Right Sidebar already shows Mandi, Weather & 60w Wire,
+   so #vsDailyPulseHub slims down to a 1-row Quick Reels & Crop Rx strip!
+   ===================================================================== */
+@media (min-width: 1024px) {
+  .fp-bottom-dock{display: none!important}
+
+  body.fp-desk-ready .vs-pulse-hub{
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 2px 2px 0;
+  }
+  body.fp-desk-ready .vs-pulse-grid,
+  body.fp-desk-ready .vs-pulse-wire{
+    display: none!important;
+  }
+  body.fp-desk-ready .vs-rx-jump{
+    height: 30px;
+    padding: 0 12px;
+    font-size: .72rem;
+  }
+  .fpd-vbtn .fpd-vcnt + kbd{
+    margin-left: 2px;
+  }
+}

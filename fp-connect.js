@@ -1016,7 +1016,7 @@
    FASAL PANNA v21.0 — INTERACTIVE UPPER MODULE & VERTICAL GESTURE ENGINE
    ======================================================================= */
 (function initUpperModuleUXV20() {
-  const VERTICAL_ORDER = ["crop", "news", "vad"];
+  const VERTICAL_ORDER = ["vad", "news", "crop"];
 
   function isHi() {
     return (typeof lang !== "undefined" && lang === "hi") || (document.getElementById("langBtn")?.textContent?.trim() === "EN");
@@ -2250,8 +2250,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v33")) {
-          sessionStorage.setItem("fp_sw_reloaded_v33", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v34_1")) {
+          sessionStorage.setItem("fp_sw_reloaded_v34_1", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -3018,7 +3018,7 @@
 
       if (curVert === "vad") {
         queueLeafElements([
-          "#vadSambadStage .vs-slim-trigger", "#vadSambadStage .vs-role-subtle", "#vadSambadStage .vs-role-chip",
+          "#vsPulseNewsBtn .vs-pw-txt", "#vsPulseWxBtn .vs-pt-main", "#vadSambadStage .vs-slim-trigger", "#vadSambadStage .vs-role-subtle", "#vadSambadStage .vs-role-chip",
           "#vadSambadStage .vs-poll-q", "#vadSambadStage .vs-poll-otxt", "#vadSambadStage .vs-poll-foot",
           "#vadSambadStage .vs-or-txt > span:last-child", "#vadSambadStage .vs-ps-rchip", "#vadSambadStage .vs-mpc-btn span",
           "#vadSambadStage .dm-pop-cta", "#vadSambadStage .vr-caption", "#vadSambadStage #vrGlobalSoundPill span", "#vadSambadStage #vrCreateReelBtn span"
@@ -3330,9 +3330,9 @@
       </div>
       <nav class="fpd-vnav" aria-label="Main Verticals">
         <div class="fpd-sec-lbl" id="fpdSecVerts">PLATFORM VERTICALS</div>
-        <button type="button" class="fpd-vbtn on" id="fpdNavCrop" onclick="window.fpSwitchVertical('crop')"><span class="fpd-vico crop">🌾</span><span class="fpd-vlbl" id="fpdLblCrop">Crop Guide</span><kbd>1</kbd></button>
-        <button type="button" class="fpd-vbtn" id="fpdNavNews" onclick="window.fpSwitchVertical('news')"><span class="fpd-vico news">📰</span><span class="fpd-vlbl" id="fpdLblNews">60w News</span><span class="fpd-vcnt" id="fpdCntNews">35</span></button>
-        <button type="button" class="fpd-vbtn" id="fpdNavVad" onclick="window.fpSwitchVertical('vad')"><span class="fpd-vico vad">🌐</span><span class="fpd-vlbl" id="fpdLblVad">Community</span><span class="fpd-vcnt vad" id="fpdCntVad">7</span></button>
+        <button type="button" class="fpd-vbtn on" id="fpdNavVad" onclick="window.fpSwitchVertical('vad')"><span class="fpd-vico vad">🌐</span><span class="fpd-vlbl" id="fpdLblVad">Community</span><span class="fpd-vcnt vad" id="fpdCntVad">7</span><kbd>1</kbd></button>
+        <button type="button" class="fpd-vbtn" id="fpdNavNews" onclick="window.fpSwitchVertical('news')"><span class="fpd-vico news">⚡</span><span class="fpd-vlbl" id="fpdLblNews">60w News</span><span class="fpd-vcnt" id="fpdCntNews">35</span><kbd>2</kbd></button>
+        <button type="button" class="fpd-vbtn" id="fpdNavCrop" onclick="window.fpSwitchVertical('crop')"><span class="fpd-vico crop">🌾</span><span class="fpd-vlbl" id="fpdLblCrop">Crop Guide</span><kbd>3</kbd></button>
       </nav>
       <div class="fpd-subnav-card" id="fpdContextSubnav"></div>
       <div class="fpd-spacer"></div>
@@ -3354,7 +3354,7 @@
       <section class="fpd-qr-footer" onclick="openAppShare()"><canvas id="fpdMiniQrCanvas" width="54" height="54"></canvas><div style="min-width:0;flex:1"><strong id="fpdQrTitle">📲 Open on Mobile Phone</strong><small id="fpdQrSub">Scan QR for offline field PWA • fasalpanna.in</small></div></section>
     `;
 
-    document.getElementById("fpdBrandHome")?.addEventListener("click", () => window.fpSwitchVertical && window.fpSwitchVertical("crop"));
+    document.getElementById("fpdBrandHome")?.addEventListener("click", () => window.fpSwitchVertical && window.fpSwitchVertical("vad"));
     document.getElementById("fpdOpenLangBtn")?.addEventListener("click", openLanguageStudioSheet);
     document.getElementById("fpdMeCardBtn")?.addEventListener("click", () => window.openGlobalIdentityHub && window.openGlobalIdentityHub());
     document.getElementById("fpdSeeAllPeersBtn")?.addEventListener("click", () => window.fpVadSambad && window.fpVadSambad.openFilter("peers"));
@@ -3363,9 +3363,9 @@
       const tag = document.activeElement?.tagName || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.querySelector(".sheet-backdrop.open")) return;
       if (e.key === "/") { e.preventDefault(); if (typeof openSheet === "function") openSheet("searchSheet"); }
-      else if (e.key === "1") window.fpSwitchVertical && window.fpSwitchVertical("crop");
+      else if (e.key === "1") window.fpSwitchVertical && window.fpSwitchVertical("vad");
       else if (e.key === "2") window.fpSwitchVertical && window.fpSwitchVertical("news");
-      else if (e.key === "3") window.fpSwitchVertical && window.fpSwitchVertical("vad");
+      else if (e.key === "3") window.fpSwitchVertical && window.fpSwitchVertical("crop");
     });
     setTimeout(() => {
       const qrCv = document.getElementById("fpdMiniQrCanvas");
@@ -3375,7 +3375,7 @@
 
   function syncDesktopSidebars() {
     if (window.innerWidth < 1024 || !document.getElementById("fpDeskLeftRail")) return;
-    const curV = document.body.getAttribute("data-vertical") || "crop";
+    const curV = document.body.getAttribute("data-vertical") || "vad";
     const meta = getLangMeta(displayLang);
     const dict = getDict(meta);
 
@@ -3460,6 +3460,41 @@
           setTimeout(() => window.fpVadSambad.openMember(row.getAttribute("data-desk-puid")), 60);
         }));
       }
+
+      /* Populate Right-Rail 60w Agri-Business Wire (Top 3 Live Stories -> Click Jumps to Specific Story!) */
+      const wireBox = document.getElementById("fpdNewsWire");
+      if (wireBox) {
+        let stories = [];
+        try {
+          const cachedN = JSON.parse(localStorage.getItem("fp_live_news_v16_3") || localStorage.getItem("fp_live_news_v15") || "null");
+          if (cachedN && Array.isArray(cachedN.items)) stories = cachedN.items.slice(0, 3);
+        } catch (e) {}
+        if (!stories.length) {
+          document.querySelectorAll("#newsSlidesHost .slide").forEach((sl, idx) => {
+            if (idx < 3) {
+              const h = sl.querySelector(".nheadline")?.textContent?.trim() || "";
+              const s = sl.querySelector(".nsrc-badge")?.textContent?.replace("✓", "").trim() || "60w Desk";
+              if (h) stories.push({ title: h, source: s });
+            }
+          });
+        }
+        if (stories.length) {
+          wireBox.innerHTML = stories.map((st, sIdx) => {
+            const rawT = typeof st.title === "object" ? (meta.base === "hi" ? (st.title.hi || st.title.en) : (st.title.en || st.title.hi)) : st.title;
+            const cleanT = decodeEntities(String(rawT || "")).trim();
+            return `<div class="fpd-wire-item" data-desk-nwire="${sIdx}"><small>${esc(st.source || "60w Live")}</small><div>${esc(cleanT.slice(0, 96))}${cleanT.length > 96 ? "…" : ""}</div></div>`;
+          }).join("");
+          wireBox.querySelectorAll("[data-desk-nwire]").forEach(item => {
+            item.addEventListener("click", () => {
+              const targetIdx = Number(item.getAttribute("data-desk-nwire") || 0);
+              if (window.fpSwitchVertical) window.fpSwitchVertical("news");
+              setTimeout(() => {
+                document.querySelector(`#newsRail [data-jump="${targetIdx}"]`)?.click();
+              }, 70);
+            });
+          });
+        }
+      }
     } finally {
       endMutationGuard();
     }
@@ -3534,4 +3569,324 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPanIndiaAndDesktopV33);
   else bootPanIndiaAndDesktopV33();
+})();
+
+/* =======================================================================
+   FASAL PANNA v34.0 — HIGH-FOOTFALL VERTICAL PIVOT & THUMB-DOCK ENGINE
+   Canonical Order: [1] 🌐 Community (Default Home) -> [2] ⚡ 60w News -> [3] 🌾 Crop Guide
+   ======================================================================= */
+(function initFasalPannaHighFootfallPivotV34() {
+  const PIVOT_DICT = {
+    en: { comm: "Community", news: "60w News", crop: "Crop Rx", post: "Post", mandi: "Mandi", mandiPulse: "LIVE MANDI", sprayPulse: "SPRAY RADAR", reels: "🎬 Reels", askPeers: "💬 Ask Peers ↗", discuss: "💬 Discuss", read: "Read →" },
+    hi: { comm: "समुदाय", news: "60w ख़बरें", crop: "फ़सल गाइड", post: "पोस्ट", mandi: "मंडी", mandiPulse: "लाइव मंडी", sprayPulse: "स्प्रे मौसम", reels: "🎬 रील्स", askPeers: "💬 किसान चर्चा ↗", discuss: "💬 चर्चा करें", read: "पढ़ें →" },
+    mr: { comm: "समुदाय", news: "60w बातम्या", crop: "पीक गाइड", post: "पोस्ट", mandi: "बाजारभाव", mandiPulse: "थेट बाजारभाव", sprayPulse: "फवारणी हवामान", reels: "🎬 रील्स", askPeers: "💬 शेतकरी चर्चा ↗", discuss: "💬 चर्चा", read: "वाचा →" },
+    gu: { comm: "સમુદાય", news: "60w સમાચાર", crop: "પાક ગાઇડ", post: "પોસ્ટ", mandi: "મંડી", mandiPulse: "લાઇવ મંડી", sprayPulse: "સ્પ્રે હવામાન", reels: "🎬 રીલ્સ", askPeers: "💬 ખેડૂત ચર્ચા ↗", discuss: "💬 ચર્ચા", read: "વાંચો →" },
+    pa: { comm: "ਭਾਈਚਾਰਾ", news: "60w ਖ਼ਬਰਾਂ", crop: "ਫ਼ਸਲ ਗਾਈਡ", post: "ਪੋਸਟ", mandi: "ਮੰਡੀ", mandiPulse: "ਲਾਈਵ ਮੰਡੀ", sprayPulse: "ਸਪਰੇਅ ਮੌਸਮ", reels: "🎬 ਰੀਲਾਂ", askPeers: "💬 ਕਿਸਾਨ ਚਰਚਾ ↗", discuss: "💬 ਚਰਚਾ", read: "ਪੜ੍ਹੋ →" },
+    bn: { comm: "কমিউনিটি", news: "60w সংবাদ", crop: "ফসল গাইড", post: "পোস্ট", mandi: "মান্ডি", mandiPulse: "লাইভ মান্ডি", sprayPulse: "স্প্রে আবহাওয়া", reels: "🎬 রিলস", askPeers: "💬 কৃষি আলোচনা ↗", discuss: "💬 আলোচনা", read: "পড়ুন →" },
+    te: { comm: "కమ్యూనిటీ", news: "60w వార్తలు", crop: "పంట గైడ్", post: "పోస్ట్", mandi: "మండి", mandiPulse: "లైవ్ మండి", sprayPulse: "స్ప్రే వాతావరణం", reels: "🎬 రీల్స్", askPeers: "💬 రైతు చర్చ ↗", discuss: "💬 చర్చ", read: "చదవండి →" },
+    ta: { comm: "சமூகம்", news: "60w செய்தி", crop: "பயிர்", post: "பதிவு", mandi: "மண்டி", mandiPulse: "நேரடி மண்டி", sprayPulse: "தெளிப்பு வானிலை", reels: "🎬 ரீல்ஸ்", askPeers: "💬 விவசாயி விவாதம் ↗", discuss: "💬 விவாதி", read: "படிக்க →" },
+    kn: { comm: "ಸಮುದಾಯ", news: "60w ಸುದ್ದಿ", crop: "ಬೆಳೆ ಗೈಡ್", post: "ಪೋಸ್ಟ್", mandi: "ಮಂಡಿ", mandiPulse: "ಲೈವ್ ಮಂಡಿ", sprayPulse: "ಸ್ಪ್ರೇ ಹವಾಮಾನ", reels: "🎬 ರೀಲ್ಸ್", askPeers: "💬 ರೈತ ಚರ್ಚೆ ↗", discuss: "💬 ಚರ್ಚಿಸಿ", read: "ಓದಿ →" },
+    ml: { comm: "കമ്മ്യൂണിറ്റി", news: "60w വാർത്ത", crop: "വിള ഗൈഡ്", post: "പോസ്റ്റ്", mandi: "മണ്ഡി", mandiPulse: "ലൈവ് മണ്ഡി", sprayPulse: "സ്പ്രേ കാലാവസ്ഥ", reels: "🎬 റീൽസ്", askPeers: "💬 കർഷക ചർച്ച ↗", discuss: "💬 ചർച്ച", read: "വായിക്കുക →" },
+    or: { comm: "ସମ୍ପ୍ରଦାୟ", news: "60w ଖବର", crop: "ଫସଲ ଗାଇଡ୍", post: "ପୋଷ୍ଟ", mandi: "ମଣ୍ଡି", mandiPulse: "ଲାଇଭ୍ ମଣ୍ଡି", sprayPulse: "ସ୍ପ୍ରେ ପାଣିପାଗ", reels: "🎬 ରିଲ୍ସ", askPeers: "💬 ଚାଷୀ ଆଲୋଚନା ↗", discuss: "💬 ଆଲୋଚନା", read: "ପଢନ୍ତୁ →" },
+    as: { comm: "সমুদায়", news: "60w বাতৰি", crop: "শস্য গাইড", post: "পোষ্ট", mandi: "মাণ্ডি", mandiPulse: "লাইভ মাণ্ডি", sprayPulse: "স্প্ৰে বতৰ", reels: "🎬 ৰিলছ", askPeers: "💬 কৃষক আলোচনা ↗", discuss: "💬 আলোচনা", read: "পঢ়ক →" },
+    ur: { comm: "کمیونٹی", news: "60w خبریں", crop: "فصل گائیڈ", post: "پوسٹ", mandi: "منڈی", mandiPulse: "لائیو منڈی", sprayPulse: "اسپرے موسم", reels: "🎬 ریلز", askPeers: "💬 کسان گفتگو ↗", discuss: "💬 گفتگو", read: "پڑھیں →" }
+  };
+
+  let syncBusy = false;
+  let lastBentoSignature = "";
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function getActiveLangCode() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getCode === "function") return window.fpIndicLang.getCode();
+    return (typeof lang !== "undefined" && lang === "hi") ? "hi" : "en";
+  }
+
+  function getPivotLabels() {
+    const code = getActiveLangCode();
+    const meta = (window.fpIndicLang && window.fpIndicLang.getMeta) ? window.fpIndicLang.getMeta() : { base: code === "hi" ? "hi" : "en" };
+    return Object.assign({}, PIVOT_DICT.en, meta.base === "hi" ? PIVOT_DICT.hi : {}, PIVOT_DICT[code] || {});
+  }
+
+  /* 1. Ensure Canonical Order Across Top Bar & Desktop Rail: [1] Community -> [2] 60w News -> [3] Crop Guide */
+  function enforceCanonicalVerticalOrder() {
+    const modeBar = document.querySelector(".fp-mode-bar");
+    const glider  = modeBar?.querySelector(".fp-mode-glider");
+    const vadBtn  = document.getElementById("fpTabVadBtn");
+    const newsBtn = document.getElementById("fpTabNewsBtn");
+    const cropBtn = document.getElementById("fpTabCropBtn");
+    if (modeBar && vadBtn && newsBtn && cropBtn) {
+      const kids = Array.from(modeBar.children);
+      if (kids.indexOf(vadBtn) > kids.indexOf(newsBtn) || kids.indexOf(newsBtn) > kids.indexOf(cropBtn)) {
+        if (glider) modeBar.appendChild(glider);
+        modeBar.appendChild(vadBtn);
+        modeBar.appendChild(newsBtn);
+        modeBar.appendChild(cropBtn);
+      }
+    }
+  }
+
+  /* 2. Mount Mobile Ergonomic Thumb-Zone Bottom Dock (< 1024px) */
+  function mountMobileBottomDock() {
+    const appEl = document.querySelector(".app");
+    if (!appEl || document.getElementById("fpBottomDock")) return;
+
+    const nav = document.createElement("nav");
+    nav.id = "fpBottomDock";
+    nav.className = "fp-bottom-dock";
+    nav.setAttribute("aria-label", "Primary Platform Navigation");
+    nav.innerHTML = `
+      <button type="button" class="fp-bnav-btn on" data-bnav="vad">
+        <span class="fp-bnav-ico">🌐</span>
+        <span class="fp-bnav-lbl" id="fpBnavLblVad">Community</span>
+        <span class="fp-bnav-cnt" id="fpBnavCntVad">7</span>
+      </button>
+      <button type="button" class="fp-bnav-btn" data-bnav="news">
+        <span class="fp-bnav-ico">⚡</span>
+        <span class="fp-bnav-lbl" id="fpBnavLblNews">60w News</span>
+        <span class="fp-bnav-cnt" id="fpBnavCntNews">35</span>
+      </button>
+      <button type="button" class="fp-bnav-compose" id="fpBnavPostBtn">
+        <span>＋</span>
+        <span id="fpBnavLblPost">Post</span>
+      </button>
+      <button type="button" class="fp-bnav-btn" data-bnav="crop">
+        <span class="fp-bnav-ico">🌾</span>
+        <span class="fp-bnav-lbl" id="fpBnavLblCrop">Crop Rx</span>
+      </button>
+      <button type="button" class="fp-bnav-btn" id="fpBnavMandiBtn">
+        <span class="fp-bnav-ico">📊</span>
+        <span class="fp-bnav-lbl" id="fpBnavLblMandi">Mandi</span>
+      </button>
+    `;
+    appEl.appendChild(nav);
+    document.body.classList.add("fp-bnav-ready");
+
+    nav.querySelectorAll("[data-bnav]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-bnav");
+        if (window.fpSwitchVertical) window.fpSwitchVertical(target);
+      });
+    });
+    document.getElementById("fpBnavPostBtn")?.addEventListener("click", () => {
+      if (window.fpVadSambad && window.fpVadSambad.openComposer) window.fpVadSambad.openComposer("text");
+    });
+    document.getElementById("fpBnavMandiBtn")?.addEventListener("click", () => {
+      if (typeof openSheet === "function") openSheet("mandiSheet");
+    });
+  }
+
+  /* 3. Build & Sync Today's Live Agri-Pulse Bento at Top of Tab #1 (Community Feed) */
+  function getTopBreakingHeadline() {
+    const isHiBase = (typeof lang !== "undefined" && lang === "hi");
+    try {
+      const cached = JSON.parse(localStorage.getItem("fp_live_news_v16_3") || "null");
+      if (cached && Array.isArray(cached.items) && cached.items.length) {
+        const t = cached.items[0].title;
+        const raw = typeof t === "object" ? (isHiBase ? (t.hi || t.en) : (t.en || t.hi)) : String(t || "");
+        return raw.replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'");
+      }
+    } catch (e) {}
+    return document.querySelector("#newsSlidesHost .slide.active .nheadline")?.textContent?.trim()
+      || (isHiBase ? "ताज़ा MSP, FPO और कृषि-व्यापार 60w ख़बरें पढ़ें" : "Read today's verified 60-word MSP, FPO & agri-business briefs");
+  }
+
+  function ensureCommunityPulseBento() {
+    const streamTop = document.querySelector("#vadSambadStage .vs-top-stream-bar");
+    if (!streamTop) {
+      lastBentoSignature = "";
+      return;
+    }
+
+    const code       = getActiveLangCode();
+    const L          = getPivotLabels();
+    const mandiQuote = document.getElementById("mandiTickerTxt")?.textContent?.trim() || "Jaipur • Mustard ₹9,135/Q";
+    const mandiDelta = document.getElementById("mandiTickerDelta")?.textContent?.trim() || "+₹115";
+    const wxQuote    = document.getElementById("wxStripTxt")?.textContent?.replace("›", "").trim() || "22°C • Spray OK";
+    const headline   = getTopBreakingHeadline();
+    const topCrops   = (typeof CROPS !== "undefined" && Array.isArray(CROPS) ? CROPS : []).slice(0, 4);
+    const sig        = `${code}|${mandiQuote}|${mandiDelta}|${wxQuote}|${headline}|${topCrops.map(c => c.id).join(",")}`;
+
+    let hub = document.getElementById("vsDailyPulseHub");
+    if (hub && lastBentoSignature === sig) return;
+    lastBentoSignature = sig;
+
+    if (!hub) {
+      hub = document.createElement("section");
+      hub.id = "vsDailyPulseHub";
+      hub.className = "vs-pulse-hub";
+      hub.setAttribute("data-no-3dswipe", "1");
+      streamTop.insertAdjacentElement("beforebegin", hub);
+    }
+
+    const isHiBase = (typeof lang !== "undefined" && lang === "hi");
+    const cropChipsHtml = topCrops.map(c => {
+      const cName = (c.name && (isHiBase ? c.name.hi : c.name.en)) || c.id;
+      return `<button type="button" class="vs-rx-jump crop vs-inline-crop" data-jump-crop="${esc(c.id)}">${c.icon || "🌱"} ${esc(cName)} ↗</button>`;
+    }).join("");
+
+    hub.innerHTML = `
+      <div class="vs-pulse-grid">
+        <button type="button" class="vs-ptile mandi" id="vsPulseMandiBtn">
+          <span class="vs-pt-eyebrow"><i class="vs-pt-dot"></i> <span>${esc(L.mandiPulse)}</span></span>
+          <span class="vs-pt-main">${esc(mandiQuote)}</span>
+          <span class="vs-pt-delta">${esc(mandiDelta)} • APMC →</span>
+        </button>
+        <button type="button" class="vs-ptile wx" id="vsPulseWxBtn">
+          <span class="vs-pt-eyebrow">🌦️ <span>${esc(L.sprayPulse)}</span></span>
+          <span class="vs-pt-main">${esc(wxQuote)}</span>
+          <span class="vs-pt-delta">7d Radar →</span>
+        </button>
+      </div>
+      <button type="button" class="vs-pulse-wire" id="vsPulseNewsBtn">
+        <span class="vs-pw-tag">⚡ 60W</span>
+        <span class="vs-pw-txt">${esc(headline)}</span>
+        <span class="vs-pw-go">${esc(L.read)}</span>
+      </button>
+      <div class="vs-pulse-rxrail">
+        <button type="button" class="vs-rx-jump reels" id="vsPulseReelsBtn">${esc(L.reels)}</button>
+        ${cropChipsHtml}
+      </div>
+    `;
+
+    document.getElementById("vsPulseMandiBtn")?.addEventListener("click", () => typeof openSheet === "function" && openSheet("mandiSheet"));
+    document.getElementById("vsPulseWxBtn")?.addEventListener("click", () => typeof openSheet === "function" && openSheet("weatherSheet"));
+    document.getElementById("vsPulseNewsBtn")?.addEventListener("click", () => window.fpSwitchVertical && window.fpSwitchVertical("news"));
+    document.getElementById("vsPulseReelsBtn")?.addEventListener("click", () => window.fpVadSambad && window.fpVadSambad.openFilter("videos"));
+    hub.querySelectorAll("[data-jump-crop]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cid = btn.getAttribute("data-jump-crop");
+        if (cid && typeof selectCrop === "function") selectCrop(cid);
+      });
+    });
+
+    if (window.fpIndicLang && window.fpIndicLang.isRegionalActive && window.fpIndicLang.isRegionalActive()) {
+      window.fpIndicLang.refreshNow(20);
+    }
+  }
+
+  /* 4. Bidirectional Cross-Vertical Bridges (60w News -> Community & Crop Guide -> Community) */
+  window.fpOpenCropInCommunity = function(targetCropId) {
+    if (targetCropId && typeof cropId !== "undefined") cropId = targetCropId;
+    if (window.fpVadSambad) {
+      window.fpVadSambad.openFilter("all");
+      setTimeout(() => {
+        document.querySelector('#vadSambadStage [data-vs-sf="mycrop"]')?.click();
+      }, 45);
+    }
+  };
+
+  function injectCrossVerticalBridges() {
+    const L = getPivotLabels();
+
+    /* Crop Guide Cards -> Ask Peers in Community */
+    document.querySelectorAll("#stageWrap .meta-pills").forEach(box => {
+      let btn = box.querySelector(".fp-crop-comm-bridge");
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fp-xbridge-pill fp-crop-comm-bridge";
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          window.fpOpenCropInCommunity(typeof cropId !== "undefined" ? cropId : "");
+        });
+        box.appendChild(btn);
+      }
+      if (btn.textContent !== L.askPeers) btn.textContent = L.askPeers;
+    });
+
+    /* 60w News Cards -> Discuss Story in Community */
+    document.querySelectorAll("#newsSlidesHost .slide").forEach(slide => {
+      const takeBox = slide.querySelector(".ntake-box");
+      if (!takeBox) return;
+      let dBtn = takeBox.querySelector(".fp-news-comm-bridge");
+      if (!dBtn) {
+        dBtn = document.createElement("button");
+        dBtn.type = "button";
+        dBtn.className = "fp-xbridge-pill fp-news-comm-bridge";
+        dBtn.addEventListener("click", e => {
+          e.stopPropagation();
+          const hTxt = slide.querySelector(".nheadline")?.textContent?.trim() || "";
+          const sTxt = slide.querySelector(".nsrc-badge")?.textContent?.replace("✓", "").trim() || "60w News";
+          if (window.fpVadSambad && window.fpVadSambad.openComposerWithPreset) {
+            window.fpVadSambad.openComposerWithPreset("text", {
+              text: `📰 ${hTxt} (${sTxt})\n\nWhat is your field view on this? #AgriNews`
+            });
+          }
+        });
+        takeBox.appendChild(dBtn);
+      }
+      if (dBtn.textContent !== L.discuss) dBtn.textContent = L.discuss;
+    });
+  }
+
+  /* 5. Sync Bottom Dock Active State, Badges & Multilingual Labels */
+  function syncPivotUI() {
+    if (syncBusy) return;
+    syncBusy = true;
+    try {
+      enforceCanonicalVerticalOrder();
+      mountMobileBottomDock();
+
+      const curV = document.body.getAttribute("data-vertical") || "vad";
+      const L = getPivotLabels();
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el && val && el.textContent !== val) el.textContent = val; };
+      setTxt("fpBnavLblVad", L.comm);
+      setTxt("fpBnavLblNews", L.news);
+      setTxt("fpBnavLblPost", L.post);
+      setTxt("fpBnavLblCrop", L.crop);
+      setTxt("fpBnavLblMandi", L.mandi);
+
+      const vCnt = document.getElementById("fpVadCntBadge")?.textContent?.trim() || "";
+      const nCnt = document.getElementById("fpNewsCntBadge")?.textContent?.trim() || "";
+      if (vCnt) setTxt("fpBnavCntVad", vCnt);
+      if (nCnt) setTxt("fpBnavCntNews", nCnt);
+
+      document.querySelectorAll("#fpBottomDock [data-bnav]").forEach(b => {
+        b.classList.toggle("on", b.getAttribute("data-bnav") === curV);
+      });
+
+      const dockEl = document.getElementById("fpBottomDock");
+      if (dockEl) {
+        const isReels = curV === "vad" && document.getElementById("vadSambadStage")?.classList.contains("reels-mode");
+        dockEl.classList.toggle("dark-reels", Boolean(isReels));
+      }
+
+      ensureCommunityPulseBento();
+      injectCrossVerticalBridges();
+    } finally {
+      Promise.resolve().then(() => { syncBusy = false; });
+    }
+  }
+
+  function bootHighFootfallPivotV34() {
+    enforceCanonicalVerticalOrder();
+    mountMobileBottomDock();
+    syncPivotUI();
+
+    if (typeof MutationObserver !== "undefined") {
+      let tmr = null;
+      new MutationObserver(mutations => {
+        if (syncBusy) return;
+        let relevant = false;
+        for (let i = 0; i < mutations.length; i++) {
+          const m = mutations[i];
+          const t = m.target && m.target.nodeType === 1 ? m.target : (m.target ? m.target.parentElement : null);
+          if (!t) continue;
+          if (t.closest && t.closest(".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, #toast, #vsDailyPulseHub, #fpBottomDock")) continue;
+          relevant = true;
+          break;
+        }
+        if (!relevant) return;
+        clearTimeout(tmr);
+        tmr = setTimeout(syncPivotUI, 55);
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-vertical", "class"] });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootHighFootfallPivotV34);
+  else bootHighFootfallPivotV34();
 })();

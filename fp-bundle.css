@@ -3663,42 +3663,65 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
 .fp-lc-sub{font-size: .69rem; font-weight: 750; color: #334155; margin-top: 1px}
 .fp-lc-reg{font-size: .6rem; color: #64748b; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
 
+/* Mobile default for #fpWorkspace wrapper (< 1024px: 100% transparent passthrough) */
+.fp-workspace{
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+}
+
 /* =====================================================================
    4. DEDICATED HIGH-INTENT DESKTOP WORKSPACE (@media min-width: 1024px)
-      Mobile (< 1024px) Is 100% Untouched!
+      - Anchored on #fpWorkspace (NEVER raw <body>) with Explicit Grid Columns
+      - Gated on body.fp-desk-ready so Cached/Pre-JS Loads NEVER Collapse!
+      - Mobile (< 1024px) Is 100% Untouched!
    ===================================================================== */
 @media (min-width: 1024px) {
   html, body{
     background: #eef2f6!important;
     overflow: hidden!important;
+    height: 100vh!important;
   }
   body[data-vertical="crop"]{background: linear-gradient(135deg, #e7f0ec 0%, #eef3f1 100%)!important}
   body[data-vertical="news"]{background: linear-gradient(135deg, #f3eae6 0%, #f6f1ee 100%)!important}
   body[data-vertical="vad"] {background: linear-gradient(135deg, #e6edf8 0%, #eef2f9 100%)!important}
 
-  body{
-    display: grid!important;
-    grid-template-columns: 264px minmax(540px, 760px) 312px;
+  /* Safe Fallback BEFORE JS adds body.fp-desk-ready: Centered 740px App with Full Top Tabs! */
+  body:not(.fp-desk-ready) .fp-workspace{
+    display: flex!important;
     justify-content: center;
     align-items: stretch;
-    gap: 18px;
     padding: 14px 20px;
     height: 100vh!important;
   }
-
-  .fp-desk-rail{
-    display: flex!important;
-    flex-direction: column;
-    gap: 11px;
-    height: calc(100vh - 28px);
-    overflow-y: auto;
-    scrollbar-width: thin;
+  body:not(.fp-desk-ready) .app{
+    max-width: 740px!important;
+    width: 100%!important;
+    margin: 0 auto!important;
+    height: calc(100vh - 28px)!important;
+    border-radius: 22px!important;
+    overflow: hidden!important;
   }
-  .fp-desk-rail::-webkit-scrollbar{width: 4px}
-  .fp-desk-rail::-webkit-scrollbar-thumb{background: rgba(15,23,42,.15); border-radius: 99px}
 
-  /* Upgrade Center .app from 500px Phone Tunnel to Widescreen Desktop Stage */
-  .app{
+  /* Active 3-Column Desktop Workspace (Once Left & Right Rails Are Mounted) */
+  body.fp-desk-ready .fp-workspace{
+    display: grid!important;
+    grid-template-columns: 270px minmax(560px, 760px) 314px;
+    justify-content: center;
+    align-items: stretch;
+    gap: 18px;
+    padding: 14px 22px;
+    width: 100%!important;
+    height: 100vh!important;
+  }
+
+  body.fp-desk-ready #fpDeskLeftRail{
+    grid-column: 1 / 2!important;
+    grid-row: 1!important;
+  }
+  body.fp-desk-ready .app{
+    grid-column: 2 / 3!important;
+    grid-row: 1!important;
     max-width: 760px!important;
     width: 100%!important;
     margin: 0!important;
@@ -3710,10 +3733,25 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
     box-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.14)!important;
     background: #ffffff!important;
   }
+  body.fp-desk-ready #fpDeskRightRail{
+    grid-column: 3 / 4!important;
+    grid-row: 1!important;
+  }
 
-  /* Streamline Center Top Header on Desktop (Primary Verticals & Mandi live permanently in Sidebars!) */
-  .app .fp-mode-bar,
-  .app .mandi-strip{
+  body.fp-desk-ready .fp-desk-rail{
+    display: flex!important;
+    flex-direction: column;
+    gap: 11px;
+    height: calc(100vh - 28px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  body.fp-desk-ready .fp-desk-rail::-webkit-scrollbar{width: 4px}
+  body.fp-desk-ready .fp-desk-rail::-webkit-scrollbar-thumb{background: rgba(15,23,42,.15); border-radius: 99px}
+
+  /* Hide Duplicate Mobile Bars ONLY When Desktop Sidebars Are Ready & Active! */
+  body.fp-desk-ready .app .fp-mode-bar,
+  body.fp-desk-ready .app .mandi-strip{
     display: none!important;
   }
   .app .appbar-v11{
@@ -3721,7 +3759,12 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
     padding: 0 18px!important;
   }
 
-  /* Crisp Custom Scrollbars on Desktop Center Feeds */
+  /* Crisp Desktop Scrollbars on Center Stages & Crop Pill Rail */
+  .crop-rail{
+    scrollbar-width: thin!important;
+    scrollbar-color: rgba(255,255,255,.22) transparent;
+    padding-bottom: 3px!important;
+  }
   #vadSambadStage, #stageWrap, #liveNewsStage{
     scrollbar-width: thin;
     scrollbar-color: rgba(15,23,42,.18) transparent;
@@ -3755,11 +3798,15 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
     padding: 14px 20px!important;
   }
   .scard, .ncard{
-    max-width: 700px!important;
+    max-width: 710px!important;
     margin: 0 auto!important;
   }
+  .scard .hero{
+    min-height: 185px!important;
+    max-height: 235px!important;
+  }
 
-  /* Convert All Mobile Bottom-Sheets into Centered Floating Desktop Modals! */
+  /* Convert All Mobile Bottom-Sheets into Centered Floating Desktop Modals */
   .sheet-backdrop.open{
     align-items: center!important;
     justify-content: center!important;
@@ -3782,7 +3829,8 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
   }
   .fpd-bmark{
     width: 38px; height: 38px; border-radius: 12px;
-    background: var(--v-mark-bg); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    background: var(--v-mark-bg, linear-gradient(145deg,#10b981,#047857));
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .fpd-bmark svg{width: 20px; height: 20px; stroke: #fff; stroke-width: 2.1; fill: none}
   .fpd-btitle{font-size: 1.02rem; font-weight: 900; color: #0f172a; display: flex; align-items: center; gap: 6px}
@@ -3795,7 +3843,7 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
     background: #ffffff; color: #1e293b; font-size: .71rem; font-weight: 800;
     cursor: pointer; padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .fpd-cpill:hover{border-color: var(--v-accent); background: var(--v-soft-bg)}
+  .fpd-cpill:hover{border-color: var(--v-accent, #059669); background: var(--v-soft-bg, #ecfdf5)}
 
   .fpd-vnav, .fpd-subnav-card, .fpd-widget, .fpd-search-card{
     background: #ffffff; border: 1px solid rgba(15,23,42,.08);
@@ -3814,8 +3862,8 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
   }
   .fpd-vbtn:hover{background: #f8fafc; color: #0f172a}
   .fpd-vbtn.on{
-    background: var(--v-soft-bg); color: var(--v-glider-txt);
-    font-weight: 900; box-shadow: inset 0 0 0 1.5px var(--v-soft-bdr);
+    background: var(--v-soft-bg, #ecfdf5); color: var(--v-glider-txt, #065f46);
+    font-weight: 900; box-shadow: inset 0 0 0 1.5px var(--v-soft-bdr, #bbf7d0);
   }
   .fpd-vico{
     width: 28px; height: 28px; border-radius: 8px; background: #f1f5f9;
@@ -3940,10 +3988,10 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
   .fpd-qr-footer small{display: block; font-size: .64rem; color: #64748b; margin-top: 1px}
 }
 
-/* Compact 2-Column Fallback for Medium Laptops (1024px .. 1240px) */
-@media (min-width: 1024px) and (max-width: 1240px) {
-  body{
-    grid-template-columns: 240px minmax(520px, 700px) 272px!important;
+/* Medium Laptops (1024px .. 1260px) */
+@media (min-width: 1024px) and (max-width: 1260px) {
+  body.fp-desk-ready .fp-workspace{
+    grid-template-columns: 242px minmax(520px, 680px) 274px!important;
     gap: 12px!important;
     padding: 12px!important;
   }

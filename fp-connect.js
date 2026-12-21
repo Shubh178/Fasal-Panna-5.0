@@ -2232,64 +2232,253 @@
 })();
 
 /* =======================================================================
-   FASAL PANNA v30.0 — PAN-INDIA 23-LANGUAGE ENGINE & DESKTOP WORKSPACE
-   1. All Indian Scheduled Languages + English (Default: English & Hindi)
-   2. High-Intent 3-Column Desktop Workspace (@media min-width: 1024px)
-      on the Same Published Link (Mobile < 1024px Stays 100% Untouched!)
+   FASAL PANNA v31.0 — PRECISION AGRONOMY 23-LANGUAGE ENGINE & DESKTOP SYNC
+   - Full-Content Alignment Across Mobile & 3-Column Desktop Workspace
+   - Curated 40-Crop Botanical Glossary + Domain Context Disambiguator
+   - Chemical Molecule, Brand, Hybrid, Dosage & Price Token Vault ({{n}})
+   - Batched Client Cache + Pre-Translated Crop Deck + Silent Offline Fallback
    ======================================================================= */
-(function initFasalPannaPanIndiaAndDesktopV30() {
+(function initFasalPannaPanIndiaAndDesktopV31() {
   const DISPLAY_LANG_KEY = "fp_display_lang_v30";
-  const TRANS_CACHE_KEY  = "fp_indic_cache_v30";
+  const TRANS_CACHE_KEY  = "fp_indic_cache_v31";
 
-  /* Complete Roster: English + All 22 Eighth-Schedule Indian Languages */
   const INDIAN_LANGUAGES = [
-    { code: "en",       gt: "en",       native: "English",        en: "English (Default)",   chip: "हिं",    base: "en", region: "Global & Pan-India", primary: true },
-    { code: "hi",       gt: "hi",       native: "हिन्दी",          en: "Hindi (Default)",     chip: "EN",     base: "hi", region: "North & Central India", primary: true },
-    { code: "mr",       gt: "mr",       native: "मराठी",           en: "Marathi",             chip: "मराठी",   base: "en", region: "Maharashtra & Goa" },
-    { code: "gu",       gt: "gu",       native: "ગુજરાતી",         en: "Gujarati",            chip: "ગુજ",    base: "en", region: "Gujarat & DNH" },
-    { code: "pa",       gt: "pa",       native: "ਪੰਜਾਬੀ",          en: "Punjabi",             chip: "ਪੰਜਾਬੀ",  base: "en", region: "Punjab & Chandigarh" },
-    { code: "bn",       gt: "bn",       native: "বাংলা",           en: "Bengali",             chip: "বাংলা",   base: "en", region: "West Bengal & Tripura" },
-    { code: "te",       gt: "te",       native: "తెలుగు",          en: "Telugu",              chip: "తెలుగు",  base: "en", region: "Telangana & Andhra Pradesh" },
-    { code: "ta",       gt: "ta",       native: "தமிழ்",           en: "Tamil",               chip: "தமிழ்",   base: "en", region: "Tamil Nadu & Puducherry" },
-    { code: "kn",       gt: "kn",       native: "ಕನ್ನಡ",           en: "Kannada",             chip: "ಕನ್ನಡ",   base: "en", region: "Karnataka" },
-    { code: "ml",       gt: "ml",       native: "മലയാളം",         en: "Malayalam",           chip: "മലയാ",   base: "en", region: "Kerala & Lakshadweep" },
-    { code: "or",       gt: "or",       native: "ଓଡ଼ିଆ",           en: "Odia",                chip: "ଓଡ଼ିଆ",   base: "en", region: "Odisha" },
-    { code: "as",       gt: "as",       native: "অসমীয়া",         en: "Assamese",            chip: "অসমী",   base: "en", region: "Assam & Northeast" },
-    { code: "ur",       gt: "ur",       native: "اردو",            en: "Urdu",                chip: "اردو",   base: "en", region: "J&K, Telangana, UP", rtl: true },
-    { code: "mai",      gt: "mai",      native: "मैथिली",          en: "Maithili",            chip: "मैथिली",  base: "hi", region: "Bihar & Mithila" },
-    { code: "gom",      gt: "gom",      native: "कोंकणी",          en: "Konkani",             chip: "कोंकणी",  base: "en", region: "Goa & Konkan" },
-    { code: "ne",       gt: "ne",       native: "नेपाली",          en: "Nepali",              chip: "नेपाली",  base: "hi", region: "Sikkim & Darjeeling" },
-    { code: "sa",       gt: "sa",       native: "संस्कृतम्",        en: "Sanskrit",            chip: "संस्कृत", base: "hi", region: "Classical Pan-India" },
-    { code: "doi",      gt: "doi",      native: "डोगरी",           en: "Dogri",               chip: "डोगरी",   base: "hi", region: "Jammu & Himachal" },
-    { code: "sd",       gt: "sd",       native: "सिन्धी / سنڌي",   en: "Sindhi",              chip: "सिन्धी",  base: "en", region: "Gujarat, RJ & MH" },
-    { code: "ks",       gt: "ur",       native: "कॉशुर / کٲشُر",  en: "Kashmiri",            chip: "कॉशुर",   base: "en", region: "Jammu & Kashmir", rtl: true },
-    { code: "mni-Mtei", gt: "mni-Mtei", native: "মৈতৈলোন্",        en: "Manipuri (Meitei)",   chip: "মৈতৈ",   base: "en", region: "Manipur" },
-    { code: "brx",      gt: "hi",       native: "बर' (Bodo)",      en: "Bodo",                chip: "बर'",    base: "hi", region: "Assam (Bodoland)" },
-    { code: "sat",      gt: "sat",      native: "ᱥᱟᱱᱛᱟᱲᱤ",         en: "Santali",             chip: "ᱥᱟᱱᱛᱟᱲᱤ", base: "en", region: "Jharkhand, Odisha, WB" }
+    { code: "en",       gt: "en",       native: "English",        en: "English (Default)",   base: "en", region: "Global & Pan-India", primary: true },
+    { code: "hi",       gt: "hi",       native: "हिन्दी",          en: "Hindi (Default)",     base: "hi", region: "North & Central India", primary: true },
+    { code: "mr",       gt: "mr",       native: "मराठी",           en: "Marathi",             base: "en", region: "Maharashtra & Goa" },
+    { code: "gu",       gt: "gu",       native: "ગુજરાતી",         en: "Gujarati",            base: "en", region: "Gujarat & DNH" },
+    { code: "pa",       gt: "pa",       native: "ਪੰਜਾਬੀ",          en: "Punjabi",             base: "en", region: "Punjab & Chandigarh" },
+    { code: "bn",       gt: "bn",       native: "বাংলা",           en: "Bengali",             base: "en", region: "West Bengal & Tripura" },
+    { code: "te",       gt: "te",       native: "తెలుగు",          en: "Telugu",              base: "en", region: "Telangana & Andhra Pradesh" },
+    { code: "ta",       gt: "ta",       native: "தமிழ்",           en: "Tamil",               base: "en", region: "Tamil Nadu & Puducherry" },
+    { code: "kn",       gt: "kn",       native: "ಕನ್ನಡ",           en: "Kannada",             base: "en", region: "Karnataka" },
+    { code: "ml",       gt: "ml",       native: "മലയാളം",         en: "Malayalam",           base: "en", region: "Kerala & Lakshadweep" },
+    { code: "or",       gt: "or",       native: "ଓଡ଼ିଆ",           en: "Odia",                base: "en", region: "Odisha" },
+    { code: "as",       gt: "as",       native: "অসমীয়া",         en: "Assamese",            base: "en", region: "Assam & Northeast" },
+    { code: "ur",       gt: "ur",       native: "اردو",            en: "Urdu",                base: "en", region: "J&K, Telangana, UP", rtl: true },
+    { code: "mai",      gt: "mai",      native: "मैथिली",          en: "Maithili",            base: "hi", region: "Bihar & Mithila" },
+    { code: "gom",      gt: "gom",      native: "कोंकणी",          en: "Konkani",             base: "en", region: "Goa & Konkan" },
+    { code: "ne",       gt: "ne",       native: "नेपाली",          en: "Nepali",              base: "hi", region: "Sikkim & Darjeeling" },
+    { code: "sa",       gt: "sa",       native: "संस्कृतम्",        en: "Sanskrit",            base: "hi", region: "Classical Pan-India" },
+    { code: "doi",      gt: "doi",      native: "डोगरी",           en: "Dogri",               base: "hi", region: "Jammu & Himachal" },
+    { code: "sd",       gt: "sd",       native: "सिन्धी / سنڌي",   en: "Sindhi",              base: "en", region: "Gujarat, RJ & MH" },
+    { code: "ks",       gt: "ur",       native: "कॉशुर / کٲشُر",  en: "Kashmiri",            base: "en", region: "Jammu & Kashmir", rtl: true },
+    { code: "mni-Mtei", gt: "mni-Mtei", native: "মৈতৈলোন্",        en: "Manipuri (Meitei)",   base: "en", region: "Manipur" },
+    { code: "brx",      gt: "hi",       native: "बर' (Bodo)",      en: "Bodo",                base: "hi", region: "Assam (Bodoland)" },
+    { code: "sat",      gt: "sat",      native: "ᱥᱟᱱᱛᱟᱲᱤ",         en: "Santali",             base: "en", region: "Jharkhand, Odisha, WB" }
   ];
 
-  /* Native UI Chrome Dictionary for Major Indian Scripts */
+  /* 1. Curated UI & Desktop/Mobile Chrome Dictionary (Prevents Feed/Save/Tank/Scout Mistranslations) */
   const UI_DICT = {
-    en: { title: "Fasal Panna", crop: "Crop Guide", news: "60w News", comm: "Community", feed: "Feed", reels: "Reels", peers: "Peers", msgs: "Messages", saved: "Saved", post: "Post", tr: "Translate" },
-    hi: { title: "फ़सल पन्ना", crop: "फ़सल गाइड", news: "60w ख़बरें", comm: "समुदाय", feed: "फ़ीड", reels: "रील्स", peers: "साथी", msgs: "संदेश", saved: "सेव", post: "पोस्ट", tr: "अनुवाद" },
-    mr: { title: "फसल पन्ना", crop: "पीक मार्गदर्शक", news: "60w बातम्या", comm: "समुदाय", feed: "फीड", reels: "रील्स", peers: "सहकारी", msgs: "संदेश", saved: "जतन", post: "पोस्ट", tr: "भाषांतर" },
-    gu: { title: "ફસલ પન્ના", crop: "પાક માર્ગદર્શિકા", news: "60w સમાચાર", comm: "સમુદાય", feed: "ફીડ", reels: "રીલ્સ", peers: "સાથીઓ", msgs: "સંદેશા", saved: "સેવ", post: "પોસ્ટ", tr: "અનુવાદ" },
-    pa: { title: "ਫ਼ਸਲ ਪੰਨਾ", crop: "ਫ਼ਸਲ ਗਾਈਡ", news: "60w ਖ਼ਬਰਾਂ", comm: "ਭਾਈਚਾਰਾ", feed: "ਫੀਡ", reels: "ਰੀਲਾਂ", peers: "ਸਾਥੀ", msgs: "ਸੁਨੇਹੇ", saved: "ਸੇਵ", post: "ਪੋਸਟ", tr: "ਅਨੁਵਾਦ" },
-    bn: { title: "ফসল পান্না", crop: "ফসল গাইড", news: "60w সংবাদ", comm: "কমিউনিটি", feed: "ফিড", reels: "রিলস", peers: "সঙ্গী", msgs: "বার্তা", saved: "সেভ", post: "পোস্ট", tr: "অনুবাদ" },
-    te: { title: "ఫసల్ పన్నా", crop: "పంట గైడ్", news: "60w వార్తలు", comm: "కమ్యూనిటీ", feed: "ఫీడ్", reels: "రీల్స్", peers: "సభ్యులు", msgs: "సందేశాలు", saved: "సేవ్", post: "పోస్ట్", tr: "అనువదించు" },
-    ta: { title: "ஃபசல் பன்னா", crop: "பயிர் வழிகாட்டி", news: "60w செய்திகள்", comm: "சமூகம்", feed: "ஃபீட்", reels: "ரீல்ஸ்", peers: "நண்பர்கள்", msgs: "செய்திகள்", saved: "சேமித்தவை", post: "பதிவு", tr: "மொழிபெயர்" },
-    kn: { title: "ಫಸಲ್ ಪನ್ನಾ", crop: "ಬೆಳೆ ಮಾರ್ಗದರ್ಶಿ", news: "60w ಸುದ್ದಿ", comm: "ಸಮುದಾಯ", feed: "ಫೀಡ್", reels: "ರೀಲ್ಸ್", peers: "ಸದಸ್ಯರು", msgs: "ಸಂದೇಶ", saved: "ಉಳಿಸಿದ", post: "ಪೋಸ್ಟ್", tr: "ಅನುವಾದ" },
-    ml: { title: "ഫസൽ പന്ന", crop: "വിള ഗൈഡ്", news: "60w വാർത്തകൾ", comm: "കമ്മ്യൂണിറ്റി", feed: "ഫീഡ്", reels: "റീൽസ്", peers: "അംഗങ്ങൾ", msgs: "സന്ദേശങ്ങൾ", saved: "സേവ്", post: "പോസ്റ്റ്", tr: "വിവർത്തനം" },
-    or: { title: "ଫସଲ ପନ୍ନା", crop: "ଫସଲ ଗାଇଡ୍", news: "60w ଖବର", comm: "ସମ୍ପ୍ରଦାୟ", feed: "ଫିଡ୍", reels: "ରିଲ୍ସ", peers: "ସାଥୀ", msgs: "ବାର୍ତ୍ତା", saved: "ସେଭ୍", post: "ପୋଷ୍ଟ", tr: "ଅନୁବାଦ" },
-    as: { title: "ফচল পান্না", crop: "শস্য গাইড", news: "60w বাতৰি", comm: "সমুদায়", feed: "ফিড", reels: "ৰিলছ", peers: "সতীৰ্থ", msgs: "বাৰ্তা", saved: "ছেভ", post: "পোষ্ট", tr: "অনুবাদ" },
-    ur: { title: "فصل پنہ", crop: "فصل گائیڈ", news: "60w خبریں", comm: "کمیونٹی", feed: "فیڈ", reels: "ریلز", peers: "ساتھی", msgs: "پیغامات", saved: "محفوظ", post: "پوسٹ", tr: "ترجمہ" }
+    en: {
+      title: "Fasal Panna", sub: "Smart Farming • 60w • Community", crop: "Crop Guide", news: "60w News", comm: "Community",
+      feed: "Feed", reels: "Reels", peers: "Peers", msgs: "Messages", saved: "Saved", post: "Post", tr: "Translate", orig: "View Original",
+      guide: "Guide", save: "Save", savedOn: "Saved", share: "Share", next: "Next", first: "First", source: "Source ↗", impact: "Impact:",
+      follow: "+ Follow", following: "Following", reply: "Reply", readMore: "Read more",
+      vHdr: "PLATFORM VERTICALS", wHdr: "AGRONOMY WORKSPACE", nHdr: "60W NEWS DESKS", cHdr: "COMMUNITY VIEWS",
+      mandi: "Mandi Bhav & MSP", wx7: "7-Day Spray Weather", sDeck: "Saved Deck", alerts: "Live Field Alerts", contrast: "High-Contrast Mode",
+      searchPh: "Search @username, 40 crops, hybrids...", pulseHdr: "Regional Market & Spray Pulse", apmcLbl: "APMC MANDI & MSP",
+      wxWinLbl: "7-DAY FIELD & SPRAY WINDOW", peersHdr: "Active Community Peers", wireHdr: "60w Agri-Business Wire",
+      qrTitle: "Open on Mobile Phone", qrSub: "Scan QR for offline field PWA", seeAll: "See all →", readAll: "Read all →", view: "View",
+      claimTitle: "Claim @username", claimSub: "5-sec instant setup →", createPost: "Create Post / Reel", syncRss: "↻ Sync Live Agri RSS",
+      symLbl: "Symptom & ETL:", ipmLbl: "First-Line IPM:", lookLbl: "Look-Alike:", brandsLbl: "Brands:"
+    },
+    hi: {
+      title: "फ़सल पन्ना", sub: "स्मार्ट खेती • 60w • समुदाय", crop: "फ़सल गाइड", news: "60w ख़बरें", comm: "समुदाय",
+      feed: "फ़ीड", reels: "रील्स", peers: "साथी", msgs: "संदेश", saved: "सेव", post: "पोस्ट", tr: "अनुवाद", orig: "मूल देखें",
+      guide: "पूरी गाइड", save: "सेव", savedOn: "सेव है", share: "शेयर", next: "पलटें", first: "शुरू", source: "मूल स्रोत ↗", impact: "मुख्य लाभ:",
+      follow: "+ जुड़ें", following: "जुड़े", reply: "जवाब", readMore: "और पढ़ें",
+      vHdr: "मुख्य विभाग", wHdr: "कृषि कार्यक्षेत्र", nHdr: "60W समाचार डेस्क", cHdr: "समुदाय दृश्य",
+      mandi: "मंडी भाव व MSP", wx7: "7-दिवसीय स्प्रे मौसम", sDeck: "सेव पन्ने", alerts: "लाइव खेत अलर्ट", contrast: "तेज़ धूप मोड",
+      searchPh: "@username, 40 फ़सलें, किस्में खोजें...", pulseHdr: "मंडी भाव व स्प्रे स्थिति", apmcLbl: "मंडी भाव एवं MSP",
+      wxWinLbl: "7-दिवसीय मौसम व स्प्रे समय", peersHdr: "सक्रिय समुदाय साथी", wireHdr: "60w कृषि-व्यापार ख़बरें",
+      qrTitle: "मोबाइल पर खोलें", qrSub: "ऑफ़लाइन ऐप हेतु QR स्कैन करें", seeAll: "सभी देखें →", readAll: "पढ़ें →", view: "देखें",
+      claimTitle: "@username चुनें", claimSub: "5-सेकंड त्वरित सेटअप →", createPost: "नई पोस्ट / रील", syncRss: "↻ ताज़ा ख़बरें सिंक करें",
+      symLbl: "पहचान व आर्थिक सीमा (ETL):", ipmLbl: "प्राथमिक बचाव (IPM):", lookLbl: "भ्रम न करें:", brandsLbl: "ब्रांड:"
+    },
+    mr: {
+      title: "फसल पन्ना", sub: "स्मार्ट शेती • 60w • समुदाय", crop: "पीक मार्गदर्शक", news: "60w बातम्या", comm: "समुदाय",
+      feed: "फीड", reels: "रील्स", peers: "सहकारी", msgs: "संदेश", saved: "जतन", post: "पोस्ट", tr: "भाषांतर", orig: "मूळ मजकूर",
+      guide: "संपूर्ण गाइड", save: "जतन करा", savedOn: "जतन केले", share: "शेअर", next: "पुढील", first: "पहिले पान", source: "मूळ स्रोत ↗", impact: "मुख्य फायदा:",
+      follow: "+ जोडा", following: "जोडलेले", reply: "उत्तर", readMore: "अधिक वाचा",
+      vHdr: "मुख्य विभाग", wHdr: "कृषी कार्यक्षेत्र", nHdr: "60W बातम्या विभाग", cHdr: "समुदाय विभाग",
+      mandi: "बाजारभाव व MSP", wx7: "७-दिवसीय फवारणी हवामान", sDeck: "जतन केलेली पाने", alerts: "थेट शेत अलर्ट", contrast: "खरखरीत सूर्यप्रकाश मोड",
+      searchPh: "@username, ४० पिके, वाण शोधा...", pulseHdr: "बाजारभाव व फवारणी स्थिती", apmcLbl: "कृषी उत्पन्न बाजार समिती व MSP",
+      wxWinLbl: "७-दिवसीय फवारणी हवामान अंदाज", peersHdr: "सक्रिय कृषी सहकारी", wireHdr: "60w कृषी-व्यवसाय बातम्या",
+      qrTitle: "मोबाईलवर उघडा", qrSub: "ऑफलाइन शेती अ‍ॅपसाठी QR स्कॅन करा", seeAll: "सर्व पहा →", readAll: "वाचा →", view: "पहा",
+      claimTitle: "@username निवडा", claimSub: "५ सेकंदांत प्रोफाइल →", createPost: "नवीन पोस्ट / रील", syncRss: "↻ ताज्या बातम्या",
+      symLbl: "लक्षणे व नुकसान पातळी (ETL):", ipmLbl: "प्राथमिक एकात्मिक नियंत्रण (IPM):", lookLbl: "समान दिसणारी लक्षणे:", brandsLbl: "ब्रँड:"
+    },
+    gu: {
+      title: "ફસલ પન્ના", sub: "સ્માર્ટ ખેતી • 60w • સમુદાય", crop: "પાક માર્ગદર્શિકા", news: "60w સમાચાર", comm: "સમુદાય",
+      feed: "ફીડ", reels: "રીલ્સ", peers: "સાથીઓ", msgs: "સંદેશા", saved: "સેવ", post: "પોસ્ટ", tr: "અનુવાદ", orig: "મૂળ લખાણ",
+      guide: "માર્ગદર્શિકા", save: "સેવ કરો", savedOn: "સેવ થયું", share: "શેર", next: "આગળ", first: "પ્રથમ પાનું", source: "મૂળ સ્ત્રોત ↗", impact: "મુખ્ય લાભ:",
+      follow: "+ જોડાઓ", following: "જોડાયેલા", reply: "જવાબ", readMore: "વધુ વાંચો",
+      vHdr: "મુખ્ય વિભાગો", wHdr: "કૃષિ કાર્યક્ષેત્ર", nHdr: "60W સમાચાર ડેસ્ક", cHdr: "સમુદાય વિભાગ",
+      mandi: "મંડી ભાવ અને MSP", wx7: "૭-દિવસીય સ્પ્રે હવામાન", sDeck: "સેવ કરેલા પાના", alerts: "લાઇવ ખેત એલર્ટ", contrast: "તડકા માટે હાઇ-કોન્ટ્રાસ્ટ",
+      searchPh: "@username, ૪૦ પાક, બિયારણ શોધો...", pulseHdr: "બજાર ભાવ અને સ્પ્રે સ્થિતિ", apmcLbl: "APMC મંડી ભાવ અને MSP",
+      wxWinLbl: "૭-દિવસીય સ્પ્રે હવામાન વિન્ડો", peersHdr: "સક્રિય ખેડૂત સાથીઓ", wireHdr: "60w કૃષિ-વ્યાપાર સમાચાર",
+      qrTitle: "મોબાઇલ પર ખોલો", qrSub: "ઓફલાઇન એપ માટે QR સ્કેન કરો", seeAll: "બધા જુઓ →", readAll: "વાંચો →", view: "જુઓ",
+      claimTitle: "@username મેળવો", claimSub: "૫ સેકન્ડમાં સેટઅપ →", createPost: "નવી પોસ્ટ / રીલ", syncRss: "↻ તાજા સમાચાર",
+      symLbl: "લક્ષણો અને ક્ષતિ સ્તર (ETL):", ipmLbl: "પ્રથમ સંકલિત નિયંત્રણ (IPM):", lookLbl: "સરખા દેખાતા લક્ષણો:", brandsLbl: "બ્રાન્ડ:"
+    },
+    pa: {
+      title: "ਫ਼ਸਲ ਪੰਨਾ", sub: "ਸਮਾਰਟ ਖੇਤੀ • 60w • ਭਾਈਚਾਰਾ", crop: "ਫ਼ਸਲ ਗਾਈਡ", news: "60w ਖ਼ਬਰਾਂ", comm: "ਭਾਈਚਾਰਾ",
+      feed: "ਫੀਡ", reels: "ਰੀਲਾਂ", peers: "ਸਾਥੀ", msgs: "ਸੁਨੇਹੇ", saved: "ਸੇਵ", post: "ਪੋਸਟ", tr: "ਅਨੁਵਾਦ", orig: "ਅਸਲ ਲਿਖਤ",
+      guide: "ਪੂਰੀ ਗਾਈਡ", save: "ਸੇਵ ਕਰੋ", savedOn: "ਸੇਵ ਹੈ", share: "ਸ਼ੇਅਰ", next: "ਅਗਲਾ", first: "ਪਹਿਲਾ ਪੰਨਾ", source: "ਸਰੋਤ ↗", impact: "ਮੁੱਖ ਲਾਭ:",
+      follow: "+ ਜੁੜੋ", following: "ਜੁੜੇ", reply: "ਜਵਾਬ", readMore: "ਹੋਰ ਪੜ੍ਹੋ",
+      vHdr: "ਮੁੱਖ ਭਾਗ", wHdr: "ਖੇਤੀ ਕਾਰਜਖੇਤਰ", nHdr: "60W ਖ਼ਬਰਾਂ ਡੈਸਕ", cHdr: "ਭਾਈਚਾਰਾ ਦ੍ਰਿਸ਼",
+      mandi: "ਮੰਡੀ ਭਾਅ ਤੇ MSP", wx7: "7-ਦਿਨਾਂ ਸਪਰੇਅ ਮੌਸਮ", sDeck: "ਸੇਵ ਕੀਤੇ ਪੰਨੇ", alerts: "ਲਾਈਵ ਖੇਤ ਅਲਰਟ", contrast: "ਧੁੱਪ ਮੋਡ",
+      searchPh: "@username, 40 ਫ਼ਸਲਾਂ, ਕਿਸਮਾਂ ਖੋਜੋ...", pulseHdr: "ਮੰਡੀ ਭਾਅ ਤੇ ਸਪਰੇਅ ਸਥਿਤੀ", apmcLbl: "ਮੰਡੀ ਭਾਅ ਅਤੇ MSP",
+      wxWinLbl: "7-ਦਿਨਾਂ ਸਪਰੇਅ ਮੌਸਮ ਸਮਾਂ", peersHdr: "ਸਰਗਰਮ ਕਿਸਾਨ ਸਾਥੀ", wireHdr: "60w ਖੇਤੀ-ਕਾਰੋਬਾਰ ਖ਼ਬਰਾਂ",
+      qrTitle: "ਮੋਬਾਈਲ 'ਤੇ ਖੋਲ੍ਹੋ", qrSub: "ਆਫਲਾਈਨ ਐਪ ਲਈ QR ਸਕੈਨ ਕਰੋ", seeAll: "ਸਭ ਦੇਖੋ →", readAll: "ਪੜ੍ਹੋ →", view: "ਦੇਖੋ",
+      claimTitle: "@username ਬਣਾਓ", claimSub: "5-ਸਕਿੰਟ ਸੈੱਟਅੱਪ →", createPost: "ਨਵੀਂ ਪੋਸਟ / ਰੀਲ", syncRss: "↻ ਤਾਜ਼ਾ ਖ਼ਬਰਾਂ",
+      symLbl: "ਲੱਛਣ ਅਤੇ ਨੁਕਸਾਨ ਹੱਦ (ETL):", ipmLbl: "ਮੁੱਢਲਾ ਬਚਾਅ (IPM):", lookLbl: "ਮਿਲਦੇ-ਜੁਲਦੇ ਲੱਛਣ:", brandsLbl: "ਬ੍ਰਾਂਡ:"
+    },
+    bn: {
+      title: "ফসল পান্না", sub: "স্মার্ট কৃষি • 60w • কমিউনিটি", crop: "ফসল গাইড", news: "60w সংবাদ", comm: "কমিউনিটি",
+      feed: "ফিড", reels: "রিলস", peers: "সঙ্গী", msgs: "বার্তা", saved: "সেভ", post: "পোস্ট", tr: "অনুবাদ", orig: "মূল লেখা",
+      guide: "গাইড", save: "সেভ করুন", savedOn: "সেভ করা", share: "শেয়ার", next: "পরবর্তী", first: "প্রথম পাতা", source: "সূত্র ↗", impact: "মূল সুবিধা:",
+      follow: "+ যুক্ত হন", following: "যুক্ত", reply: "উত্তর", readMore: "আরও পড়ুন",
+      vHdr: "মূল বিভাগ", wHdr: "কৃষি ওয়ার্কস্পেস", nHdr: "60W সংবাদ ডেস্ক", cHdr: "কমিউনিটি ভিউ",
+      mandi: "মান্ডি দর ও MSP", wx7: "৭-দিনের স্প্রে আবহাওয়া", sDeck: "সেভ করা পাতা", alerts: "লাইভ কৃষি সতর্কতা", contrast: "হাই-কনট্রাস্ট মোড",
+      searchPh: "@username, ৪০টি ফসল, জাত খুঁজুন...", pulseHdr: "বাজার দর ও স্প্রে পরিস্থিতি", apmcLbl: "কৃষি বাজার দর ও MSP",
+      wxWinLbl: "৭-দিনের স্প্রে আবহাওয়া", peersHdr: "সক্রিয় কৃষি সদস্য", wireHdr: "60w কৃষি-ব্যবসা সংবাদ",
+      qrTitle: "মোবাইলে খুলুন", qrSub: "অফলাইন অ্যাপের জন্য QR স্ক্যান করুন", seeAll: "সব দেখুন →", readAll: "পড়ুন →", view: "দেখুন",
+      claimTitle: "@username নিন", claimSub: "৫ সেকেন্ডে সেটআপ →", createPost: "নতুন পোস্ট / রিল", syncRss: "↻ তাজা সংবাদ",
+      symLbl: "লক্ষণ ও ক্ষতির সীমা (ETL):", ipmLbl: "প্রাথমিক সমন্বিত দমন (IPM):", lookLbl: "একই রকম লক্ষণ:", brandsLbl: "ব্র্যান্ড:"
+    },
+    te: {
+      title: "ఫసల్ పన్నా", sub: "స్మార్ట్ వ్యవసాయం • 60w • కమ్యూనిటీ", crop: "పంట గైడ్", news: "60w వార్తలు", comm: "కమ్యూనిటీ",
+      feed: "ఫీడ్", reels: "రీల్స్", peers: "సభ్యులు", msgs: "సందేశాలు", saved: "సేవ్", post: "పోస్ట్", tr: "అనువాదం", orig: "మూల పాఠం",
+      guide: "పూర్తి గైడ్", save: "సేవ్", savedOn: "సేవ్ అయింది", share: "షేర్", next: "తదుపరి", first: "మొదటి పేజీ", source: "మూలం ↗", impact: "ముఖ్య ప్రయోజనం:",
+      follow: "+ ఫాలో", following: "ఫాలోయింగ్", reply: "రిప్లై", readMore: "మరింత చదవండి",
+      vHdr: "ప్రధాన విభాగాలు", wHdr: "వ్యవసాయ వేదిక", nHdr: "60W వార్తా విభాగాలు", cHdr: "కమ్యూనిటీ వీక్షణలు",
+      mandi: "మండి ధరలు & MSP", wx7: "7-రోజుల స్ప్రే వాతావరణం", sDeck: "సేవ్ చేసిన పేజీలు", alerts: "లైవ్ పంట హెచ్చరికలు", contrast: "ఎండ కాంట్రాస్ట్ మోడ్",
+      searchPh: "@username, 40 పంటలు, వంగడాలు వెతకండి...", pulseHdr: "మార్కెట్ ధర & స్ప్రే స్థಿతి", apmcLbl: "మార్కెట్ యార్డ్ ధర & MSP",
+      wxWinLbl: "7-రోజుల స్ప్రే వాతావరణ సమయం", peersHdr: "క్రియాశీల రైతు సభ్యులు", wireHdr: "60w అగ్రి-బిజినెస్ వార్తలు",
+      qrTitle: "మొబైల్‌లో తెరవండి", qrSub: "ఆఫ్‌లైన్ యాప్ కోసం QR స్కాన్ చేయండి", seeAll: "అన్నీ చూడండి →", readAll: "చదవండి →", view: "చూడండి",
+      claimTitle: "@username పొందండి", claimSub: "5 సెకన్లలో సెటప్ →", createPost: "కొత్త పోస్ట్ / రీల్", syncRss: "↻ తాజా వార్తలు",
+      symLbl: "లక్షణాలు & ఆర్థిక నష్ట స్థాయి (ETL):", ipmLbl: "ప్రాథమిక సమగ్ర సస్యరక్షణ (IPM):", lookLbl: "పోలి ఉండే లక్షణాలు:", brandsLbl: "బ్రాండ్లు:"
+    },
+    ta: {
+      title: "ஃபசல் பன்னா", sub: "ஸ்மார்ட் விவசாயம் • 60w • சமூகம்", crop: "பயிர் வழிகாட்டி", news: "60w செய்திகள்", comm: "சமூகம்",
+      feed: "ஃபீட்", reels: "ரீல்ஸ்", peers: "உறுப்பினர்கள்", msgs: "செய்திகள்", saved: "சேமித்தவை", post: "பதிவு", tr: "மொழிபெயர்", orig: "மூல உரை",
+      guide: "வழிகாட்டி", save: "சேமி", savedOn: "சேமிக்கப்பட்டது", share: "பகிர்", next: "அடுத்தது", first: "முதல் பக்கம்", source: "ஆதாரம் ↗", impact: "முக்கிய பயன்:",
+      follow: "+ பின்தொடர்", following: "பின்தொடர்கிறீர்கள்", reply: "பதில்", readMore: "மேலும் படிக்க",
+      vHdr: "முக்கிய பிரிவுகள்", wHdr: "வேளாண் பணித்தளம்", nHdr: "60W செய்திப் பிரிவு", cHdr: "சமூகப் பார்வை",
+      mandi: "மண்டி விலை & MSP", wx7: "7-நாள் தெளிப்பு வானிலை", sDeck: "சேமித்த பக்கங்கள்", alerts: "நேரடி பயிர் எச்சரிக்கை", contrast: "வெயில் கான்ட்ராஸ்ட்",
+      searchPh: "@username, 40 பயிர்கள், இரகங்கள் தேடுக...", pulseHdr: "சந்தை விலை & தெளிப்பு நிலை", apmcLbl: "மண்டி விலை மற்றும் MSP",
+      wxWinLbl: "7-நாள் பயிர் தெளிப்பு வானிலை", peersHdr: "செயலில் உள்ள விவசாயிகள்", wireHdr: "60w வேளாண் வணிகச் செய்திகள்",
+      qrTitle: "மொபைலில் திறக்கவும்", qrSub: "ஆஃப்லைன் செயலிக்கான QR குறியீடு", seeAll: "அனைத்தும் →", readAll: "படிக்க →", view: "பார்",
+      claimTitle: "@username பெறுக", claimSub: "5 விநாடி அமைப்பு →", createPost: "புதிய பதிவு / ரீல்", syncRss: "↻ புதிய செய்திகள்",
+      symLbl: "அறிகுறிகள் & சேத வரம்பு (ETL):", ipmLbl: "முதற்கட்ட ஒருங்கிணைந்த மேலாண்மை (IPM):", lookLbl: "இதே போன்ற அறிகுறிகள்:", brandsLbl: "பிராண்டுகள்:"
+    },
+    kn: {
+      title: "ಫಸಲ್ ಪನ್ನಾ", sub: "ಸ್ಮಾರ್ಟ್ ಕೃಷಿ • 60w • ಸಮುದಾಯ", crop: "ಬೆಳೆ ಮಾರ್ಗದರ್ಶಿ", news: "60w ಸುದ್ದಿ", comm: "ಸಮುದಾಯ",
+      feed: "ಫೀಡ್", reels: "ರೀಲ್ಸ್", peers: "ಸದಸ್ಯರು", msgs: "ಸಂದೇಶ", saved: "ಉಳಿಸಿದ", post: "ಪೋಸ್ಟ್", tr: "ಅನುವಾದ", orig: "ಮೂಲ ಪಠ್ಯ",
+      guide: "ಮಾರ್ಗದರ್ಶಿ", save: "ಉಳಿಸಿ", savedOn: "ಉಳಿಸಲಾಗಿದೆ", share: "ಹಂಚಿಕೊಳ್ಳಿ", next: "ಮುಂದೆ", first: "ಮೊದಲ ಪುಟ", source: "ಮೂಲ ↗", impact: "ಪ್ರಮುಖ ಲಾಭ:",
+      follow: "+ ಅನುಸರಿಸಿ", following: "ಅನುಸರಿಸುತ್ತಿದ್ದೀರಿ", reply: "ಉತ್ತರ", readMore: "ಮತ್ತಷ್ಟು ಓದಿ",
+      vHdr: "ಪ್ರಮುಖ ವಿಭಾಗಗಳು", wHdr: "ಕೃಷಿ ಕಾರ್ಯಕ್ಷೇತ್ರ", nHdr: "60W ಸುದ್ದಿ ವಿಭಾಗ", cHdr: "ಸಮುದಾಯ ನೋಟ",
+      mandi: "ಮಂಡಿ ದರ & MSP", wx7: "7-ದಿನದ ಸ್ಪ್ರೇ ಹವಾಮಾನ", sDeck: "ಉಳಿಸಿದ ಪುಟಗಳು", alerts: "ಲೈವ್ ಬೆಳೆ ಎಚ್ಚರಿಕೆ", contrast: "ಬಿಸಿಲು ಮೋಡ್",
+      searchPh: "@username, 40 ಬೆಳೆಗಳು, ತಳಿಗಳನ್ನು ಹುಡುಕಿ...", pulseHdr: "ಮಾರುಕಟ್ಟೆ ದರ & ಸ್ಪ್ರೇ ಸ್ಥಿತಿ", apmcLbl: "APMC ಮಂಡಿ ದರ & MSP",
+      wxWinLbl: "7-ದಿನದ ಸಿಂಪಡಣೆ ಹವಾಮಾನ", peersHdr: "ಸಕ್ರಿಯ ಕೃಷಿ ಸದಸ್ಯರು", wireHdr: "60w ಕೃಷಿ-ವ್ಯವಹಾರ ಸುದ್ದಿ",
+      qrTitle: "ಮೊಬೈಲ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ", qrSub: "ಆಫ್‌ಲೈನ್ ಆಪ್‌ಗಾಗಿ QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ", seeAll: "ಎಲ್ಲಾ ನೋಡಿ →", readAll: "ಓದಿ →", view: "ನೋಡಿ",
+      claimTitle: "@username ಪಡೆಯಿರಿ", claimSub: "5 ಸೆಕೆಂಡ್ ಸೆಟಪ್ →", createPost: "ಹೊಸ ಪೋಸ್ಟ್ / ರೀಲ್", syncRss: "↻ ತಾಜಾ ಸುದ್ದಿ",
+      symLbl: "ಲಕ್ಷಣಗಳು & ಆರ್ಥಿಕ ಹಾನಿ ಮಟ್ಟ (ETL):", ipmLbl: "ಪ್ರಾಥಮಿಕ ಸಮಗ್ರ ಹತೋಟಿ (IPM):", lookLbl: "ಹೋಲುವ ಲಕ್ಷಣಗಳು:", brandsLbl: "ಬ್ರ್ಯಾಂಡ್‌ಗಳು:"
+    },
+    ml: {
+      title: "ഫസൽ പന്ന", sub: "സ്മാർട്ട് കൃഷി • 60w • കമ്മ്യൂണിറ്റി", crop: "വിള ഗൈഡ്", news: "60w വാർത്തകൾ", comm: "കമ്മ്യൂണിറ്റി",
+      feed: "ഫീഡ്", reels: "റീൽസ്", peers: "അംഗങ്ങൾ", msgs: "സന്ദേശങ്ങൾ", saved: "സേവ്", post: "പോസ്റ്റ്", tr: "വിവർത്തനം", orig: "യഥാർത്ഥ രൂപം",
+      guide: "ഗൈഡ്", save: "സേവ്", savedOn: "സേവ് ചെയ്തു", share: "ഷെയർ", next: "അടുത്തത്", first: "ആദ്യ പേജ്", source: "ഉറവിടം ↗", impact: "പ്രധാന നേട്ടം:",
+      symLbl: "ലക്ഷണങ്ങളും പരിധിയും (ETL):", ipmLbl: "പ്രാഥമിക സംയോജിത നിയന്ത്രണം (IPM):", lookLbl: "സമാന ലക്ഷണങ്ങൾ:", brandsLbl: "ബ്രാൻഡുകൾ:"
+    },
+    or: {
+      title: "ଫସଲ ପନ୍ନା", sub: "ସ୍ମାର୍ଟ ଚାଷ • 60w • ସମ୍ପ୍ରଦାୟ", crop: "ଫସଲ ଗାଇଡ୍", news: "60w ଖବର", comm: "ସମ୍ପ୍ରଦାୟ",
+      feed: "ଫିଡ୍", reels: "ରିଲ୍ସ", peers: "ସାଥୀ", msgs: "ବାର୍ତ୍ତା", saved: "ସେଭ୍", post: "ପୋଷ୍ଟ", tr: "ଅନୁବାଦ", orig: "ମୂଳ ଲେଖା",
+      guide: "ଗାଇଡ୍", save: "ସେଭ୍ କରନ୍ତୁ", savedOn: "ସେଭ୍ ହୋଇଛି", share: "ସେୟାର", next: "ପରବର୍ତ୍ତୀ", first: "ପ୍ରଥମ ପୃଷ୍ଠା", source: "ଉତ୍ସ ↗", impact: "ମୁଖ୍ୟ ଲାଭ:",
+      symLbl: "ଲକ୍ଷଣ ଓ କ୍ଷତି ସୀମା (ETL):", ipmLbl: "ପ୍ରାଥମିକ ସମନ୍ୱିତ ପରିଚାଳନା (IPM):", lookLbl: "ସମାନ ଦିଶୁଥିବା ଲକ୍ଷଣ:", brandsLbl: "ବ୍ରାଣ୍ଡ:"
+    },
+    as: {
+      title: "ফচল পান্না", sub: "স্মাৰ্ট কৃষি • 60w • সমুদায়", crop: "শস্য গাইড", news: "60w বাতৰি", comm: "সমুদায়",
+      feed: "ফিড", reels: "ৰিলছ", peers: "সতীৰ্থ", msgs: "বাৰ্তা", saved: "ছেভ", post: "পোষ্ট", tr: "অনুবাদ", orig: "মূল পাঠ",
+      guide: "গাইড", save: "ছেভ কৰক", savedOn: "ছেভ কৰা হৈছে", share: "শ্বেয়াৰ", next: "পৰৱৰ୍ତ୍ତী", first: "প্ৰথম পৃষ্ঠা", source: "উৎস ↗", impact: "মূল লাভালাভ:",
+      symLbl: "লক্ষণ আৰু ক্ষতিৰ সীমা (ETL):", ipmLbl: "প্ৰাথমিক সমন্বিত ব্যৱস্থাপনা (IPM):", lookLbl: "একে ধৰণৰ লক্ষণ:", brandsLbl: "ব্ৰেণ্ড:"
+    },
+    ur: {
+      title: "فصل پنہ", sub: "سمارٹ کھیتی • 60w • کمیونٹی", crop: "فصل گائیڈ", news: "60w خبریں", comm: "کمیونٹی",
+      feed: "فیڈ", reels: "ریلز", peers: "ساتھی", msgs: "پیغامات", saved: "محفوظ", post: "پوسٹ", tr: "ترجمہ", orig: "اصل تحریر",
+      guide: "مکمل گائیڈ", save: "محفوظ کریں", savedOn: "محفوظ شدہ", share: "شیئر", next: "اگلا", first: "پہلا صفحہ", source: "ماخذ ↗", impact: "اہم فائدہ:",
+      symLbl: "علامات اور نقصان کی حد (ETL):", ipmLbl: "ابتدائی مربوط تدارک (IPM):", lookLbl: "ملتی جلتی علامات:", brandsLbl: "برانڈز:"
+    }
   };
+
+  /* 2. Verified 40-Crop Botanical Name Glossary (Eliminates "Gram -> 1g weight" & Crop Mistranslations) */
+  const CROP_NAMES_INDIC = {
+    wheat:       { mr: "गहू", gu: "ઘઉં", pa: "ਕਣਕ", bn: "গম", te: "గోధుమ", ta: "கோதுமை", kn: "ಗೋಧಿ", ml: "ഗോതമ്പ്", or: "ଗହମ", as: "ঘেঁহু", ur: "گندم" },
+    paddy:       { mr: "भात (धान)", gu: "ડાંગર", pa: "ਝੋਨਾ", bn: "ধান", te: "వరి", ta: "நெல்", kn: "ಭತ್ತ", ml: "നെല്ല്", or: "ଧାନ", as: "ধান", ur: "دھان" },
+    maize:       { mr: "मका", gu: "મકાઈ", pa: "ਮੱਕੀ", bn: "ভুট্টা", te: "మొక్కజొన్న", ta: "மக்காச்சோளம்", kn: "ಮೆಕ್ಕೆಜೋಳ", ml: "ചോളം", or: "ମକା", as: "মাকৈ", ur: "مکئی" },
+    bajra:       { mr: "बाजरी", gu: "બાજરી", pa: "ਬਾજਰਾ", bn: "বাজরা", te: "సజ్జలు", ta: "கம்பு", kn: "ಸಜ್ಜೆ", ml: "കമ്പം", or: "ବାଜରା", as: "বাজৰা", ur: "باجرہ" },
+    jowar:       { mr: "ज्वारी", gu: "જુવાર", pa: "ਜਵਾਰ", bn: "জোয়ার", te: "జొన్నలు", ta: "சோளம்", kn: "ಜೋಳ", ml: "മണിച്ചോളം", or: "ଜୁଆର", as: "জোৱাৰ", ur: "جوار" },
+    barley:      { mr: "जव (बार्ली)", gu: "જવ", pa: "ਜੌਂ", bn: "যব", te: "బార్లీ", ta: "பார்லி", kn: "ಜವೆಗೋಧಿ", ml: "ബാർലി", or: "ଯବ", as: "যৱ", ur: "جو" },
+    mustard:     { mr: "मोहरी", gu: "રાયડો", pa: "ਸਰ੍ਹੋਂ", bn: "সরিষা", te: "ఆవాలు", ta: "கடுகு", kn: "ಸಾಸಿವೆ", ml: "കടുക്", or: "ସୋରିଷ", as: "সৰিয়হ", ur: "سرسوں" },
+    soybean:     { mr: "सोयाबीन", gu: "સોયાબીન", pa: "ਸੋਇਆਬੀਨ", bn: "সয়াবিন", te: "సోయాబీన్", ta: "சோயாபீன்", kn: "ಸೋಯಾಬೀನ್", ml: "സോയാബീൻ", or: "ସୋୟାବିନ୍", as: "চয়াবিন", ur: "سویابین" },
+    groundnut:   { mr: "भुईमूग", gu: "મગફળી", pa: "ਮੂੰਗਫਲੀ", bn: "চিনাবাদাম", te: "వేరుశనగ", ta: "நிலக்கடலை", kn: "ಶೇಂಗಾ", ml: "നിലക്കടല", or: "ଚିନାବାଦାମ", as: "বাদাম", ur: "مونگ پھلی" },
+    sesame:      { mr: "तीळ", gu: "તલ", pa: "ਤਿਲ", bn: "তিল", te: "నువ్వులు", ta: "எள்", kn: "ಎಳ್ಳು", ml: "എള്ള്", or: "ରାଶି", as: "তিল", ur: "تل" },
+    castor:      { mr: "एरंडी", gu: "એરંડા", pa: "ਅਰਿੰਡ", bn: "রেড়ি", te: "ఆముదం", ta: "ஆமணக்கு", kn: "ಹರಳು", ml: "ആവണക്ക്", or: "ଜଡ଼ା", as: "এৰা", ur: "ارنڈی" },
+    sunflower:   { mr: "सूर्यफूल", gu: "સૂર્યમુખી", pa: "ਸੂਰਜਮੁਖੀ", bn: "সূর্যমুখী", te: "పొద్దుతిరుగుడు", ta: "சூரியகாந்தி", kn: "ಸೂರ್ಯಕಾಂತಿ", ml: "സൂര്യകാന്തി", or: "ସୂର୍ଯ୍ୟମୁଖୀ", as: "সূৰ্যমুখী", ur: "سورج مکھی" },
+    gram:        { mr: "हरभरा", gu: "ચણા", pa: "ਛੋਲੇ", bn: "ছোলা", te: "శనగలు", ta: "கொண்டைக்கடலை", kn: "ಕಡಲೆ", ml: "കടല", or: "ବୁଟ (ଚଣା)", as: "বুটমাহ", ur: "چنا" },
+    tur:         { mr: "तूर", gu: "તુવેર", pa: "ਅਰਹਰ", bn: "অড়হর", te: "కందులు", ta: "துவரை", kn: "ತೊಗರಿ", ml: "തുവര", or: "ହରଡ଼", as: "অৰহৰ", ur: "ارہر (تور)" },
+    moong:       { mr: "मूग", gu: "મગ", pa: "ਮੂੰਗੀ", bn: "মুগ", te: "పెసలు", ta: "பாசிப்பயறு", kn: "ಹೆಸರುಕಾಳು", ml: "ചെറുപയർ", or: "ମୁଗ", as: "মগু", ur: "مونگ" },
+    urad:        { mr: "उडीद", gu: "અડદ", pa: "ਮਾਂਹ", bn: "মাষকলাই", te: "మినుములు", ta: "உளுந்து", kn: "ಉದ್ದು", ml: "ഉഴുന്ന്", or: "ବିରି", as: "মাটিমাহ", ur: "اڑد" },
+    masoor:      { mr: "मसूर", gu: "મસૂર", pa: "ਮਸਰ", bn: "মসুর", te: "మసూర్ పప్పు", ta: "மைசூர் பருப்பு", kn: "ಮಸೂರ್ ಬೇಳೆ", ml: "മസൂർ പരിപ്പ്", or: "ମସୁର", as: "মচুৰ", ur: "مسور" },
+    guar:        { mr: "गवार", gu: "ગુવાર", pa: "ਗੁਆਰ", bn: "গোয়ার", te: "గోరుచిక్కుడు", ta: "கொத்தவரங்காய்", kn: "ಗೋರಿಕಾಯಿ", ml: "കൊത്തമര", or: "ଗୁଆର", as: "গুৱাৰ", ur: "گوار" },
+    cotton:      { mr: "कापूस", gu: "કપાસ", pa: "ਨਰਮਾ (ਕਪਾਹ)", bn: "তুলা", te: "పత్తి", ta: "பருத்தி", kn: "ಹತ್ತಿ", ml: "പരുത്തി", or: "କପା", as: "কপাহ", ur: "کپاس" },
+    sugarcane:   { mr: "ऊस", gu: "શેરડી", pa: "ਗੰਨਾ", bn: "আখ", te: "చెరకు", ta: "கரும்பு", kn: "ಕಬ್ಬು", ml: "കരിമ്പ്", or: "ଆଖୁ", as: "কুঁহিয়াৰ", ur: "گنا" },
+    tomato:      { mr: "टोमॅटो", gu: "ટામેટા", pa: "ਟਮਾਟਰ", bn: "টমেটো", te: "టమాటా", ta: "தக்காளி", kn: "ಟೊಮೆಟೊ", ml: "തക്കാളി", or: "ଟମାଟୋ", as: "বিলাহী", ur: "ٹماٹر" },
+    onion:       { mr: "कांदा", gu: "ડુંગળી", pa: "ਪਿਆਜ਼", bn: "পেঁয়াজ", te: "ఉల్లిపాయ", ta: "வெங்காயம்", kn: "ಈರುಳ್ಳಿ", ml: "ഉള്ളി", or: "ପିଆଜ", as: "পিঁয়াজ", ur: "پیاز" },
+    potato:      { mr: "बटाटा", gu: "બટાટા", pa: "ਆਲੂ", bn: "আলু", te: "బంగాళాదుంప", ta: "உருளைக்கிழங்கு", kn: "ಆಲೂಗಡ್ಡೆ", ml: "ഉരുളക്കിഴങ്ങ്", or: "ଆଳୁ", as: "আলু", ur: "آلو" },
+    chilli:      { mr: "मिरची", gu: "મરચાં", pa: "ਮਿਰਚ", bn: "মরিচ (লঙ্কা)", te: "మిరప", ta: "மிளகாய்", kn: "ಮೆಣಸಿನಕಾಯಿ", ml: "മുളക്", or: "ଲଙ୍କା", as: "জলকীয়া", ur: "مرچ" },
+    brinjal:     { mr: "वांगी", gu: "રીંગણ", pa: "ਬੈਂਗਣ", bn: "বেগুন", te: "వంకాయ", ta: "கத்திரிக்காய்", kn: "ಬದನೆಕಾಯಿ", ml: "വഴുതന", or: "ବାଇଗଣ", as: "বেঙেনা", ur: "بینگن" },
+    okra:        { mr: "भेंडी", gu: "ભીંડા", pa: "ਭਿੰਡੀ", bn: "ঢেঁড়স", te: "బెండకాయ", ta: "வெண்டைக்காய்", kn: "ಬೆಂಡೆಕಾಯಿ", ml: "വെണ്ട", or: "ଭେଣ୍ଡି", as: "ভেণ্ডি", ur: "بھنڈی" },
+    cauliflower: { mr: "फुलकोबी व कोबी", gu: "ફ્લાવર અને કોબીજ", pa: "ਫੁੱਲਗੋਭੀ ਤੇ ਬੰਦਗੋਭੀ", bn: "ফুলকপি ও বাঁধাকপি", te: "కాలీఫ్లవర్ & క్యాబేజీ", ta: "காலிஃபிளவர் & முட்டைக்கோஸ்", kn: "ಹೂಕೋಸು & ಎಲೆಕೋಸು", ml: "കോളിഫ്ലവർ & കാബേജ്", or: "ଫୁଲକୋବି ଓ ବନ୍ଧାକୋବି", as: "ফুলকবি আৰু বন্ধাকবি", ur: "پھول گوبھی اور بند گوبھی" },
+    pea:         { mr: "हिरवा वाटाणा", gu: "લીલા વટાણા", pa: "ਹਰੇ ਮਟਰ", bn: "মটরশুঁটি", te: "పచ్చి బఠానీ", ta: "பச்சை பட்டாணி", kn: "ಹಸಿರು ಬಟಾಣಿ", ml: "ഗ്രീൻ പീസ്", or: "ମଟର", as: "মটৰ", ur: "مٹر" },
+    cucurbits:   { mr: "दुधी, कारले व वेलवर्गीय", gu: "દૂધી, કારેલા અને વેલાવાળા", pa: "ਘੀਆ, ਕਰੇਲਾ ਤੇ ਵੇਲਾਂ", bn: "লাউ, করলা ও লতাজাতীয়", te: "సొర, కాకర & తీగజాతి", ta: "சுரை, பாகல் & கொடி காய்கறி", kn: "ಸೋರೆ, ಹಾಗಲ & ಬಳ್ಳಿ ತರಕಾರಿ", ml: "ചുരയ്ക്ക, പാവൽ & വള്ളുവിളകൾ", or: "ଲାଉ, କଲରା ଓ ଲତା ପନିପରିବା", as: "লাউ, তিতা কেৰেলা", ur: "لوکی، کریلا اور بیل والی سبزیاں" },
+    melon:       { mr: "कलिंगड व खरबूज", gu: "તરબૂચ અને ટેટી", pa: "ਤਰਬੂਜ ਤੇ ਖਰਬੂਜਾ", bn: "তরমুজ ও খরমুজ", te: "పుచ్చకాయ & కర్బూజ", ta: "தர்பூசணி & முலாம்பழம்", kn: "ಕಲ್ಲಂಗಡಿ & ಕರಬೂಜ", ml: "തണ്ണീർമത്തൻ & തയ്ക്കുമ്പളം", or: "ତରଭୁଜ ଓ ଖରଭୁଜ", as: "তৰমুজ আৰু বাঙ্গী", ur: "تربوز اور خربوزہ" },
+    jeera:       { mr: "जिरे", gu: "જીરું", pa: "ਜ਼ੀਰਾ", bn: "জিরা", te: "జీలకర్ర", ta: "சீரகம்", kn: "ಜೀರಿಗೆ", ml: "ജീരകം", or: "ଜିରା", as: "জিৰা", ur: "زیرہ" },
+    coriander:   { mr: "धणे (कोथिंबीर)", gu: "ધાણા", pa: "ਧਨੀਆ", bn: "ধনে", te: "ధనియాలు", ta: "மல்லி (கொத்தமல்லி)", kn: "ಕೊತ್ತಂಬರಿ", ml: "മല്ലി", or: "ଧନିଆ", as: "ধনিয়া", ur: "دھنیا" },
+    garlic:      { mr: "लसूण", gu: "લસણ", pa: "ਲਸਣ", bn: "রসুন", te: "వెల్లుల్లి", ta: "பூண்டு", kn: "ಬೆಳ್ಳುಳ್ಳಿ", ml: "വെളുത്തുള്ളി", or: "ରସୁଣ", as: "নহৰু", ur: "لہسن" },
+    turmeric:    { mr: "हळद", gu: "હળદર", pa: "ਹਲਦੀ", bn: "হলুদ", te: "పసుపు", ta: "மஞ்சள்", kn: "ಅರಿಶಿನ", ml: "മഞ്ഞൾ", or: "ହଳଦୀ", as: "হালধি", ur: "ہلدی" },
+    methi:       { mr: "मेथी", gu: "મેથી", pa: "ਮੇਥੀ", bn: "মেথি", te: "మెంతులు", ta: "வெந்தயம்", kn: "ಮೆಂತ್ಯ", ml: "ഉലുവ", or: "ମେଥି", as: "মেথি", ur: "میتھی" },
+    isabgol:     { mr: "इसबगोल", gu: "ઈસબગુલ", pa: "ਇਸਬਗੋਲ", bn: "ইসবগুল", te: "ఇసబ్గోల్", ta: "இசப்கோல்", kn: "ಇಸಬ್ಗೋಲ್", ml: "ഇസബ്ഗോൾ", or: "ଇସବଗୋଲ", as: "ইচবগুল", ur: "اسپغول" },
+    pomegranate: { mr: "डाळिंब", gu: "દાડમ", pa: "ਅਨਾਰ", bn: "ডালিম (বেদানা)", te: "దానిమ్మ", ta: "மாதுளை", kn: "ದಾಳಿಂಬೆ", ml: "മാതളം", or: "ଡାଳିମ୍ବ", as: "ডালিম", ur: "انار" },
+    kinnow:      { mr: "संत्रा, मोसंबी व लिंबू", gu: "સંતરા અને લીંબુ", pa: "ਕਿੰਨੂ ਤੇ ਨਿੰਬੂ ਜਾਤੀ", bn: "কমলা ও লেবু", te: "బత్తాయి, నారింజ & నిమ్మ", ta: "ஆரஞ்சு & எலுமிச்சை", kn: "ಕಿತ್ತಳೆ & ನಿಂಬೆ", ml: "ഓറഞ്ച് & നാരങ്ങ", or: "କମଳା ଓ ଲେମ୍ବୁ", as: "কমলা আৰু নেমু", ur: "کنو، سنگترہ اور لیموں" },
+    mango:       { mr: "आंबा", gu: "કેરી (આંબો)", pa: "ਅੰਬ", bn: "আম", te: "మామిడి", ta: "மாம்பழம்", kn: "ಮಾವು", ml: "മാമ്പഴം", or: "ଆମ୍ବ", as: "আম", ur: "آم" },
+    banana:      { mr: "केळी", gu: "કેળા", pa: "ਕੇਲਾ", bn: "কলা", te: "అరటి", ta: "வாழை", kn: "ಬಾಳೆಹಣ್ಣು", ml: "വാഴപ്പഴം", or: "କଦଳୀ", as: "কল", ur: "کیلا" }
+  };
+
+  const CAT_NAMES_INDIC = {
+    zone:         { mr: "विभागीय प्रमुख", gu: "વિસ્તાર મુજબ", pa: "ਖੇਤਰੀ ਪ੍ਰਮੁੱਖ", bn: "আঞ্চলিক প্রধান", te: "ప్రాంతీయ ప్రధాన", ta: "மண்டல முக்கிய", kn: "ಪ್ರಾದೇಶಿಕ ಪ್ರಮುಖ", ml: "മേഖലാ വിളകൾ", or: "ଆଞ୍ଚଳିକ ପ୍ରମୁଖ", as: "আঞ্চলিক প্ৰধান", ur: "علاقائی فصلیں" },
+    all:          { mr: "सर्व (40)", gu: "બધા (40)", pa: "ਸਭ (40)", bn: "সব (40)", te: "అన్నీ (40)", ta: "அனைத்தும் (40)", kn: "ಎಲ್ಲಾ (40)", ml: "എല്ലാം (40)", or: "ସବୁ (40)", as: "সকলো (40)", ur: "تمام (40)" },
+    Cereals:      { mr: "तृणधान्ये", gu: "અનાજ", pa: "ਅਨਾਜ", bn: "দানাশস্য", te: "ధాన్యాలు", ta: "தானியங்கள்", kn: "ಏಕದಳ ಧಾನ್ಯ", ml: "ധാന്യങ്ങൾ", or: "ଶସ୍ୟ", as: "খাদ্যশস্য", ur: "اناج" },
+    Oilseeds:     { mr: "गळीतधान्ये", gu: "તેલીબિયાં", pa: "ਤੇਲ ਬੀਜ", bn: "তৈলবীজ", te: "నూనెగింజలు", ta: "எண்ணெய் வித்துக்கள்", kn: "ಎಣ್ಣೆಕಾಳು", ml: "എണ്ണക്കുരുക്കൾ", or: "ତୈଳବୀଜ", as: "তৈলবীজ", ur: "تلہن" },
+    Pulses:       { mr: "कडधान्ये", gu: "કઠોળ", pa: "ਦਾਲਾਂ", bn: "ডালশস্য", te: "పప్పుధాన్యాలు", ta: "பயறு வகைகள்", kn: "ದ್ವಿದಳ ಧಾನ್ಯ", ml: "പയറുവർഗ്ഗങ്ങൾ", or: "ଡାଲିଜାତୀୟ", as: "মাহজাতীয়", ur: "دالیں" },
+    "Cash Crops": { mr: "नगदी पिके", gu: "રોકડિયા પાક", pa: "ਨਕਦੀ ਫ਼ਸਲਾਂ", bn: "অর্থকরী ফসল", te: "వాణిಜ్య పంటలు", ta: "பணப்பயிர்கள்", kn: "ವಾಣಿಜ್ಯ ಬೆಳೆ", ml: "നാണ്യവിളകൾ", or: "ଅର୍ଥକରୀ ଫସଲ", as: "অৰ্থকৰী শস্য", ur: "نقد آور فصلیں" },
+    Vegetables:   { mr: "भाजीपाला", gu: "શાકભાજી", pa: "ਸਬਜ਼ੀਆਂ", bn: "শাকসবজি", te: "కూరగాయలు", ta: "காய்கறிகள்", kn: "ತರಕಾರಿಗಳು", ml: "പച്ചക്കറികൾ", or: "ପନିପରିବା", as: "শাক-পাচলি", ur: "سبزیاں" },
+    Spices:       { mr: "मसाला पिके", gu: "મસાલા પાક", pa: "ਮਸਾਲੇ", bn: "মশলা", te: "సుగంధ ద్రవ్యాలు", ta: "மசாலாப் பயிர்கள்", kn: "ಸಾಂಬಾರು ಬೆಳೆ", ml: "സുഗന്ധവ്യഞ്ജനങ്ങൾ", or: "ମସଲା", as: "মচলা", ur: "مصالحہ جات" },
+    Fruits:       { mr: "फळबाग", gu: "ફળ પાકો", pa: "ਫ਼ਲ", bn: "ফল", te: "పండ్ల తోటలు", ta: "பழப்பயிர்கள்", kn: "ಹಣ್ಣಿನ ಬೆಳೆ", ml: "പഴവർഗ്ഗങ്ങൾ", or: "ଫଳ ଚାଷ", as: "ফল-মূল", ur: "پھل" }
+  };
+
+  /* Never translate inside chemical molecules, brand tabs, PHI chips, calculated doses, variety codes, prices, or @handles */
+  const NEVER_TRANSLATE_CLOSEST = ".mol-title, .mol-tabs, .mtab, .meta-chip.phi, .mbox b, .bp-var-card > b, .mr-price, .mr-kg, .m-trend, .vs-author-name, .vs-handle-plain, .vs-handle-tag, .fpd-peer-row strong, .fpd-peer-row small, #fpLangSheet, code, kbd";
 
   let displayLang = "en";
   let transCache = {};
   let langSearchQ = "";
   let domTranslateTimer = null;
   let deskSyncTimer = null;
+  let isApplyingTranslation = false;
+  let activeTransSeq = 0;
 
   function esc(s) {
     return String(s == null ? "" : s)
@@ -2303,6 +2492,10 @@
 
   function getLangMeta(code) {
     return INDIAN_LANGUAGES.find(l => l.code === code) || INDIAN_LANGUAGES[0];
+  }
+
+  function getDict(meta) {
+    return Object.assign({}, UI_DICT.en, meta.base === "hi" ? UI_DICT.hi : {}, UI_DICT[meta.code] || {});
   }
 
   function loadLanguageState() {
@@ -2321,152 +2514,535 @@
   function saveTransCache() {
     try {
       const keys = Object.keys(transCache);
-      if (keys.length > 420) {
-        keys.slice(0, 120).forEach(k => delete transCache[k]);
-      }
+      if (keys.length > 850) keys.slice(0, 260).forEach(k => delete transCache[k]);
       localStorage.setItem(TRANS_CACHE_KEY, JSON.stringify(transCache));
     } catch (e) {}
   }
 
-  /* ---------------- Resilient Client Neural Translation (Zero Server Error!) ---------------- */
-  async function translateRawText(rawText, targetGtCode) {
-    const clean = String(rawText || "").trim();
-    if (!clean || clean.length < 2) return clean;
-    const cKey = targetGtCode + "::" + clean.slice(0, 140) + "::" + clean.length;
-    if (transCache[cKey]) return transCache[cKey];
-    if (!navigator.onLine) return clean;
+  /* ---------------- 3. Agronomic Context Disambiguator & Dosage/Brand Token Vault ---------------- */
+  function disambiguateAgronomySource(srcText) {
+    return String(srcText || "")
+      .replace(/\bScout:\s*/gi, "Inspect plant part: ")
+      .replace(/\bCrop Window:\s*/gi, "Crop stage: ")
+      .replace(/\b(\d+\s*L)\s+Tank\b/gi, "$1 Spray Tank")
+      .replace(/\bSafe Spray Window\b/gi, "Safe weather time for crop spraying")
+      .replace(/\bSpray OK\b/gi, "Safe to spray");
+  }
 
-    /* 1. Primary: Google GTX JSON endpoint (fast, supports all 22 Indian languages) */
+  function shieldAgronomicTokens(rawText) {
+    const vault = [];
+    const put = match => {
+      const idx = vault.length;
+      vault.push(match);
+      return `{{${idx}}}`;
+    };
+
+    let s = disambiguateAgronomySource(rawText);
+    /* 1. URLs, @usernames, #hashtags */
+    s = s.replace(/https?:\/\/\S+|@[a-zA-Z0-9._]{2,24}|#[A-Za-z0-9_\u0900-\u0D7F]+/g, put);
+    /* 2. NPK fertilizer ratios & toll-free helplines */
+    s = s.replace(/\b\d{2}:\d{2}:\d{2}(?::\d{2})?\b|\b1800[-\s]?\d{3}[-\s]?\d{4}\b/g, put);
+    /* 3. Rupee prices & deltas */
+    s = s.replace(/[+-]?\s*₹\s*[\d,]+(?:\.\d+)?(?:\s*\/\s*[A-Za-zक्विं.]+)?/g, put);
+    /* 4. Exact dosages, concentrations, PHI/DAS/CRI windows, temperatures & formulations */
+    s = s.replace(/\bPHI\s*\d+\s*d?\b|\b(?:IRAC|FRAC)\s*[0-9A-Za-z+]+\b/g, put);
+    s = s.replace(/\b\d+(?:\.\d+)?(?:\s*[–\-]\s*\d+(?:\.\d+)?)?\s*(?:%|°C|g\/L|ml\/L|g\/kg|ml\/kg|kg\/ac(?:re)?|kg\/ha|L\/ac(?:re)?|mg\/L|g|kg|ml|L|cm|mm|km\/h|bar|DAS|DAT|CRI|WP|WG|WDG|SC|SL|EC|OD|SP|FS|WS|GR|SG|d)\b/g, put);
+    /* 5. Agronomy acronyms, chemical abbreviations & flagship brand/hybrid identifiers */
+    s = s.replace(/\b(?:CIB&RC|IPM|ETL|PHI|DAS|DAT|CRI|MSP|APMC|FPO|FPC|ICAR|APEDA|NABARD|KCC|DAP|MOP|SSP|FYM|PSB|NPK|EDTA|W-A-L-E|45S46|RH\s*725|HD\s*\d{4}|Raj\s*\d{4}|Arize\s*\d{4}|Coragen|Amistar\s*Top|Simodis|Exponus|Gracia|Nativo|Confidor|Actara|Ridomil\s*Gold|Bavistin|Saaf|Saaho)\b/g, put);
+
+    return { shielded: s, vault: vault };
+  }
+
+  function unshieldAndVerifyTokens(translatedStr, vault, fallbackOrig) {
+    if (!translatedStr) return fallbackOrig;
+    let out = String(translatedStr);
+    let allRestored = true;
+    for (let i = 0; i < vault.length; i++) {
+      const re = new RegExp(`\\{\\{\\s*${i}\\s*\\}\\}`, "g");
+      if (!re.test(out)) {
+        allRestored = false;
+        break;
+      }
+      out = out.replace(re, () => vault[i]);
+    }
+    /* Precision safety rule: if any dosage, molecule %, or price placeholder was dropped, keep verified base text */
+    if (!allRestored || /\{\{\s*\d+\s*\}\}/.test(out)) return fallbackOrig;
+    return out.trim();
+  }
+
+  async function translateBatchSafe(stringsArr, targetGtCode) {
+    if (!stringsArr.length) return [];
+    const results = new Array(stringsArr.length);
+    const toFetch = [];
+
+    stringsArr.forEach((raw, idx) => {
+      const clean = String(raw || "").trim();
+      if (!clean || clean.length < 2 || /^[\d\s/•%+–\-.,:₹°()]+$/.test(clean)) {
+        results[idx] = clean;
+        return;
+      }
+      const cKey = targetGtCode + "::" + clean.slice(0, 160) + "::" + clean.length;
+      if (transCache[cKey]) {
+        results[idx] = transCache[cKey];
+      } else {
+        const pack = shieldAgronomicTokens(clean);
+        toFetch.push({ idx, clean, cKey, shielded: pack.shielded, vault: pack.vault });
+      }
+    });
+
+    if (!toFetch.length || !navigator.onLine) {
+      toFetch.forEach(it => { results[it.idx] = it.clean; });
+      return results;
+    }
+
+    const CHUNK = 10;
+    for (let c = 0; c < toFetch.length; c += CHUNK) {
+      const slice = toFetch.slice(c, c + CHUNK);
+      const joined = slice.map((it, k) => `[#${k}#] ${it.shielded}`).join("\n");
+      let parsedMap = null;
+
+      try {
+        const ctrl = new AbortController();
+        const tm = setTimeout(() => ctrl.abort(), 6000);
+        const u = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetGtCode)}&dt=t&q=${encodeURIComponent(joined)}`;
+        const res = await fetch(u, { signal: ctrl.signal });
+        clearTimeout(tm);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && Array.isArray(data[0])) {
+            const fullTr = data[0].map(seg => (seg && seg[0]) ? String(seg[0]) : "").join("");
+            const parts = fullTr.split(/\[\s*#\s*(\d+)\s*#\s*\]/);
+            if (parts.length >= 3) {
+              parsedMap = {};
+              for (let p = 1; p < parts.length; p += 2) {
+                parsedMap[Number(parts[p])] = (parts[p + 1] || "").trim();
+              }
+            }
+          }
+        }
+      } catch (e) {}
+
+      /* Secondary single-line fallback via MyMemory if GTX batch was blocked on strict network */
+      if (!parsedMap) {
+        parsedMap = {};
+        await Promise.allSettled(slice.map(async (it, k) => {
+          try {
+            const ctrl2 = new AbortController();
+            const tm2 = setTimeout(() => ctrl2.abort(), 5000);
+            const r2 = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(it.shielded.slice(0, 460))}&langpair=${encodeURIComponent("en|" + targetGtCode)}`, { signal: ctrl2.signal });
+            clearTimeout(tm2);
+            if (r2.ok) {
+              const j2 = await r2.json();
+              const t2 = (j2 && j2.responseData && j2.responseData.translatedText) ? String(j2.responseData.translatedText).trim() : "";
+              if (t2 && !t2.includes("MYMEMORY WARNING")) parsedMap[k] = t2;
+            }
+          } catch (err) {}
+        }));
+      }
+
+      slice.forEach((it, k) => {
+        const rawPiece = parsedMap && typeof parsedMap[k] === "string" ? parsedMap[k] : "";
+        const verified = rawPiece ? unshieldAndVerifyTokens(rawPiece, it.vault, it.clean) : it.clean;
+        results[it.idx] = verified;
+        if (verified && verified !== it.clean) {
+          transCache[it.cKey] = verified;
+        }
+      });
+    }
+
+    saveTransCache();
+    return results;
+  }
+
+  /* ---------------- 4. Instant Synchronous Dictionary Pass (0ms Mobile & Desktop) ---------------- */
+  function applyInstantGlossaryPass(meta) {
+    const dict = getDict(meta);
+    isApplyingTranslation = true;
     try {
-      const ctrl = new AbortController();
-      const tm = setTimeout(() => ctrl.abort(), 5500);
-      const u = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetGtCode)}&dt=t&q=${encodeURIComponent(clean)}`;
-      const res = await fetch(u, { signal: ctrl.signal });
-      clearTimeout(tm);
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && Array.isArray(data[0])) {
-          const out = data[0].map(seg => (seg && seg[0]) ? String(seg[0]) : "").join("").trim();
-          if (out) {
-            transCache[cKey] = out;
-            saveTransCache();
-            return out;
+      const btn = document.getElementById("langBtn");
+      if (btn) {
+        btn.innerHTML = `${ic("globe", 12)} <span>${esc(meta.code === "en" ? "EN / हिं" : meta.native.split(" ")[0])}</span>`;
+        btn.title = `Language: ${meta.en}`;
+      }
+
+      const idMap = {
+        appTitle: dict.title,
+        fpLblCropTab: dict.crop,
+        fpLblNewsTab: dict.news,
+        fpLblVadTab: dict.comm,
+        vsFabLbl: dict.post,
+        uqdSavedTitle: dict.sDeck,
+        uqdQrLbl: dict.msgs,
+        uqdSunLbl: dict.contrast
+      };
+      Object.keys(idMap).forEach(id => {
+        const el = document.getElementById(id);
+        if (el && idMap[id]) el.textContent = idMap[id];
+      });
+
+      /* Community Filter Rail & Post CTA */
+      const filterMap = { all: dict.feed, videos: dict.reels, peers: dict.peers, inbox: dict.msgs, pinned: dict.saved };
+      Object.keys(filterMap).forEach(fid => {
+        document.querySelectorAll(`#vadTopicRail [data-vf="${fid}"] span:nth-of-type(1)`).forEach(sp => {
+          if (filterMap[fid]) sp.textContent = filterMap[fid];
+        });
+      });
+      const qPostSp = document.querySelector("#vsQuickPostCta span");
+      if (qPostSp && dict.post) qPostSp.textContent = dict.post;
+
+      if (meta.code !== "en" && meta.code !== "hi") {
+        /* A. All 40 Crop Pills + Category Dropdown Pill + Inline Community Crop Tags */
+        document.querySelectorAll("#cropBar .cpill[data-cid]").forEach(pill => {
+          const cid = pill.getAttribute("data-cid");
+          const sp = pill.querySelector("span:last-child");
+          const cname = CROP_NAMES_INDIC[cid] && CROP_NAMES_INDIC[cid][meta.code];
+          if (sp && cname) {
+            sp.textContent = cname;
+            sp.setAttribute("data-fp-tlang", meta.code);
+            sp.setAttribute("data-fp-tval", cname);
+          }
+        });
+
+        document.querySelectorAll("#vadSambadStage .vs-inline-crop[data-jump-crop]").forEach(tag => {
+          const cid = tag.getAttribute("data-jump-crop");
+          const cname = CROP_NAMES_INDIC[cid] && CROP_NAMES_INDIC[cid][meta.code];
+          const crObj = (typeof CROPS !== "undefined" && CROPS.find(x => x.id === cid)) || null;
+          if (cname && crObj) {
+            const val = `${crObj.icon} ${cname} ↗`;
+            tag.textContent = val;
+            tag.setAttribute("data-fp-tlang", meta.code);
+            tag.setAttribute("data-fp-tval", val);
+          }
+        });
+
+        if (typeof cropCategory !== "undefined") {
+          const catSp = document.querySelector("#cropBar .cat-pill span");
+          const cLbl = CAT_NAMES_INDIC[cropCategory] && CAT_NAMES_INDIC[cropCategory][meta.code];
+          if (catSp && cLbl) {
+            catSp.textContent = cLbl + " ▾";
+            catSp.setAttribute("data-fp-tlang", meta.code);
+            catSp.setAttribute("data-fp-tval", cLbl + " ▾");
+          }
+        }
+
+        /* Update Mobile Top Mandi Ticker Crop Name Safely Without Touching ₹ Price */
+        const tickerEl = document.getElementById("mandiTickerTxt");
+        if (tickerEl && typeof cropId !== "undefined" && CROP_NAMES_INDIC[cropId]?.[meta.code]) {
+          const bEl = tickerEl.querySelector("b");
+          const crObj = (typeof CROPS !== "undefined" && CROPS.find(x => x.id === cropId)) || null;
+          if (bEl && crObj) {
+            const cname = CROP_NAMES_INDIC[cropId][meta.code];
+            bEl.textContent = bEl.textContent.replace(crObj.name.en, cname).replace(crObj.name.hi, cname);
+          }
+        }
+
+        /* B. Crop Card Insight Bold Labels & Dock Buttons Across ALL Slides in Deck */
+        document.querySelectorAll("#stageWrap .insight-txt > b").forEach(b => {
+          const orig = b.getAttribute("data-fp-orig") || b.textContent.trim();
+          if (!b.getAttribute("data-fp-orig")) b.setAttribute("data-fp-orig", orig);
+          let rep = "";
+          if (/Symptom|पहचान/i.test(orig)) rep = dict.symLbl;
+          else if (/First-Line IPM|प्रथम बचाव/i.test(orig)) rep = dict.ipmLbl;
+          else if (/Look-Alike|भ्रम/i.test(orig)) rep = dict.lookLbl;
+          if (rep) {
+            b.textContent = rep;
+            b.setAttribute("data-fp-tlang", meta.code);
+            b.setAttribute("data-fp-tval", rep);
+          }
+        });
+
+        document.querySelectorAll("#stageWrap .brands-inline > span").forEach(sp => {
+          sp.textContent = dict.brandsLbl;
+          sp.setAttribute("data-fp-tlang", meta.code);
+          sp.setAttribute("data-fp-tval", dict.brandsLbl);
+        });
+
+        document.querySelectorAll("#stageWrap footer.cdock .dbtn").forEach(b => {
+          const sp = b.querySelector("span");
+          if (!sp) return;
+          const orig = sp.getAttribute("data-fp-orig") || sp.textContent.trim();
+          if (!sp.getAttribute("data-fp-orig")) sp.setAttribute("data-fp-orig", orig);
+          let rep = "";
+          if (/^(Guide|पूरी गाइड)$/i.test(orig)) rep = dict.guide;
+          else if (/^(Save|सेव)$/i.test(orig)) rep = dict.save;
+          else if (/^(Saved|सेव है)$/i.test(orig)) rep = dict.savedOn;
+          else if (/^(Share|शेयर)$/i.test(orig)) rep = dict.share;
+          else if (/^(Next|पलटें)$/i.test(orig)) rep = dict.next;
+          else if (/^(First|Top|शुरू)$/i.test(orig)) rep = dict.first;
+          if (rep) {
+            sp.textContent = rep;
+            sp.setAttribute("data-fp-tlang", meta.code);
+            sp.setAttribute("data-fp-tval", rep);
+          }
+        });
+
+        /* C. 60w News Takeaway Label & Dock Buttons */
+        document.querySelectorAll("#newsSlidesHost .ntake-content > b").forEach(b => {
+          if (dict.impact) b.textContent = dict.impact;
+        });
+        document.querySelectorAll("#newsSlidesHost footer.ndock .dbtn").forEach(btn => {
+          if (btn.hasAttribute("data-save")) {
+            const on = btn.classList.contains("bm-on");
+            btn.textContent = "🔖 " + (on ? dict.savedOn : dict.save);
+          } else if (btn.hasAttribute("data-share")) {
+            btn.textContent = "📤 " + dict.share;
+          } else if (btn.hasAttribute("data-flip-next")) {
+            const isFirst = /↑/.test(btn.textContent);
+            btn.textContent = isFirst ? (dict.first + " ↑") : (dict.next + " ↓");
+          } else if (btn.tagName === "A") {
+            btn.textContent = "🔗 " + dict.source;
+          }
+        });
+
+        /* D. Community Card Action Labels */
+        document.querySelectorAll("#vadSambadStage .vs-follow-clean").forEach(b => { if (dict.follow) b.textContent = dict.follow; });
+        document.querySelectorAll("#vadSambadStage .vs-read-more").forEach(b => { if (dict.readMore) b.textContent = dict.readMore; });
+        document.querySelectorAll("#vadSambadStage .vs-sbtn.trans span").forEach(sp => {
+          if (dict.tr && !/Orig|मूल/.test(sp.textContent)) sp.textContent = dict.tr;
+        });
+      }
+    } finally {
+      isApplyingTranslation = false;
+    }
+  }
+
+  /* ---------------- 5. Full-Content Viewport & Deck Sweep (Mobile + Desktop Aligned) ---------------- */
+  function collectTranslatableJobsForScope(rootScopeSel, meta, jobs) {
+    const leafSelectors = [
+      `${rootScopeSel} .hbadge`,
+      `${rootScopeSel} .organ-target-pill span:last-child`,
+      `${rootScopeSel} .organ-stage-line`,
+      `${rootScopeSel} .organ-scout-hint`,
+      `${rootScopeSel} .bp-hero-titles h3`,
+      `${rootScopeSel} .bp-hero-titles p`,
+      `${rootScopeSel} .bp-kpi small`,
+      `${rootScopeSel} .bp-kpi b`,
+      `${rootScopeSel} .rules-hero-title`,
+      `${rootScopeSel} .rules-hero-sub`,
+      `${rootScopeSel} .wale-lbl`,
+      `${rootScopeSel} .meta-eyebrow`,
+      `${rootScopeSel} .meta-chip:not(.phi)`,
+      `${rootScopeSel} h2.headline`,
+      `${rootScopeSel} .bp-var-hdr small`,
+      `${rootScopeSel} .fert-hdr span`,
+      `${rootScopeSel} .fert-name small`,
+      `${rootScopeSel} .fert-val`,
+      `${rootScopeSel} .mbox small`,
+      `${rootScopeSel} .mbox i`,
+      `${rootScopeSel} .bp-box small`,
+      `${rootScopeSel} .bp-box b`
+    ];
+
+    leafSelectors.forEach(sel => {
+      document.querySelectorAll(sel).forEach(el => {
+        if (el.closest(NEVER_TRANSLATE_CLOSEST)) return;
+        if (el.children.length > 0) return;
+        const curTxt = (el.textContent || "").trim();
+        if (!curTxt || curTxt.length < 2) return;
+        if (el.getAttribute("data-fp-tlang") === meta.code && el.getAttribute("data-fp-tval") === curTxt) return;
+        const baseSrc = (el.getAttribute("data-fp-tval") === curTxt && el.getAttribute("data-fp-orig"))
+          ? el.getAttribute("data-fp-orig")
+          : curTxt;
+        el.setAttribute("data-fp-orig", baseSrc);
+        jobs.push({ kind: "el", el, src: baseSrc });
+      });
+    });
+
+    /* Mixed nodes: .insight-txt & .fert-name (preserving <b> and <small> child elements) */
+    document.querySelectorAll(`${rootScopeSel} .insight-txt, ${rootScopeSel} .fert-name`).forEach(box => {
+      if (box.classList.contains("insight-txt")) {
+        const bTag = box.querySelector("b");
+        if (bTag && !/Symptom|First-Line|Look-Alike|पहचान|प्रथम|भ्रम/i.test(bTag.getAttribute("data-fp-orig") || bTag.textContent)) {
+          const bCur = bTag.textContent.trim();
+          if (!(bTag.getAttribute("data-fp-tlang") === meta.code && bTag.getAttribute("data-fp-tval") === bCur)) {
+            const bSrc = (bTag.getAttribute("data-fp-tval") === bCur && bTag.getAttribute("data-fp-orig")) ? bTag.getAttribute("data-fp-orig") : bCur;
+            bTag.setAttribute("data-fp-orig", bSrc);
+            jobs.push({ kind: "el", el: bTag, src: bSrc });
           }
         }
       }
-    } catch (e) {}
-
-    /* 2. Secondary: MyMemory fallback */
-    try {
-      const ctrl2 = new AbortController();
-      const tm2 = setTimeout(() => ctrl2.abort(), 5500);
-      const pair = `en|${targetGtCode}`;
-      const res2 = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean.slice(0, 480))}&langpair=${encodeURIComponent(pair)}`, { signal: ctrl2.signal });
-      clearTimeout(tm2);
-      if (res2.ok) {
-        const j = await res2.json();
-        const out2 = (j && j.responseData && j.responseData.translatedText) ? String(j.responseData.translatedText).trim() : "";
-        if (out2 && !out2.includes("MYMEMORY WARNING")) {
-          transCache[cKey] = out2;
-          saveTransCache();
-          return out2;
+      Array.from(box.childNodes).forEach(nd => {
+        if (nd.nodeType === 3 && nd.nodeValue && nd.nodeValue.trim().length >= 3) {
+          const curVal = nd.nodeValue.trim();
+          if (nd._fpTlang === meta.code && nd._fpTval === curVal) return;
+          const origVal = (nd._fpTval === curVal && nd._fpOrig) ? nd._fpOrig : curVal;
+          nd._fpOrig = origVal;
+          const leadSpace = /^\s/.test(nd.nodeValue) ? " " : "";
+          const trailSpace = /\s$/.test(nd.nodeValue) ? " " : "";
+          jobs.push({ kind: "textNode", textNode: nd, parentEl: box, src: origVal, leadSpace, trailSpace });
         }
-      }
-    } catch (e) {}
-
-    return clean;
+      });
+    });
   }
 
-  /* Translate visible content nodes smoothly when an additional Indian language (mr, ta, te, bn, gu, pa, kn, ml, or, as, ur...) is active */
-  async function translateVisibleViewportNodes() {
+  async function translateFullAvailableContent() {
+    const mySeq = ++activeTransSeq;
     const meta = getLangMeta(displayLang);
-    applyNativeChromeDictionary(meta);
+    applyInstantGlossaryPass(meta);
     syncDesktopSidebars();
 
     if (meta.code === "en" || meta.code === "hi" || !navigator.onLine) return;
 
-    const selectors = [
-      "#stageWrap .slide.active .ctitle",
-      "#stageWrap .slide.active .csub",
-      "#stageWrap .slide.active .b-txt",
-      "#stageWrap .slide.active .rx-note",
+    const dict = getDict(meta);
+    const jobs = [];
+
+    /* Pass 1 Priority: Visible Active Crop Slide FIRST so active card updates in <150ms */
+    collectTranslatableJobsForScope("#stageWrap .slide.active", meta, jobs);
+
+    /* Global Chrome, 60w News, Community & Open Modals */
+    const globalLeafSelectors = [
+      "#wxStripTxt", "#fpdWxQuote",
+      "#fpdNewsWire .fpd-wire-item div",
+      "#newsTopicRail .ntopic-pill",
       "#newsSlidesHost .slide.active .nheadline",
       "#newsSlidesHost .slide.active .nsummary",
+      "#newsSlidesHost .slide.active .nword-txt",
       "#newsSlidesHost .slide.active .ntake-txt",
-      "#vadSambadStage .vs-text",
+      "#vadSambadStage .vs-sf-chip",
+      "#vadSambadStage .vs-slim-trigger",
+      "#vadSambadStage .vs-role-subtle",
       "#vadSambadStage .vs-poll-q",
-      "#vadSambadStage .vs-poll-otxt"
+      "#vadSambadStage .vs-poll-otxt",
+      "#vadSambadStage .vs-poll-foot",
+      "#vadSambadStage .vr-caption",
+      ".sheet-backdrop.open .sheet-hdr h3",
+      "#mandiSheet.open #mandiYardLbl", "#mandiSheet.open #mandiEstSub", "#mandiSheet.open .mr-name span:first-child", "#mandiSheet.open .mr-sub", "#mandiSheet.open .mr-msp-tag",
+      "#weatherSheet.open #wxCondSub", "#weatherSheet.open #wxSprayBadge", "#weatherSheet.open #wxSprayReason", "#weatherSheet.open .wx-kpi small", "#weatherSheet.open #lblRainChartTitle", "#weatherSheet.open #wxRainAdvice",
+      "#geoSheet.open #geoSheetHeadline", "#geoSheet.open #geoSheetSub", "#geoSheet.open #geoIntelTitle", "#geoSheet.open #geoIntelWatch"
     ];
 
-    const nodes = [];
-    selectors.forEach(sel => {
+    globalLeafSelectors.forEach(sel => {
       document.querySelectorAll(sel).forEach(el => {
-        if (el.getAttribute("data-tr-lang") === meta.code) return;
-        const txt = (el.getAttribute("data-orig-txt") || el.textContent || "").trim();
-        if (txt.length >= 4 && nodes.length < 18) {
-          if (!el.getAttribute("data-orig-txt")) el.setAttribute("data-orig-txt", txt);
-          nodes.push({ el, txt });
-        }
+        if (el.closest(NEVER_TRANSLATE_CLOSEST)) return;
+        if (el.children.length > 0) return;
+        const curTxt = (el.textContent || "").trim();
+        if (!curTxt || curTxt.length < 2) return;
+        if (el.getAttribute("data-fp-tlang") === meta.code && el.getAttribute("data-fp-tval") === curTxt) return;
+        const baseSrc = (el.getAttribute("data-fp-tval") === curTxt && el.getAttribute("data-fp-orig"))
+          ? el.getAttribute("data-fp-orig")
+          : curTxt;
+        el.setAttribute("data-fp-orig", baseSrc);
+        jobs.push({ kind: "el", el, src: baseSrc });
       });
     });
 
-    if (!nodes.length) return;
+    /* Community Post Bodies (.vs-text) with Transparent "View Original" Toggle */
+    document.querySelectorAll("#vadSambadStage .vs-text").forEach(pEl => {
+      if (pEl.getAttribute("data-user-show-orig") === "1") return;
+      const curTxt = (pEl.textContent || "").trim();
+      if (!curTxt || curTxt.length < 4) return;
+      if (pEl.getAttribute("data-fp-tlang") === meta.code && pEl.getAttribute("data-fp-tval") === curTxt) return;
+      const origTxt = (pEl.getAttribute("data-fp-tval") === curTxt && pEl.getAttribute("data-fp-orig"))
+        ? pEl.getAttribute("data-fp-orig")
+        : curTxt;
+      pEl.setAttribute("data-fp-orig", origTxt);
+      jobs.push({ kind: "post", el: pEl, src: origTxt });
+    });
 
-    /* Batch up to 6 nodes in parallel without straining mobile connections */
-    for (let i = 0; i < nodes.length; i += 6) {
-      if (getLangMeta(displayLang).code !== meta.code) return;
-      const chunk = nodes.slice(i, i + 6);
-      await Promise.allSettled(chunk.map(async item => {
-        const tr = await translateRawText(item.txt, meta.gt);
-        if (tr && item.el.isConnected && getLangMeta(displayLang).code === meta.code) {
-          item.el.setAttribute("data-tr-lang", meta.code);
-          if (meta.rtl) item.el.setAttribute("dir", "rtl");
-          else item.el.removeAttribute("dir");
-          /* Preserve clickable @mentions & #hashtags inside Community post text */
-          if (item.el.classList.contains("vs-text")) {
-            item.el.innerHTML = esc(tr)
-              .replace(/@([a-z0-9._]{3,20})/gi, '<span class="vs-handle-tag" data-mention-handle="$1">@$1</span>')
-              .replace(/(#[A-Za-z0-9_\u0900-\u097F]+)/g, '<span class="vs-hash">$1</span>');
-          } else {
-            item.el.textContent = tr;
+    /* Pass 2 Pre-Warm: Remaining 3–4 Inactive Slides of Current Crop so 3D Page Flips Have 0ms Flash! */
+    if (jobs.length < 24) {
+      collectTranslatableJobsForScope("#stageWrap .slide:not(.active)", meta, jobs);
+    }
+
+    if (!jobs.length) return;
+
+    const batchSize = 32;
+    const cappedJobs = jobs.slice(0, batchSize);
+    const translatedArr = await translateBatchSafe(cappedJobs.map(j => j.src), meta.gt);
+    if (mySeq !== activeTransSeq || getLangMeta(displayLang).code !== meta.code) return;
+
+    isApplyingTranslation = true;
+    try {
+      cappedJobs.forEach((job, i) => {
+        const tr = translatedArr[i];
+        if (!tr || tr === job.src) return;
+
+        if (job.kind === "textNode" && job.textNode.parentNode) {
+          job.textNode.nodeValue = (job.leadSpace || " ") + tr + (job.trailSpace || "");
+          job.textNode._fpTlang = meta.code;
+          job.textNode._fpTval = tr.trim();
+          if (meta.rtl) job.parentEl.setAttribute("dir", "rtl");
+          else job.parentEl.removeAttribute("dir");
+        } else if (job.kind === "post" && job.el.isConnected) {
+          job.el.innerHTML = esc(tr)
+            .replace(/@([a-z0-9._]{3,20})/gi, '<span class="vs-handle-tag" data-mention-handle="$1">@$1</span>')
+            .replace(/(#[A-Za-z0-9_\u0900-\u0D7F]+)/g, '<span class="vs-hash">$1</span>');
+          const afterTxt = (job.el.textContent || "").trim();
+          job.el.setAttribute("data-fp-tlang", meta.code);
+          job.el.setAttribute("data-fp-tval", afterTxt);
+          if (meta.rtl) job.el.setAttribute("dir", "rtl");
+          else job.el.removeAttribute("dir");
+
+          const wrap = job.el.parentElement;
+          if (wrap && !wrap.querySelector(".vs-auto-tr-note")) {
+            const note = document.createElement("div");
+            note.className = "vs-tr-badge vs-auto-tr-note";
+            note.innerHTML = `🌐 <span>${esc(meta.native)}</span> • <button type="button" class="vs-tr-undo">${esc(dict.orig)}</button>`;
+            note.querySelector("button")?.addEventListener("click", e => {
+              e.stopPropagation();
+              const showingOrig = job.el.getAttribute("data-user-show-orig") === "1";
+              isApplyingTranslation = true;
+              if (!showingOrig) {
+                job.el.setAttribute("data-user-show-orig", "1");
+                job.el.textContent = job.el.getAttribute("data-fp-orig") || "";
+                job.el.removeAttribute("dir");
+                note.querySelector("button").textContent = dict.tr;
+              } else {
+                job.el.removeAttribute("data-user-show-orig");
+                note.remove();
+                scheduleViewportTranslation(30);
+              }
+              isApplyingTranslation = false;
+            });
+            wrap.appendChild(note);
           }
+        } else if (job.el && job.el.isConnected) {
+          job.el.textContent = tr;
+          job.el.setAttribute("data-fp-tlang", meta.code);
+          job.el.setAttribute("data-fp-tval", tr);
+          if (meta.rtl) job.el.setAttribute("dir", "rtl");
+          else job.el.removeAttribute("dir");
         }
-      }));
-    }
-  }
-
-  function scheduleViewportTranslation() {
-    clearTimeout(domTranslateTimer);
-    domTranslateTimer = setTimeout(translateVisibleViewportNodes, 180);
-  }
-
-  function applyNativeChromeDictionary(meta) {
-    const btn = document.getElementById("langBtn");
-    if (btn) {
-      btn.innerHTML = `${ic("globe", 12)} <span>${esc(meta.code === "en" ? "EN / हिं" : meta.native.split(" ")[0])}</span>`;
-      btn.title = `Language: ${meta.en} (Tap for All Indian Languages)`;
-    }
-    const dict = UI_DICT[meta.code] || (meta.base === "hi" ? UI_DICT.hi : UI_DICT.en);
-    if (!dict) return;
-
-    const map = {
-      appTitle: dict.title,
-      fpLblCropTab: dict.crop,
-      fpLblNewsTab: dict.news,
-      fpLblVadTab: dict.comm,
-      vsFabLbl: dict.post
-    };
-    Object.keys(map).forEach(id => {
-      const el = document.getElementById(id);
-      if (el && map[id]) el.textContent = map[id];
-    });
-
-    const filterMap = { all: dict.feed, videos: dict.reels, peers: dict.peers, inbox: dict.msgs, pinned: dict.saved };
-    Object.keys(filterMap).forEach(fid => {
-      document.querySelectorAll(`#vadTopicRail [data-vf="${fid}"] span:nth-of-type(1)`).forEach(sp => {
-        if (filterMap[fid]) sp.textContent = filterMap[fid];
       });
-    });
+    } finally {
+      isApplyingTranslation = false;
+    }
+
+    if (jobs.length > batchSize) {
+      scheduleViewportTranslation(130);
+    }
+  }
+
+  function scheduleViewportTranslation(delayMs) {
+    clearTimeout(domTranslateTimer);
+    domTranslateTimer = setTimeout(translateFullAvailableContent, typeof delayMs === "number" ? delayMs : 85);
+  }
+
+  function restoreOriginalDomNodes() {
+    isApplyingTranslation = true;
+    try {
+      document.querySelectorAll(".vs-auto-tr-note").forEach(n => n.remove());
+      document.querySelectorAll("[data-fp-orig]").forEach(el => {
+        const orig = el.getAttribute("data-fp-orig");
+        if (orig != null && !el.matches("#mandiTickerTxt")) el.textContent = orig;
+        el.removeAttribute("data-fp-tlang");
+        el.removeAttribute("data-fp-tval");
+        el.removeAttribute("data-user-show-orig");
+        el.removeAttribute("dir");
+      });
+      document.querySelectorAll("#stageWrap .insight-txt, #stageWrap .fert-name").forEach(box => {
+        box.removeAttribute("dir");
+        Array.from(box.childNodes).forEach(nd => {
+          if (nd.nodeType === 3 && nd._fpOrig) {
+            nd.nodeValue = " " + nd._fpOrig + " ";
+            nd._fpTlang = "";
+            nd._fpTval = "";
+          }
+        });
+      });
+    } finally {
+      isApplyingTranslation = false;
+    }
   }
 
   function selectIndianLanguage(langCode) {
@@ -2474,22 +3050,14 @@
     displayLang = meta.code;
     try { localStorage.setItem(DISPLAY_LANG_KEY, displayLang); } catch (e) {}
 
-    /* Sync underlying core base language ('en' or 'hi') safely so all 66 [lang] lookups stay 100% valid! */
+    restoreOriginalDomNodes();
+
     const desiredBase = meta.base === "hi" ? "hi" : "en";
     try {
-      if (typeof lang !== "undefined" && lang !== desiredBase) {
-        if (typeof window.origToggleLangV30 === "function") {
-          window.origToggleLangV30();
-        }
+      if (typeof lang !== "undefined" && lang !== desiredBase && typeof window.origToggleLangV30 === "function") {
+        window.origToggleLangV30();
       } else {
-        /* Clear any previously translated DOM nodes back to clean base before re-translating */
-        document.querySelectorAll("[data-orig-txt]").forEach(el => {
-          el.removeAttribute("data-tr-lang");
-          el.removeAttribute("dir");
-          if (!el.classList.contains("vs-text")) {
-            el.textContent = el.getAttribute("data-orig-txt");
-          }
-        });
+        if (typeof renderAll === "function") renderAll();
         if (window.fpVadSambad && document.getElementById("fpTabVadBtn")?.classList.contains("on")) {
           const activeF = window.fpVadSambad.getActiveFilter ? window.fpVadSambad.getActiveFilter() : "all";
           window.fpVadSambad.openFilter(activeF);
@@ -2497,23 +3065,24 @@
       }
     } catch (e) {}
 
-    applyNativeChromeDictionary(meta);
     document.getElementById("fpLangSheet")?.classList.remove("open");
     renderLangPickerGrid();
-    scheduleViewportTranslation();
+    applyInstantGlossaryPass(meta);
+    syncDesktopSidebars();
+    scheduleViewportTranslation(35);
 
     if (typeof showToast === "function") {
       showToast(`🌐 ${meta.native} (${meta.en})`);
     }
   }
 
-  /* ---------------- Pan-India Language Studio Sheet ---------------- */
+  /* ---------------- 6. Pan-India Language Studio & 3-Column Desktop Sync ---------------- */
   function renderLangPickerGrid() {
     const grid = document.getElementById("fpLangGridHost");
     if (!grid) return;
     const q = langSearchQ.trim().toLowerCase();
     const list = INDIAN_LANGUAGES.filter(l => {
-      if (l.primary && !q) return false; // Pinned prominently at top
+      if (l.primary && !q) return false;
       if (!q) return true;
       return `${l.native} ${l.en} ${l.region} ${l.code}`.toLowerCase().includes(q);
     });
@@ -2545,55 +3114,55 @@
     document.getElementById("fpLangSheet")?.classList.add("open");
   }
 
-  /* ---------------- Dedicated 3-Column Desktop Workspace (>= 1024px) ---------------- */
   function mountLanguageAndDesktopDOM() {
-    /* 1. Language Studio Modal */
-    const modalHost = document.createElement("div"); modalHost.style.display = "contents";
-    modalHost.innerHTML = `
-      <div class="sheet-backdrop vs-pop-backdrop" id="fpLangSheet" onclick="if(event.target===this)this.classList.remove('open')">
-        <div class="sheet vs-pop-box fp-lang-modal">
-          <div class="vs-pop-hdr">
-            <div>
-              <h3 style="font-size:.94rem;font-weight:900;color:#fff">🌐 Choose Language • भाषा चुनें</h3>
-              <div style="font-size:.69rem;color:#bfdbfe;margin-top:2px">Default: English &amp; हिन्दी • All 22 Indian Languages Supported</div>
-            </div>
-            <button type="button" class="vs-pop-close" onclick="document.getElementById('fpLangSheet').classList.remove('open')">✕</button>
-          </div>
-
-          <div style="padding:10px 12px 0">
-            <div style="font-size:.66rem;font-weight:850;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">Primary Defaults (Instant Switch)</div>
-            <div class="fp-lang-defaults">
-              <button type="button" class="fp-ldef-btn" id="fpLangDefEn">
-                <div><strong>English</strong><small>Global Default</small></div>
-                <span>EN</span>
-              </button>
-              <button type="button" class="fp-ldef-btn" id="fpLangDefHi">
-                <div><strong>हिन्दी</strong><small>भारतीय डिफ़ॉल्ट</small></div>
-                <span>हिं</span>
-              </button>
+    if (!document.getElementById("fpLangSheet")) {
+      const modalHost = document.createElement("div");
+      modalHost.style.display = "contents";
+      modalHost.innerHTML = `
+        <div class="sheet-backdrop vs-pop-backdrop" id="fpLangSheet" onclick="if(event.target===this)this.classList.remove('open')">
+          <div class="sheet vs-pop-box fp-lang-modal">
+            <div class="vs-pop-hdr">
+              <div>
+                <h3 style="font-size:.94rem;font-weight:900;color:#fff">🌐 Choose Language • भाषा चुनें</h3>
+                <div style="font-size:.69rem;color:#bfdbfe;margin-top:2px">Default: English &amp; हिन्दी • Precision Agronomy Mode Across All 22 Indian Languages</div>
+              </div>
+              <button type="button" class="vs-pop-close" onclick="document.getElementById('fpLangSheet').classList.remove('open')">✕</button>
             </div>
 
-            <div class="vs-ps-inp-wrap" style="margin:10px 0 8px">
-              <span>🔍</span>
-              <input type="search" id="fpLangSearchInp" placeholder="Search Marathi, Tamil, Telugu, Bengali, Gujarati, Punjabi, Urdu...">
-            </div>
+            <div style="padding:10px 12px 0">
+              <div style="font-size:.66rem;font-weight:850;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">Primary Defaults (Instant Switch)</div>
+              <div class="fp-lang-defaults">
+                <button type="button" class="fp-ldef-btn" id="fpLangDefEn">
+                  <div><strong>English</strong><small>Global Default</small></div>
+                  <span>EN</span>
+                </button>
+                <button type="button" class="fp-ldef-btn" id="fpLangDefHi">
+                  <div><strong>हिन्दी</strong><small>भारतीय डिफ़ॉल्ट</small></div>
+                  <span>हिं</span>
+                </button>
+              </div>
 
-            <div style="font-size:.66rem;font-weight:850;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">All Scheduled Indian Languages</div>
-            <div class="fp-lang-grid" id="fpLangGridHost"></div>
+              <div class="vs-ps-inp-wrap" style="margin:10px 0 8px">
+                <span>🔍</span>
+                <input type="search" id="fpLangSearchInp" placeholder="Search Marathi, Tamil, Telugu, Bengali, Gujarati, Punjabi, Urdu...">
+              </div>
+
+              <div style="font-size:.66rem;font-weight:850;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">All Scheduled Indian Languages</div>
+              <div class="fp-lang-grid" id="fpLangGridHost"></div>
+            </div>
           </div>
         </div>
-      </div>
-    `;
-    document.body.appendChild(modalHost);
+      `;
+      document.body.appendChild(modalHost);
 
-    document.getElementById("fpLangDefEn")?.addEventListener("click", () => selectIndianLanguage("en"));
-    document.getElementById("fpLangDefHi")?.addEventListener("click", () => selectIndianLanguage("hi"));
-    document.getElementById("fpLangSearchInp")?.addEventListener("input", e => {
-      langSearchQ = e.target.value || "";
-      renderLangPickerGrid();
-    });
+      document.getElementById("fpLangDefEn")?.addEventListener("click", () => selectIndianLanguage("en"));
+      document.getElementById("fpLangDefHi")?.addEventListener("click", () => selectIndianLanguage("hi"));
+      document.getElementById("fpLangSearchInp")?.addEventListener("input", e => {
+        langSearchQ = e.target.value || "";
+        renderLangPickerGrid();
+      });
+    }
 
-    /* Override global toggleLang cleanly: opens Pan-India Language Studio (Shift+Click instant swaps EN/HI) */
     if (typeof window.toggleLang === "function" && !window.origToggleLangV30) {
       window.origToggleLangV30 = window.toggleLang;
       window.toggleLang = function(ev) {
@@ -2605,7 +3174,6 @@
       };
     }
 
-    /* 2. Ensure #fpWorkspace Wraps #fpDeskLeftRail + .app + #fpDeskRightRail (Works on Fresh AND Cached HTML!) */
     const appEl = document.querySelector(".app");
     if (!appEl) return;
 
@@ -2636,13 +3204,10 @@
       ws.appendChild(rightRail);
     }
 
-    if (!leftRail.hasChildNodes()) {
-      renderDesktopRailsSkeleton(leftRail, rightRail);
-    }
+    renderDesktopRailsSkeleton(leftRail, rightRail);
     document.body.classList.add("fp-desk-ready");
     syncDesktopSidebars();
 
-    /* Enable smooth mouse-wheel horizontal scrolling on Crop Pill Rail & Topic Rails for Desktop users */
     ["cropBar", "vadTopicRail", "newsTopicRail"].forEach(rid => {
       const railEl = document.getElementById(rid);
       if (railEl && !railEl._fpWheelWired) {
@@ -2665,7 +3230,7 @@
         </div>
         <div style="min-width:0;flex:1">
           <div class="fpd-btitle"><span id="fpdTitleTxt">Fasal Panna</span> <i class="fpd-online-pip"></i></div>
-          <div class="fpd-bsub">Smart Farming • 60w • Community</div>
+          <div class="fpd-bsub" id="fpdBrandSub">Smart Farming • 60w • Community</div>
         </div>
       </div>
 
@@ -2675,26 +3240,25 @@
       </div>
 
       <nav class="fpd-vnav" aria-label="Main Verticals">
-        <div class="fpd-sec-lbl">PLATFORM VERTICALS</div>
+        <div class="fpd-sec-lbl" id="fpdSecVerts">PLATFORM VERTICALS</div>
         <button type="button" class="fpd-vbtn on" id="fpdNavCrop" onclick="window.fpSwitchVertical('crop')">
           <span class="fpd-vico crop">🌾</span>
-          <span class="fpd-vlbl" id="fpdLblCrop">Crop &amp; IPM Guide</span>
+          <span class="fpd-vlbl" id="fpdLblCrop">Crop Guide</span>
           <kbd>1</kbd>
         </button>
         <button type="button" class="fpd-vbtn" id="fpdNavNews" onclick="window.fpSwitchVertical('news')">
           <span class="fpd-vico news">📰</span>
-          <span class="fpd-vlbl" id="fpdLblNews">60w Agri News</span>
+          <span class="fpd-vlbl" id="fpdLblNews">60w News</span>
           <span class="fpd-vcnt" id="fpdCntNews">35</span>
         </button>
         <button type="button" class="fpd-vbtn" id="fpdNavVad" onclick="window.fpSwitchVertical('vad')">
           <span class="fpd-vico vad">🌐</span>
-          <span class="fpd-vlbl" id="fpdLblVad">Community Hub</span>
+          <span class="fpd-vlbl" id="fpdLblVad">Community</span>
           <span class="fpd-vcnt vad" id="fpdCntVad">7</span>
         </button>
       </nav>
 
       <div class="fpd-subnav-card" id="fpdContextSubnav"></div>
-
       <div class="fpd-spacer"></div>
 
       <div class="fpd-bottom-dock">
@@ -2721,31 +3285,31 @@
       <div class="fpd-search-card">
         <div class="fpd-omnibox" onclick="openSheet('searchSheet')">
           <span>🔍</span>
-          <span>Search @username, 40 crops, hybrids...</span>
+          <span id="fpdOmniboxLbl">Search @username, 40 crops, hybrids...</span>
           <kbd>/</kbd>
         </div>
       </div>
 
       <section class="fpd-widget pulse-widget">
         <div class="fpd-whdr">
-          <strong>📊 Regional Market &amp; Spray Pulse</strong>
+          <strong id="fpdPulseHdr">📊 Regional Market &amp; Spray Pulse</strong>
           <span class="fpd-live-tag">LIVE</span>
         </div>
         <div class="fpd-pulse-tile mandi" onclick="openSheet('mandiSheet')">
-          <div class="fpd-pt-lbl">APMC Mandi &amp; MSP</div>
+          <div class="fpd-pt-lbl" id="fpdApmcLbl">APMC MANDI &amp; MSP</div>
           <div class="fpd-pt-val" id="fpdMandiQuote">Jaipur • Mustard ₹9,160/Q</div>
-          <div class="fpd-pt-sub" id="fpdMandiDelta">+₹115 • View 40-crop board →</div>
+          <div class="fpd-pt-sub" id="fpdMandiDelta">+₹115</div>
         </div>
         <div class="fpd-pulse-tile wx" onclick="openSheet('weatherSheet')">
-          <div class="fpd-pt-lbl">7-Day Field &amp; Spray Window</div>
+          <div class="fpd-pt-lbl" id="fpdWxWinLbl">7-DAY FIELD &amp; SPRAY WINDOW</div>
           <div class="fpd-pt-val" id="fpdWxQuote">22°C • Spray OK</div>
-          <div class="fpd-pt-sub">Open hourly rain &amp; wind radar →</div>
+          <div class="fpd-pt-sub" id="fpdWxSubLbl">7-Day Spray Weather →</div>
         </div>
       </section>
 
       <section class="fpd-widget">
         <div class="fpd-whdr">
-          <strong>👥 Active Community Peers</strong>
+          <strong id="fpdPeersHdr">👥 Active Community Peers</strong>
           <button type="button" class="fpd-wlink" id="fpdSeeAllPeersBtn">See all →</button>
         </div>
         <div class="fpd-peers-mini" id="fpdPeersList"></div>
@@ -2753,8 +3317,8 @@
 
       <section class="fpd-widget">
         <div class="fpd-whdr">
-          <strong>⚡ 60w Agri-Business Wire</strong>
-          <button type="button" class="fpd-wlink" onclick="window.fpSwitchVertical('news')">Read all →</button>
+          <strong id="fpdWireHdr">⚡ 60w Agri-Business Wire</strong>
+          <button type="button" class="fpd-wlink" id="fpdReadAllWireBtn" onclick="window.fpSwitchVertical('news')">Read all →</button>
         </div>
         <div class="fpd-wire-list" id="fpdNewsWire"></div>
       </section>
@@ -2762,8 +3326,8 @@
       <section class="fpd-qr-footer" onclick="openAppShare()">
         <canvas id="fpdMiniQrCanvas" width="54" height="54"></canvas>
         <div style="min-width:0;flex:1">
-          <strong>📲 Open on Mobile Phone</strong>
-          <small>Scan QR for offline field PWA • fasalpanna.in</small>
+          <strong id="fpdQrTitle">📲 Open on Mobile Phone</strong>
+          <small id="fpdQrSub">Scan QR for offline field PWA • fasalpanna.in</small>
         </div>
       </section>
     `;
@@ -2775,7 +3339,6 @@
       if (window.fpVadSambad) window.fpVadSambad.openFilter("peers");
     });
 
-    /* Desktop Keyboard Shortcuts: '/' opens Search, '1/2/3' switches Verticals when not typing */
     window.addEventListener("keydown", e => {
       if (window.innerWidth < 1024) return;
       const tag = document.activeElement?.tagName || "";
@@ -2786,7 +3349,6 @@
       else if (e.key === "3") window.fpSwitchVertical && window.fpSwitchVertical("vad");
     });
 
-    /* Draw crisp mini QR in right rail */
     setTimeout(() => {
       const qrCv = document.getElementById("fpdMiniQrCanvas");
       if (qrCv && typeof drawQrToCanvas === "function") {
@@ -2802,163 +3364,174 @@
 
     const curV = document.body.getAttribute("data-vertical") || "crop";
     const meta = getLangMeta(displayLang);
-    const dict = UI_DICT[meta.code] || (meta.base === "hi" ? UI_DICT.hi : UI_DICT.en);
+    const dict = getDict(meta);
 
-    document.getElementById("fpdTitleTxt").textContent = dict.title || "Fasal Panna";
-    document.getElementById("fpdLblCrop").textContent  = dict.crop || "Crop Guide";
-    document.getElementById("fpdLblNews").textContent  = dict.news || "60w News";
-    document.getElementById("fpdLblVad").textContent   = dict.comm || "Community";
+    isApplyingTranslation = true;
+    try {
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el && val) el.textContent = val; };
+      setTxt("fpdTitleTxt", dict.title);
+      setTxt("fpdBrandSub", dict.sub);
+      setTxt("fpdSecVerts", dict.vHdr);
+      setTxt("fpdLblCrop", dict.crop);
+      setTxt("fpdLblNews", dict.news);
+      setTxt("fpdLblVad", dict.comm);
+      setTxt("fpdOmniboxLbl", dict.searchPh);
+      setTxt("fpdPulseHdr", "📊 " + dict.pulseHdr);
+      setTxt("fpdApmcLbl", dict.apmcLbl);
+      setTxt("fpdWxWinLbl", dict.wxWinLbl);
+      setTxt("fpdWxSubLbl", dict.wx7 + " →");
+      setTxt("fpdPeersHdr", "👥 " + dict.peersHdr);
+      setTxt("fpdSeeAllPeersBtn", dict.seeAll);
+      setTxt("fpdWireHdr", "⚡ " + dict.wireHdr);
+      setTxt("fpdReadAllWireBtn", dict.readAll);
+      setTxt("fpdQrTitle", "📲 " + dict.qrTitle);
+      setTxt("fpdQrSub", dict.qrSub);
 
-    document.getElementById("fpdNavCrop")?.classList.toggle("on", curV === "crop");
-    document.getElementById("fpdNavNews")?.classList.toggle("on", curV === "news");
-    document.getElementById("fpdNavVad")?.classList.toggle("on", curV === "vad");
+      document.getElementById("fpdNavCrop")?.classList.toggle("on", curV === "crop");
+      document.getElementById("fpdNavNews")?.classList.toggle("on", curV === "news");
+      document.getElementById("fpdNavVad")?.classList.toggle("on", curV === "vad");
 
-    const locTxt = document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "Jaipur, RJ";
-    const unitTxt = document.getElementById("setupSummary")?.textContent?.replace("▾", "").trim() || "1 Acre";
-    document.getElementById("fpdLocTxt").textContent = locTxt;
-    document.getElementById("fpdUnitTxt").textContent = unitTxt;
+      const locTxt = document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "Jaipur, RJ";
+      const unitTxt = document.getElementById("setupSummary")?.textContent?.replace("▾", "").trim() || "1 Acre";
+      setTxt("fpdLocTxt", locTxt);
+      setTxt("fpdUnitTxt", unitTxt);
 
-    const nCnt = document.getElementById("fpNewsCntBadge")?.textContent || "";
-    const vCnt = document.getElementById("fpVadCntBadge")?.textContent || "";
-    if (nCnt) document.getElementById("fpdCntNews").textContent = nCnt;
-    if (vCnt) document.getElementById("fpdCntVad").textContent = vCnt;
+      const nCnt = document.getElementById("fpNewsCntBadge")?.textContent || "";
+      const vCnt = document.getElementById("fpVadCntBadge")?.textContent || "";
+      if (nCnt) setTxt("fpdCntNews", nCnt);
+      if (vCnt) setTxt("fpdCntVad", vCnt);
+      setTxt("fpdActiveLangName", `${meta.native} (${meta.en.split(" ")[0]})`);
 
-    document.getElementById("fpdActiveLangName").textContent = `${meta.native} (${meta.en.split(" ")[0]})`;
-
-    /* Sync Member Identity Card at bottom-left */
-    const prof = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
-    const meAv = document.getElementById("fpdMeAv");
-    const meNm = document.getElementById("fpdMeName");
-    const meHd = document.getElementById("fpdMeHandle");
-    if (prof && prof.name) {
-      if (meAv) meAv.src = prof.avatar || "./icon-192.png";
-      if (meNm) meNm.textContent = prof.name + (prof.verified ? " ✓" : "");
-      if (meHd) meHd.textContent = "@" + prof.username + " • Account";
-    } else {
-      if (meAv) meAv.src = "./icon-192.png";
-      if (meNm) meNm.textContent = "Claim @username";
-      if (meHd) meHd.textContent = "5-sec instant setup →";
-    }
-
-    /* Sync Contextual Sub-Navigation on Left Rail */
-    const subHost = document.getElementById("fpdContextSubnav");
-    if (subHost) {
-      if (curV === "vad" && window.fpVadSambad) {
-        const actF = window.fpVadSambad.getActiveFilter ? window.fpVadSambad.getActiveFilter() : "all";
-        const items = [
-          { id: "all",    ico: "feed",  lbl: dict.feed || "Feed" },
-          { id: "videos", ico: "reel",  lbl: dict.reels || "Reels" },
-          { id: "peers",  ico: "users", lbl: dict.peers || "Peers" },
-          { id: "inbox",  ico: "mail",  lbl: dict.msgs || "Messages" },
-          { id: "pinned", ico: "pin",   lbl: dict.saved || "Saved" },
-          { id: "deck3d", ico: "flip",  lbl: "Card Deck" }
-        ];
-        subHost.innerHTML = `
-          <div class="fpd-sec-lbl">COMMUNITY VIEWS</div>
-          <div class="fpd-sub-list">
-            ${items.map(it => `<button type="button" class="fpd-sbtn ${actF === it.id ? "on" : ""}" data-desk-vf="${it.id}">${ic(it.ico, 15)} <span>${esc(it.lbl)}</span></button>`).join("")}
-          </div>
-          <button type="button" class="fpd-primary-cta" id="fpdNewPostBtn">${ic("plus", 15)} <span>Create Post / Reel</span></button>
-        `;
-        subHost.querySelectorAll("[data-desk-vf]").forEach(b => {
-          b.addEventListener("click", () => window.fpVadSambad.openFilter(b.getAttribute("data-desk-vf")));
-        });
-        document.getElementById("fpdNewPostBtn")?.addEventListener("click", () => window.fpVadSambad.openComposer("text"));
-      } else if (curV === "news") {
-        const nTopics = Array.from(document.querySelectorAll("#newsTopicRail .ntopic-pill"));
-        subHost.innerHTML = `
-          <div class="fpd-sec-lbl">60W NEWS DESKS</div>
-          <div class="fpd-sub-list">
-            ${nTopics.map((el, idx) => `<button type="button" class="fpd-sbtn ${el.classList.contains("on") ? "on" : ""}" data-desk-nt="${idx}">${esc(el.textContent.trim())}</button>`).join("")}
-          </div>
-          <button type="button" class="fpd-primary-cta news" onclick="window.fpLiveNews&&window.fpLiveNews.refresh()">↻ Sync Live Agri RSS</button>
-        `;
-        subHost.querySelectorAll("[data-desk-nt]").forEach(b => {
-          b.addEventListener("click", () => {
-            const target = document.querySelectorAll("#newsTopicRail .ntopic-pill")[Number(b.getAttribute("data-desk-nt"))];
-            target?.click();
-            setTimeout(syncDesktopSidebars, 60);
-          });
-        });
+      const prof = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+      const meAv = document.getElementById("fpdMeAv");
+      if (prof && prof.name) {
+        if (meAv) meAv.src = prof.avatar || "./icon-192.png";
+        setTxt("fpdMeName", prof.name + (prof.verified ? " ✓" : ""));
+        setTxt("fpdMeHandle", "@" + prof.username);
       } else {
-        const savedCnt = document.getElementById("lblSavedBtn")?.textContent || "0";
-        subHost.innerHTML = `
-          <div class="fpd-sec-lbl">AGRONOMY WORKSPACE</div>
-          <div class="fpd-sub-list">
-            <button type="button" class="fpd-sbtn" onclick="openSheet('mandiSheet')">📊 <span>Mandi Bhav &amp; MSP</span></button>
-            <button type="button" class="fpd-sbtn" onclick="openSheet('weatherSheet')">🌦️ <span>7-Day Spray Weather</span></button>
-            <button type="button" class="fpd-sbtn" onclick="onSavedToolbarTap()">🔖 <span>Saved Deck (${esc(savedCnt)})</span></button>
-            <button type="button" class="fpd-sbtn" onclick="openUnifiedNotificationHub()">🔔 <span>Live Field Alerts</span></button>
-            <button type="button" class="fpd-sbtn" onclick="toggleSun()">☀️ <span>High-Contrast Mode</span></button>
-          </div>
-        `;
+        if (meAv) meAv.src = "./icon-192.png";
+        setTxt("fpdMeName", dict.claimTitle);
+        setTxt("fpdMeHandle", dict.claimSub);
       }
-    }
 
-    /* Sync Right Rail: Mandi, Weather, Active Peers & Live 60w Headlines */
-    const mTxt = document.getElementById("mandiTickerTxt")?.textContent || "";
-    const mDel = document.getElementById("mandiTickerDelta")?.textContent || "";
-    const wTxt = document.getElementById("wxStripTxt")?.textContent?.replace("›", "").trim() || "";
-    if (mTxt) document.getElementById("fpdMandiQuote").textContent = mTxt;
-    if (mDel) document.getElementById("fpdMandiDelta").textContent = `${mDel} vs benchmark • View 40 crops →`;
-    if (wTxt) document.getElementById("fpdWxQuote").textContent = wTxt;
-
-    const peersBox = document.getElementById("fpdPeersList");
-    if (peersBox && window.fpVadSambad && window.fpVadSambad.getPeers) {
-      const peers = window.fpVadSambad.getPeers().slice(0, 4);
-      peersBox.innerHTML = peers.map(p => {
-        const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
-        return `
-          <div class="fpd-peer-row" data-desk-puid="${esc(p.uid)}">
-            <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
-            <div style="min-width:0;flex:1">
-              <strong>${esc(p.name)}${p.verified ? " ✓" : ""}</strong>
-              <small>@${esc(h)} • ${esc((p.location || "India").split(",")[0])}</small>
+      const subHost = document.getElementById("fpdContextSubnav");
+      if (subHost) {
+        if (curV === "vad" && window.fpVadSambad) {
+          const actF = window.fpVadSambad.getActiveFilter ? window.fpVadSambad.getActiveFilter() : "all";
+          const items = [
+            { id: "all",    ico: "feed",  lbl: dict.feed },
+            { id: "videos", ico: "reel",  lbl: dict.reels },
+            { id: "peers",  ico: "users", lbl: dict.peers },
+            { id: "inbox",  ico: "mail",  lbl: dict.msgs },
+            { id: "pinned", ico: "pin",   lbl: dict.saved }
+          ];
+          subHost.innerHTML = `
+            <div class="fpd-sec-lbl">${esc(dict.cHdr)}</div>
+            <div class="fpd-sub-list">
+              ${items.map(it => `<button type="button" class="fpd-sbtn ${actF === it.id ? "on" : ""}" data-desk-vf="${it.id}">${ic(it.ico, 15)} <span>${esc(it.lbl)}</span></button>`).join("")}
             </div>
-            <span class="fpd-pview">View</span>
-          </div>`;
-      }).join("");
-      peersBox.querySelectorAll("[data-desk-puid]").forEach(row => {
-        row.addEventListener("click", () => {
-          window.fpVadSambad.open();
-          setTimeout(() => window.fpVadSambad.openMember(row.getAttribute("data-desk-puid")), 60);
-        });
-      });
-    }
-
-    const wireBox = document.getElementById("fpdNewsWire");
-    if (wireBox) {
-      let stories = [];
-      try {
-        const cachedN = JSON.parse(localStorage.getItem("fp_live_news_v16_3") || localStorage.getItem("fp_live_news_v15") || "null");
-        if (cachedN && Array.isArray(cachedN.items)) stories = cachedN.items.slice(0, 3);
-      } catch (e) {}
-      if (!stories.length) {
-        document.querySelectorAll("#newsSlidesHost .nheadline").forEach((el, idx) => {
-          if (idx < 3) stories.push({ title: el.textContent, source: "60w Desk" });
-        });
+            <button type="button" class="fpd-primary-cta" id="fpdNewPostBtn">${ic("plus", 15)} <span>${esc(dict.createPost)}</span></button>
+          `;
+          subHost.querySelectorAll("[data-desk-vf]").forEach(b => {
+            b.addEventListener("click", () => window.fpVadSambad.openFilter(b.getAttribute("data-desk-vf")));
+          });
+          document.getElementById("fpdNewPostBtn")?.addEventListener("click", () => window.fpVadSambad.openComposer("text"));
+        } else if (curV === "news") {
+          const nTopics = Array.from(document.querySelectorAll("#newsTopicRail .ntopic-pill"));
+          subHost.innerHTML = `
+            <div class="fpd-sec-lbl">${esc(dict.nHdr)}</div>
+            <div class="fpd-sub-list">
+              ${nTopics.map((el, idx) => `<button type="button" class="fpd-sbtn ${el.classList.contains("on") ? "on" : ""}" data-desk-nt="${idx}">${esc(el.textContent.trim())}</button>`).join("")}
+            </div>
+            <button type="button" class="fpd-primary-cta news" onclick="window.fpLiveNews&&window.fpLiveNews.refresh()">${esc(dict.syncRss)}</button>
+          `;
+          subHost.querySelectorAll("[data-desk-nt]").forEach(b => {
+            b.addEventListener("click", () => {
+              document.querySelectorAll("#newsTopicRail .ntopic-pill")[Number(b.getAttribute("data-desk-nt"))]?.click();
+              setTimeout(syncDesktopSidebars, 60);
+            });
+          });
+        } else {
+          const savedCnt = document.getElementById("lblSavedBtn")?.textContent || "0";
+          subHost.innerHTML = `
+            <div class="fpd-sec-lbl">${esc(dict.wHdr)}</div>
+            <div class="fpd-sub-list">
+              <button type="button" class="fpd-sbtn" onclick="openSheet('mandiSheet')">📊 <span>${esc(dict.mandi)}</span></button>
+              <button type="button" class="fpd-sbtn" onclick="openSheet('weatherSheet')">🌦️ <span>${esc(dict.wx7)}</span></button>
+              <button type="button" class="fpd-sbtn" onclick="onSavedToolbarTap()">🔖 <span>${esc(dict.sDeck)} (${esc(savedCnt)})</span></button>
+              <button type="button" class="fpd-sbtn" onclick="openUnifiedNotificationHub()">🔔 <span>${esc(dict.alerts)}</span></button>
+              <button type="button" class="fpd-sbtn" onclick="toggleSun()">☀️ <span>${esc(dict.contrast)}</span></button>
+            </div>
+          `;
+        }
       }
-      if (stories.length) {
-        wireBox.innerHTML = stories.map(st => {
-          const t = typeof st.title === "object" ? (meta.base === "hi" ? (st.title.hi || st.title.en) : (st.title.en || st.title.hi)) : st.title;
+
+      /* Right-Rail Market, Weather, Peers & 60w Wire */
+      let mTxt = document.getElementById("mandiTickerTxt")?.textContent || "";
+      if (meta.code !== "en" && meta.code !== "hi" && typeof cropId !== "undefined" && CROP_NAMES_INDIC[cropId]?.[meta.code]) {
+        const crObj = (typeof CROPS !== "undefined" && CROPS.find(x => x.id === cropId)) || null;
+        if (crObj) {
+          mTxt = mTxt.replace(crObj.name.en, CROP_NAMES_INDIC[cropId][meta.code]).replace(crObj.name.hi, CROP_NAMES_INDIC[cropId][meta.code]);
+        }
+      }
+      const mDel = document.getElementById("mandiTickerDelta")?.textContent || "";
+      const wTxt = document.getElementById("wxStripTxt")?.textContent?.replace("›", "").trim() || "";
+      if (mTxt) setTxt("fpdMandiQuote", mTxt);
+      if (mDel) setTxt("fpdMandiDelta", `${mDel} • ${dict.mandi} →`);
+      if (wTxt) setTxt("fpdWxQuote", wTxt);
+
+      const peersBox = document.getElementById("fpdPeersList");
+      if (peersBox && window.fpVadSambad && window.fpVadSambad.getPeers) {
+        const peers = window.fpVadSambad.getPeers().slice(0, 4);
+        peersBox.innerHTML = peers.map(p => {
+          const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
           return `
-            <div class="fpd-wire-item" onclick="window.fpSwitchVertical('news')">
-              <small>${esc(st.source || "Verified Desk")}</small>
-              <div>${esc(String(t || "").slice(0, 88))}${String(t || "").length > 88 ? "…" : ""}</div>
+            <div class="fpd-peer-row" data-desk-puid="${esc(p.uid)}">
+              <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
+              <div style="min-width:0;flex:1">
+                <strong>${esc(p.name)}${p.verified ? " ✓" : ""}</strong>
+                <small>@${esc(h)} • ${esc((p.location || "India").split(",")[0])}</small>
+              </div>
+              <span class="fpd-pview">${esc(dict.view)}</span>
             </div>`;
         }).join("");
-      } else {
-        wireBox.innerHTML = `<div class="fpd-wire-item" onclick="window.fpSwitchVertical('news')"><small>Live Agri Desk</small><div>Open 60-word verified agriculture, FPO &amp; startup news →</div></div>`;
+        peersBox.querySelectorAll("[data-desk-puid]").forEach(row => {
+          row.addEventListener("click", () => {
+            window.fpVadSambad.open();
+            setTimeout(() => window.fpVadSambad.openMember(row.getAttribute("data-desk-puid")), 60);
+          });
+        });
       }
+
+      const wireBox = document.getElementById("fpdNewsWire");
+      if (wireBox) {
+        let stories = [];
+        try {
+          const cachedN = JSON.parse(localStorage.getItem("fp_live_news_v16_3") || localStorage.getItem("fp_live_news_v15") || "null");
+          if (cachedN && Array.isArray(cachedN.items)) stories = cachedN.items.slice(0, 3);
+        } catch (e) {}
+        if (stories.length) {
+          wireBox.innerHTML = stories.map(st => {
+            const t = typeof st.title === "object" ? (meta.base === "hi" ? (st.title.hi || st.title.en) : (st.title.en || st.title.hi)) : st.title;
+            return `
+              <div class="fpd-wire-item" onclick="window.fpSwitchVertical('news')">
+                <small>${esc(st.source || "60w")}</small>
+                <div>${esc(String(t || "").slice(0, 92))}${String(t || "").length > 92 ? "…" : ""}</div>
+              </div>`;
+          }).join("");
+        }
+      }
+    } finally {
+      isApplyingTranslation = false;
     }
   }
 
   function scheduleDesktopSync() {
+    if (isApplyingTranslation) return;
     clearTimeout(deskSyncTimer);
-    deskSyncTimer = setTimeout(syncDesktopSidebars, 110);
+    deskSyncTimer = setTimeout(syncDesktopSidebars, 90);
   }
 
-  /* Public API for 1-Tap Post Translation & Language Studio */
   window.fpIndicLang = {
     openPicker: openLanguageStudioSheet,
     getCode: () => displayLang,
@@ -2966,17 +3539,14 @@
     setLanguage: selectIndianLanguage,
     translateSingleText: async rawText => {
       const meta = getLangMeta(displayLang);
-      /* If user is in English and post has Devanagari/Indic script -> translate to English;
-         If user is in English and post is English -> translate to Hindi;
-         Otherwise translate into user's active Indian language! */
       let targetMeta = meta;
       if (meta.code === "en") {
         const hasIndic = /[\u0900-\u0D7F\u0600-\u06FF]/.test(String(rawText || ""));
         targetMeta = hasIndic ? getLangMeta("en") : getLangMeta("hi");
       }
-      const out = await translateRawText(rawText, targetMeta.gt);
+      const resArr = await translateBatchSafe([rawText], targetMeta.gt);
       return {
-        text: out,
+        text: resArr[0] || rawText,
         langCode: targetMeta.code,
         langLabel: targetMeta.native,
         rtl: Boolean(targetMeta.rtl)
@@ -2984,29 +3554,26 @@
     }
   };
 
-  function bootPanIndiaAndDesktop() {
-    if (window._fpPanIndiaDeskBooted) return;
-    window._fpPanIndiaDeskBooted = true;
+  function bootPanIndiaAndDesktopV31() {
+    if (window._fpPanIndiaDeskV31Booted) return;
+    window._fpPanIndiaDeskV31Booted = true;
     loadLanguageState();
     mountLanguageAndDesktopDOM();
-    applyNativeChromeDictionary(getLangMeta(displayLang));
-    scheduleViewportTranslation();
+    applyInstantGlossaryPass(getLangMeta(displayLang));
+    scheduleViewportTranslation(50);
 
     if (typeof MutationObserver !== "undefined") {
-      const appNode = document.querySelector(".app");
-      if (appNode) {
-        new MutationObserver(() => {
-          scheduleDesktopSync();
-          if (displayLang !== "en" && displayLang !== "hi") {
-            scheduleViewportTranslation();
-          }
-        }).observe(appNode, { childList: true, subtree: true });
-      }
-      new MutationObserver(scheduleDesktopSync).observe(document.body, { attributes: true, attributeFilter: ["data-vertical", "class"] });
+      new MutationObserver(() => {
+        if (isApplyingTranslation) return;
+        scheduleDesktopSync();
+        if (displayLang !== "en" && displayLang !== "hi") {
+          scheduleViewportTranslation(95);
+        }
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "data-vertical"] });
     }
     window.addEventListener("resize", scheduleDesktopSync);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPanIndiaAndDesktop);
-  else bootPanIndiaAndDesktop();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPanIndiaAndDesktopV31);
+  else bootPanIndiaAndDesktopV31();
 })();

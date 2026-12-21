@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b2218">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<title>Fasal Panna Admin v15 — Live Users, Agronomy, Leads &amp; 60w News Desk</title>
+<title>Fasal Panna Admin v44.0 — Live Users, Agronomy, Leads &amp; 60w News Desk</title>
 <style>
   :root{
     --forest:#0b2218;
@@ -224,6 +224,24 @@
   .nprev-sum{font-size:.82rem;color:var(--txt-2);line-height:1.5}
   .pill.pin{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
 
+
+  /* v44.0 Phase 1, 2 & 3 Admin Suite Styles */
+  .quota-track{height:13px;background:#e2e8f0;border-radius:999px;overflow:hidden;border:1px solid #cbd5e1}
+  .quota-fill{height:100%;background:linear-gradient(90deg,#10b981,#059669);border-radius:999px;transition:width .3s ease}
+  .quota-fill.warn{background:linear-gradient(90deg,#f59e0b,#d97706)}
+  .quota-fill.crit{background:linear-gradient(90deg,#ef4444,#b91c1c)}
+  .folder-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:10px 0}
+  .folder-box{background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px}
+  .folder-box small{display:block;font-size:.66rem;font-weight:800;color:var(--mut);text-transform:uppercase}
+  .folder-box b{display:block;font-size:1.08rem;font-weight:850;color:var(--txt);margin-top:2px}
+  .folder-box span{font-size:.7rem;color:var(--emerald);font-weight:700}
+  .alrt-prev-bar{border-radius:14px;padding:11px 13px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border:1.5px solid #fcd34d;background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#78350f}
+  .alrt-prev-bar.critical{border-color:#fca5a5;background:linear-gradient(135deg,#fef2f2,#fee2e2);color:#7f1d1d}
+  .alrt-prev-bar.info{border-color:#93c5fd;background:linear-gradient(135deg,#eff6ff,#dbeafe);color:#1e3a8a}
+  .spn-prev-card{max-width:390px;margin:0 auto;background:#ffffff;border-radius:18px;border:1.5px solid #fde68a;box-shadow:0 10px 26px rgba(15,23,42,.08);overflow:hidden}
+  .spn-prev-top{padding:9px 13px;background:linear-gradient(90deg,#fffbeb,#fef3c7);border-bottom:1px solid #fde68a;display:flex;justify-content:space-between;align-items:center;font-size:.68rem;font-weight:850;color:#92400e}
+  .spn-prev-img{width:100%;height:156px;object-fit:cover;display:block;background:#0b2218}
+  .spn-prev-body{padding:12px 14px 14px}
 </style>
 </head>
 <body>
@@ -297,8 +315,10 @@
     <button class="ntab" onclick="switchTab('agronomy', this)">🌾 Crops, Pests &amp; Search</button>
     <button class="ntab" onclick="switchTab('devices', this)">📱 All Visitors (<span id="tabDevCnt">0</span>)</button>
     <button class="ntab" onclick="switchTab('mandi', this)">💰 Mandi Bhav Desk (<span id="tabMandiCnt">0</span>)</button>
+    <button class="ntab" onclick="switchTab('alerts', this)">🚨 Regional Alerts (<span id="tabAlertCnt">0</span>)</button>
+    <button class="ntab" onclick="switchTab('sponsors', this)">💼 Sponsors &amp; Ads (<span id="tabSponsorCnt">0</span>)</button>
     <button class="ntab" onclick="switchTab('news', this)">📰 60w News Desk (<span id="tabNewsCnt">0</span>)</button>
-    <button class="ntab" onclick="switchTab('vadsambad', this)">🌐 Community (<span id="tabVsCnt">0</span>)</button>
+    <button class="ntab" onclick="switchTab('vadsambad', this)">🌐 Community &amp; 1GB Cloud (<span id="tabVsCnt">0</span>)</button>
     <button class="ntab" onclick="switchTab('stream', this)">⚡ Live Activity Stream</button>
   </div>
 
@@ -504,6 +524,40 @@
       <div class="kpi-grid" id="mandiAdminKpis" style="margin-bottom:0"></div>
     </div>
 
+    <!-- PHASE 2A: AUTOMATED MORNING AGMARKNET API SYNC & 7:30 AM IST TRIGGER -->
+    <div class="panel" style="margin-bottom:16px;border-color:#93c5fd;background:linear-gradient(135deg,#eff6ff,#ffffff)">
+      <div class="panel-hdr" style="margin-bottom:8px">
+        <div>
+          <h3 style="color:#1e3a8a">🌅 Automated Morning Agmarknet Sync (`data.gov.in` API + 7:30 AM IST Trigger)</h3>
+          <small style="color:#1d4ed8">Auto-populates district baseline prices every morning while keeping your manual desk overrides entered today safely on top.</small>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap" id="agmStatusBadges"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1.5fr 0.75fr auto auto auto;gap:8px;align-items:end;flex-wrap:wrap">
+        <div>
+          <label style="font-size:.68rem;font-weight:800;color:#1e3a8a;display:block;margin-bottom:3px">data.gov.in API Key (Saved Privately in ScriptProperties)</label>
+          <input type="password" class="f-inp" id="agmApiKeyInp" placeholder="Paste free data.gov.in Agmarknet API key..." style="height:36px">
+        </div>
+        <div>
+          <label style="font-size:.68rem;font-weight:800;color:#1e3a8a;display:block;margin-bottom:3px">Auto-Sync State</label>
+          <select class="f-inp" id="agmStateSel" style="height:36px">
+            <option value="RJ">RJ — Rajasthan</option>
+            <option value="MP">MP — Madhya Pradesh</option>
+            <option value="UP">UP — Uttar Pradesh</option>
+            <option value="MH">MH — Maharashtra</option>
+            <option value="GJ">GJ — Gujarat</option>
+            <option value="HR">HR — Haryana</option>
+            <option value="PB">PB — Punjab</option>
+            <option value="ALL">ALL — Pan-India Sample</option>
+          </select>
+        </div>
+        <button type="button" class="btn" style="height:36px" id="agmSaveKeyBtn" onclick="saveAgmarknetKeyAdmin()">💾 Save Key</button>
+        <button type="button" class="btn pri" style="height:36px" id="agmSyncNowBtn" onclick="triggerAgmarknetSyncNow()">⚡ Sync Agmarknet Now</button>
+        <button type="button" class="btn" style="height:36px;border-color:#93c5fd;color:#1d4ed8" id="agmTriggerBtn" onclick="toggleAgmarknetMorningTrigger()">⏰ Enable 7:30 AM Trigger</button>
+      </div>
+      <div id="agmStatusMsg" style="font-size:.74rem;font-weight:800;color:#1e3a8a;margin-top:7px"></div>
+    </div>
+
     <div class="grid-2" style="margin-bottom:16px">
       <!-- Left: Single Rate Publisher / Editor -->
       <div class="panel">
@@ -648,6 +702,346 @@
             </tr>
           </thead>
           <tbody id="mandiRatesTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5C: PHASE 2B — GEO-TARGETED REGIONAL ALERT BROADCASTER -->
+  <div class="tab-pane" id="pane-alerts">
+    <div class="panel" style="margin-bottom:16px;background:linear-gradient(135deg,#451a03,#92400e);color:#fff;border-color:#78350f">
+      <div class="panel-hdr" style="margin-bottom:8px">
+        <div>
+          <h3 style="color:#fff;font-size:.98rem">🚨 Geo-Targeted Regional Alert Broadcaster (`RegionalAlerts` Sheet)</h3>
+          <small style="color:#fde68a;display:block;margin-top:2px">Push frost, pest outbreak, hail, or MSP procurement banners targeted by State, District &amp; Crop — appears live at the top of matching farmers' apps and inside their 🔔 Bell Hub.</small>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn ghost" onclick="applyAlertPreset('frost')">❄️ Frost Preset</button>
+          <button type="button" class="btn ghost" onclick="applyAlertPreset('pest')">🐛 Pest Preset</button>
+          <button type="button" class="btn ghost" onclick="applyAlertPreset('rain')">🌧️ Rain Preset</button>
+          <button type="button" class="btn ghost" onclick="applyAlertPreset('mandi')">📈 MSP Preset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3 id="alrtFormHeading">✍️ Broadcast New Geo-Targeted Alert</h3>
+          <button type="button" class="btn" style="height:29px;font-size:.73rem" onclick="resetAlertForm()">Clear</button>
+        </div>
+        <input type="hidden" id="alrtEditId" value="">
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>Alert Severity</label>
+            <select class="f-inp" id="alrtSeverity" onchange="updateAlertLivePreview()">
+              <option value="critical">🚨 Critical (Frost / Hail / Outbreak)</option>
+              <option value="warning" selected>⚠️ Advisory (Spray / Weather Watch)</option>
+              <option value="info">📢 Info (Mandi / FPO / Scheme)</option>
+            </select>
+          </div>
+          <div class="f-grp">
+            <label>Auto-Expire Date (IST)</label>
+            <input type="date" class="f-inp" id="alrtExpires" onchange="updateAlertLivePreview()">
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>Target State</label>
+            <select class="f-inp" id="alrtStateSel" onchange="updateAlertLivePreview()"></select>
+          </div>
+          <div class="f-grp">
+            <label>Target Crop (`ALL` or Specific Crop)</label>
+            <select class="f-inp" id="alrtCropSel" onchange="updateAlertLivePreview()"></select>
+          </div>
+        </div>
+
+        <div class="f-grp">
+          <label>Target Districts (`ALL` or comma-separated: e.g. Dausa, Jaipur, Karauli)</label>
+          <input type="text" class="f-inp" id="alrtDistsInp" value="Dausa, Jaipur, Karauli" placeholder="ALL or Dausa, Jaipur, Karauli..." oninput="updateAlertLivePreview()">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px" id="alrtQuickDistChips"></div>
+        </div>
+
+        <div class="f-grp">
+          <label>Alert Headline (English) *</label>
+          <input type="text" class="f-inp" id="alrtTitleEn" maxlength="140" placeholder="e.g. ⚠️ Night Frost Alert (3–5°C) in Dausa & Jaipur Belt" oninput="updateAlertLivePreview()">
+        </div>
+        <div class="f-grp">
+          <label>Alert Headline (Hindi — Optional)</label>
+          <input type="text" class="f-inp" id="alrtTitleHi" maxlength="140" placeholder="उदा. ⚠️ दौसा व जयपुर क्षेत्र में आज रात पाला पड़ने की चेतावनी" oninput="updateAlertLivePreview()">
+        </div>
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>Short Action Message (English)</label>
+            <textarea class="f-area" style="min-height:66px" id="alrtMsgEn" maxlength="320" placeholder="Apply light evening irrigation or Thiourea 0.5 g/L on Mustard..." oninput="updateAlertLivePreview()"></textarea>
+          </div>
+          <div class="f-grp">
+            <label>Short Action Message (Hindi)</label>
+            <textarea class="f-area" style="min-height:66px" id="alrtMsgHi" maxlength="320" placeholder="सरसों में शाम को हल्की सिंचाई या थायोयूरिया 0.5 ग्राम/लीटर स्प्रे करें..." oninput="updateAlertLivePreview()"></textarea>
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>CTA Button Label</label>
+            <input type="text" class="f-inp" id="alrtCtaLbl" value="Protection Guide →" maxlength="48" oninput="updateAlertLivePreview()">
+          </div>
+          <div class="f-grp">
+            <label>1-Tap Destination in App</label>
+            <select class="f-inp" id="alrtCtaTarget" onchange="updateAlertLivePreview()">
+              <option value="crop:mustard">🌼 Open Mustard Crop Guide</option>
+              <option value="crop:wheat">🌾 Open Wheat Crop Guide</option>
+              <option value="crop:gram">🟡 Open Gram Crop Guide</option>
+              <option value="crop:tomato">🍅 Open Tomato Crop Guide</option>
+              <option value="sheet:weatherSheet">🌦️ Open Live Spray Weather</option>
+              <option value="sheet:mandiSheet">📊 Open Live Mandi Board</option>
+              <option value="tab:news">📰 Open 60w Agri News</option>
+              <option value="tab:vad">🌐 Open Community Q&amp;A</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="alrtStatusMsg" style="display:none;margin-bottom:10px;padding:9px 12px;border-radius:10px;font-size:.78rem;font-weight:700"></div>
+
+        <button type="button" class="btn pri" id="alrtSaveBtn" style="width:100%;height:41px;justify-content:center;font-size:.86rem" onclick="saveRegionalAlertAdmin()">
+          🚨 Broadcast Live Regional Alert
+        </button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3>📱 Live Farmer Screen Alert Preview</h3>
+          <small>Matches State + District + Crop automatically</small>
+        </div>
+        <div id="alrtLivePreviewBox"></div>
+        <div style="margin-top:14px;background:#f8fafc;border:1px solid var(--bdr);border-radius:12px;padding:11px 12px;font-size:.76rem;color:var(--txt-2);line-height:1.48">
+          <strong>🎯 How Geo-Targeting Works on `fasalpanna.in`:</strong>
+          <ul style="margin:6px 0 0 16px">
+            <li>Farmers whose active State &amp; District match your target immediately see this banner below the top header and inside their 🔔 Notification Bell.</li>
+            <li>Every view and CTA button tap logs back into Google Sheets (`RegionalAlerts`) so you can measure exact farmer response.</li>
+            <li>Alerts automatically stop showing after their <b>Auto-Expire Date</b>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <h3>📡 Active &amp; Scheduled Regional Alerts (`RegionalAlerts` Sheet)</h3>
+          <small>Live farmer views, CTA clicks, and 1-click pause/resume</small>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Updated</th>
+              <th>Severity &amp; Status</th>
+              <th>Target Belt &amp; Crop</th>
+              <th>Alert Headline &amp; CTA</th>
+              <th>Expires</th>
+              <th>Views / Clicks</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="alertsAdminTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5D: PHASE 3 — AGRIBUSINESS & DEALER MONETIZATION DESK -->
+  <div class="tab-pane" id="pane-sponsors">
+    <div class="panel" style="margin-bottom:16px;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border-color:#1e3a8a">
+      <div class="panel-hdr" style="margin-bottom:10px">
+        <div>
+          <h3 style="color:#fff;font-size:.98rem">💼 Agribusiness &amp; Krishi Seva Kendra Monetization Desk (`Sponsors` Sheet)</h3>
+          <small style="color:#bfdbfe;display:block;margin-top:2px">Schedule district- &amp; crop-targeted native sponsor cards with WhatsApp lead tracking, auto-cap cutoffs, and 1-click PDF client ROI certificates.</small>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn ghost" onclick="exportSponsorsCsv()">⬇ Export Campaigns CSV</button>
+        </div>
+      </div>
+      <div class="kpi-grid" id="sponsorsAdminKpis" style="margin-bottom:0"></div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3 id="spnFormHeading">✍️ Create / Edit Sponsored Campaign</h3>
+          <button type="button" class="btn" style="height:29px;font-size:.73rem" onclick="resetSponsorForm()">Clear</button>
+        </div>
+        <input type="hidden" id="spnEditId" value="">
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>Sponsor / Dealer Name *</label>
+            <input type="text" class="f-inp" id="spnNameInp" maxlength="80" placeholder="e.g. Rawat Khad Beej Bhandar, Dausa" oninput="updateSponsorLivePreview()">
+          </div>
+          <div class="f-grp">
+            <label>Sponsor Category</label>
+            <select class="f-inp" id="spnCatSel" onchange="updateSponsorLivePreview()">
+              <option value="dealer">🏪 Krishi Seva Kendra / Dealer</option>
+              <option value="seed">🌱 Seed &amp; Hybrid Brand</option>
+              <option value="agrochem">🧪 Crop Protection / Nutrition</option>
+              <option value="machinery">🚜 Drone / Drip / Farm Tech</option>
+              <option value="fpo">🏭 FPO / Commodity Buyer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>Native Placement</label>
+            <select class="f-inp" id="spnPlaceSel" onchange="updateSponsorLivePreview()">
+              <option value="all">🌐 Community Feed + Mandi Sheet</option>
+              <option value="feed">💬 Community Feed Native Card Only</option>
+              <option value="mandi">📊 Mandi Bhav Sheet Partner Only</option>
+            </select>
+          </div>
+          <div class="f-grp">
+            <label>Target State</label>
+            <select class="f-inp" id="spnStateSel" onchange="updateSponsorLivePreview()"></select>
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>Target Districts (`ALL` or Dausa, Jaipur...)</label>
+            <input type="text" class="f-inp" id="spnDistsInp" value="Dausa, Karauli, Jaipur" placeholder="ALL or Dausa, Jaipur..." oninput="updateSponsorLivePreview()">
+          </div>
+          <div class="f-grp">
+            <label>Target Crops (`ALL` or mustard, wheat...)</label>
+            <input type="text" class="f-inp" id="spnCropsInp" value="mustard, wheat" placeholder="ALL or mustard, wheat, gram" oninput="updateSponsorLivePreview()">
+          </div>
+        </div>
+
+        <div class="f-grp">
+          <label>Offer Headline (English) *</label>
+          <input type="text" class="f-inp" id="spnHeadEn" maxlength="145" placeholder="e.g. Certified Rabi Mustard & Wheat Seed + Micronutrient Kit Available" oninput="updateSponsorLivePreview()">
+        </div>
+        <div class="f-grp">
+          <label>Offer Headline (Hindi — Optional)</label>
+          <input type="text" class="f-inp" id="spnHeadHi" maxlength="145" placeholder="उदा. प्रमाणित सरसों व गेहूं बीज एवं सूक्ष्म पोषक किट उचित दर पर उपलब्ध" oninput="updateSponsorLivePreview()">
+        </div>
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>Offer Details (English)</label>
+            <textarea class="f-area" style="min-height:62px" id="spnBodyEn" maxlength="340" placeholder="Genuine bill, soil-stage dosage guidance & direct WhatsApp booking..." oninput="updateSponsorLivePreview()"></textarea>
+          </div>
+          <div class="f-grp">
+            <label>Offer Details (Hindi)</label>
+            <textarea class="f-area" style="min-height:62px" id="spnBodyHi" maxlength="340" placeholder="पक्का बिल, सही खुराक मार्गदर्शन और सीधे व्हाट्सऐप पर बुकिंग..." oninput="updateSponsorLivePreview()"></textarea>
+          </div>
+        </div>
+
+        <div class="f-grp">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <label style="margin-bottom:0">Banner Image URL (Optional — 16:9 or 4:3)</label>
+            <label style="font-size:.7rem;font-weight:800;color:#059669;cursor:pointer">
+              ☁️ Upload Banner to Supabase
+              <input type="file" id="spnBannerFileInp" accept="image/*" style="display:none" onchange="uploadSponsorBannerToSupabase(this)">
+            </label>
+          </div>
+          <input type="url" class="f-inp" id="spnBannerUrl" placeholder="https://... (or tap Upload Banner to Supabase)" oninput="updateSponsorLivePreview()">
+        </div>
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>Lead Action Type</label>
+            <select class="f-inp" id="spnCtaType" onchange="updateSponsorLivePreview()">
+              <option value="whatsapp">💬 WhatsApp Farmer Lead</option>
+              <option value="call">📞 Direct Phone Call</option>
+              <option value="url">🌐 Website / Product Link</option>
+            </select>
+          </div>
+          <div class="f-grp">
+            <label>10-Digit WhatsApp / Phone or URL *</label>
+            <input type="text" class="f-inp" id="spnCtaVal" placeholder="e.g. 9829012345 or https://..." oninput="updateSponsorLivePreview()">
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div class="f-grp">
+            <label>CTA Button Text (EN)</label>
+            <input type="text" class="f-inp" id="spnCtaLblEn" value="💬 Enquire on WhatsApp" maxlength="42" oninput="updateSponsorLivePreview()">
+          </div>
+          <div class="f-grp">
+            <label>CTA Button Text (HI)</label>
+            <input type="text" class="f-inp" id="spnCtaLblHi" value="💬 व्हाट्सऐप पर पूछें" maxlength="42" oninput="updateSponsorLivePreview()">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px">
+          <div class="f-grp">
+            <label>Start Date</label>
+            <input type="date" class="f-inp" id="spnStartDate">
+          </div>
+          <div class="f-grp">
+            <label>End Date</label>
+            <input type="date" class="f-inp" id="spnEndDate">
+          </div>
+          <div class="f-grp">
+            <label>Imp. Cap (0=No Cap)</label>
+            <input type="number" class="f-inp" id="spnImpCap" value="5000" min="0" step="500">
+          </div>
+          <div class="f-grp">
+            <label>Package Fee (₹)</label>
+            <input type="number" class="f-inp" id="spnFeeRs" value="2500" min="0" step="100">
+          </div>
+        </div>
+
+        <div id="spnStatusMsg" style="display:none;margin-bottom:10px;padding:9px 12px;border-radius:10px;font-size:.78rem;font-weight:700"></div>
+
+        <button type="button" class="btn pri" id="spnSaveBtn" style="width:100%;height:41px;justify-content:center;font-size:.86rem" onclick="saveSponsorCampaignAdmin()">
+          💼 Launch Sponsored Campaign
+        </button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3>📱 Native Community &amp; Mandi Sponsor Preview</h3>
+          <small>Tasteful, high-trust partner card</small>
+        </div>
+        <div id="spnLivePreviewBox"></div>
+        <div style="margin-top:14px;background:#f8fafc;border:1px solid var(--bdr);border-radius:12px;padding:11px 12px;font-size:.75rem;color:var(--txt-2);line-height:1.48">
+          <strong>💡 Built-In Sponsor Proof &amp; Billing Controls:</strong>
+          <ul style="margin:6px 0 0 16px">
+            <li><b>Auto-Cap Cutoff:</b> Once Delivered Impressions reach the booked <b>Impression Cap</b>, delivery pauses automatically.</li>
+            <li><b>Pre-Stamped WhatsApp Leads:</b> Farmer taps open WhatsApp with <i>"Saw your featured partner card on Fasal Panna..."</i> so dealers immediately see Fasal Panna attribution.</li>
+            <li><b>1-Click Sponsor PDF Report:</b> Click <b>📄 ROI Report</b> on any row below to print or save a branded PDF performance certificate for your client.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <h3>📊 Active &amp; Completed Sponsor Campaigns (`Sponsors` Sheet)</h3>
+          <small>Impressions, verified farmer WhatsApp/call clicks, CTR %, CPL (₹), and 1-click PDF client reports</small>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sponsor &amp; Category</th>
+              <th>Target Belt &amp; Crops</th>
+              <th>Flight Window</th>
+              <th>Fee (₹)</th>
+              <th>Impressions / Cap</th>
+              <th>Farmer Leads &amp; CTR</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="sponsorsAdminTbody"></tbody>
         </table>
       </div>
     </div>
@@ -822,17 +1216,21 @@
       <div class="kpi-grid" id="vsAdminKpis" style="margin-bottom:0"></div>
     </div>
 
+    <!-- PHASE 1: SUPABASE 1 GB LIVE STORAGE METER & 1-CLICK MEDIA LIFECYCLE DESK -->
     <div class="panel" style="margin-bottom:16px;border-color:#a7f3d0;background:linear-gradient(135deg,#ecfdf5,#ffffff)">
       <div class="panel-hdr" style="margin-bottom:8px">
         <div>
-          <h3 style="color:#064e3b">☁️ Supabase HD Media Storage (512px DPs • 1600px Photos • Full Video Reels • PDFs)</h3>
-          <small style="color:#047857">Save your Supabase Project URL &amp; Public Anon/Publishable Key once below — every Fasal Panna visitor will upload HD media directly to your Supabase bucket.</small>
+          <h3 style="color:#064e3b">☁️ Supabase 1 GB Storage Health &amp; Media Lifecycle Desk (`fasal-media`)</h3>
+          <small style="color:#047857">Monitor real-time MB used across Video Reels, Chat Media, Feed Photos &amp; DPs, and prune old unpinned chat files in 1 click.</small>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn pri" type="button" id="sbScanQuotaBtn" onclick="scanSupabaseStorageQuota()">📊 Scan Live 1 GB Usage</button>
           <button class="btn" type="button" onclick="openSupabaseBucketDashboard()">↗ Open Supabase Bucket</button>
           <button class="btn" type="button" onclick="copyAdminSupabaseSql()">📋 Copy Bucket SQL</button>
         </div>
       </div>
+
+      <!-- Connection Row -->
       <div style="display:grid;grid-template-columns:1.3fr 1.5fr 0.7fr auto;gap:8px;align-items:end;flex-wrap:wrap">
         <div>
           <label style="font-size:.68rem;font-weight:800;color:#064e3b;display:block;margin-bottom:3px">Supabase Project URL</label>
@@ -849,6 +1247,73 @@
         <button class="btn pri" type="button" id="admSbSaveBtn" style="height:36px" onclick="saveAdminSupabaseMediaCfg()">☁️ Save Globally</button>
       </div>
       <div id="admSbMsg" style="font-size:.73rem;font-weight:800;color:#065f46;margin-top:6px"></div>
+
+      <!-- Live 1 GB Meter & Folder Breakdown -->
+      <div id="sbQuotaMeterWrap" style="margin-top:12px;padding-top:12px;border-top:1px solid #bbf7d0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+          <strong style="font-size:.82rem;color:#064e3b" id="sbQuotaHeadline">📦 Storage Meter: Tap "Scan Live 1 GB Usage" to inspect folders</strong>
+          <span class="pill apk" id="sbQuotaCapHint">Free Tier Quota: 1,024 MB (1 GB)</span>
+        </div>
+        <div class="quota-track"><div class="quota-fill" id="sbQuotaBarFill" style="width:0%"></div></div>
+        <div class="folder-grid" id="sbFolderCardsGrid"></div>
+
+        <!-- 1-Click Lifecycle Cleaner & Server Secret Vault -->
+        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:11px 12px;margin-top:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+            <div>
+              <strong style="font-size:.8rem;color:#0f172a">🧹 1-Click Old Media Lifecycle Cleaner (Protects Globally Featured Posts)</strong>
+              <small style="display:block;font-size:.71rem;color:var(--mut)">Prunes old unpinned `chat/` or `reels/` files so your 1 GB bucket never fills up.</small>
+            </div>
+            <span class="pill web" id="sbSecretVaultBadge">🔒 Server Prune Key: Checking...</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:8px">
+            <div>
+              <label style="font-size:.67rem;font-weight:800;color:var(--txt-2);display:block;margin-bottom:3px">Target Folder</label>
+              <select class="f-inp" id="sbPruneFolderSel" style="height:35px;font-size:.78rem">
+                <option value="chat">💬 chat/ — Inbox Chat Attachments (Recommended)</option>
+                <option value="reels">🎬 reels/ — Direct Video Reels (Unpinned)</option>
+                <option value="_health">🩺 _health/ — Connectivity Test Pings</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:.67rem;font-weight:800;color:var(--txt-2);display:block;margin-bottom:3px">File Age Threshold</label>
+              <select class="f-inp" id="sbPruneAgeSel" style="height:35px;font-size:.78rem">
+                <option value="45">Older than 45 Days (Safe Default)</option>
+                <option value="30">Older than 30 Days</option>
+                <option value="15">Older than 15 Days</option>
+                <option value="7">Older than 7 Days</option>
+                <option value="0">All Unpinned Files in Selected Folder</option>
+              </select>
+            </div>
+            <button type="button" class="btn" style="height:35px;color:#991b1b;border-color:#fecaca;background:#fef2f2" id="sbPruneExecBtn" onclick="executeSupabaseMediaPrune()">🧹 Prune Old Media</button>
+            <button type="button" class="btn" style="height:35px;font-size:.73rem" onclick="copySupabaseCleanupSql()">📋 Copy Cleanup SQL</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center">
+            <input type="password" class="f-inp" id="sbAdmSecretInp" placeholder="One-time Admin Vault: Paste sb_secret_... key to enable 1-click cloud file deletion (stored only in Google ScriptProperties)" style="height:33px;font-size:.74rem">
+            <button type="button" class="btn" style="height:33px;font-size:.73rem" id="sbSaveSecretBtn" onclick="saveSupabaseSecretToServerVault()">🔒 Save Key to Server Vault</button>
+          </div>
+          <div id="sbPruneStatusMsg" style="font-size:.74rem;font-weight:800;margin-top:6px;color:#065f46"></div>
+        </div>
+
+        <!-- Largest Stored Objects Table -->
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;font-size:.77rem;font-weight:800;color:#065f46">🔎 View Largest Stored Media Files (<span id="sbTopFilesCnt">0</span>)</summary>
+          <div class="tbl-wrap" style="margin-top:7px;max-height:240px;overflow-y:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Folder</th>
+                  <th>File Name</th>
+                  <th>Size</th>
+                  <th>Age</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="sbTopFilesTbody"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
     </div>
 
     <div class="grid-2" style="margin-bottom:16px">
@@ -953,7 +1418,7 @@ async function autoDetectConfiguredEndpoint(){
 
   if(!savedUrl){
     try {
-      const res = await fetch("./fp-core.js?v=42.0", { cache: "no-store" });
+      const res = await fetch("./fp-core.js?v=44.0", { cache: "no-store" });
       if(res.ok){
         const txt = await res.text();
         const m = txt.match(/analyticsEndpoint\s*:\s*["'](https:\/\/script\.google\.com\/[^"']+)["']/);
@@ -1123,6 +1588,10 @@ function switchTab(name, btnEl){
   btnEl.classList.add("on");
   document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("on"));
   document.getElementById("pane-" + name)?.classList.add("on");
+  if (name === "vadsambad" && !window._sbScannedOnce) {
+    window._sbScannedOnce = true;
+    setTimeout(() => scanSupabaseStorageQuota(true), 180);
+  }
 }
 
 function renderRankList(elId, arr, labelKey, valKey, unitSuffix){
@@ -1153,6 +1622,8 @@ function renderDashboard(d){
   document.getElementById("tabLeadCnt").textContent = k.totalLeads || 0;
   document.getElementById("tabDevCnt").textContent = k.totalDevices || 0;
   document.getElementById("tabMandiCnt").textContent = (d.mandiRates || []).length;
+  document.getElementById("tabAlertCnt").textContent = (d.regionalAlerts || []).filter(a => a.active && !a.expired).length;
+  document.getElementById("tabSponsorCnt").textContent = (d.sponsors || []).filter(s => s.status === "ACTIVE" && !s.ended).length;
   document.getElementById("tabNewsCnt").textContent = (d.pinnedNews || []).length;
   document.getElementById("tabVsCnt").textContent = (d.vadSambad && d.vadSambad.stats ? d.vadSambad.stats.activePosts : 0);
 
@@ -1208,6 +1679,10 @@ function renderDashboard(d){
   updateNewsCardPreview();
   renderVadSambadAdmin();
   renderMandiAdminDesk();
+  renderAgmarknetSyncBar();
+  renderAlertsAdminDesk();
+  renderSponsorsAdminDesk();
+  refreshSupabaseSecretBadge();
 }
 
 function platBadge(p){
@@ -1419,6 +1894,14 @@ function loadDemoMode(){
       { uid:"fp_m4x91a", firstSeen:"2026-12-14 08:10:00", lastActive:"2026-12-19 15:10:22", sessions:7, actions:42, platform:"APK / TWA", state:"RJ", district:"Dausa", lang:"hi", farmSize:"6 Pucca Bigha", lastCrop:"mustard", name:"Rameshwar Meena", mobile:"9829012345", role:"Farmer" },
       { uid:"fp_m4z09q", firstSeen:"2026-12-19 15:04:11", lastActive:"2026-12-19 15:08:45", sessions:1, actions:6, platform:"Mobile Web", state:"RJ", district:"Jaipur", lang:"hi", farmSize:"1 Acre", lastCrop:"wheat", name:"", mobile:"", role:"" },
       { uid:"fp_m4x82c", firstSeen:"2026-12-15 10:22:00", lastActive:"2026-12-19 13:25:10", sessions:5, actions:31, platform:"APK / TWA", state:"RJ", district:"Jaipur", lang:"hi", farmSize:"1 Acre", lastCrop:"tomato", name:"Balaji Krishi Seva Kendra", mobile:"9414056789", role:"Agri-Dealer" }
+    ],
+    hasSupabaseSecret: false,
+    agmarknetConfig: { hasApiKey: false, triggerActive: false, syncState: "RJ", lastSyncAt: "", lastSyncCount: 0 },
+    regionalAlerts: [
+      { id: "alrt_demo_frost", updatedAt: "2026-12-22 07:30:00", severity: "critical", targetState: "RJ", targetDistricts: "Dausa, Jaipur, Karauli", targetCrop: "mustard", titleEn: "❄️ Night Frost Watch (3–5°C) in Dausa-Jaipur Mustard Belt", titleHi: "❄️ दौसा-जयपुर सरसों क्षेत्र में आज रात पाला चेतावनी (3–5°C)", msgEn: "Give light evening irrigation or foliar Thiourea 0.5 g/L on flowering Mustard.", msgHi: "फूल अवस्था वाली सरसों में शाम को हल्की सिंचाई या थायोयूरिया 0.5 ग्राम/लीटर स्प्रे करें।", ctaLabel: "Mustard Protection →", ctaTarget: "crop:mustard", expiresAt: "2026-12-28", active: true, expired: false, views: 318, clicks: 64 }
+    ],
+    sponsors: [
+      { id: "spn_demo_dausa", updatedAt: "2026-12-22 08:00:00", sponsorName: "Rawat Khad Beej Bhandar, Dausa", category: "dealer", placement: "all", targetState: "RJ", targetDistricts: "Dausa, Karauli, Jaipur", targetCrops: "mustard, wheat", headlineEn: "Certified Sulphur 80% WDG + Boron 20% Foliar Kit for Rabi Mustard", headlineHi: "रबी सरसों व गेहूं हेतु प्रमाणित सल्फर 80% WDG + बोरॉन 20% किट उपलब्ध", bodyEn: "Licensed counter at Mandi Road, Dausa • Genuine bill & stage-wise dosage slip.", bodyHi: "मंडी रोड, दौसा • पक्का बिल और फ़सल अवस्था अनुसार सही खुराक मार्गदर्शन।", bannerUrl: "", ctaType: "whatsapp", ctaValue: "9829012345", ctaLabelEn: "💬 Book on WhatsApp", ctaLabelHi: "💬 व्हाट्सऐप पर बुक करें", startDate: "2026-12-15", endDate: "2027-01-15", impressionCap: 5000, packageFeeRs: 3000, impressions: 1420, clicks: 89, status: "ACTIVE", deliverable: true, capReached: false, ended: false }
     ],
     mandiRates: [
       { id: "RJ::dausa::mustard", updatedAt: "2026-12-22 09:15:00", state: "RJ", district: "Dausa", cropId: "mustard", modal: 9280, min: 9090, max: 9480, delta: 115 },
@@ -2425,6 +2908,1045 @@ function exportMandiRatesCsv() {
 
 document.getElementById("mdMinInp")?.addEventListener("input", function() { this.dataset.manualEdit = "1"; });
 document.getElementById("mdMaxInp")?.addEventListener("input", function() { this.dataset.manualEdit = "1"; });
+
+/* =========================================================================
+   v44.0 PHASE 1: SUPABASE 1 GB LIVE STORAGE METER & MEDIA LIFECYCLE CLEANER
+   ========================================================================= */
+function getAdminGasCreds() {
+  const gasUrl = (document.getElementById("gasUrlInp")?.value || localStorage.getItem(LS_URL_KEY) || "").trim();
+  const key = (document.getElementById("passInp")?.value || localStorage.getItem(LS_PASS_KEY) || "").trim();
+  return { gasUrl, key };
+}
+
+function refreshSupabaseSecretBadge() {
+  const badge = document.getElementById("sbSecretVaultBadge");
+  if (!badge) return;
+  const hasSec = Boolean(activeSummary && activeSummary.hasSupabaseSecret);
+  badge.className = "pill " + (hasSec ? "apk" : "pin");
+  badge.textContent = hasSec ? "🔒 Server Prune Key: Saved ✓" : "⚠️ Server Prune Key: Not Set";
+}
+
+async function saveSupabaseSecretToServerVault() {
+  const sec = (document.getElementById("sbAdmSecretInp")?.value || "").trim();
+  const msg = document.getElementById("sbPruneStatusMsg");
+  const btn = document.getElementById("sbSaveSecretBtn");
+  const { gasUrl, key } = getAdminGasCreds();
+  if (isDemo || !gasUrl || !key) {
+    if (msg) msg.textContent = "⚠️ Connect your live Google Sheet with Admin Passkey first.";
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "Saving to Vault...";
+  try {
+    const res = await callGasApi(gasUrl, { action: "supabase_secret_save", key: key, secretKey: sec }, 14000);
+    if (res && res.ok) {
+      activeSummary.hasSupabaseSecret = Boolean(res.hasSupabaseSecret);
+      document.getElementById("sbAdmSecretInp").value = "";
+      refreshSupabaseSecretBadge();
+      if (msg) msg.textContent = res.cleared ? "Cleared Server Secret Key." : "🟢 Saved securely in Google ScriptProperties! 1-click cloud pruning is now unlocked.";
+    } else {
+      if (msg) msg.textContent = "⚠️ " + ((res && res.error) || "Could not save secret key.");
+    }
+  } catch (err) {
+    if (msg) msg.textContent = "⚠️ " + (err.message || err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔒 Save Key to Server Vault";
+  }
+}
+
+async function listSupabaseFolderBrowser(sbUrl, pubKey, bucket, folder) {
+  const hdrs = { apikey: pubKey, "Content-Type": "application/json" };
+  if (String(pubKey).startsWith("eyJ")) hdrs.Authorization = "Bearer " + pubKey;
+  const res = await fetch(`${sbUrl}/storage/v1/object/list/${encodeURIComponent(bucket)}`, {
+    method: "POST",
+    headers: hdrs,
+    body: JSON.stringify({ prefix: folder, limit: 1000, offset: 0, sortBy: { column: "created_at", order: "desc" } })
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const arr = await res.json();
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter(it => it && it.name && it.name !== ".emptyFolderPlaceholder" && it.id)
+    .map(it => ({
+      path: folder ? `${folder}/${it.name}` : it.name,
+      folder: folder || "root",
+      name: it.name,
+      sizeBytes: Number((it.metadata && it.metadata.size) || 0),
+      createdAt: String(it.created_at || it.updated_at || "")
+    }));
+}
+
+function renderSupabaseQuotaResult(scan) {
+  if (!scan) return;
+  const usedMb = Number(scan.usedMb || 0);
+  const quotaMb = Number(scan.quotaMb || 1024);
+  const pct = Math.min(100, Number(scan.pctUsed || ((usedMb / quotaMb) * 100)));
+  const remMb = Math.max(0, quotaMb - usedMb);
+  const estPhotos = Math.floor((remMb * 1024) / 210);
+  const estReels  = Math.floor(remMb / 14);
+
+  const headEl = document.getElementById("sbQuotaHeadline");
+  const hintEl = document.getElementById("sbQuotaCapHint");
+  const barEl  = document.getElementById("sbQuotaBarFill");
+  if (headEl) headEl.textContent = `📦 Used: ${usedMb.toFixed(2)} MB / ${quotaMb} MB (${pct.toFixed(1)}%) • ${scan.totalFiles || 0} Files`;
+  if (hintEl) hintEl.textContent = `Remaining: ${remMb.toFixed(1)} MB (~${estPhotos.toLocaleString("en-IN")} HD Photos or ~${estReels} Reels)`;
+  if (barEl) {
+    barEl.style.width = Math.max(pct > 0 ? 1.5 : 0, pct) + "%";
+    barEl.className = "quota-fill" + (pct >= 88 ? " crit" : (pct >= 70 ? " warn" : ""));
+  }
+
+  const bd = scan.breakdown || {};
+  const cards = [
+    { key: "reels",   lbl: "🎬 Video Reels (reels/)" },
+    { key: "chat",    lbl: "💬 Chat Media (chat/)" },
+    { key: "posts",   lbl: "🖼️ Feed Photos (posts/)" },
+    { key: "avatars", lbl: "🪪 Profile DPs (avatars/)" }
+  ];
+  const grid = document.getElementById("sbFolderCardsGrid");
+  if (grid) {
+    grid.innerHTML = cards.map(c => {
+      const info = bd[c.key] || { files: 0, mb: 0 };
+      return `<div class="folder-box">
+        <small>${esc(c.lbl)}</small>
+        <b>${Number(info.mb || 0).toFixed(2)} MB</b>
+        <span>${info.files || 0} files</span>
+      </div>`;
+    }).join("");
+  }
+
+  const topFiles = scan.topFiles || [];
+  const cntEl = document.getElementById("sbTopFilesCnt");
+  if (cntEl) cntEl.textContent = topFiles.length;
+  const tb = document.getElementById("sbTopFilesTbody");
+  if (tb) {
+    const pubBase = scan.publicBaseUrl || "";
+    tb.innerHTML = topFiles.length ? topFiles.map(f => {
+      const mbStr = f.sizeBytes >= 1048576
+        ? (f.sizeBytes / 1048576).toFixed(2) + " MB"
+        : Math.max(1, Math.round(f.sizeBytes / 1024)) + " KB";
+      const ageDays = f.createdAt ? Math.max(0, Math.floor((Date.now() - new Date(f.createdAt).getTime()) / 86400000)) : 0;
+      const encodedRel = f.path.split("/").map(encodeURIComponent).join("/");
+      const viewUrl = pubBase ? `${pubBase}/${encodedRel}` : "#";
+      return `<tr>
+        <td><span class="pill web">${esc(f.folder)}/</span></td>
+        <td style="font-family:ui-monospace,monospace;font-size:.73rem;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</td>
+        <td style="white-space:nowrap;font-weight:800">${mbStr}</td>
+        <td style="white-space:nowrap;font-size:.74rem;color:var(--mut)">${ageDays}d old</td>
+        <td style="white-space:nowrap">
+          ${pubBase ? `<a class="btn" style="height:26px;padding:0 8px;font-size:.7rem" href="${esc(viewUrl)}" target="_blank" rel="noopener">↗ Open</a>` : ""}
+          <button type="button" class="btn" style="height:26px;padding:0 8px;font-size:.7rem;color:#991b1b" onclick="deleteSingleSupabaseFile('${esc(f.path)}', ${Number(f.sizeBytes || 0)})">🗑️</button>
+        </td>
+      </tr>`;
+    }).join("") : `<tr><td colspan="5" style="text-align:center;padding:14px;color:var(--mut)">Bucket is currently empty (0 MB used).</td></tr>`;
+  }
+}
+
+async function scanSupabaseStorageQuota(silent) {
+  const btn = document.getElementById("sbScanQuotaBtn");
+  const sbCfg = (activeSummary && activeSummary.supabaseConfig) || {};
+  const sbUrl = (document.getElementById("admSbUrl")?.value || sbCfg.url || "").trim().replace(/\/+$/, "");
+  const pubKey = (document.getElementById("admSbKey")?.value || sbCfg.anonKey || "").trim();
+  const bucket = (document.getElementById("admSbBucket")?.value || sbCfg.bucket || "fasal-media").trim();
+
+  if (isDemo) {
+    renderSupabaseQuotaResult({
+      usedMb: 142.6, quotaMb: 1024, pctUsed: 13.9, totalFiles: 186,
+      publicBaseUrl: "https://vtsbvpebwbacgrrybewz.supabase.co/storage/v1/object/public/fasal-media",
+      breakdown: {
+        reels: { files: 9, mb: 108.4 },
+        chat: { files: 64, mb: 21.8 },
+        posts: { files: 48, mb: 10.6 },
+        avatars: { files: 65, mb: 1.8 }
+      },
+      topFiles: [
+        { path: "reels/vsu_1_demo_spray.mp4", folder: "reels", name: "vsu_1_demo_spray.mp4", sizeBytes: 16450000, createdAt: "2026-12-18T08:00:00Z" },
+        { path: "chat/vsu_2_field_clip.mp4", folder: "chat", name: "vsu_2_field_clip.mp4", sizeBytes: 8920000, createdAt: "2026-11-01T10:00:00Z" }
+      ]
+    });
+    return;
+  }
+
+  if (!sbUrl || !pubKey) {
+    if (!silent) document.getElementById("sbQuotaHeadline").textContent = "⚠️ Paste & save your Supabase URL and Publishable Key above first.";
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ Scanning Bucket..."; }
+  try {
+    const folders = ["reels", "chat", "posts", "avatars", "_health"];
+    const results = await Promise.all(folders.map(f => listSupabaseFolderBrowser(sbUrl, pubKey, bucket, f).catch(() => [])));
+    const breakdown = {};
+    let allFiles = [];
+    let totalBytes = 0;
+    folders.forEach((fname, idx) => {
+      const items = results[idx] || [];
+      const fBytes = items.reduce((s, x) => s + x.sizeBytes, 0);
+      breakdown[fname] = { files: items.length, bytes: fBytes, mb: Number((fBytes / 1048576).toFixed(2)) };
+      totalBytes += fBytes;
+      allFiles = allFiles.concat(items);
+    });
+    allFiles.sort((a, b) => b.sizeBytes - a.sizeBytes);
+    renderSupabaseQuotaResult({
+      bucket: bucket,
+      publicBaseUrl: `${sbUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}`,
+      totalFiles: allFiles.length,
+      totalBytes: totalBytes,
+      usedMb: Number((totalBytes / 1048576).toFixed(2)),
+      quotaMb: 1024,
+      pctUsed: Number(((totalBytes / 1073741824) * 100).toFixed(2)),
+      breakdown: breakdown,
+      topFiles: allFiles.slice(0, 25)
+    });
+  } catch (browserErr) {
+    const { gasUrl, key } = getAdminGasCreds();
+    if (gasUrl && key) {
+      try {
+        const srv = await callGasApi(gasUrl, { action: "supabase_storage_scan", key: key }, 18000);
+        if (srv && srv.ok) renderSupabaseQuotaResult(srv);
+      } catch (e2) {}
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "📊 Scan Live 1 GB Usage"; }
+  }
+}
+
+async function executeSupabaseMediaPrune() {
+  const folder = document.getElementById("sbPruneFolderSel")?.value || "chat";
+  const ageDays = Number(document.getElementById("sbPruneAgeSel")?.value || 45);
+  const tempSec = (document.getElementById("sbAdmSecretInp")?.value || "").trim();
+  const msg = document.getElementById("sbPruneStatusMsg");
+  const btn = document.getElementById("sbPruneExecBtn");
+
+  const confirmTxt = ageDays > 0
+    ? `Delete unpinned files in '${folder}/' older than ${ageDays} days? (Featured Community posts stay protected.)`
+    : `Delete ALL unpinned files inside '${folder}/'?`;
+  if (!confirm(confirmTxt)) return;
+
+  if (isDemo) {
+    if (msg) msg.textContent = `✓ Demo Mode: Pruned old '${folder}/' media (> ${ageDays}d) and freed 21.8 MB.`;
+    return;
+  }
+
+  const { gasUrl, key } = getAdminGasCreds();
+  btn.disabled = true;
+  btn.textContent = "⏳ Pruning...";
+  try {
+    const res = await callGasApi(gasUrl, {
+      action: "supabase_storage_prune",
+      key: key,
+      folder: folder,
+      olderThanDays: ageDays,
+      tempSecretKey: tempSec
+    }, 22000);
+    if (res && res.ok) {
+      if (msg) msg.textContent = res.deletedCount > 0
+        ? `🟢 Freed ${res.freedMb} MB! Deleted ${res.deletedCount} old files from '${folder}/'.`
+        : `ℹ️ ${res.note || "0 files matched that age threshold — bucket is already clean!"}`;
+      scanSupabaseStorageQuota(true);
+    } else {
+      if (msg) msg.textContent = "⚠️ " + ((res && res.error) || "Prune failed.");
+    }
+  } catch (err) {
+    if (msg) msg.textContent = "⚠️ " + (err.message || err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🧹 Prune Old Media";
+  }
+}
+
+async function deleteSingleSupabaseFile(filePath, sizeBytes) {
+  if (!filePath || !confirm(`Delete '${filePath}' permanently from Supabase Storage?`)) return;
+  const msg = document.getElementById("sbPruneStatusMsg");
+  if (isDemo) {
+    if (msg) msg.textContent = `✓ Demo Mode: Deleted ${filePath}.`;
+    return;
+  }
+  const { gasUrl, key } = getAdminGasCreds();
+  const tempSec = (document.getElementById("sbAdmSecretInp")?.value || "").trim();
+  try {
+    const res = await callGasApi(gasUrl, {
+      action: "supabase_storage_prune",
+      key: key,
+      paths: [filePath],
+      estimatedBytes: sizeBytes || 0,
+      tempSecretKey: tempSec
+    }, 16000);
+    if (res && res.ok) {
+      if (msg) msg.textContent = `🟢 Deleted ${filePath} (${res.freedMb} MB freed).`;
+      scanSupabaseStorageQuota(true);
+    } else if (msg) {
+      msg.textContent = "⚠️ " + ((res && res.error) || "Save your Server Prune Key first.");
+    }
+  } catch (err) {
+    if (msg) msg.textContent = "⚠️ " + (err.message || err);
+  }
+}
+
+async function copySupabaseCleanupSql() {
+  const folder = document.getElementById("sbPruneFolderSel")?.value || "chat";
+  const ageDays = Number(document.getElementById("sbPruneAgeSel")?.value || 45);
+  const bkt = (document.getElementById("admSbBucket")?.value || "fasal-media").trim();
+  const sql = `-- Inspect '${folder}/' files older than ${ageDays} days in '${bkt}':\nselect name, round(coalesce((metadata->>'size')::bigint,0)/1048576.0, 2) as mb, created_at\nfrom storage.objects\nwhere bucket_id = '${bkt}' and name like '${folder}/%'${ageDays > 0 ? ` and created_at < now() - interval '${ageDays} days'` : ""}\norder by created_at asc;`;
+  try {
+    await navigator.clipboard.writeText(sql);
+    document.getElementById("sbPruneStatusMsg").textContent = "✓ Copied inspection SQL to clipboard!";
+  } catch (e) {}
+}
+
+
+/* =========================================================================
+   v44.0 PHASE 2A: AUTOMATED MORNING AGMARKNET SYNC CONTROLLER
+   ========================================================================= */
+function renderAgmarknetSyncBar() {
+  const cfg = (activeSummary && activeSummary.agmarknetConfig) || {};
+  const badges = document.getElementById("agmStatusBadges");
+  const stSel  = document.getElementById("agmStateSel");
+  const trigBtn = document.getElementById("agmTriggerBtn");
+
+  if (stSel && cfg.syncState) stSel.value = cfg.syncState;
+  if (badges) {
+    const keyPill = cfg.hasApiKey
+      ? `<span class="pill apk">🔑 Key: ${esc(cfg.maskedKey || "Saved ✓")}</span>`
+      : `<span class="pill pin">🔑 data.gov.in Key Needed</span>`;
+    const trigPill = cfg.triggerActive
+      ? `<span class="pill pwa">⏰ 7:30 AM Daily Sync: ON</span>`
+      : `<span class="pill web">⏰ 7:30 AM Trigger: OFF</span>`;
+    const lastPill = cfg.lastSyncAt
+      ? `<span class="pill apk">✓ Last Sync: ${esc(cfg.lastSyncAt.slice(0, 16))} (${cfg.lastSyncCount || 0} quotes)</span>`
+      : "";
+    badges.innerHTML = keyPill + trigPill + lastPill;
+  }
+  if (trigBtn) {
+    trigBtn.textContent = cfg.triggerActive ? "⏸ Disable 7:30 AM Trigger" : "⏰ Enable 7:30 AM Trigger";
+  }
+}
+
+async function saveAgmarknetKeyAdmin() {
+  const apiKey = (document.getElementById("agmApiKeyInp")?.value || "").trim();
+  const syncState = document.getElementById("agmStateSel")?.value || "RJ";
+  const msg = document.getElementById("agmStatusMsg");
+  if (isDemo) {
+    activeSummary.agmarknetConfig = { hasApiKey: true, maskedKey: "579b46••••demo", triggerActive: false, syncState: syncState };
+    renderAgmarknetSyncBar();
+    if (msg) msg.textContent = "✓ Demo Mode: Agmarknet key saved locally.";
+    return;
+  }
+  const { gasUrl, key } = getAdminGasCreds();
+  try {
+    const res = await callGasApi(gasUrl, { action: "agmarknet_config_save", key: key, apiKey: apiKey, syncState: syncState }, 14000);
+    if (res && res.ok) {
+      activeSummary.agmarknetConfig = res.agmarknetConfig;
+      document.getElementById("agmApiKeyInp").value = "";
+      renderAgmarknetSyncBar();
+      if (msg) msg.textContent = "🟢 Saved Agmarknet API configuration in ScriptProperties!";
+    } else if (msg) {
+      msg.textContent = "⚠️ " + ((res && res.error) || "Could not save key.");
+    }
+  } catch (err) {
+    if (msg) msg.textContent = "⚠️ " + (err.message || err);
+  }
+}
+
+async function triggerAgmarknetSyncNow() {
+  const apiKey = (document.getElementById("agmApiKeyInp")?.value || "").trim();
+  const syncState = document.getElementById("agmStateSel")?.value || "RJ";
+  const btn = document.getElementById("agmSyncNowBtn");
+  const msg = document.getElementById("agmStatusMsg");
+  if (isDemo) {
+    if (msg) msg.textContent = `✓ Demo Mode: Pulled 18 district Mandi quotes from Agmarknet for ${syncState} (manual overrides preserved).`;
+    return;
+  }
+  const { gasUrl, key } = getAdminGasCreds();
+  btn.disabled = true;
+  btn.textContent = "⏳ Pulling Agmarknet...";
+  try {
+    const res = await callGasApi(gasUrl, { action: "agmarknet_sync_now", key: key, apiKey: apiKey, syncState: syncState }, 22000);
+    if (res && res.ok) {
+      if (Array.isArray(res.mandiRates)) activeSummary.mandiRates = res.mandiRates;
+      if (res.agmarknetConfig) activeSummary.agmarknetConfig = res.agmarknetConfig;
+      document.getElementById("agmApiKeyInp").value = "";
+      renderMandiAdminDesk();
+      renderAgmarknetSyncBar();
+      if (msg) msg.textContent = res.syncedCount > 0
+        ? `🟢 Synced ${res.syncedCount} district Mandi rates from Agmarknet (${res.updatedAt} IST)! Manual overrides entered today were preserved.`
+        : `ℹ️ ${res.note || "0 new district quotes needed updating."}`;
+    } else if (msg) {
+      msg.textContent = "⚠️ " + ((res && res.error) || "Agmarknet sync failed.");
+    }
+  } catch (err) {
+    if (msg) msg.textContent = "⚠️ " + (err.message || err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "⚡ Sync Agmarknet Now";
+  }
+}
+
+async function toggleAgmarknetMorningTrigger() {
+  const cfg = (activeSummary && activeSummary.agmarknetConfig) || {};
+  const nextEnable = !cfg.triggerActive;
+  const msg = document.getElementById("agmStatusMsg");
+  const btn = document.getElementById("agmTriggerBtn");
+  if (isDemo) {
+    cfg.triggerActive = nextEnable;
+    renderAgmarknetSyncBar();
+    if (msg) msg.textContent = nextEnable ? "✓ Demo: 7:30 AM IST daily trigger enabled." : "✓ Demo: Daily trigger paused.";
+    return;
+  }
+  const { gasUrl, key } = getAdminGasCreds();
+  btn.disabled = true;
+  try {
+    const res = await callGasApi(gasUrl, { action: "agmarknet_toggle_trigger", key: key, enable: nextEnable }, 16000);
+    if (res && res.ok) {
+      activeSummary.agmarknetConfig = res.agmarknetConfig;
+      renderAgmarknetSyncBar();
+      if (msg) msg.textContent = nextEnable
+        ? "🟢 Installed daily 7:30 AM IST Agmarknet auto-sync trigger!"
+        : "⏸ Removed daily Agmarknet trigger.";
+    } else if (msg) {
+      msg.textContent = "⚠️ " + ((res && res.error) || "Could not toggle trigger.");
+    }
+  } catch (err) {
+    if (msg) msg.textContent = "⚠️ " + (err.message || err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+
+/* =========================================================================
+   v44.0 PHASE 2B: GEO-TARGETED REGIONAL ALERT BROADCASTER CONTROLLER
+   ========================================================================= */
+let alertsDeskInit = false;
+
+function initAlertsDeskOnce() {
+  if (alertsDeskInit) return;
+  const stSel = document.getElementById("alrtStateSel");
+  const crSel = document.getElementById("alrtCropSel");
+  if (!stSel || !crSel) return;
+  alertsDeskInit = true;
+
+  stSel.innerHTML = `<option value="RJ">RJ — Rajasthan (राजस्थान)</option><option value="ALL">ALL — Pan-India (All 36 States)</option>`
+    + ADMIN_STATES_META.filter(s => s.code !== "RJ").map(s => `<option value="${esc(s.code)}">${esc(s.code)} — ${esc(s.en)}</option>`).join("");
+
+  crSel.innerHTML = `<option value="ALL">🌱 ALL Crops (Universal Field Alert)</option>`
+    + ADMIN_CROPS_META.map(c => `<option value="${esc(c.id)}">${c.icon} ${esc(c.en)} (${esc(c.hi)})</option>`).join("");
+
+  const expEl = document.getElementById("alrtExpires");
+  if (expEl && !expEl.value) {
+    expEl.value = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+  }
+
+  const chips = document.getElementById("alrtQuickDistChips");
+  if (chips) {
+    ["ALL", "Dausa", "Jaipur", "Karauli", "Sawai Madhopur", "Alwar", "Bharatpur", "Kota"].forEach(d => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn";
+      b.style.cssText = "height:24px;padding:0 8px;font-size:.68rem;border-radius:999px";
+      b.textContent = d === "ALL" ? "🌐 All Districts" : ("+ " + d);
+      b.onclick = () => {
+        const inp = document.getElementById("alrtDistsInp");
+        if (!inp) return;
+        if (d === "ALL") inp.value = "ALL";
+        else {
+          const cur = inp.value.trim() === "ALL" ? [] : inp.value.split(",").map(x => x.trim()).filter(Boolean);
+          if (!cur.some(x => x.toLowerCase() === d.toLowerCase())) cur.push(d);
+          inp.value = cur.join(", ");
+        }
+        updateAlertLivePreview();
+      };
+      chips.appendChild(b);
+    });
+  }
+  updateAlertLivePreview();
+}
+
+function applyAlertPreset(kind) {
+  initAlertsDeskOnce();
+  const presets = {
+    frost: {
+      sev: "critical", st: "RJ", dists: "Dausa, Jaipur, Karauli, Sikar", crop: "mustard",
+      tEn: "❄️ Night Frost Alert (3–5°C) — Protect Flowering Mustard Tonight",
+      tHi: "❄️ आज रात पाला पड़ने की चेतावनी (3–5°C) — सरसों सुरक्षा उपाय तुरंत करें",
+      mEn: "Apply light evening irrigation or spray Thiourea @ 0.5 g/L (100 g/acre in 200L water).",
+      mHi: "फूल व फली बनती सरसों में शाम को हल्की सिंचाई करें या थायोयूरिया 0.5 ग्राम/लीटर का छिड़काव करें।",
+      ctaLbl: "Mustard Protection →", ctaTgt: "crop:mustard"
+    },
+    pest: {
+      sev: "warning", st: "RJ", dists: "Dausa, Karauli, Bharatpur, Alwar", crop: "mustard",
+      tEn: "🐛 Foggy Humidity Alert: Scout Mustard Aphid (Mahu) & White Rust",
+      tHi: "🐛 कोहरा व नमी अलर्ट: सरसों में माहू (चेपा) व सफेद रोली की जांच करें",
+      mEn: "Spray strictly after 3:30 PM to protect honeybees when 10–15% shoots show aphid colonies.",
+      mHi: "मधुमक्खियों की सुरक्षा हेतु स्प्रे दोपहर 3:30 बजे के बाद ही करें।",
+      ctaLbl: "Spray Dosage →", ctaTgt: "crop:mustard"
+    },
+    rain: {
+      sev: "warning", st: "RJ", dists: "ALL", crop: "wheat",
+      tEn: "🌧️ Western Disturbance Rain & Wind Forecast Next 48 Hours",
+      tHi: "🌧️ आगामी 48 घंटों में पश्चिमी विक्षोभ से बूंदाबांदी व तेज़ हवा की संभावना",
+      mEn: "Hold irrigation & chemical sprays today in tall Wheat to prevent lodging.",
+      mHi: "गेहूं को गिरने से बचाने हेतु आज सिंचाई और रासायनिक स्प्रे स्थगित रखें।",
+      ctaLbl: "Check Spray Window →", ctaTgt: "sheet:weatherSheet"
+    },
+    mandi: {
+      sev: "info", st: "RJ", dists: "Dausa, Jaipur, Kota", crop: "ALL",
+      tEn: "📈 Updated Morning APMC Mandi Arrivals & MSP Comparison Live",
+      tHi: "📈 आज के ताज़ा मंडी भाव, आवक और MSP तुलना अपडेट हो गए हैं",
+      mEn: "Check today's modal rates per quintal before moving produce to yard.",
+      mHi: "उपज मंडी ले जाने से पहले आज का ताज़ा मोडल भाव ज़रूर देखें।",
+      ctaLbl: "View Mandi Bhav →", ctaTgt: "sheet:mandiSheet"
+    }
+  };
+  const p = presets[kind] || presets.frost;
+  document.getElementById("alrtSeverity").value = p.sev;
+  document.getElementById("alrtStateSel").value = p.st;
+  document.getElementById("alrtDistsInp").value = p.dists;
+  document.getElementById("alrtCropSel").value  = p.crop;
+  document.getElementById("alrtTitleEn").value  = p.tEn;
+  document.getElementById("alrtTitleHi").value  = p.tHi;
+  document.getElementById("alrtMsgEn").value    = p.mEn;
+  document.getElementById("alrtMsgHi").value    = p.mHi;
+  document.getElementById("alrtCtaLbl").value   = p.ctaLbl;
+  document.getElementById("alrtCtaTarget").value = p.ctaTgt;
+  updateAlertLivePreview();
+}
+
+function updateAlertLivePreview() {
+  const box = document.getElementById("alrtLivePreviewBox");
+  if (!box) return;
+  const sev = document.getElementById("alrtSeverity")?.value || "warning";
+  const st  = document.getElementById("alrtStateSel")?.value || "RJ";
+  const dists = document.getElementById("alrtDistsInp")?.value || "ALL";
+  const crop = document.getElementById("alrtCropSel")?.value || "ALL";
+  const tEn = document.getElementById("alrtTitleEn")?.value || "⚠️ Night Frost Alert in Dausa & Jaipur Belt";
+  const mEn = document.getElementById("alrtMsgEn")?.value || "Apply light evening irrigation or foliar protection spray.";
+  const cta = document.getElementById("alrtCtaLbl")?.value || "Open Guide →";
+
+  box.innerHTML = `
+    <div class="alrt-prev-bar ${esc(sev)}">
+      <div style="min-width:0;flex:1">
+        <div style="font-size:.65rem;font-weight:900;text-transform:uppercase;letter-spacing:.4px;opacity:.85;margin-bottom:2px">
+          📍 ${esc(dists)} (${esc(st)}) • 🌱 ${esc(crop.toUpperCase())}
+        </div>
+        <strong style="display:block;font-size:.87rem;line-height:1.3">${esc(tEn)}</strong>
+        <div style="font-size:.77rem;margin-top:3px;line-height:1.38;opacity:.92">${esc(mEn)}</div>
+      </div>
+      <span style="background:#0f172a;color:#fff;padding:5px 10px;border-radius:999px;font-size:.7rem;font-weight:850;white-space:nowrap;align-self:center">${esc(cta)}</span>
+    </div>
+  `;
+}
+
+function resetAlertForm() {
+  document.getElementById("alrtEditId").value = "";
+  document.getElementById("alrtTitleEn").value = "";
+  document.getElementById("alrtTitleHi").value = "";
+  document.getElementById("alrtMsgEn").value = "";
+  document.getElementById("alrtMsgHi").value = "";
+  document.getElementById("alrtFormHeading").textContent = "✍️ Broadcast New Geo-Targeted Alert";
+  document.getElementById("alrtSaveBtn").textContent = "🚨 Broadcast Live Regional Alert";
+  showMandiStatus("alrtStatusMsg", "", false);
+  updateAlertLivePreview();
+}
+
+async function saveRegionalAlertAdmin() {
+  showMandiStatus("alrtStatusMsg", "", false);
+  const payload = {
+    action: "alert_save",
+    id: document.getElementById("alrtEditId").value.trim(),
+    severity: document.getElementById("alrtSeverity").value,
+    targetState: document.getElementById("alrtStateSel").value,
+    targetDistricts: document.getElementById("alrtDistsInp").value.trim() || "ALL",
+    targetCrop: document.getElementById("alrtCropSel").value,
+    titleEn: document.getElementById("alrtTitleEn").value.trim(),
+    titleHi: document.getElementById("alrtTitleHi").value.trim(),
+    msgEn: document.getElementById("alrtMsgEn").value.trim(),
+    msgHi: document.getElementById("alrtMsgHi").value.trim(),
+    ctaLabel: document.getElementById("alrtCtaLbl").value.trim() || "Open →",
+    ctaTarget: document.getElementById("alrtCtaTarget").value,
+    expiresAt: document.getElementById("alrtExpires").value,
+    active: true
+  };
+  if (!payload.titleEn && !payload.titleHi) {
+    showMandiStatus("alrtStatusMsg", "Please enter an Alert Headline.", true);
+    return;
+  }
+
+  if (isDemo) {
+    if (!activeSummary.regionalAlerts) activeSummary.regionalAlerts = [];
+    const obj = Object.assign({ updatedAt: new Date().toISOString().slice(0,19).replace("T"," "), views: 0, clicks: 0, expired: false }, payload, { id: payload.id || ("alrt_demo_" + Date.now().toString(36)) });
+    const idx = activeSummary.regionalAlerts.findIndex(x => x.id === obj.id);
+    if (idx >= 0) activeSummary.regionalAlerts[idx] = obj;
+    else activeSummary.regionalAlerts.unshift(obj);
+    renderAlertsAdminDesk();
+    resetAlertForm();
+    showMandiStatus("alrtStatusMsg", "✓ Demo Alert broadcasted! Connect Google Sheet to push live to farmers.", false);
+    return;
+  }
+
+  const { gasUrl, key } = getAdminGasCreds();
+  payload.key = key;
+  const btn = document.getElementById("alrtSaveBtn");
+  btn.disabled = true;
+  btn.textContent = "Broadcasting Alert...";
+  try {
+    const res = await callGasApi(gasUrl, payload, 16000);
+    if (res && res.ok) {
+      activeSummary.regionalAlerts = res.regionalAlerts || [];
+      renderAlertsAdminDesk();
+      resetAlertForm();
+      showMandiStatus("alrtStatusMsg", "🟢 Alert is now LIVE on matching farmers' screens!", false);
+    } else {
+      showMandiStatus("alrtStatusMsg", (res && res.error) || "Could not save alert.", true);
+    }
+  } catch (err) {
+    showMandiStatus("alrtStatusMsg", String(err.message || err), true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🚨 Broadcast Live Regional Alert";
+  }
+}
+
+function editRegionalAlertRow(id) {
+  const item = ((activeSummary && activeSummary.regionalAlerts) || []).find(x => x.id === id);
+  if (!item) return;
+  document.getElementById("alrtEditId").value = item.id;
+  document.getElementById("alrtSeverity").value = item.severity || "warning";
+  document.getElementById("alrtStateSel").value = item.targetState || "RJ";
+  document.getElementById("alrtDistsInp").value = item.targetDistricts || "ALL";
+  document.getElementById("alrtCropSel").value  = item.targetCrop === "all" ? "ALL" : (item.targetCrop || "ALL");
+  document.getElementById("alrtTitleEn").value  = item.titleEn || "";
+  document.getElementById("alrtTitleHi").value  = item.titleHi || "";
+  document.getElementById("alrtMsgEn").value    = item.msgEn || "";
+  document.getElementById("alrtMsgHi").value    = item.msgHi || "";
+  document.getElementById("alrtCtaLbl").value   = item.ctaLabel || "";
+  document.getElementById("alrtCtaTarget").value = item.ctaTarget || "crop:mustard";
+  document.getElementById("alrtExpires").value  = item.expiresAt || "";
+  document.getElementById("alrtFormHeading").textContent = "✏️ Editing Alert (" + item.id + ")";
+  document.getElementById("alrtSaveBtn").textContent = "✓ Update Regional Alert";
+  updateAlertLivePreview();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function toggleRegionalAlertRow(id) {
+  if (isDemo) {
+    const it = (activeSummary.regionalAlerts || []).find(x => x.id === id);
+    if (it) it.active = !it.active;
+    renderAlertsAdminDesk();
+    return;
+  }
+  const { gasUrl, key } = getAdminGasCreds();
+  try {
+    const res = await callGasApi(gasUrl, { action: "alert_toggle", key: key, id: id }, 14000);
+    if (res && res.ok) { activeSummary.regionalAlerts = res.regionalAlerts || []; renderAlertsAdminDesk(); }
+  } catch (e) {}
+}
+
+async function deleteRegionalAlertRow(id) {
+  if (!confirm("Delete this regional alert permanently?")) return;
+  if (isDemo) {
+    activeSummary.regionalAlerts = (activeSummary.regionalAlerts || []).filter(x => x.id !== id);
+    renderAlertsAdminDesk();
+    return;
+  }
+  const { gasUrl, key } = getAdminGasCreds();
+  try {
+    const res = await callGasApi(gasUrl, { action: "alert_delete", key: key, id: id }, 14000);
+    if (res && res.ok) { activeSummary.regionalAlerts = res.regionalAlerts || []; renderAlertsAdminDesk(); }
+  } catch (e) {}
+}
+
+function renderAlertsAdminDesk() {
+  initAlertsDeskOnce();
+  const list = (activeSummary && activeSummary.regionalAlerts) || [];
+  const liveCnt = list.filter(a => a.active && !a.expired).length;
+  const cntEl = document.getElementById("tabAlertCnt");
+  if (cntEl) cntEl.textContent = liveCnt;
+
+  const tb = document.getElementById("alertsAdminTbody");
+  if (!tb) return;
+  if (!list.length) {
+    tb.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:18px;color:var(--mut)">No regional alerts broadcasted yet. Use a preset above to send your first district advisory!</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(a => {
+    const sevBadge = a.severity === "critical"
+      ? `<span class="pill" style="background:#fee2e2;color:#991b1b">🚨 CRITICAL</span>`
+      : (a.severity === "info" ? `<span class="pill pwa">📢 INFO</span>` : `<span class="pill pin">⚠️ ADVISORY</span>`);
+    const stBadge = a.expired
+      ? `<span class="pill web">Expired</span>`
+      : (a.active ? `<span class="pill apk">🟢 LIVE</span>` : `<span class="pill web">Paused</span>`);
+    const ctr = a.views > 0 ? ((a.clicks / a.views) * 100).toFixed(1) + "%" : "0%";
+    return `<tr>
+      <td style="font-size:.73rem;color:var(--mut);white-space:nowrap">${esc((a.updatedAt || "").slice(0, 16))}</td>
+      <td style="white-space:nowrap">${sevBadge} ${stBadge}</td>
+      <td><strong>📍 ${esc(a.targetDistricts)} (${esc(a.targetState)})</strong><small style="display:block;color:var(--emerald);font-weight:700">🌱 ${esc((a.targetCrop || "all").toUpperCase())}</small></td>
+      <td><strong>${esc(a.titleEn || a.titleHi)}</strong><small style="display:block;color:var(--mut)">CTA: ${esc(a.ctaLabel)} (${esc(a.ctaTarget)})</small></td>
+      <td style="white-space:nowrap;font-size:.75rem">${esc(a.expiresAt || "—")}</td>
+      <td style="white-space:nowrap;font-weight:800">👁️ ${a.views || 0} • 👆 ${a.clicks || 0} <small style="color:var(--emerald)">(${ctr})</small></td>
+      <td style="white-space:nowrap">
+        <div style="display:flex;gap:5px">
+          <button type="button" class="btn" style="height:27px;padding:0 8px;font-size:.71rem" onclick="toggleRegionalAlertRow('${esc(a.id)}')">${a.active ? "Pause" : "▶ Resume"}</button>
+          <button type="button" class="btn" style="height:27px;padding:0 8px;font-size:.71rem" onclick="editRegionalAlertRow('${esc(a.id)}')">✏️ Edit</button>
+          <button type="button" class="btn" style="height:27px;padding:0 8px;font-size:.71rem;color:#991b1b" onclick="deleteRegionalAlertRow('${esc(a.id)}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+
+/* =========================================================================
+   v44.0 PHASE 3: AGRIBUSINESS & DEALER MONETIZATION DESK CONTROLLER
+   ========================================================================= */
+let sponsorsDeskInit = false;
+
+function initSponsorsDeskOnce() {
+  if (sponsorsDeskInit) return;
+  const stSel = document.getElementById("spnStateSel");
+  if (!stSel) return;
+  sponsorsDeskInit = true;
+
+  stSel.innerHTML = `<option value="RJ">RJ — Rajasthan (राजस्थान)</option><option value="ALL">ALL — Pan-India</option>`
+    + ADMIN_STATES_META.filter(s => s.code !== "RJ").map(s => `<option value="${esc(s.code)}">${esc(s.code)} — ${esc(s.en)}</option>`).join("");
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const nextMonthStr = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  if (!document.getElementById("spnStartDate").value) document.getElementById("spnStartDate").value = todayStr;
+  if (!document.getElementById("spnEndDate").value)   document.getElementById("spnEndDate").value   = nextMonthStr;
+
+  updateSponsorLivePreview();
+}
+
+async function uploadSponsorBannerToSupabase(fileInp) {
+  const f = fileInp && fileInp.files && fileInp.files[0];
+  if (!f) return;
+  fileInp.value = "";
+  const sbCfg = (activeSummary && activeSummary.supabaseConfig) || {};
+  const sbUrl = (document.getElementById("admSbUrl")?.value || sbCfg.url || "").trim().replace(/\/+$/, "");
+  const pubKey = (document.getElementById("admSbKey")?.value || sbCfg.anonKey || "").trim();
+  const bucket = (document.getElementById("admSbBucket")?.value || sbCfg.bucket || "fasal-media").trim();
+
+  if (!sbUrl || !pubKey) {
+    showMandiStatus("spnStatusMsg", "Configure Supabase Storage in the Community tab first, or paste an image URL.", true);
+    return;
+  }
+  showMandiStatus("spnStatusMsg", "☁️ Uploading sponsor banner to Supabase CDN...", false);
+  try {
+    const ext = ((f.name || "banner.jpg").split(".").pop() || "jpg").toLowerCase().slice(0, 5);
+    const path = `posts/sponsor_${Date.now().toString(36)}.${ext}`;
+    const hdrs = { apikey: pubKey, "x-upsert": "false", "Cache-Control": "max-age=31536000", "Content-Type": f.type || "image/jpeg" };
+    if (pubKey.startsWith("eyJ")) hdrs.Authorization = "Bearer " + pubKey;
+    const res = await fetch(`${sbUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${path}`, {
+      method: "POST", headers: hdrs, body: f
+    });
+    if (!res.ok) throw new Error("Supabase HTTP " + res.status);
+    const cdnUrl = `${sbUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/${path}`;
+    document.getElementById("spnBannerUrl").value = cdnUrl;
+    updateSponsorLivePreview();
+    showMandiStatus("spnStatusMsg", "🟢 Sponsor banner uploaded to Supabase CDN!", false);
+  } catch (err) {
+    showMandiStatus("spnStatusMsg", "⚠️ Upload error: " + (err.message || err), true);
+  }
+}
+
+function updateSponsorLivePreview() {
+  const box = document.getElementById("spnLivePreviewBox");
+  if (!box) return;
+  const name  = document.getElementById("spnNameInp")?.value || "Rawat Khad Beej Bhandar, Dausa";
+  const dists = document.getElementById("spnDistsInp")?.value || "Dausa, Karauli";
+  const crops = document.getElementById("spnCropsInp")?.value || "mustard, wheat";
+  const head  = document.getElementById("spnHeadEn")?.value || "Certified Rabi Seed & Micronutrient Kit Available";
+  const body  = document.getElementById("spnBodyEn")?.value || "Genuine bill, soil-stage dosage guidance & direct WhatsApp booking.";
+  const img   = (document.getElementById("spnBannerUrl")?.value || "").trim();
+  const cta   = document.getElementById("spnCtaLblEn")?.value || "💬 Enquire on WhatsApp";
+
+  box.innerHTML = `
+    <div class="spn-prev-card">
+      <div class="spn-prev-top">
+        <span>✨ FEATURED AGRI PARTNER • ${esc(name)}</span>
+        <span>📍 ${esc(dists.split(",")[0] || "India")}</span>
+      </div>
+      ${img ? `<img class="spn-prev-img" src="${esc(img)}" alt="Banner">` : ""}
+      <div class="spn-prev-body">
+        <div style="font-size:.92rem;font-weight:850;color:#0f172a;line-height:1.32;margin-bottom:5px">${esc(head)}</div>
+        <div style="font-size:.78rem;color:#475569;line-height:1.45;margin-bottom:10px">${esc(body)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span style="font-size:.68rem;font-weight:800;color:#047857;background:#ecfdf5;padding:3px 8px;border-radius:999px">🌱 ${esc(crops)}</span>
+          <span style="background:#059669;color:#fff;padding:6px 13px;border-radius:999px;font-size:.75rem;font-weight:850">${esc(cta)}</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function resetSponsorForm() {
+  document.getElementById("spnEditId").value = "";
+  document.getElementById("spnNameInp").value = "";
+  document.getElementById("spnHeadEn").value = "";
+  document.getElementById("spnHeadHi").value = "";
+  document.getElementById("spnBodyEn").value = "";
+  document.getElementById("spnBodyHi").value = "";
+  document.getElementById("spnBannerUrl").value = "";
+  document.getElementById("spnCtaVal").value = "";
+  document.getElementById("spnFormHeading").textContent = "✍️ Create / Edit Sponsored Campaign";
+  document.getElementById("spnSaveBtn").textContent = "💼 Launch Sponsored Campaign";
+  showMandiStatus("spnStatusMsg", "", false);
+  updateSponsorLivePreview();
+}
+
+async function saveSponsorCampaignAdmin() {
+  showMandiStatus("spnStatusMsg", "", false);
+  const payload = {
+    action: "sponsor_save",
+    id: document.getElementById("spnEditId").value.trim(),
+    sponsorName: document.getElementById("spnNameInp").value.trim(),
+    category: document.getElementById("spnCatSel").value,
+    placement: document.getElementById("spnPlaceSel").value,
+    targetState: document.getElementById("spnStateSel").value,
+    targetDistricts: document.getElementById("spnDistsInp").value.trim() || "ALL",
+    targetCrops: document.getElementById("spnCropsInp").value.trim() || "ALL",
+    headlineEn: document.getElementById("spnHeadEn").value.trim(),
+    headlineHi: document.getElementById("spnHeadHi").value.trim(),
+    bodyEn: document.getElementById("spnBodyEn").value.trim(),
+    bodyHi: document.getElementById("spnBodyHi").value.trim(),
+    bannerUrl: document.getElementById("spnBannerUrl").value.trim(),
+    ctaType: document.getElementById("spnCtaType").value,
+    ctaValue: document.getElementById("spnCtaVal").value.trim(),
+    ctaLabelEn: document.getElementById("spnCtaLblEn").value.trim() || "💬 Enquire on WhatsApp",
+    ctaLabelHi: document.getElementById("spnCtaLblHi").value.trim() || "💬 व्हाट्सऐप पर पूछें",
+    startDate: document.getElementById("spnStartDate").value,
+    endDate: document.getElementById("spnEndDate").value,
+    impressionCap: Number(document.getElementById("spnImpCap").value || 0),
+    packageFeeRs: Number(document.getElementById("spnFeeRs").value || 0),
+    status: "ACTIVE"
+  };
+
+  if (!payload.sponsorName || (!payload.headlineEn && !payload.headlineHi)) {
+    showMandiStatus("spnStatusMsg", "Sponsor Name and Offer Headline are required.", true);
+    return;
+  }
+  if (!payload.ctaValue) {
+    showMandiStatus("spnStatusMsg", "Please enter the Sponsor's 10-digit WhatsApp/Phone number or destination URL.", true);
+    return;
+  }
+
+  if (isDemo) {
+    if (!activeSummary.sponsors) activeSummary.sponsors = [];
+    const obj = Object.assign({ updatedAt: new Date().toISOString().slice(0,19).replace("T"," "), impressions: 0, clicks: 0, deliverable: true, ended: false, capReached: false }, payload, { id: payload.id || ("spn_demo_" + Date.now().toString(36)) });
+    const idx = activeSummary.sponsors.findIndex(x => x.id === obj.id);
+    if (idx >= 0) activeSummary.sponsors[idx] = obj;
+    else activeSummary.sponsors.unshift(obj);
+    renderSponsorsAdminDesk();
+    resetSponsorForm();
+    showMandiStatus("spnStatusMsg", "✓ Demo Sponsor Campaign launched!", false);
+    return;
+  }
+
+  const { gasUrl, key } = getAdminGasCreds();
+  payload.key = key;
+  const btn = document.getElementById("spnSaveBtn");
+  btn.disabled = true;
+  btn.textContent = "Launching Campaign...";
+  try {
+    const res = await callGasApi(gasUrl, payload, 16000);
+    if (res && res.ok) {
+      activeSummary.sponsors = res.sponsors || [];
+      renderSponsorsAdminDesk();
+      resetSponsorForm();
+      showMandiStatus("spnStatusMsg", "🟢 Sponsor Campaign is now LIVE for targeted districts & crops!", false);
+    } else {
+      showMandiStatus("spnStatusMsg", (res && res.error) || "Could not save campaign.", true);
+    }
+  } catch (err) {
+    showMandiStatus("spnStatusMsg", String(err.message || err), true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "💼 Launch Sponsored Campaign";
+  }
+}
+
+function editSponsorRow(id) {
+  const s = ((activeSummary && activeSummary.sponsors) || []).find(x => x.id === id);
+  if (!s) return;
+  document.getElementById("spnEditId").value = s.id;
+  document.getElementById("spnNameInp").value = s.sponsorName || "";
+  document.getElementById("spnCatSel").value  = s.category || "dealer";
+  document.getElementById("spnPlaceSel").value = s.placement || "all";
+  document.getElementById("spnStateSel").value = s.targetState || "RJ";
+  document.getElementById("spnDistsInp").value = s.targetDistricts || "ALL";
+  document.getElementById("spnCropsInp").value = s.targetCrops || "ALL";
+  document.getElementById("spnHeadEn").value   = s.headlineEn || "";
+  document.getElementById("spnHeadHi").value   = s.headlineHi || "";
+  document.getElementById("spnBodyEn").value   = s.bodyEn || "";
+  document.getElementById("spnBodyHi").value   = s.bodyHi || "";
+  document.getElementById("spnBannerUrl").value = s.bannerUrl || "";
+  document.getElementById("spnCtaType").value  = s.ctaType || "whatsapp";
+  document.getElementById("spnCtaVal").value   = s.ctaValue || "";
+  document.getElementById("spnCtaLblEn").value = s.ctaLabelEn || "";
+  document.getElementById("spnCtaLblHi").value = s.ctaLabelHi || "";
+  document.getElementById("spnStartDate").value = s.startDate || "";
+  document.getElementById("spnEndDate").value   = s.endDate || "";
+  document.getElementById("spnImpCap").value   = s.impressionCap || 0;
+  document.getElementById("spnFeeRs").value    = s.packageFeeRs || 0;
+  document.getElementById("spnFormHeading").textContent = "✏️ Editing Campaign (" + s.sponsorName + ")";
+  document.getElementById("spnSaveBtn").textContent = "✓ Update Sponsor Campaign";
+  updateSponsorLivePreview();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function toggleSponsorRow(id) {
+  if (isDemo) {
+    const s = (activeSummary.sponsors || []).find(x => x.id === id);
+    if (s) s.status = s.status === "ACTIVE" ? "PAUSED" : "ACTIVE";
+    renderSponsorsAdminDesk();
+    return;
+  }
+  const { gasUrl, key } = getAdminGasCreds();
+  try {
+    const res = await callGasApi(gasUrl, { action: "sponsor_toggle", key: key, id: id }, 14000);
+    if (res && res.ok) { activeSummary.sponsors = res.sponsors || []; renderSponsorsAdminDesk(); }
+  } catch (e) {}
+}
+
+async function deleteSponsorRow(id) {
+  if (!confirm("Delete this sponsor campaign permanently?")) return;
+  if (isDemo) {
+    activeSummary.sponsors = (activeSummary.sponsors || []).filter(x => x.id !== id);
+    renderSponsorsAdminDesk();
+    return;
+  }
+  const { gasUrl, key } = getAdminGasCreds();
+  try {
+    const res = await callGasApi(gasUrl, { action: "sponsor_delete", key: key, id: id }, 14000);
+    if (res && res.ok) { activeSummary.sponsors = res.sponsors || []; renderSponsorsAdminDesk(); }
+  } catch (e) {}
+}
+
+function openSponsorPdfReport(id) {
+  const s = ((activeSummary && activeSummary.sponsors) || []).find(x => x.id === id);
+  if (!s) return;
+  const ctr = s.impressions > 0 ? ((s.clicks / s.impressions) * 100).toFixed(2) : "0.00";
+  const cpl = s.clicks > 0 && s.packageFeeRs > 0 ? "₹" + Math.round(s.packageFeeRs / s.clicks).toLocaleString("en-IN") : "—";
+  const cpm = s.impressions > 0 && s.packageFeeRs > 0 ? "₹" + Math.round((s.packageFeeRs / s.impressions) * 1000).toLocaleString("en-IN") : "—";
+  const genDate = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+
+  const win = window.open("", "_blank", "width=820,height=900");
+  if (!win) { alert("Please allow pop-ups to generate the PDF Sponsor Report."); return; }
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Fasal Panna Sponsor Report — ${esc(s.sponsorName)}</title>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;color:#0f172a;margin:0;padding:28px;background:#f8fafc}
+    .sheet{max-width:740px;margin:0 auto;background:#fff;border:1.5px solid #cbd5e1;border-radius:20px;overflow:hidden;box-shadow:0 12px 32px rgba(15,23,42,.08)}
+    .hdr{background:linear-gradient(135deg,#0b2218,#065f46);color:#fff;padding:22px 26px;display:flex;justify-content:space-between;align-items:center}
+    .hdr h1{margin:0;font-size:1.25rem} .hdr small{color:#a7f3d0;display:block;margin-top:3px}
+    .body{padding:24px 26px}
+    .meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#f1f5f9;padding:14px 16px;border-radius:12px;margin-bottom:18px;font-size:.84rem}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+    .kpi{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;text-align:center}
+    .kpi small{display:block;font-size:.68rem;text-transform:uppercase;color:#64748b;font-weight:800}
+    .kpi b{display:block;font-size:1.4rem;color:#064e3b;margin-top:4px}
+    .offer{border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:14px 16px;margin-bottom:18px}
+    .foot{display:flex;justify-content:space-between;align-items:center;font-size:.75rem;color:#64748b;border-top:1px solid #e2e8f0;padding-top:14px}
+    .pbtn{background:#059669;color:#fff;border:none;padding:9px 18px;border-radius:9px;font-weight:800;cursor:pointer}
+    @media print{body{background:#fff;padding:0}.sheet{box-shadow:none;border:1px solid #cbd5e1}.pbtn{display:none}}
+  </style></head><body>
+  <div class="sheet">
+    <div class="hdr">
+      <div>
+        <h1>🌾 Fasal Panna (फ़सल पन्ना) — Sponsor Campaign ROI Report</h1>
+        <small>fasalpanna.in • Verified Regional Farmer &amp; Agribusiness Intelligence Network</small>
+      </div>
+      <button class="pbtn" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+    <div class="body">
+      <div class="meta">
+        <div><b>Sponsor / Partner:</b> ${esc(s.sponsorName)}<br><b>Campaign ID:</b> ${esc(s.id)}</div>
+        <div><b>Target Region:</b> ${esc(s.targetDistricts)} (${esc(s.targetState)})<br><b>Target Crops:</b> ${esc(s.targetCrops.toUpperCase())}<br><b>Flight Window:</b> ${esc(s.startDate || "—")} to ${esc(s.endDate || "Ongoing")}</div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><small>Farmer Impressions</small><b>${(s.impressions || 0).toLocaleString("en-IN")}</b></div>
+        <div class="kpi"><small>Verified Lead Clicks</small><b>${(s.clicks || 0).toLocaleString("en-IN")}</b></div>
+        <div class="kpi"><small>Click-Through Rate</small><b>${ctr}%</b></div>
+        <div class="kpi"><small>Cost Per Lead / CPM</small><b style="font-size:1.05rem">${cpl} / ${cpm}</b></div>
+      </div>
+      <div class="offer">
+        <div style="font-size:.7rem;font-weight:800;color:#92400e;text-transform:uppercase;margin-bottom:4px">Delivered Creative Copy</div>
+        <strong style="display:block;font-size:.96rem;margin-bottom:4px">${esc(s.headlineEn || s.headlineHi)}</strong>
+        <div style="font-size:.84rem;color:#334155">${esc(s.bodyEn || s.bodyHi)}</div>
+      </div>
+      <div class="foot">
+        <span>Booked Package: <b>₹${(s.packageFeeRs || 0).toLocaleString("en-IN")}</b> • Impression Cap: <b>${s.impressionCap > 0 ? s.impressionCap.toLocaleString("en-IN") : "Unlimited"}</b></span>
+        <span>Generated: ${esc(genDate)} IST</span>
+      </div>
+    </div>
+  </div></body></html>`);
+  win.document.close();
+}
+
+function exportSponsorsCsv() {
+  const list = (activeSummary && activeSummary.sponsors) || [];
+  downloadCsv(
+    `fasal-panna-sponsors-${new Date().toISOString().slice(0,10)}.csv`,
+    ["Campaign ID","Sponsor Name","Category","Placement","State","Districts","Crops","Start Date","End Date","Fee (Rs)","Impressions","Cap","Lead Clicks","CTR %","Status"],
+    list.map(s => [s.id, s.sponsorName, s.category, s.placement, s.targetState, s.targetDistricts, s.targetCrops, s.startDate, s.endDate, s.packageFeeRs, s.impressions, s.impressionCap, s.clicks, s.impressions ? ((s.clicks/s.impressions)*100).toFixed(2) : "0", s.status])
+  );
+}
+
+function renderSponsorsAdminDesk() {
+  initSponsorsDeskOnce();
+  const list = (activeSummary && activeSummary.sponsors) || [];
+  const activeList = list.filter(s => s.status === "ACTIVE" && !s.ended);
+  const cntEl = document.getElementById("tabSponsorCnt");
+  if (cntEl) cntEl.textContent = activeList.length;
+
+  const totalRev = list.reduce((sum, s) => sum + Number(s.packageFeeRs || 0), 0);
+  const totalImp = list.reduce((sum, s) => sum + Number(s.impressions || 0), 0);
+  const totalClk = list.reduce((sum, s) => sum + Number(s.clicks || 0), 0);
+  const avgCtr   = totalImp > 0 ? ((totalClk / totalImp) * 100).toFixed(2) : "0.00";
+
+  const kpiBox = document.getElementById("sponsorsAdminKpis");
+  if (kpiBox) {
+    kpiBox.innerHTML = `
+      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#bfdbfe">Active Campaigns</small><b style="color:#fff">${activeList.length}</b><span style="color:#93c5fd">${list.length} total booked</span></div>
+      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#bfdbfe">Booked Revenue</small><b style="color:#6ee7b7">₹${totalRev.toLocaleString("en-IN")}</b><span style="color:#93c5fd">Direct Dealer &amp; Brand Packages</span></div>
+      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#bfdbfe">Delivered Impressions</small><b style="color:#fff">${totalImp.toLocaleString("en-IN")}</b><span style="color:#93c5fd">Targeted District Feed + Mandi</span></div>
+      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#bfdbfe">Verified Farmer Leads</small><b style="color:#fcd34d">${totalClk.toLocaleString("en-IN")}</b><span style="color:#6ee7b7">${avgCtr}% Avg CTR</span></div>
+    `;
+  }
+
+  const tb = document.getElementById("sponsorsAdminTbody");
+  if (!tb) return;
+  if (!list.length) {
+    tb.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:18px;color:var(--mut)">No sponsor campaigns yet — create a featured Krishi Seva Kendra or Seed Brand card above!</td></tr>`;
+    return;
+  }
+
+  tb.innerHTML = list.map(s => {
+    const ctr = s.impressions > 0 ? ((s.clicks / s.impressions) * 100).toFixed(1) + "%" : "0%";
+    const cpl = s.clicks > 0 && s.packageFeeRs > 0 ? `₹${Math.round(s.packageFeeRs / s.clicks)}/lead` : "";
+    const capTxt = s.impressionCap > 0 ? `${s.impressions.toLocaleString("en-IN")} / ${s.impressionCap.toLocaleString("en-IN")}` : `${s.impressions.toLocaleString("en-IN")} (∞)`;
+    const stHtml = s.capReached
+      ? `<span class="pill pin">Cap Reached</span>`
+      : (s.ended ? `<span class="pill web">Ended</span>` : (s.status === "ACTIVE" ? `<span class="pill apk">🟢 LIVE</span>` : `<span class="pill web">Paused</span>`));
+    return `<tr>
+      <td><strong>${esc(s.sponsorName)}</strong><small style="display:block;color:var(--mut);text-transform:uppercase">${esc(s.category)} • ${esc(s.placement)}</small></td>
+      <td><strong>📍 ${esc(s.targetDistricts)} (${esc(s.targetState)})</strong><small style="display:block;color:var(--emerald);font-weight:700">🌱 ${esc(s.targetCrops)}</small></td>
+      <td style="font-size:.73rem;white-space:nowrap">${esc(s.startDate || "—")}<br>→ ${esc(s.endDate || "Ongoing")}</td>
+      <td style="white-space:nowrap;font-weight:800">₹${Number(s.packageFeeRs || 0).toLocaleString("en-IN")}</td>
+      <td style="white-space:nowrap;font-weight:750">${capTxt}</td>
+      <td style="white-space:nowrap"><strong>💬 ${s.clicks || 0} leads</strong> <small style="color:var(--emerald);font-weight:800">(${ctr})</small>${cpl ? `<small style="display:block;color:var(--mut)">${cpl}</small>` : ""}</td>
+      <td>${stHtml}</td>
+      <td style="white-space:nowrap">
+        <div style="display:flex;gap:5px">
+          <button type="button" class="btn pri" style="height:27px;padding:0 8px;font-size:.7rem" onclick="openSponsorPdfReport('${esc(s.id)}')">📄 ROI Report</button>
+          <button type="button" class="btn" style="height:27px;padding:0 8px;font-size:.7rem" onclick="toggleSponsorRow('${esc(s.id)}')">${s.status === "ACTIVE" ? "Pause" : "▶"}</button>
+          <button type="button" class="btn" style="height:27px;padding:0 8px;font-size:.7rem" onclick="editSponsorRow('${esc(s.id)}')">✏️</button>
+          <button type="button" class="btn" style="height:27px;padding:0 8px;font-size:.7rem;color:#991b1b" onclick="deleteSponsorRow('${esc(s.id)}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+}
 </script>
 </body>
 </html>

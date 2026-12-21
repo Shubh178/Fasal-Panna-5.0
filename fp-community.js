@@ -535,6 +535,7 @@
       const data = await res.json();
       if (data && data.ok && Array.isArray(data.posts)) {
         if (data.supabaseConfig && window.fpSupabaseMedia && window.fpSupabaseMedia.syncRemoteConfig) window.fpSupabaseMedia.syncRemoteConfig(data.supabaseConfig);
+        if (typeof window.onGrowthAndMonetizationBundle === "function") window.onGrowthAndMonetizationBundle(data);
         if (Array.isArray(data.directory)) { window._vsRemoteDirectory = data.directory; try { localStorage.setItem(VS_DIR_KEY, JSON.stringify(data.directory)); } catch (e) {} }
         if (Array.isArray(data.waves)) window._vsRemoteWaves = data.waves;
         const prevSig = posts.map(p => `${p.id}:${(p.comments || []).length}:${p.likes || 0}`).join("|");
@@ -571,6 +572,7 @@
       const data = await res.json();
       if (data && data.ok && Array.isArray(data.posts)) {
         if (data.supabaseConfig && window.fpSupabaseMedia && window.fpSupabaseMedia.syncRemoteConfig) window.fpSupabaseMedia.syncRemoteConfig(data.supabaseConfig);
+        if (typeof window.onGrowthAndMonetizationBundle === "function") window.onGrowthAndMonetizationBundle(data);
         if (Array.isArray(data.directory)) { window._vsRemoteDirectory = data.directory; try { localStorage.setItem(VS_DIR_KEY, JSON.stringify(data.directory)); } catch (e) {} }
         if (Array.isArray(data.waves)) window._vsRemoteWaves = data.waves;
         if (typeof window.onRealtimeFeedSnapshot === "function") {

@@ -2268,8 +2268,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v42_0")) {
-          sessionStorage.setItem("fp_sw_reloaded_v42_0", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v44_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v44_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9449,4 +9449,384 @@ create policy "fasal_media_public_insert" on storage.objects for insert to publi
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV42, 145));
   else setTimeout(bootV42, 145);
+})();
+
+/* =======================================================================
+   FASAL PANNA v44.0 — PHASE 2 GEO-TARGETED REGIONAL ALERT BROADCASTER &
+   PHASE 3 NATIVE SPONSORED CAMPAIGN RENDERER (FEED + MANDI + ROI TRACKING)
+   ======================================================================= */
+(function initFasalPannaV44AlertsAndSponsorsEngine() {
+  const DISMISSED_ALERTS_KEY = "fp_dismissed_alerts_v44";
+  const SEEN_NOTIF_ALERTS_KEY = "fp_bell_alerts_v44";
+  const IMP_SESSION_KEY = "fp_spn_imps_v44";
+  const VIEW_ALERT_SESSION_KEY = "fp_alrt_views_v44";
+  const GROWTH_CACHE_LOCAL_KEY = "fp_growth_bundle_v44";
+
+  let liveAlerts = [];
+  let liveSponsors = [];
+  let dismissedAlerts = {};
+  let bellPushedAlerts = {};
+  let trackedSponsorImps = {};
+  let trackedAlertViews = {};
+  let renderLock = false;
+
+  try { dismissedAlerts = JSON.parse(localStorage.getItem(DISMISSED_ALERTS_KEY) || "{}") || {}; } catch (e) {}
+  try { bellPushedAlerts = JSON.parse(localStorage.getItem(SEEN_NOTIF_ALERTS_KEY) || "{}") || {}; } catch (e) {}
+  try { trackedSponsorImps = JSON.parse(sessionStorage.getItem(IMP_SESSION_KEY) || "{}") || {}; } catch (e) {}
+  try { trackedAlertViews = JSON.parse(sessionStorage.getItem(VIEW_ALERT_SESSION_KEY) || "{}") || {}; } catch (e) {}
+  try {
+    const cached = JSON.parse(localStorage.getItem(GROWTH_CACHE_LOCAL_KEY) || "null");
+    if (cached) {
+      if (Array.isArray(cached.regionalAlerts)) liveAlerts = cached.regionalAlerts;
+      if (Array.isArray(cached.sponsors)) liveSponsors = cached.sponsors;
+    }
+  } catch (e) {}
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function getActiveUserGeoAndCrop() {
+    const st = (typeof stateCode !== "undefined" && stateCode) ? String(stateCode).toUpperCase() : "RJ";
+    const dist = String(document.getElementById("dist")?.value || "Jaipur").trim();
+    const cId = (typeof cropId !== "undefined" && cropId) ? String(cropId).toLowerCase() : "";
+    const me = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    const myCrops = String((me && me.crops) || "").toLowerCase();
+    return { state: st, district: dist, distLow: dist.toLowerCase(), cropId: cId, myCrops: myCrops };
+  }
+
+  function matchesTargetList(rawTarget, candidateLow) {
+    const t = String(rawTarget || "ALL").trim().toLowerCase();
+    if (!t || t === "all") return true;
+    if (!candidateLow) return false;
+    const parts = t.split(/[,;|]+/).map(x => x.trim()).filter(Boolean);
+    return parts.some(p => p === "all" || p === candidateLow || candidateLow.includes(p) || p.includes(candidateLow));
+  }
+
+  function postGrowthMetricQuiet(payload) {
+    if (!navigator.onLine) return;
+    if (window.fpVadSambad && typeof window.fpVadSambad.postGas === "function") {
+      window.fpVadSambad.postGas(payload, 9000);
+      return;
+    }
+    const ep = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.analyticsEndpoint) || "";
+    if (!ep) return;
+    fetch(ep, {
+      method: "POST",
+      credentials: "omit",
+      cache: "no-store",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      redirect: "follow"
+    }).catch(() => {});
+  }
+
+  /* ---------------- 1. Receive Bundle From vs_feed OR Direct growth_bundle Fetch ---------------- */
+  window.onGrowthAndMonetizationBundle = function(data) {
+    if (!data || typeof data !== "object") return;
+    let touched = false;
+    if (data.supabaseConfig && window.fpSupabaseMedia && window.fpSupabaseMedia.syncRemoteConfig) {
+      window.fpSupabaseMedia.syncRemoteConfig(data.supabaseConfig);
+    }
+    if (Array.isArray(data.regionalAlerts)) {
+      liveAlerts = data.regionalAlerts;
+      touched = true;
+    }
+    if (Array.isArray(data.sponsors)) {
+      liveSponsors = data.sponsors;
+      touched = true;
+    }
+    if (touched) {
+      try {
+        localStorage.setItem(GROWTH_CACHE_LOCAL_KEY, JSON.stringify({
+          regionalAlerts: liveAlerts,
+          sponsors: liveSponsors,
+          ts: Date.now()
+        }));
+      } catch (e) {}
+      scheduleGrowthSurfacesRender();
+    }
+  };
+
+  async function pullGrowthBundleOnBoot() {
+    if (!navigator.onLine) return;
+    const ep = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.analyticsEndpoint) || "";
+    if (!ep || !ep.startsWith("https://script.google.com/")) return;
+    try {
+      const sep = ep.includes("?") ? "&" : "?";
+      const res = await fetch(`${ep}${sep}action=growth_bundle&_q=${Math.floor(Date.now() / 45000)}`, {
+        method: "GET", credentials: "omit", cache: "no-store", redirect: "follow"
+      });
+      if (res && res.ok) {
+        const j = await res.json();
+        if (j && j.ok) window.onGrowthAndMonetizationBundle(j);
+      }
+    } catch (e) {}
+  }
+
+  /* ---------------- 2. Phase 2B: Geo-Targeted Regional Alert Banner ---------------- */
+  function executeAlertCtaTarget(ctaTarget) {
+    const t = String(ctaTarget || "").trim();
+    if (!t) return;
+    if (t.startsWith("crop:")) {
+      const cid = t.slice(5).trim();
+      if (typeof selectCrop === "function") selectCrop(cid);
+    } else if (t.startsWith("sheet:")) {
+      const sid = t.slice(6).trim();
+      if (typeof openSheet === "function") openSheet(sid);
+    } else if (t === "tab:news") {
+      if (typeof window.fpSwitchVertical === "function") window.fpSwitchVertical("news");
+      else if (typeof switchTab === "function") switchTab("news");
+    } else if (t === "tab:vad") {
+      if (typeof window.fpSwitchVertical === "function") window.fpSwitchVertical("vad");
+      else if (window.fpVadSambad) window.fpVadSambad.open();
+    } else if (/^https?:\/\//i.test(t)) {
+      window.open(t, "_blank", "noopener");
+    }
+  }
+
+  function renderGeoTargetedAlertBanner() {
+    const chrome = document.querySelector(".app .chrome-v11");
+    if (!chrome) return;
+
+    const ctx = getActiveUserGeoAndCrop();
+    const matched = liveAlerts.find(a => {
+      if (!a || !a.id || a.expired || a.active === false) return false;
+      if (dismissedAlerts[a.id]) return false;
+      if (a.targetState && a.targetState !== "ALL" && a.targetState.toUpperCase() !== ctx.state) return false;
+      if (!matchesTargetList(a.targetDistricts, ctx.distLow)) return false;
+      if (a.targetCrop && a.targetCrop !== "all" && a.targetCrop !== "ALL") {
+        const tc = a.targetCrop.toLowerCase();
+        if (ctx.cropId !== tc && !ctx.myCrops.includes(tc)) {
+          /* Still show critical district weather/frost alerts to everyone in that district! */
+          if (a.severity !== "critical") return false;
+        }
+      }
+      return true;
+    });
+
+    let bar = document.getElementById("fpRegionalAlertBar");
+    if (!matched) {
+      if (bar) bar.style.display = "none";
+      return;
+    }
+
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "fpRegionalAlertBar";
+      chrome.insertAdjacentElement("afterend", bar);
+    }
+
+    const hi = isHi();
+    const title = hi ? (matched.titleHi || matched.titleEn) : (matched.titleEn || matched.titleHi);
+    const msg   = hi ? (matched.msgHi || matched.msgEn) : (matched.msgEn || matched.msgHi);
+    const sev   = matched.severity || "warning";
+    const sig   = `${matched.id}|${hi}|${title}|${msg}`;
+
+    bar.style.display = "flex";
+    if (bar.getAttribute("data-sig") !== sig) {
+      bar.setAttribute("data-sig", sig);
+      bar.className = `fp-reg-alert-bar ${sev}`;
+      bar.innerHTML = `
+        <div class="fp-rab-main" id="fpRabActionZone">
+          <div class="fp-rab-title">${esc(title)}</div>
+          ${msg ? `<div class="fp-rab-sub">${esc(msg)}</div>` : ""}
+        </div>
+        <div class="fp-rab-right">
+          ${matched.ctaLabel ? `<button type="button" class="fp-rab-cta" id="fpRabCtaBtn">${esc(matched.ctaLabel)}</button>` : ""}
+          <button type="button" class="fp-rab-close" id="fpRabCloseBtn" aria-label="Dismiss">✕</button>
+        </div>
+      `;
+
+      const onEngageClick = () => {
+        postGrowthMetricQuiet({ action: "alert_engage", id: matched.id, kind: "click" });
+        executeAlertCtaTarget(matched.ctaTarget);
+      };
+      document.getElementById("fpRabCtaBtn")?.addEventListener("click", e => { e.stopPropagation(); onEngageClick(); });
+      document.getElementById("fpRabActionZone")?.addEventListener("click", onEngageClick);
+      document.getElementById("fpRabCloseBtn")?.addEventListener("click", e => {
+        e.stopPropagation();
+        dismissedAlerts[matched.id] = 1;
+        try { localStorage.setItem(DISMISSED_ALERTS_KEY, JSON.stringify(dismissedAlerts)); } catch (err) {}
+        bar.style.display = "none";
+      });
+    }
+
+    if (!trackedAlertViews[matched.id]) {
+      trackedAlertViews[matched.id] = 1;
+      try { sessionStorage.setItem(VIEW_ALERT_SESSION_KEY, JSON.stringify(trackedAlertViews)); } catch (e) {}
+      postGrowthMetricQuiet({ action: "alert_engage", id: matched.id, kind: "view" });
+    }
+  }
+
+  /* ---------------- 3. Phase 3: Native Sponsored Campaign Cards (Feed + Mandi Sheet) ---------------- */
+  function buildSponsorHref(sp, ctx, hi) {
+    const raw = String(sp.ctaValue || "").trim();
+    if (sp.ctaType === "call") {
+      const ph = raw.replace(/\D+/g, "").slice(-10);
+      return `tel:+91${ph}`;
+    }
+    if (sp.ctaType === "url" || /^https?:\/\//i.test(raw)) {
+      return raw.startsWith("http") ? raw : ("https://" + raw);
+    }
+    const ph = raw.replace(/\D+/g, "").slice(-10);
+    const greet = hi
+      ? `नमस्ते ${sp.sponsorName}, मैंने फ़सल पन्ना (Fasal Panna) पर आपका ऑफ़र ("${sp.headlineHi || sp.headlineEn}") देखा (${ctx.district})। कृपया जानकारी साझा करें।`
+      : `Namaste ${sp.sponsorName}, saw your featured card on Fasal Panna ("${sp.headlineEn || sp.headlineHi}") from ${ctx.district}. Please share details.`;
+    return `https://wa.me/91${ph}?text=${encodeURIComponent(greet)}`;
+  }
+
+  function recordSponsorImpressionOnce(sp) {
+    if (!sp || !sp.id || trackedSponsorImps[sp.id]) return;
+    trackedSponsorImps[sp.id] = 1;
+    try { sessionStorage.setItem(IMP_SESSION_KEY, JSON.stringify(trackedSponsorImps)); } catch (e) {}
+    postGrowthMetricQuiet({ action: "sponsor_engage", id: sp.id, kind: "impression" });
+  }
+
+  function recordSponsorClick(sp, ctx) {
+    if (!sp || !sp.id) return;
+    postGrowthMetricQuiet({ action: "sponsor_engage", id: sp.id, kind: "click" });
+    if (window.fpAnalytics && typeof window.fpAnalytics.track === "function") {
+      window.fpAnalytics.track("sponsor_click", { crop: ctx.cropId, card: sp.sponsorName + " (" + sp.id + ")" });
+    }
+  }
+
+  function pickMatchingSponsors(placementKind, ctx) {
+    return liveSponsors.filter(s => {
+      if (!s || !s.id || s.status !== "ACTIVE" || s.ended || s.capReached) return false;
+      const pl = String(s.placement || "all").toLowerCase();
+      if (pl !== "all" && pl !== placementKind) return false;
+      if (s.targetState && s.targetState !== "ALL" && s.targetState.toUpperCase() !== ctx.state) return false;
+      if (!matchesTargetList(s.targetDistricts, ctx.distLow)) return false;
+      if (s.targetCrops && s.targetCrops !== "all" && s.targetCrops !== "ALL") {
+        if (!matchesTargetList(s.targetCrops, ctx.cropId) && !matchesTargetList(s.targetCrops, ctx.myCrops)) {
+          /* In Community Feed ("all" crops view), still show district-matched sponsors! */
+          if (placementKind === "crop") return false;
+        }
+      }
+      return true;
+    });
+  }
+
+  function renderNativeSponsorSurfaces() {
+    const hi = isHi();
+    const ctx = getActiveUserGeoAndCrop();
+
+    /* A. Community Feed Native Sponsor Card (Slotted cleanly after Post #2) */
+    const feedCol = document.querySelector("#vadSambadStage .vs-feed-col");
+    if (feedCol) {
+      const feedHits = pickMatchingSponsors("feed", ctx);
+      const sp = feedHits[0] || null;
+      let existingCard = document.getElementById("fpFeedSponsorCardV44");
+
+      if (!sp) {
+        if (existingCard) existingCard.remove();
+      } else {
+        const head = hi ? (sp.headlineHi || sp.headlineEn) : (sp.headlineEn || sp.headlineHi);
+        const body = hi ? (sp.bodyHi || sp.bodyEn) : (sp.bodyEn || sp.bodyHi);
+        const ctaLbl = hi ? (sp.ctaLabelHi || sp.ctaLabelEn) : (sp.ctaLabelEn || sp.ctaLabelHi);
+        const href = buildSponsorHref(sp, ctx, hi);
+        const sig = `${sp.id}|${hi}|${ctx.district}|${head}`;
+
+        if (!existingCard) {
+          existingCard = document.createElement("article");
+          existingCard.id = "fpFeedSponsorCardV44";
+          existingCard.className = "vs-card clean-card vs-sponsor-card-v44";
+          const postCards = feedCol.querySelectorAll(".vs-card[data-post-id]");
+          const anchor = postCards[1] || postCards[0] || null;
+          if (anchor && anchor.nextSibling) feedCol.insertBefore(existingCard, anchor.nextSibling);
+          else feedCol.appendChild(existingCard);
+        }
+
+        if (existingCard.getAttribute("data-sig") !== sig) {
+          existingCard.setAttribute("data-sig", sig);
+          existingCard.innerHTML = `
+            <div class="vspn-hdr">
+              <span>✨ ${hi ? "प्रायोजित कृषि साझेदार" : "Featured Agri Partner"} • <b>${esc(sp.sponsorName)}</b></span>
+              <span class="vspn-loc">📍 ${esc(sp.targetDistricts === "ALL" ? ctx.district : sp.targetDistricts.split(",")[0])}</span>
+            </div>
+            ${sp.bannerUrl ? `<img class="vspn-banner" src="${esc(sp.bannerUrl)}" alt="${esc(sp.sponsorName)}" loading="lazy">` : ""}
+            <div class="vspn-body">
+              <div class="vspn-title">${esc(head)}</div>
+              ${body ? `<div class="vspn-desc">${esc(body)}</div>` : ""}
+              <div class="vspn-foot">
+                <span class="vspn-crops">🌱 ${esc(sp.targetCrops === "all" || sp.targetCrops === "ALL" ? (hi ? "सभी फ़सलें" : "All Crops") : sp.targetCrops)}</span>
+                <a class="vspn-cta" href="${esc(href)}" ${sp.ctaType === "call" ? "" : 'target="_blank" rel="noopener"'} id="fpFeedSpnCta">${esc(ctaLbl)}</a>
+              </div>
+            </div>
+          `;
+          existingCard.querySelector("#fpFeedSpnCta")?.addEventListener("click", () => recordSponsorClick(sp, ctx));
+        }
+        recordSponsorImpressionOnce(sp);
+      }
+    }
+
+    /* B. Mandi Bhav Sheet Featured Partner Strip */
+    const mandiSheet = document.getElementById("mandiSheet");
+    const mandiList  = document.getElementById("mandiBoardList");
+    if (mandiSheet && mandiList && mandiSheet.classList.contains("open")) {
+      const mandiHits = pickMatchingSponsors("mandi", ctx);
+      const mSp = mandiHits[0] || null;
+      let mBox = document.getElementById("fpMandiSponsorStripV44");
+
+      if (!mSp) {
+        if (mBox) mBox.remove();
+      } else {
+        const head = hi ? (mSp.headlineHi || mSp.headlineEn) : (mSp.headlineEn || mSp.headlineHi);
+        const ctaLbl = hi ? (mSp.ctaLabelHi || mSp.ctaLabelEn) : (mSp.ctaLabelEn || mSp.ctaLabelHi);
+        const href = buildSponsorHref(mSp, ctx, hi);
+        if (!mBox) {
+          mBox = document.createElement("div");
+          mBox.id = "fpMandiSponsorStripV44";
+          mBox.className = "fp-mandi-spn-strip";
+          mandiList.insertAdjacentElement("beforebegin", mBox);
+        }
+        mBox.innerHTML = `
+          <div style="min-width:0;flex:1">
+            <div style="font-size:.63rem;font-weight:900;color:#92400e;text-transform:uppercase">✨ ${esc(mSp.sponsorName)} • ${hi ? "प्रायोजित" : "Featured Partner"}</div>
+            <strong style="font-size:.78rem;color:#0f172a;display:block;line-height:1.3">${esc(head)}</strong>
+          </div>
+          <a class="vspn-cta" style="font-size:.71rem;padding:5px 11px" href="${esc(href)}" ${mSp.ctaType === "call" ? "" : 'target="_blank" rel="noopener"'} id="fpMandiSpnCta">${esc(ctaLbl)}</a>
+        `;
+        mBox.querySelector("#fpMandiSpnCta")?.addEventListener("click", () => recordSponsorClick(mSp, ctx));
+        recordSponsorImpressionOnce(mSp);
+      }
+    }
+  }
+
+  function scheduleGrowthSurfacesRender() {
+    if (renderLock) return;
+    renderLock = true;
+    requestAnimationFrame(() => {
+      try {
+        renderGeoTargetedAlertBanner();
+        renderNativeSponsorSurfaces();
+      } finally {
+        renderLock = false;
+      }
+    });
+  }
+
+  function bootV44() {
+    scheduleGrowthSurfacesRender();
+    setTimeout(pullGrowthBundleOnBoot, 650);
+
+    document.getElementById("dist")?.addEventListener("change", scheduleGrowthSurfacesRender);
+    document.getElementById("stateSel")?.addEventListener("change", () => setTimeout(scheduleGrowthSurfacesRender, 200));
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => scheduleGrowthSurfacesRender()).observe(document.body, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ["class", "data-vertical"]
+      });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV44, 180));
+  else setTimeout(bootV44, 180);
 })();

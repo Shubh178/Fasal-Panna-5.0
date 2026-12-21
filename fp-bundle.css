@@ -3996,3 +3996,29 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
     padding: 12px!important;
   }
 }
+
+/* =====================================================================
+   FASAL PANNA v32.0 — HERO BADGE CLEARANCE & MULTILINGUAL CARD SPACING
+   ===================================================================== */
+.hero:has(.rules-hero),
+.hero:has(.bp-hero){
+  min-height: 178px!important;
+}
+.rules-hero{
+  padding: 46px 13px 10px!important;
+  justify-content: space-between!important;
+  gap: 6px!important;
+}
+.rules-hero-title{
+  font-size: .89rem!important;
+  line-height: 1.24!important;
+}
+.rules-hero-sub{
+  font-size: .68rem!important;
+  line-height: 1.25!important;
+}
+.bp-hero{
+  padding: 44px 13px 10px!important;
+  justify-content: space-between!important;
+  gap: 7px!important;
+}

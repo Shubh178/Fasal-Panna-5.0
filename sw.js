@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v31.0";
-const DATA_CACHE  = "fasal-panna-data-v31.0";
+const SHELL_CACHE = "fasal-panna-shell-v33.0";
+const DATA_CACHE  = "fasal-panna-data-v33.0";
 
 const CORE_SHELL = [
   "./",
@@ -12,12 +12,12 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=31.0",
-  "./fp-icons.js?v=31.0",
-  "./fp-core.js?v=31.0",
-  "./fp-reels.js?v=31.0",
-  "./fp-community.js?v=31.0",
-  "./fp-connect.js?v=31.0"
+  "./fp-bundle.css?v=33.0",
+  "./fp-icons.js?v=33.0",
+  "./fp-core.js?v=33.0",
+  "./fp-reels.js?v=33.0",
+  "./fp-community.js?v=33.0",
+  "./fp-connect.js?v=33.0"
 ];
 
 self.addEventListener("install", event => {
@@ -47,7 +47,6 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  /* Bypass caching for Google Apps Script, Translation APIs, Admin Console, .apk, and assetlinks */
   if (
     url.hostname.includes("script.google.com") ||
     url.hostname.includes("script.googleusercontent.com") ||
@@ -66,8 +65,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  /* External Weather & RSS APIs: 5.5s network-first -> offline cache fallback */
-  if (url.hostname.includes("open-meteo.com") || url.hostname.includes("rss2json.com")) {
+  if (url.hostname.includes("open-meteo.com") || url.hostname.includes("rss2json.com") || url.hostname.includes("allorigins.win")) {
     event.respondWith(
       caches.open(DATA_CACHE).then(async cache => {
         try {
@@ -87,13 +85,17 @@ self.addEventListener("fetch", event => {
 
   if (url.origin !== self.location.origin) return;
 
-  /* 1. HTML Page Navigations: Network-First (4s timeout) -> offline shell fallback */
-  if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")) {
+  /* Network-First (3.5s) for HTML, JS & CSS so updates go live automatically; Offline Cache fallback */
+  if (
+    req.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    /\.(html|js|css)$/i.test(url.pathname)
+  ) {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async cache => {
         try {
           const ctrl = new AbortController();
-          const tm = setTimeout(() => ctrl.abort(), 4000);
+          const tm = setTimeout(() => ctrl.abort(), 3500);
           const fresh = await fetch(new Request(req, { cache: "no-cache" }), { signal: ctrl.signal });
           clearTimeout(tm);
           if (fresh && fresh.ok) {
@@ -101,7 +103,8 @@ self.addEventListener("fetch", event => {
             return fresh;
           }
         } catch (err) {}
-        return (await cache.match(req, { ignoreSearch: true }))
+        return (await cache.match(req))
+            || (await cache.match(req, { ignoreSearch: true }))
             || (await cache.match("./index.html"))
             || Response.error();
       })
@@ -109,36 +112,14 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  /* 2. Crop/State JSON & Images: Cache-First + Background Refresh */
-  if (url.pathname.includes("/data/") || /\.(webp|jpe?g|png|svg)$/i.test(url.pathname)) {
-    event.respondWith(
-      caches.open(DATA_CACHE).then(async cache => {
-        const cached = await cache.match(req, { ignoreSearch: true });
-        const bgFetch = fetch(req).then(res => {
-          if (res && res.ok) cache.put(req, res.clone());
-          return res;
-        }).catch(() => cached || Response.error());
-        return cached || bgFetch;
-      })
-    );
-    return;
-  }
-
-  /* 3. Root Bundle JS / CSS / Manifest: Exact version-matched Cache-First */
   event.respondWith(
-    caches.open(SHELL_CACHE).then(async cache => {
-      const cached = await cache.match(req);
-      if (cached) {
-        fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()); }).catch(() => {});
-        return cached;
-      }
-      try {
-        const fresh = await fetch(req);
-        if (fresh && fresh.ok) cache.put(req, fresh.clone());
-        return fresh;
-      } catch (err) {
-        return (await cache.match(req, { ignoreSearch: true })) || Response.error();
-      }
+    caches.open(DATA_CACHE).then(async cache => {
+      const cached = await cache.match(req, { ignoreSearch: true });
+      const bgFetch = fetch(req).then(res => {
+        if (res && res.ok) cache.put(req, res.clone());
+        return res;
+      }).catch(() => cached || Response.error());
+      return cached || bgFetch;
     })
   );
 });

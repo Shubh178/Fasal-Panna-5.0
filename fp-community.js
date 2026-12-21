@@ -6,7 +6,7 @@
    ======================================================================= */
 (function initFasalPannaGlobalCommunityV21() {
   const VS_PROFILE_KEY = "fp_vs_profile_v17";
-  const VS_POSTS_KEY   = "fp_vs_posts_v23";
+  const VS_POSTS_KEY   = "fp_vs_posts_v25";
   const VS_ENGAGE_KEY  = "fp_vs_engaged_v18";
   const VS_BLOCKED_KEY = "fp_vs_blocked_v17";
   const DEFAULT_GAS_EP = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
@@ -22,19 +22,11 @@
 
   /* 1:1 Globally Correlated Filters (No Meta-trademarked terms or stiff transliterations) */
   const FILTERS = [
-    { id: "all",     icKey: "flame",    icon: "🔥", en: "Trending",    hi: "चर्चित" },
-    { id: "videos",  icKey: "reel",     icon: "🎬", en: "Reels",       hi: "रील्स" },
-    { id: "peers",   icKey: "users",    icon: "👥", en: "Peers",       hi: "साथी" },
-    { id: "inbox",   icKey: "mail",     icon: "✉️", en: "Messages",    hi: "संदेश" },
-    { id: "music",   icKey: "music",    icon: "🎵", en: "With Music",  hi: "संगीत" },
-    { id: "latest",  icKey: "bolt",     icon: "⚡", en: "Latest",      hi: "ताज़ा" },
-    { id: "polls",   icKey: "poll",     icon: "📊", en: "Polls",       hi: "राय" },
-    { id: "pinned",  icKey: "pin",      icon: "📌", en: "Pinned",      hi: "पिन" },
-    { id: "advice",  icKey: "help",     icon: "❓", en: "Q&A",         hi: "सवाल" },
-    { id: "expert",  icKey: "sparkles", icon: "🔬", en: "Agronomists", hi: "विशेषज्ञ" },
-    { id: "farmer",  icKey: "sparkles", icon: "🌾", en: "Farmers",     hi: "किसान" },
-    { id: "dealer",  icKey: "sparkles", icon: "🏪", en: "Suppliers",   hi: "विक्रेता" },
-    { id: "student", icKey: "sparkles", icon: "🎓", en: "Students",    hi: "छात्र" }
+    { id: "all",     icKey: "flame", icon: "🔥", en: "Feed",     hi: "सभी" },
+    { id: "videos",  icKey: "reel",  icon: "🎬", en: "Reels",    hi: "रील्स" },
+    { id: "peers",   icKey: "users", icon: "👥", en: "Peers",    hi: "साथी" },
+    { id: "inbox",   icKey: "mail",  icon: "✉️", en: "Messages", hi: "संदेश" },
+    { id: "pinned",  icKey: "pin",   icon: "📌", en: "Saved",    hi: "सेव" }
   ];
 
   const TOPICS = [
@@ -350,12 +342,23 @@
       const cachedPosts = JSON.parse(localStorage.getItem(VS_POSTS_KEY) || localStorage.getItem("fp_vs_posts_v18") || "null");
       if (Array.isArray(cachedPosts) && cachedPosts.length) {
         posts = mergePosts(cachedPosts, JSON.parse(JSON.stringify(SEED_POSTS)));
-        ensureExtraSeedReel();
+        ensureExtraSeedReel(); refreshSeedTimestampsDynamic();
         return;
       }
     } catch (e) {}
     posts = JSON.parse(JSON.stringify(SEED_POSTS)).map(unpackPostEnvelope);
-    ensureExtraSeedReel();
+    ensureExtraSeedReel(); refreshSeedTimestampsDynamic();
+  }
+
+  function refreshSeedTimestampsDynamic() {
+    const offsetsMin = [38, 74, 115, 165, 230, 310, 410];
+    posts.forEach((p, idx) => {
+      if (p && String(p.id || "").startsWith("vs_seed_")) {
+        const d = new Date(Date.now() - (offsetsMin[idx % offsetsMin.length] * 60000));
+        p.createdAt = d.toISOString();
+        p._isSeed = true;
+      }
+    });
   }
 
   function ensureExtraSeedReel() {
@@ -1329,7 +1332,7 @@
        - In 'Flip' (3D Card Mode): Swiping Left/Right flips cards in 3D (rotateY)
        - In 'Feed' / 'Reels' / 'Peers' / 'Messages': Swiping Left/Right rotates stage in 3D
          with floating preview pill to glide across Community sub-tabs! */
-    const SWIPE_FILTERS = ["all", "videos", "peers", "inbox", "music", "polls", "pinned"];
+    const SWIPE_FILTERS = ["all", "videos", "peers", "inbox", "pinned"];
     let sx = 0, sy = 0, t0 = 0;
     let pointerActive = false;
     let lockedAxis = null; // "x" | "y"
@@ -2189,7 +2192,7 @@
     saveLocalPosts();
     updateTabCount();
     closeComposer();
-    if (activeFilter === "peers" || activeFilter === "inbox") activeFilter = "latest";
+    activeFilter = "all";
     deckIdx = 0;
     renderFilterRail();
     renderFeed();
@@ -2599,14 +2602,14 @@
 
     const viewToggleHtml = `
       <div class="vs-view-seg" role="group" aria-label="View Mode">
-        <button type="button" class="vs-vseg-btn ${viewMode === "feed" ? "on" : ""}" data-vmode="feed" title="Stream View">${ic("feed", 13)} <span>${isHi ? "फ़ीड" : "Feed"}</span></button>
-        <button type="button" class="vs-vseg-btn ${viewMode === "deck" ? "on" : ""}" data-vmode="deck" title="3D Left-Right Card Flip">${ic("flip", 13)} <span>${isHi ? "3D कार्ड" : "3D Cards"}</span></button>
+        <button type="button" class="vs-vseg-btn ${viewMode === "feed" ? "on" : ""}" data-vmode="feed" title="Feed">${ic("feed", 13)} <span>${isHi ? "फ़ीड" : "Feed"}</span></button>
+        <button type="button" class="vs-vseg-btn ${viewMode === "deck" ? "on" : ""}" data-vmode="deck" title="3D Card">${ic("flip", 13)} <span>3D</span></button>
       </div>
     `;
 
     const pillsHtml = FILTERS.map(f => {
       const cnt = countForFilter(f.id);
-      const showCnt = ["polls", "videos", "music", "pinned"].includes(f.id) && cnt > 0;
+      const showCnt = (f.id === "videos" || f.id === "pinned") && cnt > 0;
       return `<button type="button" class="vtopic-pill ${f.id === activeFilter ? "on" : ""}" data-vf="${f.id}">
         ${ic(f.icKey || "sparkles", 13)}<span>${isHi ? f.hi : f.en}</span>
         ${showCnt ? `<span class="vtopic-cnt">${cnt}</span>` : ""}
@@ -2614,7 +2617,7 @@
     }).join("");
 
     rail.innerHTML = viewToggleHtml + pillsHtml +
-      `<button type="button" class="nsync-chip ${syncing ? "busy" : ""}" id="vsSyncChip" title="Sync">${ic("refresh", 13, "nsync-ico")}<span>${syncing ? "..." : (isHi ? "ताज़ा" : "Sync")}</span></button>`;
+      `<button type="button" class="nsync-chip ${syncing ? "busy" : ""}" id="vsSyncChip" title="Live Sync">${ic("refresh", 13, "nsync-ico")}</button>`;
 
     rail.querySelectorAll("[data-vmode]").forEach(b => b.addEventListener("click", () => setViewMode(b.getAttribute("data-vmode"))));
     rail.querySelectorAll("[data-vf]").forEach(b => {
@@ -2642,18 +2645,18 @@
       return true;
     });
 
-    if (activeFilter === "latest") {
-      return filtered.slice().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-    }
     return filtered.slice().sort((a, b) => {
       if (Boolean(a.globalPinned) !== Boolean(b.globalPinned)) return a.globalPinned ? -1 : 1;
-      const scoreA = Number(a.likes || 0) * 3 + Number(a.commentsCount || 0) * 5 + Number(a.pins || 0) * 4 + (a.poll ? 25 : 0);
-      const scoreB = Number(b.likes || 0) * 3 + Number(b.commentsCount || 0) * 5 + Number(b.pins || 0) * 4 + (b.poll ? 25 : 0);
-      return scoreB - scoreA;
+      const aLive = !String(a.id || "").startsWith("vs_seed_");
+      const bLive = !String(b.id || "").startsWith("vs_seed_");
+      if (aLive !== bLive) return aLive ? -1 : 1;
+      const tA = new Date(String(a.createdAt || "").includes("T") ? a.createdAt : (String(a.createdAt || "").replace(" ", "T") + "+05:30")).getTime() || 0;
+      const tB = new Date(String(b.createdAt || "").includes("T") ? b.createdAt : (String(b.createdAt || "").replace(" ", "T") + "+05:30")).getTime() || 0;
+      return tB - tA;
     });
   }
 
-  /* ---------------- Build Single Clean @username Post Card ---------------- */
+  /* ---------------- Ultra-Clean, Zero-Bulk Post Card (Feed & 3D Card) ---------------- */
   function buildPostCardHtml(p, isHi, isDeckMode) {
     const rm = roleMeta(p.role);
     const handle = normalizeHandle(p.username, p.authorName, p.uid);
@@ -2662,77 +2665,73 @@
     const reposted = Boolean(engaged.reposted[p.id]);
     const isMe = profile && profile.uid === p.uid;
     const isFollowing = Boolean(engaged.followed[p.uid]);
-    const intentObj = INTENTS.find(i => i.id === p.intent) || INTENTS[0];
-    const topicObj = TOPICS.find(t => t.id === p.topic) || TOPICS[0];
 
-    let cropChip = "";
+    let inlineCropHtml = "";
     if (p.cropTag && typeof CROPS !== "undefined") {
       const cr = CROPS.find(c => c.id === p.cropTag);
-      if (cr) cropChip = `<span class="vs-ctx-tag crop" data-jump-crop="${esc(cr.id)}">${cr.icon} ${esc(cr.name[isHi ? "hi" : "en"])} ↗</span>`;
+      if (cr) inlineCropHtml = `<span>•</span><span class="vs-inline-crop" data-jump-crop="${esc(cr.id)}">${cr.icon} ${esc(cr.name[isHi ? "hi" : "en"])} ↗</span>`;
     }
 
     let ribbonHtml = "";
-    if (p.globalPinned) {
-      ribbonHtml = `<div class="vs-ribbon pin"><span>📌 ${isHi ? "चयनित समुदाय पोस्ट" : "FEATURED COMMUNITY INSIGHT"}</span><span>✓</span></div>`;
-    } else if (p.repostedBy) {
+    if (p.repostedBy) {
       const rpHandle = p.repostedBy.username ? ` (@${p.repostedBy.username})` : "";
-      ribbonHtml = `<div class="vs-ribbon repost"><span>🔁 ${isHi ? "रीपोस्ट:" : "Reposted by"} <b>${esc(p.repostedBy.name)}${esc(rpHandle)}</b></span></div>`;
+      ribbonHtml = `<div class="vs-ribbon repost">${ic("repost", 12)} <span>${isHi ? "रीपोस्ट:" : "Reposted by"} <b>${esc(p.repostedBy.name)}${esc(rpHandle)}</b></span></div>`;
     }
 
     const bodyStr = locText(p.text);
-    const isLong = !isDeckMode && bodyStr.length > 185 && !expandedTextIds[p.id];
-    const bodyHtml = `
+    const clampLim = isDeckMode ? 220 : 165;
+    const isLong = bodyStr.length > clampLim && !expandedTextIds[p.id];
+    const bodyHtml = bodyStr ? `
       <div class="vs-text-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
         <div class="vs-text ${isLong ? "clamped" : ""}">${formatBodyHtml(bodyStr)}</div>
-        ${isLong ? `<button type="button" class="vs-read-more" data-expand-txt="${esc(p.id)}">${isHi ? "… और पढ़ें" : "… Read more"}</button>` : ""}
+        ${isLong ? `<button type="button" class="vs-read-more" data-expand-txt="${esc(p.id)}">${isHi ? "और पढ़ें" : "Read more"}</button>` : ""}
       </div>
-    `;
+    ` : "";
 
     let mediaHtml = "";
     if (p.mediaType === "image" && p.mediaUrl) {
       mediaHtml = `
         <div class="vs-media-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
-          <img class="vs-post-img" src="${esc(p.mediaUrl)}" alt="" loading="lazy">
-          <button type="button" class="vs-img-zoom-pill" data-zoom-img="${esc(p.mediaUrl)}">${ic("zoom", 13)} <span>${isHi ? "ज़ूम" : "Zoom"}</span></button>
+          <img class="vs-post-img" src="${esc(p.mediaUrl)}" alt="" loading="lazy" data-zoom-img="${esc(p.mediaUrl)}">
         </div>`;
     } else if (p.mediaType === "video" && p.mediaUrl) {
       const vSec = Math.min(180, Number(p.videoSec || 60) || 60);
       const durClock = fmtDurClock(vSec);
-      const cap = locText(p.reelCaption) || (isHi ? "फील्ड रील" : "Community Reel");
+      const cap = locText(p.reelCaption) || (isHi ? "रील" : "Reel");
       const extEmb = p.embedUrl && p.embedUrl.includes("youtube.com/embed") ? p.embedUrl : parseExternalReelEmbed(p.mediaUrl);
       if (String(p.mediaUrl).startsWith("canvas_reel://")) {
         const rKind = p.mediaUrl.replace("canvas_reel://", "");
         mediaHtml = `
           <div class="vs-media-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
-            <div class="vs-reel-box" style="height:226px">
+            <div class="vs-reel-box" style="height:212px">
               <canvas width="640" height="320" data-reel="${esc(rKind)}" data-sec="${vSec}"></canvas>
               <div class="vs-reel-top">
-                <span class="vs-reel-pill">🎬 REEL • ${durClock}</span>
-                <span class="vs-reel-timer">0:00 / ${durClock}</span>
+                <span class="vs-reel-pill">REEL • ${durClock}</span>
+                <span class="vs-reel-timer">0:00</span>
               </div>
               <div class="vs-reel-cap">${esc(cap)}</div>
-              <div class="vs-reel-ctrls"><button type="button" class="vs-reel-cbtn" data-open-in-reels="${esc(p.id)}" title="Full Reels View">${ic("expand", 14)}</button><button type="button" class="vs-reel-cbtn" data-reel-toggle>${ic("pause", 14)}</button></div>
+              <div class="vs-reel-ctrls"><button type="button" class="vs-reel-cbtn" data-open-in-reels="${esc(p.id)}" title="Full Screen">${ic("expand", 14)}</button><button type="button" class="vs-reel-cbtn" data-reel-toggle>${ic("pause", 14)}</button></div>
               <div class="vs-reel-prog"><div class="vs-reel-prog-fill"></div></div>
             </div>
           </div>`;
       } else if (extEmb) {
         mediaHtml = `
           <div class="vs-media-wrap">
-            <div class="vs-reel-box" style="height:236px">
+            <div class="vs-reel-box" style="height:220px">
               <iframe src="${esc(extEmb)}" allow="autoplay; encrypted-media" allowfullscreen></iframe>
             </div>
           </div>`;
       } else {
         mediaHtml = `
           <div class="vs-media-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
-            <div class="vs-reel-box" style="height:236px">
+            <div class="vs-reel-box" style="height:220px">
               <video src="${esc(p.mediaUrl)}" data-vs-vid="1" data-max-sec="${vSec}" data-embed-fallback="${esc(p.embedUrl || "")}" muted loop autoplay playsinline></video>
               <div class="vs-reel-top">
-                <span class="vs-reel-pill">🎬 REEL • ${durClock}</span>
-                <span class="vs-reel-timer">0:00 / ${durClock}</span>
+                <span class="vs-reel-pill">REEL • ${durClock}</span>
+                <span class="vs-reel-timer">0:00</span>
               </div>
               <div class="vs-reel-ctrls">
-                <button type="button" class="vs-reel-cbtn" data-open-in-reels="${esc(p.id)}" title="Full Reels View">${ic("expand", 14)}</button>
+                <button type="button" class="vs-reel-cbtn" data-open-in-reels="${esc(p.id)}" title="Full Screen">${ic("expand", 14)}</button>
                 <button type="button" class="vs-reel-cbtn" data-vid-mute>${ic("volumeOff", 14)}</button>
                 <button type="button" class="vs-reel-cbtn" data-vid-play>${ic("pause", 14)}</button>
               </div>
@@ -2761,13 +2760,13 @@
             </div>
             <div class="vs-song-meta">
               <div class="vs-song-title">
-                ${isPlayingThis ? '<span class="vs-eq-bars"><i></i><i></i><i></i></span>' : "<span>🎵</span>"}
+                ${isPlayingThis ? '<span class="vs-eq-bars"><i></i><i></i><i></i></span>' : ic("music", 13)}
                 <span>${esc(p.musicTrack.title)}</span>
               </div>
-              <div class="vs-song-artist">${esc(p.musicTrack.artist || p.musicTrack.sub || "Official Preview")}</div>
+              <div class="vs-song-artist">${esc(p.musicTrack.artist || p.musicTrack.sub || "Tap to play preview")}</div>
               <div class="vs-song-prog"><i data-song-prog="${esc(p.id)}" style="width:${isPlayingThis ? "45%" : "0%"}"></i></div>
             </div>
-            <a class="vs-spotify-open" href="${esc(spUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Listen full song on Spotify">🟢 Spotify ↗</a>
+            <a class="vs-spotify-open" href="${esc(spUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Spotify ↗</a>
           </div>`;
       }
     }
@@ -2788,35 +2787,24 @@
           <button type="button" class="vs-poll-opt ${hasVoted ? "voted" : ""} ${isPick ? "my-pick" : ""} ${isWin ? "winner" : ""}" data-poll-vote="${esc(p.id)}::${idx}">
             <div class="vs-poll-fill" style="width:${hasVoted ? pct : 0}%"></div>
             <span class="vs-poll-otxt">${isPick ? "✓ " : ""}${esc(locText(o))}</span>
-            <span class="vs-poll-opct">${hasVoted ? (pct + "%") : (isHi ? "चुनें" : "Vote")}</span>
+            ${hasVoted ? `<span class="vs-poll-opct">${pct}%</span>` : ""}
           </button>`;
       }).join("");
 
       pollHtml = `
-        <div class="vs-poll-box">
-          <div class="vs-poll-hdr">
-            <span>📊 ${isHi ? "समुदाय राय" : "COMMUNITY POLL"}</span>
-            <span>${p.poll.opts.reduce((s, o) => s + Number(o.votes || 0), 0)} ${isHi ? "वोट" : "votes"}</span>
-          </div>
+        <div class="vs-poll-box clean-poll">
           <div class="vs-poll-q">${esc(locText(p.poll.q))}</div>
           ${optsHtml}
-          ${hasVoted && p.poll.note ? `<div class="vs-poll-note">🔬 ${esc(locText(p.poll.note))}</div>` : ""}
+          <div class="vs-poll-foot">${p.poll.opts.reduce((s, o) => s + Number(o.votes || 0), 0)} ${isHi ? "वोट • टैप कर चुनें" : "votes • Tap an option"}</div>
+          ${hasVoted && p.poll.note ? `<div class="vs-poll-note">${esc(locText(p.poll.note))}</div>` : ""}
         </div>`;
     }
 
     let quoteHtml = "";
     if (p.quote && p.quote.authorName) {
       const qh = p.quote.username ? ` (@${p.quote.username})` : "";
-      quoteHtml = `<div class="vs-quote-card"><div style="font-size:.71rem;font-weight:850;color:#1e3a8a;margin-bottom:2px">🔁 ${esc(p.quote.authorName)}${esc(qh)}</div><div style="font-size:.75rem;color:#334155">${esc(p.quote.text)}</div></div>`;
+      quoteHtml = `<div class="vs-quote-card"><div style="font-size:.71rem;font-weight:850;color:#1e3a8a;margin-bottom:2px">${esc(p.quote.authorName)}${esc(qh)}</div><div style="font-size:.75rem;color:#334155">${esc(p.quote.text)}</div></div>`;
     }
-
-    /* 4 Correlated Quick-Signal Chips (Zero Duplicate Heart Counter!) */
-    const rx = p.reactions || { heart: p.likes || 0, field: 0, fire: 0, clap: 0 };
-    const signalChipsHtml = QUICK_SIGNALS.slice(1).map(sig => {
-      const on = Boolean(engaged.reacts[p.id + "::" + sig.key]);
-      const cnt = Number(rx[sig.key] || 0);
-      return `<button type="button" class="vs-rchip ${on ? "on" : ""}" data-rx="${esc(p.id)}::${sig.key}" title="${esc(isHi ? sig.hi : sig.en)}">${sig.icon} ${isHi ? sig.hi : sig.en}${cnt > 0 ? " " + fmtCount(cnt) : ""}</button>`;
-    }).join("");
 
     const cmts = (p.comments || []).slice().sort((a, b) => (Boolean(b.isSolution) - Boolean(a.isSolution)));
     const cmtTotal = Math.max(Number(p.commentsCount || 0), cmts.length);
@@ -2827,94 +2815,74 @@
     if (!threadOpen && topCmt) {
       const cHandle = normalizeHandle(topCmt.username, topCmt.authorName, topCmt.uid);
       solPreviewHtml = `
-        <div class="vs-sol-preview" data-toggle-thread="${esc(p.id)}">
-          <div class="vs-sol-preview-txt">
-            ${topCmt.isSolution ? `<span class="vs-sol-pill">✓ ${isHi ? "समाधान" : "Solution"}</span> ` : "💬 "}
-            <b>@${esc(cHandle)}:</b> ${esc(locText(topCmt.text))}
-          </div>
-          <span class="vs-sol-preview-cta">${cmtTotal} ${isHi ? "जवाब ▾" : "replies ▾"}</span>
+        <div class="vs-clean-preview" data-toggle-thread="${esc(p.id)}">
+          <span class="vs-cp-txt">${topCmt.isSolution ? `<b style="color:#059669">✓</b> ` : ""}<b>@${esc(cHandle)}</b> ${esc(locText(topCmt.text))}</span>
         </div>`;
     }
 
     const cmtsListHtml = cmts.map(c => {
-      const crm = roleMeta(c.role);
       const ch = normalizeHandle(c.username, c.authorName, c.uid);
       return `
         <div class="vs-cmt-item ${c.parentId ? "is-reply" : ""} ${c.isSolution ? "solution" : ""}">
           <div class="vs-av-ring sm role-${esc(c.role)}" data-open-uid="${esc(c.uid)}"><img class="vs-av-img" src="${esc(c.authorAvatar || PRESET_AVATARS[0])}" alt=""></div>
           <div style="min-width:0;flex:1">
-            <div style="display:flex;align-items:center;gap:4.5px;flex-wrap:wrap;font-size:.71rem">
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:.72rem">
               <strong style="cursor:pointer" data-open-uid="${esc(c.uid)}">${esc(c.authorName)}</strong>
               ${c.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
-              <span class="vs-handle-tag" data-open-uid="${esc(c.uid)}">@${esc(ch)}</span>
-              <span class="vs-role-chip role-${esc(c.role)}">${crm.icon} ${isHi ? crm.hi : crm.en}</span>
-              ${c.isSolution ? `<span class="vs-sol-pill">✓ ${isHi ? "समाधान" : "Solution"}</span>` : ""}
+              <span style="color:#64748b;font-size:.67rem">@${esc(ch)}</span>
+              ${c.isSolution ? `<span class="vs-sol-pill">✓</span>` : ""}
             </div>
             <div style="font-size:.76rem;line-height:1.42;color:#1e293b;margin-top:2px">${formatBodyHtml(locText(c.text))}</div>
-            <div style="display:flex;gap:11px;margin-top:3px;font-size:.64rem;font-weight:750;color:#64748b">
-              <button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#64748b" data-cmt-reply="${esc(p.id)}" data-cmt-handle="${esc(ch)}">↩ ${isHi ? "जवाब" : "Reply"}</button>
+            <div style="display:flex;gap:12px;margin-top:3px;font-size:.64rem;font-weight:750;color:#64748b">
+              <button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#64748b" data-cmt-reply="${esc(p.id)}" data-cmt-handle="${esc(ch)}">${isHi ? "जवाब" : "Reply"}</button>
               <button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#059669" data-cmt-sol="${esc(p.id)}::${esc(c.id)}">✓ ${isHi ? "उपयोगी" : "Helpful"}</button>
-              ${(profile && profile.uid === c.uid) ? `<button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#dc2626" data-cmt-del="${esc(p.id)}::${esc(c.id)}">🗑️ ${isHi ? "हटाएं" : "Delete"}</button>` : ""}
+              ${(profile && profile.uid === c.uid) ? `<button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#dc2626" data-cmt-del="${esc(p.id)}::${esc(c.id)}">${isHi ? "हटाएं" : "Delete"}</button>` : ""}
             </div>
           </div>
         </div>`;
     }).join("");
 
-    const quickChipsHtml = QUICK_REPLIES.map(qr => {
-      const lbl = isHi ? qr.hi : qr.en;
-      return `<button type="button" class="vs-qreply-chip" data-quick-reply="${esc(p.id)}" data-qtxt="${esc(lbl)}">${esc(lbl)}</button>`;
-    }).join("");
-
-    /* 2-Line Global @username Card Header */
     const headerAndBodyHtml = `
       ${ribbonHtml}
-      <div class="vs-card-hdr">
+      <div class="vs-card-hdr clean-hdr">
         <div class="vs-author-box">
           <div class="vs-av-ring role-${esc(p.role)}" data-open-uid="${esc(p.uid)}">
             <img class="vs-av-img" src="${esc(p.authorAvatar || PRESET_AVATARS[0])}" alt="">
-            <span class="vs-presence-dot" title="Online"></span>
-            <span class="vs-av-emblem">${rm.icon}</span>
+            <span class="vs-presence-dot"></span>
           </div>
           <div style="min-width:0;flex:1">
-            <div style="display:flex;align-items:center;gap:4.5px;min-width:0">
-              <span class="vs-author-name" data-open-uid="${esc(p.uid)}">${esc(p.authorName)}</span>
+            <div class="vs-clean-name-row">
+              <span class="vs-author-name full-fit" data-open-uid="${esc(p.uid)}">${esc(p.authorName)}</span>
               ${p.verified ? '<span class="vs-ver-tick" title="Verified">✓</span>' : ""}
-              <span class="vs-role-chip role-${esc(p.role)}">${rm.icon} ${isHi ? rm.hi : rm.en}</span>
+              <span class="vs-role-subtle">${esc(isHi ? rm.hi : rm.en)}</span>
+              ${p.globalPinned ? `<span class="vs-pin-mini" title="Featured">📌</span>` : ""}
             </div>
-            <div class="vs-author-sub" style="margin-top:2px;flex-wrap:nowrap;overflow:hidden">
-              <span class="vs-handle-tag" data-open-uid="${esc(p.uid)}">@${esc(handle)}</span>
+            <div class="vs-author-sub clean-sub">
+              <span class="vs-handle-plain" data-open-uid="${esc(p.uid)}">@${esc(handle)}</span>
               <span>•</span>
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.location || "India")}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((p.location || "India").split(",")[0])}</span>
               <span>•</span>
-              <span style="flex-shrink:0">${esc(fmtPostRelTime(p.createdAt, isHi))}</span>${p.edited ? `<span class="vs-edited-tag">• ${isHi ? "संपादित" : "edited"}</span>` : ""}
+              <span style="flex-shrink:0">${esc(fmtPostRelTime(p.createdAt, isHi))}</span>
+              ${inlineCropHtml}
             </div>
           </div>
         </div>
         <div class="vs-hdr-right">
-          ${isMe
-            ? `<button type="button" class="vs-icon-pill" data-edit-post="${esc(p.id)}" title="${isHi ? "एडिट" : "Edit"}">${ic("edit", 14)}</button>`
-            : `<button type="button" class="vs-icon-pill" data-dm-uid="${esc(p.uid)}" title="${isHi ? "निजी संदेश" : "Direct Message"}">${ic("mail", 14)}</button>
-               <button type="button" class="vs-follow-pill ${isFollowing ? "on" : ""}" data-follow-uid="${esc(p.uid)}" title="${isHi ? "जुड़ें" : "Follow"}">${ic(isFollowing ? "check" : "plus", 13)} <span>${isFollowing ? (isHi ? "जुड़े" : "Following") : (isHi ? "जुड़ें" : "Follow")}</span></button>`}
-          <button type="button" class="vs-dots-btn" data-menu-btn="${esc(p.id)}" aria-label="More">${ic("more", 16)}</button>
+          ${(!isMe && !isFollowing) ? `<button type="button" class="vs-follow-clean" data-follow-uid="${esc(p.uid)}">+ ${isHi ? "जुड़ें" : "Follow"}</button>` : ""}
+          <button type="button" class="vs-dots-btn" data-menu-btn="${esc(p.id)}" aria-label="Options">${ic("more", 16)}</button>
           <div class="vs-menu-pop ${openMenuId === p.id ? "open" : ""}" data-menu-box="${esc(p.id)}">
+            <button type="button" class="vs-menu-item" data-act-pin="${esc(p.id)}">${ic(pinned ? "pinFill" : "pin", 14)} <span>${pinned ? (isHi ? "सेव से हटाएं" : "Unsave Post") : (isHi ? "पोस्ट सेव करें" : "Save Post")}</span></button>
             ${isMe ? `
-              <button type="button" class="vs-menu-item" data-edit-post="${esc(p.id)}">${ic("edit", 14)} <span>${isHi ? "पोस्ट संपादित करें" : "Edit Post"}</span></button>
+              <button type="button" class="vs-menu-item" data-edit-post="${esc(p.id)}">${ic("edit", 14)} <span>${isHi ? "संपादित करें" : "Edit Post"}</span></button>
               <button type="button" class="vs-menu-item danger" data-del-post="${esc(p.id)}">${ic("trash", 14)} <span>${isHi ? "पोस्ट हटाएं" : "Delete Post"}</span></button>
             ` : `
-              <button type="button" class="vs-menu-item" data-dm-uid="${esc(p.id ? p.uid : "")}">${ic("mail", 14)} <span>${isHi ? "निजी संदेश भेजें" : "Direct Message"}</span></button>
-              <button type="button" class="vs-menu-item" data-open-uid="${esc(p.uid)}">${ic("phone", 14)} <span>${isHi ? "व्यक्तिगत संपर्क" : "Contact Info"}</span></button>
+              <button type="button" class="vs-menu-item" data-dm-uid="${esc(p.uid)}">${ic("mail", 14)} <span>${isHi ? "निजी संदेश" : "Direct Message"}</span></button>
+              <button type="button" class="vs-menu-item" data-open-uid="${esc(p.uid)}">${ic("users", 14)} <span>@${esc(handle)}</span></button>
             `}
             <button type="button" class="vs-menu-item" data-copy-post="${esc(p.id)}">${ic("copy", 14)} <span>${isHi ? "टेक्स्ट कॉपी" : "Copy Text"}</span></button>
-            ${!isMe ? `<button type="button" class="vs-menu-item danger" data-report-post="${esc(p.id)}">${ic("flag", 14)} <span>${isHi ? "रिपोर्ट" : "Report"}</span></button>
-                       <button type="button" class="vs-menu-item danger" data-hide-uid="${esc(p.uid)}">${ic("ban", 14)} <span>${isHi ? "हाइड करें" : "Hide User"}</span></button>` : ""}
+            ${!isMe ? `<button type="button" class="vs-menu-item danger" data-report-post="${esc(p.id)}">${ic("flag", 14)} <span>${isHi ? "रिपोर्ट" : "Report"}</span></button>` : ""}
           </div>
         </div>
-      </div>
-
-      <div class="vs-ctx-row">
-        ${cropChip}
-        <span class="vs-ctx-tag">${topicObj.icon} ${isHi ? topicObj.hi : topicObj.en}</span>
-        <span class="vs-ctx-tag intent">${isHi ? intentObj.hi : intentObj.en}</span>
       </div>
 
       ${bodyHtml}
@@ -2926,27 +2894,23 @@
 
     const footerHtml = `
       <div>
-        <div class="vs-metrics-row">
-          <span class="vs-imp-badge" title="Views">${ic("eye", 13)} <span data-imp-cnt>${fmtCount(p.impressions)}</span></span>
-          <div class="vs-react-pills">${signalChipsHtml}</div>
-        </div>
-
-        <div class="vs-act-bar">
-          <button type="button" class="vs-act-btn ${liked ? "liked" : ""}" data-act-like="${esc(p.id)}" title="${isHi ? "पसंद" : "Like"}">${ic(liked ? "heartFill" : "heart", 16)} <span>${fmtCount(p.likes)}</span></button>
-          <button type="button" class="vs-act-btn ${threadOpen ? "thread-open" : ""}" data-toggle-thread="${esc(p.id)}" title="${isHi ? "टिप्पणी" : "Comment"}">${ic("comment", 16)} <span>${cmtTotal}</span></button>
-          <button type="button" class="vs-act-btn ${reposted ? "reposted" : ""}" data-act-repost="${esc(p.id)}" title="${isHi ? "रीपोस्ट" : "Repost"}">${ic("repost", 16)} <span>${fmtCount(p.reposts)}</span></button>
-          <button type="button" class="vs-act-btn ${pinned ? "pinned" : ""}" data-act-pin="${esc(p.id)}" title="${isHi ? "पिन" : "Pin"}">${ic(pinned ? "pinFill" : "pin", 16)} <span>${fmtCount(p.pins)}</span></button>
-          <button type="button" class="vs-act-btn" data-act-share="${esc(p.id)}" title="${isHi ? "शेयर" : "Share"}">${ic("share", 16)} <span>${isHi ? "शेयर" : "Share"}</span></button>
+        <div class="vs-clean-footer">
+          <div class="vs-cf-left">
+            <button type="button" class="vs-cact ${liked ? "liked" : ""}" data-act-like="${esc(p.id)}" title="Like">${ic(liked ? "heartFill" : "heart", 17)} <span>${fmtCount(p.likes)}</span></button>
+            <button type="button" class="vs-cact ${threadOpen ? "on" : ""}" data-toggle-thread="${esc(p.id)}" title="Replies">${ic("comment", 17)} <span>${cmtTotal}</span></button>
+            <button type="button" class="vs-cact ${reposted ? "reposted" : ""}" data-act-repost="${esc(p.id)}" title="Repost">${ic("repost", 17)} <span>${fmtCount(p.reposts)}</span></button>
+            <button type="button" class="vs-cact" data-act-share="${esc(p.id)}" title="Share">${ic("share", 16)}</button>
+          </div>
+          <span class="vs-cf-views"><span data-imp-cnt>${fmtCount(p.impressions)}</span> ${isHi ? "व्यूज़" : "views"}</span>
         </div>
 
         ${solPreviewHtml}
 
         <div class="vs-thread-wrap ${threadOpen ? "open" : ""}">
-          <div class="vs-quick-chips">${quickChipsHtml}</div>
           ${cmtsListHtml ? `<div class="vs-cmt-list">${cmtsListHtml}</div>` : ""}
           <div class="vs-inline-reply">
-            <input type="text" class="vs-reply-inp" data-cmt-inp="${esc(p.id)}" placeholder="${isHi ? "जवाब लिखें (@ से टैग करें)..." : "Add a reply (type @ to mention)..."}" maxlength="600">
-            <button type="button" class="vs-reply-send" data-cmt-send="${esc(p.id)}" aria-label="Send">${ic("send", 14)} <span>${isHi ? "भेजें" : "Send"}</span></button>
+            <input type="text" class="vs-reply-inp" data-cmt-inp="${esc(p.id)}" placeholder="${isHi ? "जवाब लिखें..." : "Write a reply..."}" maxlength="600">
+            <button type="button" class="vs-reply-send" data-cmt-send="${esc(p.id)}" aria-label="Send">${ic("send", 14)}</button>
           </div>
         </div>
       </div>
@@ -2954,115 +2918,30 @@
 
     if (isDeckMode) {
       return `
-        <article class="vs-card" data-post-id="${esc(p.id)}">
+        <article class="vs-card clean-card" data-post-id="${esc(p.id)}">
           <div class="vs-deck-body-scroll">${headerAndBodyHtml}</div>
           ${footerHtml}
         </article>`;
     }
-    return `<article class="vs-card" data-post-id="${esc(p.id)}">${headerAndBodyHtml}${footerHtml}</article>`;
+    return `<article class="vs-card clean-card" data-post-id="${esc(p.id)}">${headerAndBodyHtml}${footerHtml}</article>`;
   }
 
-  /* ---------------- Top Story Rings + Live Presence + 44px Composer ---------------- */
   function buildTopCompactHubHtml(isHi) {
-    const showStories = (activeFilter === "all" || activeFilter === "latest") && !filterMemberUid;
-    let storiesHtml = "";
-    const peers = collectKnownPeers();
-
-    if (showStories) {
-      const meSet = Boolean(profile && profile.name);
-      const meRole = (profile && profile.role) || "farmer";
-      const meAv = (profile && profile.avatar) || PRESET_AVATARS[0];
-      const meLabel = meSet ? ("@" + normalizeHandle(profile.username, profile.name, profile.uid).split(".")[0]) : (isHi ? "जुड़ें +" : "Claim @");
-
-      const seenU = new Set(meSet ? [profile.uid] : []);
-      const memberNodes = [];
-      posts.forEach(p => {
-        if (!p || !p.uid || seenU.has(p.uid) || blockedUids.includes(p.uid)) return;
-        seenU.add(p.uid);
-        const rm = roleMeta(p.role);
-        const pip = p.mediaType === "video"
-          ? `<span class="vs-story-pip vid">▶</span>`
-          : (p.poll ? `<span class="vs-story-pip">📊</span>` : `<span class="vs-story-pip">${rm.icon}</span>`);
-        const shortH = "@" + normalizeHandle(p.username, p.authorName, p.uid).split(".")[0];
-        memberNodes.push(`
-          <button type="button" class="vs-story-node" data-open-uid="${esc(p.uid)}">
-            <div class="vs-story-ring role-${esc(p.role)}">
-              <div class="vs-story-in"><img src="${esc(p.authorAvatar || PRESET_AVATARS[0])}" alt=""></div>
-              ${pip}
-            </div>
-            <span class="vs-story-lbl">${esc(shortH)}</span>
-          </button>`);
-      });
-
-      storiesHtml = `
-        <div class="vs-stories-rail">
-          <button type="button" class="vs-story-node" id="vsStoryMeNode">
-            <div class="vs-story-ring ${meSet ? ("role-" + esc(meRole)) : "me-unset"}">
-              <div class="vs-story-in">${meSet ? `<img src="${esc(meAv)}" alt="">` : "🪪"}</div>
-              <span class="vs-story-pip ${meSet ? "" : "plus"}">${meSet ? "✓" : "+"}</span>
-            </div>
-            <span class="vs-story-lbl">${esc(meLabel)}</span>
-          </button>
-
-          <button type="button" class="vs-story-node ${showPromptDrawer ? "active-filter" : ""}" id="vsStoryPromptNode">
-            <div class="vs-story-ring prompt-ring">
-              <div class="vs-story-in" style="background:linear-gradient(135deg,#091332,#2563eb);font-size:1.12rem">⚡</div>
-              <span class="vs-story-pip">Q</span>
-            </div>
-            <span class="vs-story-lbl">${isHi ? "आज का विषय" : "Daily Topic"}</span>
-          </button>
-
-          ${memberNodes.slice(0, 8).join("")}
-        </div>`;
-    }
-
-    const pr = DAILY_PROMPTS[promptIdx % DAILY_PROMPTS.length];
-    const promptDrawerHtml = showPromptDrawer ? `
-      <section class="vs-prompt-drawer">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:.63rem;font-weight:850;color:#93c5fd;text-transform:uppercase">⚡ ${isHi ? "आज की चर्चा" : "TODAY'S DISCUSSION"}</span>
-          <div style="display:flex;gap:8px;align-items:center">
-            <button type="button" style="border:none;background:none;color:#bfdbfe;font-size:.7rem;font-weight:800;cursor:pointer" id="vsNextPromptBtn">${isHi ? "अगला ↻" : "Next ↻"}</button>
-            <button type="button" style="border:none;background:none;color:#fff;font-size:.76rem;cursor:pointer" id="vsClosePromptBtn">✕</button>
-          </div>
-        </div>
-        <div style="font-size:.79rem;font-weight:800;color:#ffffff;line-height:1.36">${esc(isHi ? pr.hi : pr.en)}</div>
-        <div><button type="button" class="dbtn share" style="height:28px;padding:0 12px;font-size:.71rem;width:auto" id="vsAnswerPromptBtn">💬 ${isHi ? "जवाब साझा करें →" : "Share Response →"}</button></div>
-      </section>` : "";
-
-    const storiesCollapsed = Boolean(window.FP_UI && window.FP_UI.getFlag("storiesCollapsed", false));
+    if (activeFilter !== "all" || filterMemberUid) return "";
     const myAv = (profile && profile.avatar) || PRESET_AVATARS[0];
     const myRole = (profile && profile.role) || "farmer";
-    const slimComposerHtml = `
-      <section class="vs-slim-comp">
+    return `
+      <section class="vs-slim-comp clean-comp">
         <div class="vs-av-ring sm role-${esc(myRole)}" id="vsSlimAvBtn" title="My @Profile">
           <img class="vs-av-img" src="${esc(myAv)}" alt="">
         </div>
         <button type="button" class="vs-slim-trigger" id="vsQuickTextTrigger">
-          ${isHi ? "अपडेट, रील या गाना साझा करें..." : "Share an update, Reel, or song..."}
+          ${isHi ? "अपना अनुभव, सवाल या रील लिखें..." : "Share a field update, question, or Reel..."}
         </button>
-        <div class="vs-slim-tools">
-          <button type="button" class="vs-stool" data-qmode="photo" title="${isHi ? "फोटो" : "Photo"}">${ic("photo", 16)}</button>
-          <button type="button" class="vs-stool" data-qmode="video" title="${isHi ? "रील (3m)" : "Reel (3m)"}">${ic("reel", 16)}</button>
-          <button type="button" class="vs-stool music-tint" data-qmode="music" title="${isHi ? "गाना जोड़ें" : "Add Song"}">${ic("music", 16)}</button>
-          <button type="button" class="vs-stool" data-qmode="poll" title="${isHi ? "राय / पोल" : "Poll"}">${ic("poll", 16)}</button>
-        </div>
+        <button type="button" class="vs-comp-pill-cta" id="vsQuickPostCta">
+          ${ic("plus", 14)} <span>${isHi ? "पोस्ट" : "Post"}</span>
+        </button>
       </section>`;
-
-    const stackImgs = peers.slice(0, 4).map(m => `<img src="${esc(m.avatar || PRESET_AVATARS[0])}" alt="">`).join("");
-    const livePulseHtml = showStories ? `
-      <div class="vs-live-pulse-bar">
-        <div class="vs-pulse-left">
-          <div class="vs-av-stack">${stackImgs}</div>
-          <span class="vs-pulse-txt">${peers.length} ${isHi ? "ऑनलाइन • साथियों से जुड़ें" : "Online • Swipe 3D ← →"}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
-          <button type="button" class="vs-pulse-btn" id="vsOpenPeersDirBtn">${ic("users", 12)} <span>${isHi ? "साथी" : "Peers"}</span></button>
-          <button type="button" class="vs-pulse-btn icon-only" id="vsToggleStoriesHubBtn" title="${storiesCollapsed ? "Expand Stories" : "Collapse Stories"}">${ic(storiesCollapsed ? "chevronDn" : "collapse", 13)}</button>
-        </div>
-      </div>` : "";
-
-    return livePulseHtml + (storiesCollapsed ? "" : storiesHtml) + promptDrawerHtml + slimComposerHtml;
   }
 
   /* ---------------- Main Renderer (Feed, Flip Deck & Peers Directory) ---------------- */
@@ -3220,25 +3099,20 @@
       ).join("");
 
       stage.innerHTML = `
-        <div class="vs-deck-shell">
+        <div class="vs-deck-shell clean-deck">
           <div class="vs-deck-top">
-            <span style="font-size:.69rem;font-weight:850;color:#1e3a8a;white-space:nowrap">${deckIdx + 1} / ${list.length}</span>
             <div class="vs-deck-prog">${segsHtml}</div>
-            <button type="button" class="dbtn share" style="height:26px;padding:0 10px;font-size:.69rem;width:auto" id="vsDeckComposeBtn">✍️ ${isHi ? "पोस्ट" : "Post"}</button>
+            <span class="vs-deck-idx-pill">${deckIdx + 1} / ${list.length}</span>
           </div>
           <div class="vs-deck-card-slot">
             ${buildPostCardHtml(curPost, isHi, true)}
           </div>
-          <div class="vs-deck-nav-bar">
-            <button type="button" class="dbtn" style="height:32px;font-size:.73rem;flex:0.9" id="vsDeckPrevBtn">${ic("arrowLeft", 14)} <span>${isHi ? "पिछला" : "Prev"}</span></button>
-            <span style="font-size:.64rem;color:var(--mut);font-weight:800">${isHi ? "3D स्वाइप ← →" : "3D Swipe ← →"}</span>
-            <button type="button" class="dbtn next" style="height:32px;font-size:.73rem;flex:1" id="vsDeckNextBtn"><span>${isHi ? "अगला" : "Next"}</span> ${ic("arrowRight", 14)}</button>
-          </div>
         </div>
       `;
-      document.getElementById("vsDeckComposeBtn")?.addEventListener("click", () => openComposeModal("text"));
-      document.getElementById("vsDeckPrevBtn")?.addEventListener("click", () => stepDeckCard(-1));
-      document.getElementById("vsDeckNextBtn")?.addEventListener("click", () => stepDeckCard(1));
+      stage.querySelectorAll(".vs-deck-seg").forEach((seg, sIdx) => {
+        seg.style.cursor = "pointer";
+        seg.addEventListener("click", () => { deckIdx = sIdx; renderFeed(); });
+      });
       bindCardInteractions(stage, isHi);
       mountInteractive10sReels(stage);
       observePostImpressions(stage);
@@ -3264,29 +3138,10 @@
       </div>
     `;
 
-    document.getElementById("vsToggleStoriesHubBtn")?.addEventListener("click", () => {
-      if (window.FP_UI) window.FP_UI.toggleFlag("storiesCollapsed");
-      renderFeed();
-    });
-    document.getElementById("vsOpenPeersDirBtn")?.addEventListener("click", () => {
-      activeFilter = "peers";
-      renderFilterRail();
-      renderFeed();
-    });
-    document.getElementById("vsStoryMeNode")?.addEventListener("click", () => {
-      if (profile && profile.name) openMemberCard(profile.uid);
-      else openIdentityModal();
-    });
     document.getElementById("vsSlimAvBtn")?.addEventListener("click", openIdentityModal);
-    document.getElementById("vsStoryPromptNode")?.addEventListener("click", () => { showPromptDrawer = !showPromptDrawer; renderFeed(); });
-    document.getElementById("vsClosePromptBtn")?.addEventListener("click", () => { showPromptDrawer = false; renderFeed(); });
-    document.getElementById("vsNextPromptBtn")?.addEventListener("click", () => { promptIdx++; renderFeed(); });
-    document.getElementById("vsAnswerPromptBtn")?.addEventListener("click", () => {
-      const pr = DAILY_PROMPTS[promptIdx % DAILY_PROMPTS.length];
-      openComposeModal("text", { topic: pr.topic, crop: pr.crop });
-    });
 
     document.getElementById("vsQuickTextTrigger")?.addEventListener("click", () => openComposeModal("text"));
+    document.getElementById("vsQuickPostCta")?.addEventListener("click", () => openComposeModal("text"));
     stage.querySelectorAll("[data-qmode]").forEach(b => b.addEventListener("click", () => openComposeModal(b.getAttribute("data-qmode"))));
     document.getElementById("vsClearMemFilterBtn")?.addEventListener("click", () => { filterMemberUid = ""; renderFeed(); });
 

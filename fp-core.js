@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-20-v24.0";
+const ASSET_VERSION = "2026-12-21-v25.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -2100,7 +2100,13 @@ function shareWeatherWhatsApp(){
    LIVE MANDI BHAV & CCEA MSP ENGINE (All Loaded Crops + District APMC)
    ======================================================================= */
 let liveMandiOverrides = safeParseJSON(safeGetRaw("session", "fp_mandi_live_v12"), {});
-let mandiSyncStamp = "19 Dec 2026";
+function formatLiveIstStamp() {
+  const now = new Date();
+  const dPart = now.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  const tPart = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  return `${dPart}, ${tPart}`;
+}
+let mandiSyncStamp = formatLiveIstStamp();
 
 function getCropMandiBase(cId){
   const cObj = CROPS.find(x => x.id === cId) || CROP_CATALOG.find(x => x.id === cId);
@@ -2221,17 +2227,54 @@ function renderMandiSheet(){
   }).join("");
 }
 
-async function syncLiveMandiQuotes(){
+async function syncLiveMandiQuotes(silent = false){
   const btn = document.getElementById("lblMandiSync");
   const dist = DISTRICTS.find(d => d.en === document.getElementById("dist")?.value) || DISTRICTS[0];
   const stNameEn = getActiveStateName("en");
-  if(btn) btn.textContent = lang === "en" ? "Syncing..." : "अपडेट हो रहा...";
+  if(!silent && btn) btn.textContent = lang === "en" ? "Syncing..." : "अपडेट हो रहा...";
 
   let updatedCount = 0;
+
+  /* 1. Pull live rates from Google Sheets MandiRates / Apps Script Agmarknet proxy */
+  if(navigator.onLine && APP_CONFIG.analyticsEndpoint){
+    try {
+      const ctrl = new AbortController();
+      const tm = setTimeout(() => ctrl.abort(), 9000);
+      const sep = APP_CONFIG.analyticsEndpoint.includes("?") ? "&" : "?";
+      const gasMandiUrl = `${APP_CONFIG.analyticsEndpoint}${sep}action=live_mandi&state=${encodeURIComponent(stateCode)}&district=${encodeURIComponent(dist.en)}${silent ? "" : "&refresh=1"}&_t=${Date.now()}`;
+      const res = await fetch(gasMandiUrl, { credentials: "omit", cache: "no-store", redirect: "follow", signal: ctrl.signal });
+      clearTimeout(tm);
+      if(res && res.ok){
+        const j = await res.json();
+        if(j && j.ok && j.rates && typeof j.rates === "object"){
+          Object.keys(j.rates).forEach(k => {
+            const r = j.rates[k];
+            const kLow = k.toLowerCase();
+            const hit = CROPS.find(c => c.id === kLow || kLow.includes(c.id) || (c.mandi && c.mandi.comm && c.mandi.comm.toLowerCase().includes(kLow)));
+            if(hit && r && Number(r.modal) > 150){
+              const prev = getCropMandiBase(hit.id);
+              liveMandiOverrides[`${stateCode}::${dist.en}::${hit.id}`] = {
+                modal: Math.round(Number(r.modal)),
+                min: Math.round(Number(r.min) || Number(r.modal) * 0.94),
+                max: Math.round(Number(r.max) || Number(r.modal) * 1.05),
+                delta: typeof r.delta === "number" ? r.delta : (Math.round(Number(r.modal)) - prev.modal)
+              };
+              updatedCount++;
+            }
+          });
+        }
+      }
+    } catch(e){}
+  }
+
+  /* 2. Direct data.gov.in Agmarknet API when agmarknetApiKey is configured */
   if(navigator.onLine && APP_CONFIG.agmarknetApiKey){
     try {
+      const ctrl2 = new AbortController();
+      const tm2 = setTimeout(() => ctrl2.abort(), 8000);
       const url = `https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=${encodeURIComponent(APP_CONFIG.agmarknetApiKey)}&format=json&limit=50&filters[state]=${encodeURIComponent(stNameEn)}&filters[district]=${encodeURIComponent(dist.en)}`;
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: ctrl2.signal });
+      clearTimeout(tm2);
       if(res && res.ok){
         const data = await res.json();
         ((data && data.records) || []).forEach(r => {
@@ -2247,20 +2290,24 @@ async function syncLiveMandiQuotes(){
             updatedCount++;
           }
         });
-        if(updatedCount > 0) safeSetRaw("session", "fp_mandi_live_v12", JSON.stringify(liveMandiOverrides));
       }
     } catch(e){}
   }
 
-  const nowStr = new Date().toLocaleTimeString("en-IN", { hour:"2-digit", minute:"2-digit" });
-  mandiSyncStamp = `19 Dec 2026, ${nowStr}`;
+  if(updatedCount > 0){
+    safeSetRaw("session", "fp_mandi_live_v12", JSON.stringify(liveMandiOverrides));
+  }
+
+  mandiSyncStamp = formatLiveIstStamp();
   if(btn) btn.textContent = lang === "en" ? "Sync Live" : "ताज़ा भाव";
-  renderMandiSheet();
+  if(document.getElementById("mandiSheet")?.classList.contains("open")) renderMandiSheet();
   updateMandiHeaderTicker(dist);
-  showToast(updatedCount > 0
-    ? (lang==="en" ? `✓ Synced ${updatedCount} live Agmarknet rates!` : `✓ ${updatedCount} लाइव मंडी भाव अपडेट हुए!`)
-    : (lang==="en" ? `✓ Latest ${dist.en} APMC & MSP reference rates active` : `✓ ${dist.hi} मंडी व MSP संदर्भ भाव अपडेटेड`)
-  );
+
+  if(!silent){
+    showToast(updatedCount > 0
+      ? (lang==="en" ? `✓ Synced ${updatedCount} live mandi rates (${mandiSyncStamp})` : `✓ ${updatedCount} लाइव मंडी भाव अपडेट हुए (${mandiSyncStamp})`)
+      : (lang==="en" ? `✓ Checked ${dist.en} APMC & MSP reference (${mandiSyncStamp})` : `✓ ${dist.hi} मंडी व MSP संदर्भ जांचा गया (${mandiSyncStamp})`));
+  }
 }
 
 function shareMandiBhavWhatsApp(){
@@ -3854,6 +3901,24 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if(flipMode === "snap") setTimeout(() => goToSlide(curSlide, false), 40);
   }
 
+  /* 2b. Live Mandi & Weather Real-Time Heartbeat (Boot + Tab Return + 10m Interval) */
+  setTimeout(() => { if(navigator.onLine) syncLiveMandiQuotes(true); }, 1400);
+  setInterval(() => {
+    if(document.visibilityState === "visible" && navigator.onLine){
+      syncLiveMandiQuotes(true);
+      const curD = DISTRICTS.find(d => d.en === document.getElementById("dist")?.value) || DISTRICTS[0];
+      const curZ = ZONES[curD.z] || Object.values(ZONES)[0];
+      const curC = CROPS.find(c => c.id === cropId) || CROPS[0];
+      if(typeof refreshWeatherForActiveDistrict === "function") refreshWeatherForActiveDistrict();
+      else if(typeof fetchLiveWeather === "function" && curD.lat) fetchLiveWeather(curD.lat, curD.lon, curD.en, curZ, curC);
+    }
+  }, 10 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => {
+    if(document.visibilityState === "visible" && navigator.onLine){
+      syncLiveMandiQuotes(true);
+    }
+  });
+
   /* 3. Warm the single compact search-index.json quietly after 3.5s idle */
   const warmIndex = () => { if(navigator.onLine) ensureSearchIndexLoaded(); };
   if("requestIdleCallback" in window) setTimeout(() => requestIdleCallback(warmIndex), 3500);
@@ -4429,7 +4494,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const NEWS_BM_KEY    = "fp_news_saved_v16";
   const TRANS_CACHE_KEY = "fp_news_tr_v16";
   const DEFAULT_GAS_EP = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
-  const AUTO_REFRESH_MS = 20 * 60 * 1000;
+  const AUTO_REFRESH_MS = 4 * 60 * 1000;
 
   const TRUSTED_DOMAINS = [
     "pib.gov.in", "thehindubusinessline.com", "inc42.com", "yourstory.com",
@@ -5210,18 +5275,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
     live.sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0));
 
-    /* Smart editorial blend: Pinned stories first, then alternate verified bilingual highlights & live RSS */
-    const blended = pinned.slice();
-    let li = 0, si = 0;
-    while (li < live.length || si < seeds.length) {
-      if (si < seeds.length && (blended.length === pinned.length || li % 2 === 1 || li >= live.length)) {
-        blended.push(seeds[si++]);
-      }
-      if (li < live.length) {
-        blended.push(live[li++]);
-      }
-    }
-    return blended.slice(0, 48);
+    /* LIVE-FIRST CHRONOLOGICAL ORDER:
+       1) Admin Pinned stories first
+       2) ALL fresh Live RSS stories sorted newest-first (so Card #1 is today's latest live news!)
+       3) Static seed stories appended at the end as offline fallback */
+    return pinned.concat(live).concat(seeds).slice(0, 48);
   }
 
   function loadCachedStories() {
@@ -5303,6 +5361,44 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         });
       });
     }));
+    /* Secondary CORS XML Fallback if rss2json is rate-limited */
+    if (collected.length < 3 && typeof DOMParser !== "undefined") {
+      await Promise.allSettled(CLIENT_RSS_FEEDS.slice(0, 2).map(async feed => {
+        const ctrl = new AbortController();
+        const tm = setTimeout(() => ctrl.abort(), 6500);
+        const rawUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(feed.rss)}`;
+        const r = await fetch(rawUrl, { signal: ctrl.signal });
+        clearTimeout(tm);
+        if (!r.ok) return;
+        const xmlTxt = await r.text();
+        const doc = new DOMParser().parseFromString(xmlTxt, "text/xml");
+        Array.from(doc.querySelectorAll("item")).slice(0, 6).forEach((el, idx) => {
+          let rawTitle = (el.querySelector("title")?.textContent || "").trim();
+          let publisher = feed.defaultSource;
+          const dashIdx = rawTitle.lastIndexOf(" - ");
+          if (dashIdx > 18) {
+            publisher = rawTitle.slice(dashIdx + 3).trim();
+            rawTitle = rawTitle.slice(0, dashIdx).trim();
+          }
+          const desc = (el.querySelector("description")?.textContent || "").trim();
+          const link = (el.querySelector("link")?.textContent || "").trim();
+          const pubDate = (el.querySelector("pubDate")?.textContent || "").trim();
+          if (!rawTitle || !isGenuineAgriStory(rawTitle, desc)) return;
+          const sum60 = capTo60Words(desc || rawTitle, rawTitle);
+          collected.push({
+            id: fpHashId("xml_", rawTitle + "|" + idx),
+            pinned: false,
+            topic: classifyTopic(rawTitle, sum60, feed.topic),
+            source: publisher,
+            publishedAt: pubDate && !isNaN(new Date(pubDate).getTime()) ? new Date(pubDate).toISOString() : new Date().toISOString(),
+            url: link,
+            image: "",
+            title: { en: rawTitle, hi: rawTitle },
+            summary: { en: sum60, hi: sum60 }
+          });
+        });
+      }));
+    }
     return collected;
   }
 
@@ -6211,7 +6307,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if ((window.location.hash || "").includes("tab=news") || (window.location.search || "").includes("tab=news")) {
       setTimeout(() => switchTab("news"), 100);
     }
-    setInterval(() => { if (activeTab === "news") syncLiveNews(false); }, AUTO_REFRESH_MS);
+    setTimeout(() => { if (navigator.onLine) syncLiveNews(false); }, 1800);
+    setInterval(() => { if (document.visibilityState === "visible" && navigator.onLine) syncLiveNews(false); }, AUTO_REFRESH_MS);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && activeTab === "news" && navigator.onLine) syncLiveNews(false);
+    });
   }
 
   window.fpLiveNews = {

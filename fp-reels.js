@@ -512,7 +512,7 @@
           <div class="vr-mbar-meta">
             <div class="vr-mbar-row1">
               <span class="vs-eq-bars"><i></i><i></i><i></i></span>
-              <span class="vr-mbar-title">${esc(p.musicTrack.title)}${p.musicTrack.artist ? " • " + esc(p.musicTrack.artist) : ""}</span>
+              <span class="vr-mbar-title">🎵 ${esc(p.musicTrack.title)}</span>
             </div>
             <div class="vr-mbar-prog"><i data-song-prog="reel::${esc(p.id)}"></i></div>
           </div>

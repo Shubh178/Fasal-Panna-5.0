@@ -1596,7 +1596,7 @@
         mini.classList.add("show");
         const img = document.getElementById("fpMiniMusicImg");
         if (img) img.src = playingSong.artUrl || "./icon-192.png";
-        document.getElementById("fpMiniMusicTxt").textContent = `${loadingSongId ? "⏳ " : "🔊 "}${playingSong.title} • ${playingSong.artist || ""}`;
+        document.getElementById("fpMiniMusicTxt").textContent = `${loadingSongId ? "⏳ " : "🎵 "}${playingSong.title || "Music"}`;
       } else {
         mini.classList.remove("show");
       }
@@ -2268,8 +2268,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v39_0")) {
-          sessionStorage.setItem("fp_sw_reloaded_v39_0", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v40_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v40_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -2759,7 +2759,7 @@
       const btn = document.getElementById("langBtn");
       if (btn && btn.getAttribute("data-cur-lang") !== meta.code) {
         btn.setAttribute("data-cur-lang", meta.code);
-        btn.innerHTML = `${ic("globe", 12)} <span>${esc(meta.code === "en" ? "EN / हिं" : meta.native.split(" ")[0])}</span>`;
+        btn.innerHTML = `${ic("globe", 12)} <span>${esc(meta.code === "en" ? "EN" : meta.native.split(" ")[0].slice(0, 6))}</span>`;
         btn.title = `Language: ${meta.en}`;
       }
 
@@ -4017,27 +4017,24 @@
     if (!hub) {
       hub = document.createElement("section");
       hub.id = "vsDailyPulseHub";
-      hub.className = "vs-pulse-hub slim-v35";
+      hub.className = "vs-pulse-ribbon-v40";
       hub.setAttribute("data-no-3dswipe", "1");
       streamTop.insertAdjacentElement("beforebegin", hub);
     }
 
     hub.innerHTML = `
-      <div class="vs-slim-pulse-row">
-        <button type="button" class="vs-sp-pill mandi" id="vsPulseMandiBtn">
-          <i class="vs-pt-dot"></i>
-          <span class="vs-sp-txt">${esc(mandiQuote)}</span>
-          <b class="vs-sp-delta">${esc(mandiDelta)}</b>
-        </button>
-        <button type="button" class="vs-sp-pill wx" id="vsPulseWxBtn">
-          <span>🌦️</span>
-          <span class="vs-sp-txt vs-pt-main">${esc(wxQuote)}</span>
-        </button>
-      </div>
-      <button type="button" class="vs-pulse-wire slim" id="vsPulseNewsBtn">
-        <span class="vs-pw-tag">⚡ 60W</span>
-        <span class="vs-pw-txt">${esc(headline)}</span>
-        <span class="vs-pw-go">${esc(L.read)}</span>
+      <button type="button" class="vs-pr-chip mandi" id="vsPulseMandiBtn">
+        <i class="vs-pt-dot"></i>
+        <span>${esc(mandiQuote)}</span>
+        <b>${esc(mandiDelta)}</b>
+      </button>
+      <button type="button" class="vs-pr-chip wx" id="vsPulseWxBtn">
+        <span>🌦️</span>
+        <span class="vs-pt-main">${esc(wxQuote)}</span>
+      </button>
+      <button type="button" class="vs-pr-chip news" id="vsPulseNewsBtn">
+        <b class="vs-pw-tag">⚡ 60W</b>
+        <span class="vs-pw-txt">${esc(headline.slice(0, 56))}${headline.length > 56 ? "…" : ""}</span>
       </button>
     `;
 
@@ -4438,47 +4435,33 @@
       }
     }
 
-    /* B. Community Top Stream Bar "Logged In As" Identity Strip */
+    /* B. Guest-Only Compact Join/Sign-In Strip (Hidden When Already Signed In to Keep Mobile Feed Clean!) */
     const compTop = document.querySelector("#vadSambadStage .vs-top-stream-bar");
     if (compTop) {
       let bar = document.getElementById("vsWhoAmIBar");
-      if (!bar) {
-        bar = document.createElement("div");
-        bar.id = "vsWhoAmIBar";
-        bar.className = "vs-whoami-bar";
-        bar.setAttribute("data-no-3dswipe", "1");
-        compTop.insertAdjacentElement("afterbegin", bar);
-      }
       if (me && me.name) {
-        const h = window.fpVadSambad.normalizeHandle(me.username, me.name, me.uid);
-        const wSig = `${me.uid}|${me.name}|${h}|${me.location}|${hi}`;
-        if (bar.getAttribute("data-sig") !== wSig) {
-          bar.setAttribute("data-sig", wSig);
+        if (bar) { bar.style.display = "none"; bar.setAttribute("data-sig", "hidden_authed"); }
+      } else {
+        if (!bar) {
+          bar = document.createElement("div");
+          bar.id = "vsWhoAmIBar";
+          bar.className = "vs-whoami-bar";
+          bar.setAttribute("data-no-3dswipe", "1");
+          compTop.insertAdjacentElement("afterbegin", bar);
+        }
+        bar.style.display = "flex";
+        if (bar.getAttribute("data-sig") !== ("guest_" + hi)) {
+          bar.setAttribute("data-sig", "guest_" + hi);
           bar.innerHTML = `
-            <div class="vs-whoami-left">
-              <span>🟢</span>
-              <b>${esc(me.name)}</b>
-              <span>(@${esc(h)}) • ${esc((me.location || "India").split(",")[0])}</span>
-            </div>
+            <div class="vs-whoami-left"><span>🪪</span><span>${hi ? "जुड़ें या अपने @username में साइन-इन करें" : "Join Community or Sign In"}</span></div>
             <div class="vs-whoami-btns">
-              <button type="button" class="vs-whoami-pill" id="vsWhoViewBtn">${hi ? "मेरी प्रोफ़ाइल" : "My Profile"}</button>
-              <button type="button" class="vs-whoami-pill" id="vsWhoEditBtn">✏️</button>
+              <button type="button" class="vs-whoami-pill" style="background:#2563eb;color:#fff;border-color:#2563eb" id="vsWhoClaimBtn">⚡ ${hi ? "साइन-अप" : "Sign Up"}</button>
+              <button type="button" class="vs-whoami-pill" id="vsWhoSignInBtn">🔑 ${hi ? "साइन-इन" : "Sign In"}</button>
             </div>
           `;
-          document.getElementById("vsWhoViewBtn")?.addEventListener("click", () => window.fpVadSambad.openMember(me.uid));
-          document.getElementById("vsWhoEditBtn")?.addEventListener("click", () => window.fpVadSambad.openIdentity("profile"));
+          document.getElementById("vsWhoClaimBtn")?.addEventListener("click", () => window.fpVadSambad.openIdentity("profile"));
+          document.getElementById("vsWhoSignInBtn")?.addEventListener("click", () => window.fpVadSambad.openIdentity("login"));
         }
-      } else if (bar.getAttribute("data-sig") !== ("guest_" + hi)) {
-        bar.setAttribute("data-sig", "guest_" + hi);
-        bar.innerHTML = `
-          <div class="vs-whoami-left"><span>🪪</span><span>${hi ? "जुड़ें या अपने खाते में साइन-इन करें" : "Join Community or Sign In to your @username"}</span></div>
-          <div class="vs-whoami-btns">
-            <button type="button" class="vs-whoami-pill" style="background:#2563eb;color:#fff;border-color:#2563eb" id="vsWhoClaimBtn">⚡ ${hi ? "साइन-अप" : "Sign Up"}</button>
-            <button type="button" class="vs-whoami-pill" id="vsWhoSignInBtn">🔑 ${hi ? "साइन-इन" : "Sign In"}</button>
-          </div>
-        `;
-        document.getElementById("vsWhoClaimBtn")?.addEventListener("click", () => window.fpVadSambad.openIdentity("profile"));
-        document.getElementById("vsWhoSignInBtn")?.addEventListener("click", () => window.fpVadSambad.openIdentity("login"));
       }
     }
 
@@ -4576,10 +4559,12 @@
     const isReel = Boolean(window.fpCommunityReels && window.fpCommunityReels.isReelPost && window.fpCommunityReels.isReelPost(postObj));
     const authorH = window.fpVadSambad.normalizeHandle(postObj.username, postObj.authorName, postObj.uid);
     const note = (document.getElementById("vsIshNoteInp")?.value || "").trim();
+    const songOnlyTitle = (postObj.musicTrack && postObj.musicTrack.title) ? String(postObj.musicTrack.title).trim() : "";
     const shareMeta = {
       id: postObj.id,
       kind: isReel ? "reel" : "post",
       author: "@" + authorH,
+      song: songOnlyTitle,
       cap: getPostTextPlain(postObj).slice(0, 110)
     };
     const payloadText = `[[FP_SHARE:${JSON.stringify(shareMeta)}]]` + (note ? `\n${note}` : "");
@@ -4973,9 +4958,9 @@
     const peers = (window.fpVadSambad.searchPeersLocal
       ? window.fpVadSambad.searchPeersLocal("", "all")
       : (window.fpVadSambad.getPeers ? window.fpVadSambad.getPeers() : [])
-    ).slice(0, 12);
+    ).slice(0, 14);
 
-    const sig = `${hi}|${me ? me.uid + ":" + me.name : "guest"}|${peers.map(p => p.uid + ":" + (p.name || "")).join(",")}`;
+    const sig = `v40|${hi}|${me ? me.uid + ":" + me.name : "guest"}|${peers.map(p => p.uid + ":" + (p.name || "")).join(",")}`;
     let strip = document.getElementById("vsQuickPeopleRail");
     if (strip && lastPeopleRailSig === sig) return;
     lastPeopleRailSig = sig;
@@ -4983,52 +4968,44 @@
     if (!strip) {
       strip = document.createElement("section");
       strip.id = "vsQuickPeopleRail";
-      strip.className = "vs-people-strip";
+      strip.className = "vs-story-peers-v40";
       strip.setAttribute("data-no-3dswipe", "1");
       streamTop.insertAdjacentElement("afterend", strip);
     }
 
-    const cardsHtml = peers.map(p => {
+    const shortFirstName = full => {
+      const clean = String(full || "Member").replace(/^(Dr\.|Mr\.|Mrs\.|Ms\.|Shri)\s+/i, "").trim();
+      const first = clean.split(/\s+/)[0] || clean;
+      return first.length > 9 ? (first.slice(0, 8) + "…") : first;
+    };
+
+    const ringsHtml = peers.map(p => {
       const isMe = Boolean(me && p.uid === me.uid);
-      const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
-      const rm = roleInfo(p.role);
-      const city = String(p.location || "India").split(",")[0].trim() || "India";
+      const lbl = isMe ? (hi ? "आप" : "You") : shortFirstName(p.name);
       return `
-        <div class="vs-pchip ${isMe ? "is-me" : ""}" data-pchip-uid="${esc(p.uid)}">
-          <div class="vs-pchip-av">
+        <button type="button" class="vs-sp-ring ${isMe ? "is-me" : ""}" data-pchip-uid="${esc(p.uid)}" title="${esc(p.name)} (@${esc(window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid))})">
+          <span class="vs-spr-av">
             <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
-            <span class="vs-pchip-dot"></span>
-          </div>
-          <div class="vs-pchip-meta">
-            <div class="vs-pchip-name">
-              <span>${esc(isMe ? (hi ? "आप" : "You") : p.name)}</span>
-              ${p.verified ? '<span class="vs-ver-tick">✓</span>' : `<span>${rm.icon}</span>`}
-            </div>
-            <div class="vs-pchip-sub">@${esc(h)}</div>
-            <div class="vs-pchip-loc">📍 ${esc(city)}</div>
-          </div>
-          ${!isMe ? `<button type="button" class="vs-pchip-dm" data-pchip-dm="${esc(p.uid)}" title="Message">✉️</button>` : ""}
-        </div>`;
+            ${p.verified ? '<i class="vs-spr-ver">✓</i>' : '<i class="vs-spr-dot"></i>'}
+          </span>
+          <span class="vs-spr-lbl">${esc(lbl)}</span>
+        </button>`;
     }).join("");
 
-    const guestJoinChip = (!me || !me.name) ? `
-      <div class="vs-pchip is-me" id="vsPchipClaimMe">
-        <div class="vs-pchip-av"><img src="./icon-192.png" alt=""><span class="vs-pchip-dot"></span></div>
-        <div class="vs-pchip-meta">
-          <div class="vs-pchip-name"><span>⚡ ${hi ? "जुड़ें" : "Join"}</span></div>
-          <div class="vs-pchip-sub">${hi ? "@प्रोफ़ाइल बनाएं" : "Set @username"}</div>
-          <div class="vs-pchip-loc">${hi ? "बिना OTP दिखें" : "Instant visibility"}</div>
-        </div>
-      </div>` : "";
+    const guestRing = (!me || !me.name) ? `
+      <button type="button" class="vs-sp-ring is-me" id="vsPchipClaimMe">
+        <span class="vs-spr-av"><img src="./icon-192.png" alt=""><i class="vs-spr-ver">+</i></span>
+        <span class="vs-spr-lbl">${hi ? "जुड़ें" : "Join"}</span>
+      </button>` : "";
 
     strip.innerHTML = `
-      <div class="vs-ps-hdr">
-        <strong>👥 ${hi ? `सक्रिय समुदाय सदस्य (${peers.length})` : `Active Community Members (${peers.length})`}</strong>
-        <button type="button" id="vsSeeAllPeersInlineBtn">${hi ? "सभी खोजें →" : "Find & Search All →"}</button>
-      </div>
-      <div class="vs-ps-track">
-        ${guestJoinChip}
-        ${cardsHtml}
+      <div class="vs-spr-track">
+        ${guestRing}
+        ${ringsHtml}
+        <button type="button" class="vs-sp-ring all-btn" id="vsSeeAllPeersInlineBtn">
+          <span class="vs-spr-av all">👥</span>
+          <span class="vs-spr-lbl">${hi ? "सभी" : "All"} (${peers.length})</span>
+        </button>
       </div>
     `;
 
@@ -5039,24 +5016,14 @@
       window.fpVadSambad.openIdentity("profile");
     });
     strip.querySelectorAll("[data-pchip-uid]").forEach(el => {
-      el.addEventListener("click", e => {
-        if (e.target.closest("[data-pchip-dm]")) return;
+      el.addEventListener("click", () => {
         window.fpVadSambad.openMember(el.getAttribute("data-pchip-uid"));
       });
     });
-    strip.querySelectorAll("[data-pchip-dm]").forEach(btn => {
-      btn.addEventListener("click", e => {
-        e.stopPropagation();
-        const uid = btn.getAttribute("data-pchip-dm");
-        const peer = peers.find(x => x.uid === uid);
-        if (peer && window.fpOpenDirectChatWith) window.fpOpenDirectChatWith(peer);
-      });
-    });
 
-    /* Enable horizontal mouse-wheel scroll on desktop */
-    const trackEl = strip.querySelector(".vs-ps-track");
-    if (trackEl && !trackEl._v37Wheel) {
-      trackEl._v37Wheel = true;
+    const trackEl = strip.querySelector(".vs-spr-track");
+    if (trackEl && !trackEl._v40Wheel) {
+      trackEl._v40Wheel = true;
       trackEl.addEventListener("wheel", ev => {
         if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
           ev.preventDefault();
@@ -5073,7 +5040,7 @@
     const allPosts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
     const allPeers = window.fpVadSambad.getPeers ? window.fpVadSambad.getPeers() : [];
 
-    /* A. Clean Feed Card Author Headers + 1-Tap Header DM Button */
+    /* A. Clean Uncrushed 2-Line Feed Card Author Headers (No Duplicate Header DM Icon!) */
     document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(card => {
       if (card.getAttribute("data-v37-hdr") === "1") return;
       card.setAttribute("data-v37-hdr", "1");
@@ -5100,31 +5067,9 @@
         y.textContent = hi ? "आप" : "YOU";
         nameRow.appendChild(y);
       }
-
-      const hdrRight = card.querySelector(".vs-hdr-right");
-      if (!isMe && hdrRight && !hdrRight.querySelector(".vs-hdr-dm-btn")) {
-        const dmBtn = document.createElement("button");
-        dmBtn.type = "button";
-        dmBtn.className = "vs-hdr-dm-btn";
-        dmBtn.title = hi ? "सीधा संदेश भेजें" : "Direct Message";
-        dmBtn.textContent = "✉️";
-        dmBtn.addEventListener("click", e => {
-          e.stopPropagation();
-          const peer = allPeers.find(x => x.uid === post.uid) || {
-            uid: post.uid,
-            username: window.fpVadSambad.normalizeHandle(post.username, post.authorName, post.uid),
-            name: post.authorName,
-            role: post.role,
-            location: post.location,
-            avatar: post.authorAvatar
-          };
-          if (window.fpOpenDirectChatWith) window.fpOpenDirectChatWith(peer);
-        });
-        hdrRight.insertBefore(dmBtn, hdrRight.querySelector(".vs-dots-btn"));
-      }
     });
 
-    /* B. Upgrade Reels Bottom Author Row with Full Name, Avatar, Role, District & 1-Tap DM */
+    /* B. Glass Reel Author Bar with Full Name, Avatar, Role, District & 1-Tap Chat */
     document.querySelectorAll("#vadSambadStage.reels-mode .vr-slide[data-rpost-id]").forEach(slide => {
       const aRow = slide.querySelector(".vr-author-row");
       if (!aRow || aRow.getAttribute("data-v37-author") === "1") return;
@@ -6487,7 +6432,7 @@
             <span class="dm-rc-tag">${isReel ? "🎬 SHARED REEL" : "📝 SHARED POST"}</span>
             <span class="dm-rc-auth">${esc(meta.author || "@member")}</span>
           </div>
-          <div class="dm-rc-cap">${esc(meta.cap || "View on Fasal Panna Community")}</div>
+          <div class="dm-rc-cap">${esc(meta.cap || "View on Fasal Panna Community")}</div>${meta.song ? `<div class="dm-rc-song-pill">🎵 ${esc(meta.song)}</div>` : ""}
           <span class="dm-rc-play">${isReel ? (isHi() ? "▶ रील चलाएं" : "▶ Watch Reel") : (isHi() ? "↗ पोस्ट खोलें" : "↗ Open Post")}</span>
         </div>
         ${note ? `<div style="margin-top:5px">${esc(note)}</div>` : ""}`;
@@ -6865,4 +6810,591 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootPeerHubV39, 120));
   else setTimeout(bootPeerHubV39, 120);
+})();
+
+/* =======================================================================
+   FASAL PANNA v40.0 — ZERO-DOUBLE-SECTION CONTROLLER, SONG-TITLE-ONLY
+   SHARE FORMAT & MODERN INBOX PHOTO / VIDEO / FILE / EMOJI SUITE
+   ======================================================================= */
+(function initFasalPannaV40SuperUiAndRichInbox() {
+  const IDB_NAME      = "fp_inbox_media_v40";
+  const IDB_STORE     = "blobs";
+  const MEDIA_TAG_RE  = /\[\[FP_MEDIA:(\{[\s\S]*?\})\]\]\s*/;
+
+  const EMOJI_CATS = {
+    agri: {
+      lbl: "🌾 Agri",
+      list: ["🌾","🌱","🚜","🌦️","☀️","🌧️","💧","🌼","🍅","🥔","🌶️","🧅","🌽","🥜","🐄","🐝","🌿","🍂","🧪","🛡️","📈","📍","🇮🇳","🏡"]
+    },
+    faces: {
+      lbl: "😊 Smileys",
+      list: ["😊","😄","🙌","👏","🤝","👍","🙏","❤️","🔥","⭐","🎉","💯","🚀","💡","✅","👋","🤩","😎","💪","🫡","🤗","🥳","👀","💬"]
+    },
+    work: {
+      lbl: "📊 Docs",
+      list: ["📊","📋","📎","📄","🖼️","🎬","📦","💰","🏷️","⚖️","🔔","📌","📝","🔍","⚡","🏆","🎯","🛠️","📞","✉️","🗓️","⏰","🔗","✔️"]
+    }
+  };
+
+  let activeEmojiCat = "agri";
+  let emojiOpen = false;
+  let stagedAttachment = null;
+  let localBlobUrlCache = {};
+  let v40Busy = false;
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function fmtBytes(bytes) {
+    const b = Number(bytes || 0);
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return Math.max(1, Math.round(b / 1024)) + " KB";
+    return (b / 1048576).toFixed(1) + " MB";
+  }
+
+  /* ---------------- 1. IndexedDB Blob Store for Local Full-Res Media ---------------- */
+  function openMediaIdb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === "undefined") { resolve(null); return; }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function putMediaBlobIdb(key, blob) {
+    try {
+      const db = await openMediaIdb();
+      if (!db) return;
+      await new Promise((res, rej) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(blob, key);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    } catch (e) {}
+  }
+
+  async function getMediaBlobUrlIdb(key) {
+    if (!key) return "";
+    if (localBlobUrlCache[key]) return localBlobUrlCache[key];
+    try {
+      const db = await openMediaIdb();
+      if (!db) return "";
+      const blob = await new Promise((res, rej) => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const r = tx.objectStore(IDB_STORE).get(key);
+        r.onsuccess = () => res(r.result || null);
+        r.onerror = () => rej(r.error);
+      });
+      if (blob instanceof Blob) {
+        const u = URL.createObjectURL(blob);
+        localBlobUrlCache[key] = u;
+        return u;
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  /* ---------------- 2. Atomic Single-Section Guard (Eliminates Double-Section Bug!) ---------------- */
+  function enforceSingleActiveSection() {
+    const curV = document.body.getAttribute("data-vertical") || "vad";
+    const vadStage = document.getElementById("vadSambadStage");
+    const vadRail  = document.getElementById("vadTopicRailWrap");
+    const newsStage = document.getElementById("liveNewsStage");
+    const newsRail  = document.getElementById("newsTopicRailWrap");
+    const cropStage = document.getElementById("stageWrap");
+
+    if (curV !== "vad") {
+      if (vadStage) {
+        vadStage.classList.remove("reels-mode", "deck-mode");
+        vadStage.style.display = "none";
+      }
+      if (vadRail) {
+        vadRail.classList.remove("rail-collapsed");
+        vadRail.style.display = "none";
+      }
+      if (window.fpCommunityReels && window.fpCommunityReels.stop) {
+        window.fpCommunityReels.stop();
+      }
+    }
+    if (curV !== "news") {
+      if (newsStage) newsStage.style.display = "none";
+      if (newsRail) newsRail.style.display = "none";
+    }
+    if (curV !== "crop") {
+      if (cropStage) cropStage.style.display = "none";
+    }
+  }
+
+  function wireZeroGapVerticalSwitching() {
+    const afterSwitchCleanup = () => {
+      enforceSingleActiveSection();
+      ["vadSambadStage", "stageWrap", "liveNewsStage"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.scrollTop = 0;
+      });
+    };
+
+    if (typeof window.fpSwitchVertical === "function" && !window.fpSwitchVertical._v40Atomic) {
+      const origSwitch = window.fpSwitchVertical;
+      window.fpSwitchVertical = function(target) {
+        if (target && target !== "vad") {
+          const vs = document.getElementById("vadSambadStage");
+          vs?.classList.remove("reels-mode", "deck-mode");
+          if (window.fpVadSambad && window.fpVadSambad.hideForOtherTab) {
+            window.fpVadSambad.hideForOtherTab();
+          }
+        }
+        origSwitch(target);
+        afterSwitchCleanup();
+      };
+      window.fpSwitchVertical._v40Atomic = true;
+    }
+
+    document.addEventListener("click", e => {
+      const hit = e.target.closest("#fpTabVadBtn, #fpTabNewsBtn, #fpTabCropBtn, #fpBottomDock [data-bnav], #fpdNavVad, #fpdNavNews, #fpdNavCrop");
+      if (hit) setTimeout(afterSwitchCleanup, 0);
+    }, true);
+  }
+
+  /* ---------------- 3. Song-Title-Only Share Studio Enhancement ---------------- */
+  function upgradeShareStudioMusicTitleOnly() {
+    if (!window.fpVadSambad) return;
+    if (typeof window.fpOpenInternalShareStudio === "function" && !window.fpOpenInternalShareStudio._v40TitleOnly) {
+      const prevOpen = window.fpOpenInternalShareStudio;
+      window.fpOpenInternalShareStudio = function(postId) {
+        prevOpen(postId);
+        const posts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
+        const p = posts.find(x => x && x.id === postId);
+        if (!p || !p.musicTrack || !p.musicTrack.title) return;
+
+        const songTitle = String(p.musicTrack.title).trim();
+        const authorH = window.fpVadSambad.normalizeHandle(p.username, p.authorName, p.uid);
+        const plainTxt = (p.text && typeof p.text === "object") ? (isHi() ? (p.text.hi || p.text.en) : (p.text.en || p.text.hi)) : String(p.text || "");
+        const directUrl = `https://fasalpanna.in/#tab=community&post=${encodeURIComponent(p.id)}`;
+
+        const prevBox = document.getElementById("vsIshPreviewBox");
+        if (prevBox && !prevBox.querySelector(".dm-rc-song-pill")) {
+          prevBox.querySelector("div")?.insertAdjacentHTML(
+            "beforeend",
+            `<div class="dm-rc-song-pill" style="margin-top:4px;margin-bottom:0;background:#dbeafe;color:#1e3a8a;border-color:#93c5fd">🎵 ${esc(songTitle)}</div>`
+          );
+        }
+
+        const repBtn = document.getElementById("vsIshRepostFeedBtn");
+        if (repBtn) {
+          repBtn.onclick = () => {
+            document.getElementById("vsInternalShareSheet")?.classList.remove("open");
+            window.fpVadSambad.openComposerWithPreset("text", {
+              text: `🎵 ${songTitle} • @${authorH}\n"${plainTxt.slice(0, 120)}"`
+            });
+          };
+        }
+        const waBtn = document.getElementById("vsIshWhatsAppBtn");
+        if (waBtn) {
+          waBtn.onclick = () => {
+            const msg = `🎵 *${songTitle}*\n@${authorH}: ${plainTxt.slice(0, 140)}\n\n🌐 ${directUrl}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+          };
+        }
+      };
+      window.fpOpenInternalShareStudio._v40TitleOnly = true;
+    }
+  }
+
+  /* ---------------- 4. Modern Inbox Photo, Video, File & Emoji Suite ---------------- */
+  function compressPhotoForInbox(file) {
+    return new Promise((resolve, reject) => {
+      const u = URL.createObjectURL(file);
+      const im = new Image();
+      im.onload = () => {
+        const cv = document.createElement("canvas");
+        const sc = Math.min(1, 760 / Math.max(im.naturalWidth, im.naturalHeight));
+        cv.width = Math.max(1, Math.round(im.naturalWidth * sc));
+        cv.height = Math.max(1, Math.round(im.naturalHeight * sc));
+        cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+        let q = 0.76;
+        let dataUrl = cv.toDataURL("image/jpeg", q);
+        while (dataUrl.length > 32000 && q > 0.45) {
+          q -= 0.1;
+          dataUrl = cv.toDataURL("image/jpeg", q);
+        }
+        URL.revokeObjectURL(u);
+        resolve({ dataUrl, w: im.naturalWidth, h: im.naturalHeight });
+      };
+      im.onerror = err => { URL.revokeObjectURL(u); reject(err); };
+      im.src = u;
+    });
+  }
+
+  function extractVideoPosterAndMeta(file) {
+    return new Promise(resolve => {
+      const u = URL.createObjectURL(file);
+      const vd = document.createElement("video");
+      vd.preload = "metadata";
+      vd.muted = true;
+      vd.playsInline = true;
+      const finish = (poster, dur, w, h) => {
+        resolve({ localUrl: u, poster: poster || "", dur: Math.max(1, Math.round(dur || 0)), w: w || 720, h: h || 1280 });
+      };
+      vd.onloadeddata = () => {
+        try { vd.currentTime = Math.min(0.5, (vd.duration || 1) * 0.2); } catch (e) { finish("", vd.duration, vd.videoWidth, vd.videoHeight); }
+      };
+      vd.onseeked = () => {
+        try {
+          const cv = document.createElement("canvas");
+          const sc = Math.min(1, 460 / Math.max(1, vd.videoWidth, vd.videoHeight));
+          cv.width = Math.max(1, Math.round(vd.videoWidth * sc));
+          cv.height = Math.max(1, Math.round(vd.videoHeight * sc));
+          cv.getContext("2d").drawImage(vd, 0, 0, cv.width, cv.height);
+          finish(cv.toDataURL("image/jpeg", 0.72), vd.duration, vd.videoWidth, vd.videoHeight);
+        } catch (e) { finish("", vd.duration, vd.videoWidth, vd.videoHeight); }
+      };
+      vd.onerror = () => finish("", 0, 0, 0);
+      vd.src = u;
+    });
+  }
+
+  function fileToDataUrlIfCompact(file, maxBytes) {
+    return new Promise(resolve => {
+      if (!file || file.size > maxBytes) { resolve(""); return; }
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || ""));
+      r.onerror = () => resolve("");
+      r.readAsDataURL(file);
+    });
+  }
+
+  function renderStagedAttachmentTray() {
+    const tray = document.getElementById("phStagedTrayV40");
+    if (!tray) return;
+    if (!stagedAttachment) {
+      tray.classList.remove("show");
+      tray.innerHTML = "";
+      return;
+    }
+    const a = stagedAttachment;
+    const ext = (a.name.split(".").pop() || "FILE").toUpperCase().slice(0, 4);
+    const thumbHtml = a.kind === "image"
+      ? `<img class="fp-ph-st-thumb" src="${esc(a.localUrl || a.cloudData)}" alt="">`
+      : (a.kind === "video" && a.cloudData && !a.isFullCloudVid
+        ? `<img class="fp-ph-st-thumb" src="${esc(a.cloudData)}" alt="">`
+        : `<span class="fp-ph-st-ficon">${a.kind === "video" ? "🎬" : esc(ext)}</span>`);
+
+    const subInfo = a.kind === "image"
+      ? `🖼️ Photo • ${a.w}×${a.h}px (${fmtBytes(a.size)})`
+      : (a.kind === "video"
+        ? `🎬 Video • 0:${String(a.dur).padStart(2, "0")} (${fmtBytes(a.size)})`
+        : `📎 Document • ${fmtBytes(a.size)}`);
+
+    tray.innerHTML = `
+      <div class="fp-ph-st-left">
+        ${thumbHtml}
+        <div class="fp-ph-st-meta" style="min-width:0;flex:1">
+          <strong>${esc(a.name)}</strong>
+          <small>${esc(subInfo)} — Ready to send</small>
+        </div>
+      </div>
+      <button type="button" class="fp-ph-st-rm" id="phClearStagedBtn" title="Remove">✕</button>
+    `;
+    tray.classList.add("show");
+    document.getElementById("phClearStagedBtn")?.addEventListener("click", () => {
+      stagedAttachment = null;
+      renderStagedAttachmentTray();
+    });
+  }
+
+  function renderEmojiPopoverGrid() {
+    const pop = document.getElementById("phEmojiPopV40");
+    if (!pop) return;
+    const cat = EMOJI_CATS[activeEmojiCat] || EMOJI_CATS.agri;
+    pop.innerHTML = `
+      <div class="fp-ph-ecats">
+        ${Object.keys(EMOJI_CATS).map(k =>
+          `<button type="button" class="fp-ph-ecat ${k === activeEmojiCat ? "on" : ""}" data-ph-ecat="${k}">${esc(EMOJI_CATS[k].lbl)}</button>`
+        ).join("")}
+      </div>
+      <div class="fp-ph-egrid">
+        ${cat.list.map(em => `<button type="button" class="fp-ph-ebtn" data-ph-emo="${em}">${em}</button>`).join("")}
+      </div>
+    `;
+    pop.querySelectorAll("[data-ph-ecat]").forEach(b => {
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        activeEmojiCat = b.getAttribute("data-ph-ecat");
+        renderEmojiPopoverGrid();
+      });
+    });
+    pop.querySelectorAll("[data-ph-emo]").forEach(b => {
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        const em = b.getAttribute("data-ph-emo") || "";
+        const inp = document.getElementById("phMsgInput");
+        if (inp) {
+          const st = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
+          const en = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
+          inp.value = inp.value.slice(0, st) + em + inp.value.slice(en);
+          inp.focus();
+          inp.setSelectionRange(st + em.length, st + em.length);
+        }
+      });
+    });
+  }
+
+  function enhanceInboxComposerAndStream() {
+    const form = document.getElementById("phComposerForm");
+    if (form && !form._v40Enhanced) {
+      form._v40Enhanced = true;
+      const hi = isHi();
+
+      const tray = document.createElement("div");
+      tray.id = "phStagedTrayV40";
+      tray.className = "fp-ph-staged";
+      form.insertAdjacentElement("beforebegin", tray);
+
+      const epop = document.createElement("div");
+      epop.id = "phEmojiPopV40";
+      epop.className = "fp-ph-emojipop";
+      form.appendChild(epop);
+      renderEmojiPopoverGrid();
+
+      const tools = document.createElement("div");
+      tools.className = "fp-ph-tools";
+      tools.innerHTML = `
+        <button type="button" class="fp-ph-tbtn" id="phBtnEmoji" title="${hi ? "इमोजी जोड़ें" : "Add Emoji"}">😊</button>
+        <label class="fp-ph-tbtn" title="${hi ? "फ़ोटो भेजें" : "Add Photo"}">🖼️<input type="file" id="phInpPhoto" accept="image/*" style="display:none"></label>
+        <label class="fp-ph-tbtn" title="${hi ? "वीडियो भेजें" : "Add Video"}">🎬<input type="file" id="phInpVideo" accept="video/*" style="display:none"></label>
+        <label class="fp-ph-tbtn" title="${hi ? "फ़ाइल / PDF भेजें" : "Attach File / PDF"}">📎<input type="file" id="phInpFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,image/*" style="display:none"></label>
+      `;
+      form.insertAdjacentElement("afterbegin", tools);
+
+      document.getElementById("phBtnEmoji")?.addEventListener("click", e => {
+        e.stopPropagation();
+        emojiOpen = !emojiOpen;
+        epop.classList.toggle("open", emojiOpen);
+        document.getElementById("phBtnEmoji")?.classList.toggle("on", emojiOpen);
+      });
+
+      const handlePhotoFile = async f => {
+        if (!f) return;
+        const key = "phm_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        await putMediaBlobIdb(key, f);
+        const localUrl = URL.createObjectURL(f);
+        localBlobUrlCache[key] = localUrl;
+        const comp = await compressPhotoForInbox(f);
+        stagedAttachment = {
+          id: key, kind: "image", name: f.name || "photo.jpg", mime: f.type || "image/jpeg",
+          size: f.size, w: comp.w, h: comp.h, dur: 0, cloudData: comp.dataUrl, localUrl: localUrl
+        };
+        renderStagedAttachmentTray();
+        document.getElementById("phMsgInput")?.focus();
+      };
+
+      document.getElementById("phInpPhoto")?.addEventListener("change", e => {
+        const f = e.target.files && e.target.files[0];
+        if (f) handlePhotoFile(f);
+        e.target.value = "";
+      });
+
+      document.getElementById("phMsgInput")?.addEventListener("paste", e => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type.indexOf("image/") === 0) {
+            const f = items[i].getAsFile();
+            if (f) { e.preventDefault(); handlePhotoFile(f); break; }
+          }
+        }
+      });
+
+      document.getElementById("phInpVideo")?.addEventListener("change", async e => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!f) return;
+        const key = "phv_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        await putMediaBlobIdb(key, f);
+        const vMeta = await extractVideoPosterAndMeta(f);
+        localBlobUrlCache[key] = vMeta.localUrl;
+        const compactVid = await fileToDataUrlIfCompact(f, 24000);
+        stagedAttachment = {
+          id: key, kind: "video", name: f.name || "clip.mp4", mime: f.type || "video/mp4",
+          size: f.size, w: vMeta.w, h: vMeta.h, dur: vMeta.dur,
+          cloudData: compactVid || vMeta.poster, isFullCloudVid: Boolean(compactVid), localUrl: vMeta.localUrl
+        };
+        renderStagedAttachmentTray();
+        document.getElementById("phMsgInput")?.focus();
+      });
+
+      document.getElementById("phInpFile")?.addEventListener("change", async e => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!f) return;
+        if (f.type && f.type.indexOf("image/") === 0) { handlePhotoFile(f); return; }
+        const key = "phf_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        await putMediaBlobIdb(key, f);
+        const localUrl = URL.createObjectURL(f);
+        localBlobUrlCache[key] = localUrl;
+        const compactFile = await fileToDataUrlIfCompact(f, 23000);
+        stagedAttachment = {
+          id: key, kind: "file", name: f.name || "document.pdf", mime: f.type || "application/octet-stream",
+          size: f.size, w: 0, h: 0, dur: 0, cloudData: compactFile, localUrl: localUrl
+        };
+        renderStagedAttachmentTray();
+        document.getElementById("phMsgInput")?.focus();
+      });
+
+      form.addEventListener("submit", e => {
+        emojiOpen = false;
+        epop.classList.remove("open");
+        if (!stagedAttachment) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const a = stagedAttachment;
+        const inp = document.getElementById("phMsgInput");
+        const caption = (inp?.value || "").trim();
+        const metaPayload = {
+          id: a.id, kind: a.kind, name: a.name.slice(0, 64), mime: a.mime,
+          size: a.size, dur: a.dur || 0, fullVid: Boolean(a.isFullCloudVid),
+          src: a.cloudData || ""
+        };
+        const activeRow = document.querySelector("#phLeftListHost .fp-ph-row.active");
+        const peerHandle = activeRow?.getAttribute("data-ph-open-h")
+          || (document.querySelector(".fp-ph-rpsub")?.textContent || "").split("•")[0].replace("@", "").trim();
+        const peerName = document.querySelector(".fp-ph-rpname span")?.textContent?.trim() || peerHandle;
+
+        if (peerHandle && typeof window.fpSendDirectPayloadToPeer === "function") {
+          stagedAttachment = null;
+          if (inp) inp.value = "";
+          renderStagedAttachmentTray();
+          window.fpSendDirectPayloadToPeer(
+            { uid: "", username: peerHandle, name: peerName },
+            `[[FP_MEDIA:${JSON.stringify(metaPayload)}]]` + (caption ? `\n${caption}` : "")
+          );
+        }
+      }, true);
+
+      renderStagedAttachmentTray();
+    }
+
+    /* Clean Media Preview Summaries on Left Inbox List */
+    document.querySelectorAll("#phLeftListHost .fp-ph-rprev").forEach(prev => {
+      const t = prev.textContent || "";
+      if (t.includes("[[FP_MEDIA:")) {
+        const m = t.match(MEDIA_TAG_RE);
+        if (m) {
+          let o = {}; try { o = JSON.parse(m[1]); } catch (e) {}
+          const cap = t.replace(MEDIA_TAG_RE, "").trim();
+          const label = o.kind === "image" ? "🖼️ Photo" : (o.kind === "video" ? `🎬 Video (0:${String(o.dur || 0).padStart(2, "0")})` : `📎 ${o.name || "File"}`);
+          prev.textContent = label + (cap ? " • " + cap : "");
+        }
+      }
+    });
+
+    /* Hydrate Song Title Pill on Older Shared Post/Reel Cards Inside Inbox */
+    document.querySelectorAll("#phMessagesStream .dm-reel-card[data-ph-jump-post]").forEach(rc => {
+      if (rc.getAttribute("data-v40-song") === "1") return;
+      rc.setAttribute("data-v40-song", "1");
+      if (rc.querySelector(".dm-rc-song-pill")) return;
+      const pid = rc.getAttribute("data-ph-jump-post");
+      const posts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+      const p = posts.find(x => x && x.id === pid);
+      const sTitle = (p && p.musicTrack && p.musicTrack.title) ? String(p.musicTrack.title).trim() : "";
+      if (sTitle) {
+        rc.querySelector(".dm-rc-cap")?.insertAdjacentHTML("afterend", `<div class="dm-rc-song-pill">🎵 ${esc(sTitle)}</div>`);
+      }
+    });
+
+    /* Hydrate [[FP_MEDIA:...]] Bubbles Inside Chat Stream */
+    document.querySelectorAll("#phMessagesStream .fp-ph-bubble").forEach(bub => {
+      if (bub.getAttribute("data-v40-media") === "1") return;
+      const rawNode = bub.firstElementChild;
+      if (!rawNode) return;
+      const rawTxt = rawNode.textContent || "";
+      const m = rawTxt.match(MEDIA_TAG_RE);
+      if (!m) return;
+      bub.setAttribute("data-v40-media", "1");
+
+      let meta = {};
+      try { meta = JSON.parse(m[1]); } catch (e) {}
+      const caption = rawTxt.replace(MEDIA_TAG_RE, "").trim();
+
+      (async () => {
+        const idbUrl = await getMediaBlobUrlIdb(meta.id);
+        const bestSrc = idbUrl || meta.src || "";
+        let mediaHtml = "";
+
+        if (meta.kind === "image" && bestSrc) {
+          mediaHtml = `<div class="fp-dm-media-card"><img class="fp-dm-img" src="${esc(bestSrc)}" alt="${esc(meta.name || "Photo")}"></div>`;
+        } else if (meta.kind === "video") {
+          const canPlayStream = Boolean(idbUrl || meta.fullVid);
+          mediaHtml = canPlayStream
+            ? `<div class="fp-dm-media-card fp-dm-vid-wrap"><video class="fp-dm-vid" src="${esc(bestSrc)}" controls playsinline preload="metadata"></video><span class="fp-dm-vdur">🎬 0:${String(meta.dur || 0).padStart(2, "0")}</span></div>`
+            : `<div class="fp-dm-media-card fp-dm-vid-wrap">${bestSrc ? `<img class="fp-dm-img" src="${esc(bestSrc)}" alt="Video">` : ""}<span class="fp-dm-vdur">🎬 ${esc(meta.name || "Video")} • 0:${String(meta.dur || 0).padStart(2, "0")} (${fmtBytes(meta.size)})</span></div>`;
+        } else {
+          const ext = ((meta.name || "FILE").split(".").pop() || "FILE").toUpperCase().slice(0, 4);
+          mediaHtml = `
+            <div class="fp-dm-file-card">
+              <span class="fp-dm-fext">${esc(ext)}</span>
+              <div class="fp-dm-fmeta">
+                <strong>${esc(meta.name || "Document")}</strong>
+                <small>${esc(fmtBytes(meta.size))}</small>
+              </div>
+              ${bestSrc ? `<a class="fp-dm-fdl" href="${esc(bestSrc)}" download="${esc(meta.name || "file")}">⬇ Save</a>` : `<span style="font-size:.63rem;color:#64748b;font-weight:800">Sent ✓</span>`}
+            </div>`;
+        }
+
+        rawNode.innerHTML = mediaHtml + (caption ? `<div style="margin-top:5px;white-space:pre-wrap">${esc(caption)}</div>` : "");
+        rawNode.querySelector(".fp-dm-img")?.addEventListener("click", () => {
+          if (typeof openModal === "function" && bestSrc) openModal(bestSrc, meta.name || "Shared Photo");
+        });
+      })();
+    });
+  }
+
+  function runV40Pass() {
+    if (v40Busy) return;
+    v40Busy = true;
+    try {
+      enforceSingleActiveSection();
+      enhanceInboxComposerAndStream();
+    } finally {
+      Promise.resolve().then(() => { v40Busy = false; });
+    }
+  }
+
+  function bootV40() {
+    wireZeroGapVerticalSwitching();
+    upgradeShareStudioMusicTitleOnly();
+    runV40Pass();
+
+    document.addEventListener("click", e => {
+      if (emojiOpen && !e.target.closest("#phEmojiPopV40") && !e.target.closest("#phBtnEmoji")) {
+        emojiOpen = false;
+        document.getElementById("phEmojiPopV40")?.classList.remove("open");
+        document.getElementById("phBtnEmoji")?.classList.remove("on");
+      }
+    });
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => runV40Pass()).observe(document.body, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ["data-vertical", "class"]
+      });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV40, 110));
+  else setTimeout(bootV40, 110);
 })();

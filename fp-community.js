@@ -1469,7 +1469,7 @@
           railW?.classList.remove("rail-collapsed");
         } else if (sy > lastScrollY + 12) {
           fab?.classList.add("fab-hidden");
-          if (sy > 150) railW?.classList.add("rail-collapsed");
+          /* Keep sub-rail steady (zero header gap) */
         } else if (sy < lastScrollY - 10) {
           fab?.classList.remove("fab-hidden");
           railW?.classList.remove("rail-collapsed");
@@ -1845,9 +1845,9 @@
     stopAllCanvasAndVideos(); if (window.fpCommunityReels && window.fpCommunityReels.stop) window.fpCommunityReels.stop();
     flushImpressionsBatch();
     document.getElementById("fpTabVadBtn")?.classList.remove("on");
-    document.getElementById("vadTopicRailWrap").style.display = "none";
-    document.getElementById("vadSambadStage").style.display   = "none";
-    document.getElementById("vadFabCompose").style.display    = "none";
+    const rw = document.getElementById("vadTopicRailWrap"); if (rw) { rw.classList.remove("rail-collapsed"); rw.style.display = "none"; }
+    const st = document.getElementById("vadSambadStage");   if (st) { st.classList.remove("reels-mode", "deck-mode"); st.style.display = "none"; }
+    const fb = document.getElementById("vadFabCompose");    if (fb) fb.style.display = "none";
 
     if (targetMode === "crop") {
       document.body.setAttribute("data-vertical", "crop");
@@ -3050,19 +3050,11 @@
     const art = compMusicTrack.artUrl || "./icon-192.png";
     const isCompPlaying = Boolean(window.fpMusicStudio && window.fpMusicStudio.isPlayingTrack && window.fpMusicStudio.isPlayingTrack(compMusicTrack.id, "composer"));
     box.innerHTML = `
-      <div class="vs-song-card ${isCompPlaying ? "playing" : ""}" style="margin:0;cursor:pointer" id="vsCompSongCard">
-        <div class="vs-song-art-wrap">
-          <img src="${esc(art)}" alt="">
-          <span class="vs-song-play-ov">${isCompPlaying ? "⏸" : "▶"}</span>
-        </div>
-        <div class="vs-song-meta">
-          <div class="vs-song-title">
-            ${isCompPlaying ? '<span class="vs-eq-bars"><i></i><i></i><i></i></span>' : ic("music", 13)}
-            <span>${esc(compMusicTrack.title)}</span>
-          </div>
-          <div class="vs-song-artist">${esc(compMusicTrack.artist || compMusicTrack.sub || "Tap to preview")} • <b>${isCompPlaying ? "Playing 🔊" : "Tap to Play"}</b></div>
-        </div>
-        <button type="button" class="vs-song-act-pill" style="background:#334155;color:#fff" id="vsClrMusicBtn">✕</button>
+      <div class="vs-song-card title-only ${isCompPlaying ? "playing" : ""}" style="margin:0;cursor:pointer" id="vsCompSongCard">
+        <span class="vs-song-ic">${isCompPlaying ? '<span class="vs-eq-bars"><i></i><i></i><i></i></span>' : "🎵"}</span>
+        <span class="vs-song-only-title">${esc(compMusicTrack.title)}</span>
+        <span class="vs-song-mini-state">${isCompPlaying ? "⏸" : "▶"}</span>
+        <button type="button" class="vs-song-act-pill" style="background:rgba(255,255,255,.18);color:#fff;padding:1px 7px;height:20px;border-radius:99px;border:none;cursor:pointer" id="vsClrMusicBtn">✕</button>
       </div>`;
     document.getElementById("vsCompSongCard")?.addEventListener("click", async e => {
       if (e.target.closest("#vsClrMusicBtn")) return;
@@ -4185,23 +4177,22 @@
     let musicStripHtml = "";
     if (p.musicTrack && (p.musicTrack.id || p.musicTrack.title)) {
       const isPlayingThis = Boolean(window.fpMusicStudio && window.fpMusicStudio.isPlayingTrack && window.fpMusicStudio.isPlayingTrack(p.musicTrack.id, p.id));
-      const art = p.musicTrack.artUrl || p.authorAvatar || "./icon-192.png";
-      musicStripHtml = `
-        <div class="vs-song-card ${isPlayingThis ? "playing" : ""}" data-play-post-track="${esc(p.id)}">
-          <div class="vs-song-art-wrap">
-            <img src="${esc(art)}" alt="" loading="lazy">
-            <span class="vs-song-play-ov">${isPlayingThis ? "⏸" : "▶"}</span>
-          </div>
-          <div class="vs-song-meta">
-            <div class="vs-song-title">
-              ${isPlayingThis ? '<span class="vs-eq-bars"><i></i><i></i><i></i></span>' : ic("music", 13)}
-              <span>${esc(p.musicTrack.title)}</span>
-            </div>
-            <div class="vs-song-artist">${esc(p.musicTrack.artist || p.musicTrack.sub || (isHi ? "सुनने के लिए टैप करें" : "Tap to listen"))}</div>
-            <div class="vs-song-prog"><i data-song-prog="${esc(p.id)}" style="width:${isPlayingThis ? "45%" : "0%"}"></i></div>
-          </div>
-          <span class="vs-song-act-pill">${isPlayingThis ? (isHi ? "⏸ रोकें" : "⏸ Pause") : (isHi ? "▶ सुनें" : "▶ Play")}</span>
+      const pillMarkup = `
+        <div class="vs-song-card title-only ${mediaHtml ? "is-media-embedded" : ""} ${isPlayingThis ? "playing" : ""}" data-play-post-track="${esc(p.id)}" title="${isHi ? "सुनने के लिए टैप करें" : "Tap to play / pause"}">
+          <span class="vs-song-ic">${isPlayingThis ? '<span class="vs-eq-bars"><i></i><i></i><i></i></span>' : "🎵"}</span>
+          <span class="vs-song-only-title">${esc(p.musicTrack.title)}</span>
+          <span class="vs-song-mini-state">${isPlayingThis ? "⏸" : "▶"}</span>
         </div>`;
+      if (mediaHtml) {
+        const lastDiv = mediaHtml.lastIndexOf("</div>");
+        if (lastDiv !== -1) {
+          mediaHtml = mediaHtml.slice(0, lastDiv) + pillMarkup + mediaHtml.slice(lastDiv);
+        } else {
+          musicStripHtml = pillMarkup;
+        }
+      } else {
+        musicStripHtml = pillMarkup;
+      }
     }
 
     let pollHtml = "";
@@ -4364,7 +4355,9 @@
             <img class="vs-av-img" src="${esc(myAv)}" alt="">
           </div>
           <button type="button" class="vs-slim-trigger" id="vsQuickTextTrigger">
-            ${isHi ? "अपडेट, रील या सवाल साझा करें..." : "Share a field update, Reel, or question..."}
+            ${(profile && profile.name)
+              ? (isHi ? `@${normalizeHandle(profile.username, profile.name, profile.uid)} • अपडेट, रील या सवाल लिखें...` : `@${normalizeHandle(profile.username, profile.name, profile.uid)} • Share tip, Reel, or question...`)
+              : (isHi ? "अपडेट, रील या सवाल साझा करें..." : "Share a field update, Reel, or question...")}
           </button>
           <button type="button" class="vs-comp-pill-cta" id="vsQuickPostCta">
             ${ic("plus", 14)} <span>${isHi ? "पोस्ट" : "Post"}</span>
@@ -4921,8 +4914,8 @@
       stopAllCanvasAndVideos(); if (window.fpCommunityReels && window.fpCommunityReels.stop) window.fpCommunityReels.stop();
       flushImpressionsBatch();
       document.getElementById("fpTabVadBtn")?.classList.remove("on");
-      const rw = document.getElementById("vadTopicRailWrap"); if (rw) rw.style.display = "none";
-      const st = document.getElementById("vadSambadStage");   if (st) st.style.display = "none";
+      const rw = document.getElementById("vadTopicRailWrap"); if (rw) { rw.classList.remove("rail-collapsed"); rw.style.display = "none"; }
+      const st = document.getElementById("vadSambadStage");   if (st) { st.classList.remove("reels-mode", "deck-mode"); st.style.display = "none"; }
       const fb = document.getElementById("vadFabCompose");    if (fb) fb.style.display = "none";
     },
     closeComposer: closeComposer,

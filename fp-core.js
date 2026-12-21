@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-21-v39.0";
+const ASSET_VERSION = "2026-12-21-v40.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -5925,7 +5925,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
       /* Magazine-Grade 3D Studio News Card */
       .nscard{border-radius:20px;border:1px solid rgba(15,23,42,.08);box-shadow:0 10px 30px rgba(11,34,24,.12),0 2px 6px rgba(15,23,42,.05)}
-      .npic-wrap{position:relative;height:39.5%;min-height:158px;max-height:232px;background:#071d14;overflow:hidden;flex-shrink:0}
+      .npic-wrap{position:relative;height:34.5%;min-height:134px;max-height:204px;background:#071d14;overflow:hidden;flex-shrink:0}
       .npic-wrap img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.01)}
       .npic-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,18,12,.74) 0%,rgba(5,18,12,.06) 38%,rgba(5,18,12,.22) 64%,rgba(5,18,12,.88) 100%);pointer-events:none}
       .npic-top{position:absolute;top:9px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:2}

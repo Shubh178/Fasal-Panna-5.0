@@ -5655,3 +5655,122 @@ body[data-vertical="crop"] #stageWrap{display: block!important}
   background: #059669; color: #ffffff; font-size: .65rem; font-weight: 900;
   cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; flex-shrink: 0;
 }
+
+/* =====================================================================
+   FASAL PANNA v41.0 — SEEN RECEIPTS (✓✓), 2-WAY MESSAGE EDIT/UNSEND
+   & FULL-VIEWPORT 100dvh LIVE HD CAMERA STUDIO
+   ===================================================================== */
+.fp-ph-bubble{position: relative}
+.fp-dm-rcpt-seen{color: #a7f3d0; font-weight: 900}
+.fp-ph-bubble.theirs .fp-dm-rcpt-seen{color: #059669}
+.fp-dm-edited-tag{font-style: italic; opacity: .88; margin-right: 3px}
+.fp-dm-actbar{display: inline-flex; align-items: center; gap: 4px; margin-left: 6px}
+.fp-dm-abtn{
+  border: none; background: rgba(255,255,255,.18); color: #ffffff;
+  border-radius: 6px; padding: 1px 5.5px; font-size: .62rem; font-weight: 800;
+  cursor: pointer; line-height: 1.3;
+}
+.fp-dm-abtn:hover{background: rgba(255,255,255,.32)}
+.fp-dm-edit-banner{
+  display: none; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 12px; background: #eff6ff; border-top: 1.5px solid #60a5fa;
+  font-size: .72rem; font-weight: 850; color: #1e3a8a;
+}
+.fp-dm-edit-banner.show{display: flex}
+.fp-dm-edit-cancel{
+  border: 1px solid #93c5fd; background: #ffffff; color: #1d4ed8;
+  border-radius: 999px; padding: 2px 9px; font-size: .65rem; font-weight: 900; cursor: pointer;
+}
+.fp-dm-trunc-card{
+  background: rgba(15, 23, 42, 0.86); color: #f8fafc;
+  border: 1px solid rgba(147, 197, 253, 0.38); border-radius: 11px;
+  padding: 8px 10px; font-size: .73rem; display: flex; flex-direction: column; gap: 3px;
+}
+
+/* Full-Viewport 100dvh Live HD Camera Studio (#fpFullCamStudio) */
+#fpFullCamStudio{
+  position: fixed; inset: 0; z-index: 170;
+  background: #020617; color: #ffffff;
+  display: none; flex-direction: column; justify-content: space-between;
+  user-select: none; -webkit-user-select: none;
+}
+#fpFullCamStudio.open{display: flex}
+.fpcam-stage{position: absolute; inset: 0; overflow: hidden; background: #000}
+.fpcam-vid, .fpcam-rev-media{width: 100%; height: 100%; object-fit: cover; display: block}
+.fpcam-vid.mirrored{transform: scaleX(-1)}
+.fpcam-grid{
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.18) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+}
+.fpcam-grid.off{display: none}
+.fpcam-top{
+  position: relative; z-index: 5;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px;
+  background: linear-gradient(180deg, rgba(2,6,23,.82), transparent);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.fpcam-badge{
+  background: rgba(15,23,42,.72); border: 1px solid rgba(110,231,183,.45);
+  color: #ecfdf5; border-radius: 999px; padding: 5px 11px;
+  font-size: .71rem; font-weight: 850; backdrop-filter: blur(8px);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.fpcam-badge.rec{background: rgba(220,38,38,.88); border-color: #fca5a5}
+.fpcam-orb{
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.26); background: rgba(15,23,42,.66);
+  color: #ffffff; font-size: .95rem; font-weight: 900; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(8px);
+}
+.fpcam-orb.on{background: #2563eb; border-color: #93c5fd}
+.fpcam-bot{
+  position: relative; z-index: 5;
+  padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(0deg, rgba(2,6,23,.9) 0%, rgba(2,6,23,.55) 68%, transparent 100%);
+  display: flex; flex-direction: column; align-items: center; gap: 13px;
+}
+.fpcam-modes{
+  display: inline-flex; background: rgba(15,23,42,.75);
+  border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 3px; gap: 3px;
+}
+.fpcam-mbtn{
+  height: 30px; padding: 0 14px; border: none; border-radius: 999px;
+  background: transparent; color: #cbd5e1; font-size: .73rem; font-weight: 850; cursor: pointer;
+}
+.fpcam-mbtn.on{background: #ffffff; color: #0f172a}
+.fpcam-shutter-row{
+  width: 100%; max-width: 360px;
+  display: flex; align-items: center; justify-content: space-around;
+}
+.fpcam-shutter{
+  width: 72px; height: 72px; border-radius: 50%;
+  border: 4px solid #ffffff; background: rgba(255,255,255,.22);
+  padding: 5px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: transform .12s ease;
+}
+.fpcam-shutter:active{transform: scale(.92)}
+.fpcam-shutter-core{
+  width: 100%; height: 100%; border-radius: 50%; background: #ffffff;
+  transition: all .16s ease;
+}
+.fpcam-shutter.video-mode .fpcam-shutter-core{background: #ef4444}
+.fpcam-shutter.recording .fpcam-shutter-core{
+  width: 52%; height: 52%; border-radius: 8px; background: #ef4444;
+}
+.fpcam-subpill{
+  height: 38px; padding: 0 13px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.25); background: rgba(15,23,42,.72);
+  color: #ffffff; font-size: .73rem; font-weight: 850; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.fpcam-rev-bar{display: none; width: 100%; max-width: 380px; gap: 10px}
+.fpcam-rev-bar.show{display: grid; grid-template-columns: 1fr 1.35fr}
+.fpcam-rbtn{
+  height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3);
+  background: rgba(15,23,42,.8); color: #fff; font-size: .82rem; font-weight: 900; cursor: pointer;
+}
+.fpcam-rbtn.use{background: linear-gradient(135deg, #10b981, #059669); border-color: #6ee7b7}

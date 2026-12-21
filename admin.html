@@ -656,6 +656,32 @@
       <div class="kpi-grid" id="vsAdminKpis" style="margin-bottom:0"></div>
     </div>
 
+    <div class="panel" style="margin-bottom:16px;border-color:#a7f3d0;background:linear-gradient(135deg,#ecfdf5,#ffffff)">
+      <div class="panel-hdr" style="margin-bottom:8px">
+        <div>
+          <h3 style="color:#064e3b">☁️ Supabase HD Media Storage (512px DPs • 1600px Photos • Full Video Reels • PDFs)</h3>
+          <small style="color:#047857">Save your Supabase Project URL &amp; Public Anon/Publishable Key once below — every Fasal Panna visitor will upload HD media directly to your Supabase bucket.</small>
+        </div>
+        <button class="btn" type="button" onclick="copyAdminSupabaseSql()">📋 Copy Bucket SQL</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1.3fr 1.5fr 0.7fr auto;gap:8px;align-items:end;flex-wrap:wrap">
+        <div>
+          <label style="font-size:.68rem;font-weight:800;color:#064e3b;display:block;margin-bottom:3px">Supabase Project URL</label>
+          <input type="url" class="f-inp" id="admSbUrl" placeholder="https://xxxx.supabase.co" style="height:36px">
+        </div>
+        <div>
+          <label style="font-size:.68rem;font-weight:800;color:#064e3b;display:block;margin-bottom:3px">Public Anon / Publishable Key</label>
+          <input type="text" class="f-inp" id="admSbKey" placeholder="sb_publishable_... or eyJhbGci..." style="height:36px">
+        </div>
+        <div>
+          <label style="font-size:.68rem;font-weight:800;color:#064e3b;display:block;margin-bottom:3px">Bucket</label>
+          <input type="text" class="f-inp" id="admSbBucket" value="fasal-media" style="height:36px">
+        </div>
+        <button class="btn pri" type="button" id="admSbSaveBtn" style="height:36px" onclick="saveAdminSupabaseMediaCfg()">☁️ Save Globally</button>
+      </div>
+      <div id="admSbMsg" style="font-size:.73rem;font-weight:800;color:#065f46;margin-top:6px"></div>
+    </div>
+
     <div class="grid-2" style="margin-bottom:16px">
       <div class="panel">
         <div class="panel-hdr">
@@ -750,7 +776,7 @@ async function autoDetectConfiguredEndpoint(){
 
   if(!savedUrl){
     try {
-      const res = await fetch("./fp-core.js?v=41.0", { cache: "no-store" });
+      const res = await fetch("./fp-core.js?v=42.0", { cache: "no-store" });
       if(res.ok){
         const txt = await res.text();
         const m = txt.match(/analyticsEndpoint\s*:\s*["'](https:\/\/script\.google\.com\/[^"']+)["']/);
@@ -1586,6 +1612,17 @@ function renderVadSambadAdmin(){
     `;
   }
 
+  if (d.supabaseConfig) {
+    const uEl = document.getElementById("admSbUrl");
+    const kEl = document.getElementById("admSbKey");
+    const bEl = document.getElementById("admSbBucket");
+    const mEl = document.getElementById("admSbMsg");
+    if (uEl && !uEl.value) uEl.value = d.supabaseConfig.url || "";
+    if (kEl && !kEl.value) kEl.value = d.supabaseConfig.anonKey || "";
+    if (bEl && d.supabaseConfig.bucket) bEl.value = d.supabaseConfig.bucket;
+    if (mEl) mEl.textContent = "🟢 Active Global Supabase Media Bucket: " + d.supabaseConfig.url + " (" + (d.supabaseConfig.bucket || "fasal-media") + ")";
+  }
+
   const uTb = document.getElementById("vsUsersTbody");
   if(uTb){
     const uList = vs.users || [];
@@ -1666,6 +1703,33 @@ async function runVsModAction(modAction, targetId){
 }
 
 autoDetectConfiguredEndpoint();
+
+async function copyAdminSupabaseSql(){
+  const sql = "insert into storage.buckets (id, name, public, file_size_limit) values ('fasal-media', 'fasal-media', true, 52428800) on conflict (id) do update set public = true, file_size_limit = 52428800;\ndrop policy if exists \"fasal_media_public_read\" on storage.objects;\ncreate policy \"fasal_media_public_read\" on storage.objects for select to public using (bucket_id = 'fasal-media');\ndrop policy if exists \"fasal_media_public_insert\" on storage.objects;\ncreate policy \"fasal_media_public_insert\" on storage.objects for insert to public with check (bucket_id = 'fasal-media');";
+  try { await navigator.clipboard.writeText(sql); alert("Copied Supabase Bucket SQL! Run it once in Supabase -> SQL Editor."); } catch(e){}
+}
+
+async function saveAdminSupabaseMediaCfg(){
+  const url = (document.getElementById("admSbUrl")?.value || "").trim().replace(/\/+$/, "");
+  const anonKey = (document.getElementById("admSbKey")?.value || "").trim();
+  const bucket = (document.getElementById("admSbBucket")?.value || "fasal-media").trim() || "fasal-media";
+  const msg = document.getElementById("admSbMsg");
+  const btn = document.getElementById("admSbSaveBtn");
+  if (!activeUrl || !activeKey) { if (msg) msg.textContent = "⚠️ Connect your Google Sheet with Admin Passkey first."; return; }
+  btn.disabled = true; btn.textContent = "Saving...";
+  try {
+    const res = await callGasApi(activeUrl, { action: "media_config_save", key: activeKey, url: url, anonKey: anonKey, bucket: bucket }, 15000);
+    if (res && res.ok) {
+      if (msg) msg.textContent = res.cleared ? "Cleared Supabase config." : ("🟢 Saved globally! All devices now upload HD media to " + url);
+    } else {
+      if (msg) msg.textContent = "⚠️ " + ((res && res.error) || "Could not save config.");
+    }
+  } catch (err) {
+    if (msg) msg.textContent = "⚠️ " + (err.message || err);
+  } finally {
+    btn.disabled = false; btn.textContent = "☁️ Save Globally";
+  }
+}
 </script>
 </body>
 </html>

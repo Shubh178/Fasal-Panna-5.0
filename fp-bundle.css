@@ -5774,3 +5774,84 @@ body[data-vertical="crop"] #stageWrap{display: block!important}
   background: rgba(15,23,42,.8); color: #fff; font-size: .82rem; font-weight: 900; cursor: pointer;
 }
 .fpcam-rbtn.use{background: linear-gradient(135deg, #10b981, #059669); border-color: #6ee7b7}
+
+/* =====================================================================
+   FASAL PANNA v42.0 — SPACIOUS COMMUNITY UI, OPTION-CHOSEN CONTENT CHIPS
+   & MOBILE-KEYBOARD-SAFE 3-SLOT INBOX COMPOSER
+   ===================================================================== */
+.vs-feed-col{gap: 13px!important; padding-bottom: 24px!important}
+.vs-card.clean-card{
+  border-radius: 19px!important;
+  border: 1px solid rgba(15, 23, 42, 0.07)!important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05)!important;
+}
+.vs-card-hdr.clean-hdr{padding: 13px 15px 7px!important}
+.vs-text-wrap{padding: 3px 15px 10px!important}
+.vs-text{font-size: .855rem!important; line-height: 1.54!important; color: #0f172a!important}
+.vs-media-wrap{margin: 4px 14px 10px!important; border-radius: 16px!important}
+.vs-sleek-bar{padding: 7px 13px 9px!important}
+
+.vs-sbtn.qreact{font-size: .75rem; gap: 3px}
+.vs-sbtn.qreact.on{color: #059669!important; background: #ecfdf5!important; border-radius: 999px; padding: 0 7px}
+
+.vs-prompt-starters{
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 7px; padding-bottom: 2px;
+}
+.vs-prompt-starters::-webkit-scrollbar{display: none}
+.vs-pstart-chip{
+  height: 27px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8;
+  font-size: .67rem; font-weight: 800; white-space: nowrap; cursor: pointer; flex-shrink: 0;
+}
+
+.v42-tune-chip{background: #eff6ff!important; border-color: #93c5fd!important; color: #1d4ed8!important; font-weight: 850!important}
+.v42-pchip{
+  height: 32px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b;
+  font-size: .74rem; font-weight: 800; cursor: pointer;
+}
+.v42-pchip.on{background: #2563eb; border-color: #2563eb; color: #ffffff; box-shadow: 0 3px 10px rgba(37,99,235,.25)}
+
+/* Mobile-Keyboard-Safe 3-Slot Inbox Composer (Send ➤ Always Visible!) */
+.fp-ph-composer{
+  display: flex!important; align-items: center!important; gap: 6px!important;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px))!important;
+  width: 100%!important; box-sizing: border-box!important;
+}
+.fp-ph-composer .fp-ph-tools{display: none!important}
+.fp-ph-v42-left{display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0}
+.fp-ph-plusbtn, .fp-ph-emobtn{
+  width: 35px; height: 35px; border-radius: 50%;
+  border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b;
+  font-size: 1rem; font-weight: 900; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: transform .14s ease, background .14s ease;
+}
+.fp-ph-plusbtn.on{background: #2563eb; border-color: #2563eb; color: #fff; transform: rotate(45deg)}
+.fp-ph-composer #phMsgInput{
+  flex: 1 1 0%!important; min-width: 0!important; width: 100%!important;
+  height: 38px!important; padding: 0 13px!important; font-size: .82rem!important;
+}
+.fp-ph-composer .fp-ph-sendbtn{flex-shrink: 0!important; height: 38px!important}
+@media (max-width: 480px) {
+  .fp-ph-attachbar{display: none!important}
+  .fp-ph-composer .fp-ph-sendbtn{
+    width: 40px!important; min-width: 40px!important; padding: 0!important; border-radius: 50%!important;
+  }
+}
+.fp-ph-attachpop{
+  position: absolute; left: 10px; right: 10px; bottom: 56px; z-index: 42;
+  max-width: 360px; background: rgba(255,255,255,.98);
+  border: 1.5px solid #bfdbfe; border-radius: 18px;
+  box-shadow: 0 18px 42px rgba(15,23,42,.22);
+  padding: 10px; display: none; grid-template-columns: repeat(4, 1fr); gap: 7px;
+  backdrop-filter: blur(10px);
+}
+.fp-ph-attachpop.open{display: grid}
+.fp-ph-apitem{
+  border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 12px;
+  padding: 8px 4px; cursor: pointer; display: flex; flex-direction: column;
+  align-items: center; gap: 4px; font-size: .65rem; font-weight: 850; color: #0f172a;
+}
+.fp-ph-apitem:hover{background: #eff6ff; border-color: #93c5fd}
+.fp-ph-apitem span:first-child{font-size: 1.15rem; line-height: 1}

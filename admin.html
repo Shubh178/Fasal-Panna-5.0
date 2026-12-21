@@ -662,7 +662,10 @@
           <h3 style="color:#064e3b">☁️ Supabase HD Media Storage (512px DPs • 1600px Photos • Full Video Reels • PDFs)</h3>
           <small style="color:#047857">Save your Supabase Project URL &amp; Public Anon/Publishable Key once below — every Fasal Panna visitor will upload HD media directly to your Supabase bucket.</small>
         </div>
-        <button class="btn" type="button" onclick="copyAdminSupabaseSql()">📋 Copy Bucket SQL</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn" type="button" onclick="openSupabaseBucketDashboard()">↗ Open Supabase Bucket</button>
+          <button class="btn" type="button" onclick="copyAdminSupabaseSql()">📋 Copy Bucket SQL</button>
+        </div>
       </div>
       <div style="display:grid;grid-template-columns:1.3fr 1.5fr 0.7fr auto;gap:8px;align-items:end;flex-wrap:wrap">
         <div>
@@ -684,10 +687,14 @@
 
     <div class="grid-2" style="margin-bottom:16px">
       <div class="panel">
-        <div class="panel-hdr">
+        <div class="panel-hdr" style="flex-wrap:wrap;gap:8px">
           <div>
             <h3>🪪 Community Profiles &amp; Verification</h3>
-            <small>Grant or revoke blue Verified ✓ badges for Experts, Dealers &amp; FPOs</small>
+            <small>Grant or revoke blue Verified ✓ badges, block spam accounts, or export CSV</small>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <input type="search" class="f-inp" id="vsUserSearchInp" placeholder="Search @handle, name, city..." oninput="renderVadSambadAdmin()" style="height:31px;width:175px;font-size:.74rem">
+            <button type="button" class="btn" style="height:31px;font-size:.73rem" onclick="exportVsUsersCsv()">⬇ Members CSV</button>
           </div>
         </div>
         <div class="tbl-wrap">
@@ -731,10 +738,14 @@
     </div>
 
     <div class="panel">
-      <div class="panel-hdr">
+      <div class="panel-hdr" style="flex-wrap:wrap;gap:8px">
         <div>
           <h3>📌 Community Posts, Impressions &amp; Global Pinning</h3>
-          <small>Feature high-impact crop trials at the top of Vad Sambad or remove spam</small>
+          <small>Feature high-impact crop trials at the top of Community or remove spam</small>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <input type="search" class="f-inp" id="vsPostSearchInp" placeholder="Filter posts or author..." oninput="renderVadSambadAdmin()" style="height:31px;width:185px;font-size:.74rem">
+          <button type="button" class="btn" style="height:31px;font-size:.73rem" onclick="exportVsPostsCsv()">⬇ Posts CSV</button>
         </div>
       </div>
       <div class="tbl-wrap">
@@ -1612,20 +1623,22 @@ function renderVadSambadAdmin(){
     `;
   }
 
-  if (d.supabaseConfig) {
+  const sbCfg = activeSummary && activeSummary.supabaseConfig;
+  if (sbCfg) {
     const uEl = document.getElementById("admSbUrl");
     const kEl = document.getElementById("admSbKey");
     const bEl = document.getElementById("admSbBucket");
     const mEl = document.getElementById("admSbMsg");
-    if (uEl && !uEl.value) uEl.value = d.supabaseConfig.url || "";
-    if (kEl && !kEl.value) kEl.value = d.supabaseConfig.anonKey || "";
-    if (bEl && d.supabaseConfig.bucket) bEl.value = d.supabaseConfig.bucket;
-    if (mEl) mEl.textContent = "🟢 Active Global Supabase Media Bucket: " + d.supabaseConfig.url + " (" + (d.supabaseConfig.bucket || "fasal-media") + ")";
+    if (uEl && !uEl.value) uEl.value = sbCfg.url || "";
+    if (kEl && !kEl.value) kEl.value = sbCfg.anonKey || "";
+    if (bEl && sbCfg.bucket) bEl.value = sbCfg.bucket;
+    if (mEl) mEl.textContent = "🟢 Active Global Supabase Media Bucket: " + sbCfg.url + " (" + (sbCfg.bucket || "fasal-media") + ")";
   }
 
   const uTb = document.getElementById("vsUsersTbody");
   if(uTb){
-    const uList = vs.users || [];
+    const uQ = (document.getElementById("vsUserSearchInp")?.value || "").trim().toLowerCase().replace(/^@+/, "");
+    const uList = (vs.users || []).filter(u => !uQ || `${u.username||""} ${u.name||""} ${u.role||""} ${u.location||""} ${u.position||""}`.toLowerCase().includes(uQ));
     uTb.innerHTML = uList.length ? uList.map(u => `<tr>
       <td><strong>${esc(u.name)}</strong> ${u.username ? `<span style="color:#2563eb;font-size:.73rem;font-weight:800">@${esc(u.username)}</span>` : ""} ${u.verified ? '<span class="pill pwa">✓ Verified</span>' : ''} ${u.verifiedVia ? `<span class="pill apk">🔒 ${esc(u.verifiedVia.toUpperCase())}</span>` : ""}<small style="display:block;color:var(--mut)">${esc(u.position || "")}${u.emailMask ? " • " + esc(u.emailMask) : ""}${u.mobileMask ? " • " + esc(u.mobileMask) : ""}</small></td>
       <td style="text-transform:uppercase;font-size:.72rem;font-weight:800">${esc(u.role)}</td>
@@ -1652,7 +1665,8 @@ function renderVadSambadAdmin(){
 
   const pTb = document.getElementById("vsPostsTbody");
   if(pTb){
-    const pList = vs.posts || [];
+    const pQ = (document.getElementById("vsPostSearchInp")?.value || "").trim().toLowerCase();
+    const pList = (vs.posts || []).filter(p => !pQ || `${p.authorName||""} ${p.role||""} ${p.text||""} ${p.mediaType||""}`.toLowerCase().includes(pQ));
     pTb.innerHTML = pList.length ? pList.map(p => `<tr>
       <td style="white-space:nowrap;font-size:.73rem;color:var(--mut)">${esc(p.createdAt)}</td>
       <td><strong>${esc(p.authorName)}</strong><small style="display:block;color:var(--mut);text-transform:uppercase">${esc(p.role)}</small></td>
@@ -1729,6 +1743,32 @@ async function saveAdminSupabaseMediaCfg(){
   } finally {
     btn.disabled = false; btn.textContent = "☁️ Save Globally";
   }
+}
+
+function exportVsUsersCsv(){
+  const list = (activeSummary && activeSummary.vadSambad && activeSummary.vadSambad.users) || [];
+  downloadCsv(
+    `fasal-panna-community-members-${new Date().toISOString().slice(0,10)}.csv`,
+    ["User ID","Username","Full Name","Role","Position","Location","WhatsApp","Verified","Verified Via","Email (Masked)","Mobile (Masked)","Status","Updated IST"],
+    list.map(u => [u.uid, "@" + (u.username||""), u.name, u.role, u.position, u.location, u.whatsapp, u.verified ? "YES" : "NO", u.verifiedVia||"", u.emailMask||"", u.mobileMask||"", u.status||"ACTIVE", u.updatedAt||""])
+  );
+}
+
+function exportVsPostsCsv(){
+  const list = (activeSummary && activeSummary.vadSambad && activeSummary.vadSambad.posts) || [];
+  downloadCsv(
+    `fasal-panna-community-posts-${new Date().toISOString().slice(0,10)}.csv`,
+    ["Post ID","Created IST","User ID","Author Name","Role","Media Type","Excerpt","Impressions","Likes","Comments","Reposts","Pins","Global Pinned","Status"],
+    list.map(p => [p.id, p.createdAt, p.uid, p.authorName, p.role, p.mediaType, p.text, p.impressions, p.likes, p.comments, p.reposts, p.pins, p.globalPinned ? "YES" : "NO", p.status])
+  );
+}
+
+function openSupabaseBucketDashboard(){
+  const rawUrl = (document.getElementById("admSbUrl")?.value || (activeSummary && activeSummary.supabaseConfig && activeSummary.supabaseConfig.url) || "https://vtsbvpebwbacgrrybewz.supabase.co").trim();
+  const m = rawUrl.match(/https:\/\/([a-z0-9-]+)\.supabase\.co/i);
+  const ref = m ? m[1] : "vtsbvpebwbacgrrybewz";
+  const bkt = (document.getElementById("admSbBucket")?.value || "fasal-media").trim() || "fasal-media";
+  window.open(`https://supabase.com/dashboard/project/${encodeURIComponent(ref)}/storage/buckets/${encodeURIComponent(bkt)}`, "_blank", "noopener");
 }
 </script>
 </body>

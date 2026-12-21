@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-21-v31.0";
+const ASSET_VERSION = "2026-12-21-v33.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -2911,6 +2911,7 @@ function openSheet(id){
   } else if(id==="weatherSheet"){
     renderWeatherSheet();
   }
+  if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(20);
 }
 function closeSheets(){
   document.querySelectorAll(".sheet-backdrop").forEach(s => s.classList.remove("open"));
@@ -3095,6 +3096,7 @@ function finish3DRig(commit){
     updateDots();
     flipState.active = false;
     isAnimating = false;
+    if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(15);
   }, 355);
 }
 
@@ -3719,6 +3721,7 @@ function renderAll(){
   ).join("");
 
   syncUrlHashQuietly();
+  if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(20);
 
   /* Instant single-hop fallback to crisp organHeroSvg if ./assets/*.webp isn't present */
   host.querySelectorAll("img[id^='img-']").forEach(img => {
@@ -5049,6 +5052,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   }
 
   function warmTranslationsAroundCursor() {
+    if (window.fpIndicLang && window.fpIndicLang.isRegionalActive && window.fpIndicLang.isRegionalActive()) {
+      window.fpIndicLang.refreshNow(20);
+      return;
+    }
     const lg = getLang();
     const list = getFilteredStories();
     if (!list.length) return;
@@ -5072,7 +5079,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const slideEl = document.querySelector(`#newsSlidesHost .slide[data-sid="${safeAttrSelectorVal(storyId)}"]`);
     if (!slideEl) return;
 
-    const titleTxt = isHi ? (st.title?.hi || st.title?.en) : (st.title?.en || st.title?.hi);
+    const titleTxt = String((isHi ? (st.title?.hi || st.title?.en) : (st.title?.en || st.title?.hi)) || "").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&#8217;/gi, "'");
     const sum60    = capTo60Words(isHi ? (st.summary?.hi || st.summary?.en) : (st.summary?.en || st.summary?.hi), titleTxt);
     const wCount   = countWords(sum60);
     const tkTxt    = (st.takeaway && st.takeaway[isHi ? "hi" : "en"]) || defaultTakeawayForTopic(st.topic, isHi);
@@ -5349,7 +5356,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       if (!data || data.status !== "ok" || !Array.isArray(data.items)) return;
 
       data.items.slice(0, 7).forEach((it, idx) => {
-        let rawTitle = String(it.title || "").trim();
+        let rawTitle = String(it.title || "").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&#8217;/gi, "'").replace(/&#8211;|&#8212;/gi, "–").trim();
         let publisher = feed.defaultSource;
         const dashIdx = rawTitle.lastIndexOf(" - ");
         if (dashIdx > 18) {
@@ -6015,11 +6022,12 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       window.toggleLang._fpNewsV16 = true;
     }
 
-    /* 2. Backup MutationObserver on #langBtn text */
+    /* 2. Backup MutationObserver on #langBtn text (yields to v32 Pan-India Engine) */
     const langBtn = document.getElementById("langBtn");
     if (langBtn && typeof MutationObserver !== "undefined") {
       let lastBtnTxt = langBtn.textContent;
       const obs = new MutationObserver(() => {
+        if (window.fpIndicLang) return;
         if (langBtn.textContent !== lastBtnTxt) {
           lastBtnTxt = langBtn.textContent;
           onAppLanguageChanged();
@@ -6087,13 +6095,17 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   }
 
   function syncNewsChromeLabels() {
+    const isReg = Boolean(window.fpIndicLang && window.fpIndicLang.isRegionalActive && window.fpIndicLang.isRegionalActive());
     const isHi = getLang() === "hi";
-    const cLbl = document.getElementById("fpLblCropTab");
-    const nLbl = document.getElementById("fpLblNewsTab");
-    if (cLbl) cLbl.textContent = isHi ? "फ़सल व IPM गाइड" : "Crop & IPM Guide";
-    if (nLbl) nLbl.textContent = isHi ? "लाइव 60w ख़बरें" : "Live 60w News";
+    if (!isReg) {
+      const cLbl = document.getElementById("fpLblCropTab");
+      const nLbl = document.getElementById("fpLblNewsTab");
+      if (cLbl) cLbl.textContent = isHi ? "फ़सल गाइड" : "Crop Guide";
+      if (nLbl) nLbl.textContent = isHi ? "60w ख़बरें" : "60w News";
+    }
     updateModeBadgeCount();
     renderNewsTopicRail();
+    if (isReg && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(20);
   }
 
   function switchTab(mode) {
@@ -6226,7 +6238,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     host.innerHTML = list.map((st, idx) => {
       applyCachedTranslationsToStory(st);
       const needsTr  = storyNeedsTranslation(st, isHi ? "hi" : "en");
-      const titleTxt = isHi ? (st.title?.hi || st.title?.en) : (st.title?.en || st.title?.hi);
+      const titleTxt = String((isHi ? (st.title?.hi || st.title?.en) : (st.title?.en || st.title?.hi)) || "").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&#8217;/gi, "'");
       const rawSum   = isHi ? (st.summary?.hi || st.summary?.en) : (st.summary?.en || st.summary?.hi);
       const sum60    = capTo60Words(rawSum, titleTxt);
       const wCount   = countWords(sum60);
@@ -6240,7 +6252,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       const pinHtml  = st.pinned
         ? `<span class="npin-badge">📌 ${isHi ? "पिन" : "PINNED"}</span>`
         : "";
-      const trStatusChip = (needsTr && navigator.onLine)
+      const isRegIndic = Boolean(window.fpIndicLang && window.fpIndicLang.isRegionalActive && window.fpIndicLang.isRegionalActive());
+      const trStatusChip = (!isRegIndic && needsTr && navigator.onLine)
         ? `<span class="ntr-chip">🌐 ${isHi ? "हिंदी अनुवाद लोड हो रहा है..." : "Translating to English..."}</span>`
         : "";
 

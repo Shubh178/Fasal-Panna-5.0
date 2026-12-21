@@ -649,7 +649,10 @@
         const t = state.elapsed;
         const pct = Math.min(100, (t / maxSec) * 100);
         if (progEl) progEl.style.width = pct.toFixed(1) + "%";
-        if (timerEl) timerEl.textContent = `0:${String(Math.floor(t)).padStart(2, "0")} / 0:${String(Math.round(maxSec)).padStart(2, "0")}`;
+        if (timerEl) {
+          const clk = `0:${String(Math.floor(t)).padStart(2, "0")} / 0:${String(Math.round(maxSec)).padStart(2, "0")}`;
+          if (state.lastClk !== clk) { state.lastClk = clk; timerEl.textContent = clk; }
+        }
 
         const W = cv.width, H = cv.height;
         const grd = ctx.createLinearGradient(0, 0, 0, H);
@@ -1463,6 +1466,7 @@
     const langBtn = document.getElementById("langBtn");
     if (langBtn && typeof MutationObserver !== "undefined") {
       new MutationObserver(() => {
+        if (window.fpIndicLang) return;
         syncVadChromeLabels();
         if (isVadActive) { renderFilterRail(); renderFeed(); }
       }).observe(langBtn, { childList: true, characterData: true, subtree: true });
@@ -1706,6 +1710,10 @@
   }
 
   function syncVadChromeLabels() {
+    if (window.fpIndicLang && window.fpIndicLang.isRegionalActive && window.fpIndicLang.isRegionalActive()) {
+      updateTabCount();
+      return;
+    }
     const isHi = getLang() === "hi";
     const cLbl = document.getElementById("fpLblCropTab");
     const nLbl = document.getElementById("fpLblNewsTab");
@@ -3857,6 +3865,7 @@
     engageModalPostId = postId;
     renderEngageBoxContent();
     document.getElementById("vsEngageSheet")?.classList.add("open");
+    if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(25);
     setTimeout(() => document.getElementById("vsPopReplyInp")?.focus(), 90);
   }
 
@@ -4583,6 +4592,7 @@
     bindCardInteractions(stage, isHi);
     mountInteractive10sReels(stage);
     observePostImpressions(stage);
+    if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(20);
   }
 
   function bindCardInteractions(stage, isHi) {

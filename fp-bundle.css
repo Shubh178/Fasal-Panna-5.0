@@ -4895,3 +4895,355 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border: 1px solid currentColor; background: #ffffff; color: inherit;
   border-radius: 999px; padding: 2px 8px; font-size: .63rem; font-weight: 900; cursor: pointer; flex-shrink: 0;
 }
+
+/* =====================================================================
+   FASAL PANNA v39.0 — DEDICATED 2-PANE PEER ENGAGEMENT & DIRECT INBOX HUB
+   ===================================================================== */
+
+/* 1. Top Header Direct Inbox Badge & Ultra-Compact Mobile Header Balance */
+.ic-badge.inbox-badge{
+  background: linear-gradient(135deg, #2563eb, #1d4ed8)!important;
+  color: #ffffff!important;
+}
+@media (max-width: 395px) {
+  #topInstallAppBtn #topInstallLbl{display: none}
+  #topInstallAppBtn{padding: 0 7.5px!important}
+}
+
+/* 2. Desktop Left-Rail Direct Inbox Card (#fpdOpenInboxBtn) */
+.fpd-inbox-bar{
+  width: 100%;
+  border: 1.5px solid #93c5fd;
+  background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+  border-radius: 14px;
+  padding: 8.5px 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.09);
+  transition: transform .13s ease, border-color .15s ease;
+}
+.fpd-inbox-bar:hover{border-color: #2563eb; transform: translateY(-1px)}
+.fpd-inb-ico{font-size: 1.08rem; flex-shrink: 0}
+.fpd-inbox-bar strong{display: block; font-size: .75rem; font-weight: 900; color: #1e3a8a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.fpd-inbox-bar small{display: block; font-size: .62rem; font-weight: 750; color: #2563eb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.fpd-inb-badge{
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  background: #2563eb; color: #ffffff; font-size: .68rem; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+.fp-ph-ish-inboxbtn{
+  width: 100%; height: 34px; margin: 4px 0 6px;
+  border-radius: 10px; border: 1px solid #93c5fd;
+  background: #eff6ff; color: #1d4ed8;
+  font-size: .72rem; font-weight: 850; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+
+/* 3. Separate Pop-Up 2-Pane Engagement Studio (#fpPeerHubModal) */
+#fpPeerHubModal.open{
+  z-index: 125!important;
+  display: flex!important;
+  align-items: center!important;
+  justify-content: center!important;
+  padding: 14px!important;
+  background: rgba(6, 15, 36, 0.66)!important;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.fp-ph-window{
+  width: min(100%, 900px);
+  height: min(84vh, 660px);
+  background: #ffffff;
+  border-radius: 22px;
+  border: 1.5px solid rgba(147, 197, 253, 0.45);
+  box-shadow: 0 28px 68px rgba(2, 8, 23, 0.48);
+  display: grid;
+  grid-template-columns: 324px 1fr;
+  overflow: hidden;
+}
+
+/* Left Navigator Pane */
+.fp-ph-left{
+  border-right: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.fp-ph-lhdr{
+  padding: 12px 13px 10px;
+  background: linear-gradient(135deg, #091332 0%, #1e3a8a 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fp-ph-ltitle{font-size: .88rem; font-weight: 900; line-height: 1.2}
+.fp-ph-lme{font-size: .67rem; color: #bfdbfe; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.fp-ph-claim-inline{
+  border: 1px solid rgba(147,197,253,.5); background: rgba(37,99,235,.4);
+  color: #fff; border-radius: 999px; padding: 2px 8px; font-size: .64rem; font-weight: 850; cursor: pointer;
+}
+.fp-ph-iconbtn{
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.12);
+  color: inherit; font-size: .84rem; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+}
+.fp-ph-iconbtn.spinning{animation: fpSpinVinyl 0.9s linear infinite}
+
+.fp-ph-tabs{
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  padding: 7px 9px 5px; background: #ffffff; border-bottom: 1px solid #e2e8f0;
+}
+.fp-ph-tab{
+  height: 32px; border: none; border-radius: 9px;
+  background: transparent; color: #475569;
+  font-size: .71rem; font-weight: 850; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
+.fp-ph-tab.on{background: #eff6ff; color: #1d4ed8; box-shadow: inset 0 0 0 1px #bfdbfe}
+.fp-ph-tcnt{
+  font-style: normal; font-size: .59rem; font-weight: 900;
+  background: #e2e8f0; color: #334155; padding: 1px 5.5px; border-radius: 999px;
+}
+.fp-ph-tcnt.has-unread{background: #2563eb; color: #ffffff}
+
+.fp-ph-search{
+  margin: 7px 9px; padding: 0 10px; height: 34px;
+  background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.fp-ph-search input{
+  border: none; outline: none; background: transparent;
+  width: 100%; font-size: .75rem; color: #0f172a;
+}
+
+.fp-ph-list{
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 2px 8px 10px; display: flex; flex-direction: column; gap: 5px;
+}
+.fp-ph-row{
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 9px; border-radius: 13px;
+  background: #ffffff; border: 1px solid #e2e8f0;
+  cursor: pointer; transition: background .13s ease, border-color .13s ease;
+}
+.fp-ph-row:hover{background: #f1f5f9; border-color: #cbd5e1}
+.fp-ph-row.active{background: #eff6ff; border-color: #60a5fa}
+.fp-ph-row.unread{border-color: #3b82f6; background: linear-gradient(90deg, #eff6ff, #ffffff)}
+.fp-ph-av{position: relative; width: 42px; height: 42px; flex-shrink: 0}
+.fp-ph-av.sm{width: 38px; height: 38px}
+.fp-ph-av img{
+  width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+  border: 1.8px solid #3b82f6; display: block; background: #fff;
+}
+.fp-ph-av i{
+  position: absolute; right: 0; bottom: 0;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #22c55e; border: 2px solid #ffffff;
+}
+.fp-ph-rmeta{min-width: 0; flex: 1}
+.fp-ph-rtop{display: flex; justify-content: space-between; align-items: center; gap: 5px}
+.fp-ph-rtop strong{font-size: .79rem; font-weight: 850; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.fp-ph-rtop time{font-size: .61rem; color: #64748b; font-weight: 700; flex-shrink: 0}
+.fp-ph-rhandle{font-size: .65rem; font-weight: 750; color: #2563eb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.fp-ph-rprev{font-size: .71rem; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px}
+.fp-ph-row.unread .fp-ph-rprev{color: #0f172a; font-weight: 800}
+.fp-ph-you-pill{
+  font-size: .6rem; font-weight: 900; color: #047857;
+  background: #dcfce7; padding: 0.5px 5px; border-radius: 5px;
+}
+.fp-ph-ubadge{
+  min-width: 20px; height: 20px; padding: 0 5.5px; border-radius: 999px;
+  background: #2563eb; color: #ffffff; font-size: .64rem; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.fp-ph-chat-chip{
+  font-size: .64rem; font-weight: 850; color: #1d4ed8;
+  background: #eff6ff; border: 1px solid #bfdbfe;
+  padding: 3px 8px; border-radius: 999px; flex-shrink: 0;
+}
+
+.fp-ph-empty{
+  margin: auto 4px; padding: 22px 14px; text-align: center;
+  background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.fp-ph-empty strong{font-size: .81rem; color: #0f172a}
+.fp-ph-empty p{font-size: .71rem; color: #64748b; line-height: 1.4}
+.fp-ph-pribtn{
+  margin-top: 4px; height: 34px; padding: 0 14px; border: none; border-radius: 999px;
+  background: #2563eb; color: #ffffff; font-size: .72rem; font-weight: 850; cursor: pointer;
+}
+
+/* Right Engagement Thread Pane */
+.fp-ph-right{
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  background: #f1f5f9; position: relative;
+}
+.fp-ph-placeholder{
+  margin: auto; padding: 28px; text-align: center; max-width: 360px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; color: #475569;
+}
+.fp-ph-placeholder h3{font-size: .95rem; font-weight: 900; color: #0f172a}
+.fp-ph-placeholder p{font-size: .76rem; line-height: 1.45}
+.fp-ph-close-desk{
+  position: absolute; top: 12px; right: 12px;
+  width: 32px; height: 32px; border-radius: 50%; border: 1px solid #cbd5e1;
+  background: #ffffff; color: #334155; font-weight: 900; cursor: pointer;
+}
+
+.fp-ph-rhdr{
+  padding: 10px 13px; background: #ffffff; border-bottom: 1px solid #e2e8f0;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.fp-ph-rhdr .fp-ph-iconbtn{border-color: #cbd5e1; background: #f8fafc; color: #0f172a}
+.fp-ph-rpeer{display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1}
+.fp-ph-rpname{
+  font-size: .85rem; font-weight: 900; color: #0f172a;
+  display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fp-ph-rolepill{
+  font-size: .61rem; font-weight: 800; color: #475569;
+  background: #f1f5f9; border: 1px solid #e2e8f0; padding: 1px 6.5px; border-radius: 999px;
+}
+.fp-ph-rpsub{font-size: .67rem; font-weight: 750; color: #2563eb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.fp-ph-racts{display: flex; align-items: center; gap: 5px; flex-shrink: 0}
+.fp-ph-actpill{
+  height: 30px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a;
+  font-size: .69rem; font-weight: 850; cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.fp-ph-actpill.wa{background: #dcfce7; border-color: #86efac; color: #166534}
+
+.fp-ph-ctxstrip{
+  padding: 5px 13px; background: #eff6ff; border-bottom: 1px solid #dbeafe;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-size: .67rem; font-weight: 750; color: #1e3a8a;
+}
+.fp-ph-ctxstrip > span:first-child{white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+
+.fp-ph-stream{
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 12px 13px; display: flex; flex-direction: column; gap: 9px;
+}
+.fp-ph-msgrow{display: flex; align-items: flex-end; gap: 7px; max-width: 85%}
+.fp-ph-msgrow.mine{align-self: flex-end; flex-direction: row-reverse}
+.fp-ph-msgrow.theirs{align-self: flex-start}
+.fp-ph-msgav{width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #cbd5e1}
+
+.fp-ph-bubble{
+  padding: 8.5px 11px; border-radius: 15px;
+  font-size: .79rem; line-height: 1.42; box-shadow: 0 2px 6px rgba(15,23,42,.05);
+}
+.fp-ph-bubble.mine{
+  background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  color: #ffffff; border-bottom-right-radius: 4px;
+}
+.fp-ph-bubble.theirs{
+  background: #ffffff; color: #0f172a;
+  border: 1px solid #e2e8f0; border-bottom-left-radius: 4px;
+}
+.fp-ph-bmeta{
+  display: flex; justify-content: flex-end; gap: 4px;
+  font-size: .6rem; opacity: .78; margin-top: 4px; font-weight: 700;
+}
+
+/* Rich Agri Engagement Cards Inside Chat */
+.fp-ph-agcard{
+  border-radius: 12px; padding: 8.5px 10px;
+  display: flex; flex-direction: column; gap: 3px; cursor: pointer;
+  background: rgba(255,255,255,.96); color: #0f172a; border: 1px solid #cbd5e1;
+}
+.fp-ph-agcard.crop{background: linear-gradient(135deg, #ecfdf5, #ffffff); border-color: #6ee7b7}
+.fp-ph-agcard.mandi{background: linear-gradient(135deg, #fffbeb, #ffffff); border-color: #fcd34d}
+.fp-ph-agcard.wave{background: linear-gradient(135deg, #fefce8, #ffffff); border-color: #fde047; cursor: default}
+.fp-ph-agtop{font-size: .59rem; font-weight: 900; letter-spacing: .35px; color: #047857}
+.fp-ph-agcard.mandi .fp-ph-agtop{color: #b45309}
+.fp-ph-agcard.wave .fp-ph-agtop{color: #854d0e}
+.fp-ph-agcard strong{font-size: .76rem; font-weight: 900; color: #0f172a}
+.fp-ph-agcard small{font-size: .65rem; color: #475569; font-weight: 700}
+.fp-ph-agcta{
+  margin-top: 3px; align-self: flex-start;
+  background: #059669; color: #ffffff; font-size: .64rem; font-weight: 900;
+  padding: 2.5px 9px; border-radius: 999px;
+}
+.fp-ph-agcard.mandi .fp-ph-agcta{background: #d97706}
+
+.fp-ph-thread-start{
+  margin: auto; padding: 20px 16px; text-align: center; max-width: 310px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+}
+.fp-ph-thread-start img{width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 2px solid #2563eb}
+.fp-ph-thread-start strong{font-size: .85rem; color: #0f172a}
+.fp-ph-thread-start small{font-size: .68rem; color: #2563eb; font-weight: 750}
+.fp-ph-thread-start p{font-size: .72rem; color: #64748b; line-height: 1.4}
+
+.fp-ph-attachbar{
+  display: flex; align-items: center; gap: 5px;
+  overflow-x: auto; scrollbar-width: none;
+  padding: 6px 10px; background: #ffffff; border-top: 1px solid #e2e8f0;
+}
+.fp-ph-attachbar::-webkit-scrollbar{display: none}
+.fp-ph-attchip{
+  height: 27px; padding: 0 9.5px; border-radius: 999px;
+  border: 1px solid #a7f3d0; background: #ecfdf5; color: #065f46;
+  font-size: .66rem; font-weight: 850; white-space: nowrap; cursor: pointer; flex-shrink: 0;
+}
+.fp-ph-qchip{
+  height: 27px; padding: 0 9.5px; border-radius: 999px;
+  border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
+  font-size: .65rem; font-weight: 750; white-space: nowrap; cursor: pointer; flex-shrink: 0;
+}
+
+.fp-ph-composer{
+  padding: 8px 10px; background: #ffffff; border-top: 1px solid #e2e8f0;
+  display: flex; align-items: center; gap: 7px;
+}
+.fp-ph-composer input{
+  flex: 1; height: 38px; border-radius: 999px;
+  border: 1.5px solid #93c5fd; background: #f8fafc;
+  padding: 0 14px; font-size: .8rem; color: #0f172a; outline: none;
+}
+.fp-ph-composer input:focus{background: #ffffff; border-color: #2563eb}
+.fp-ph-sendbtn{
+  height: 38px; padding: 0 16px; border: none; border-radius: 999px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff; font-size: .77rem; font-weight: 900; cursor: pointer; flex-shrink: 0;
+}
+
+.ph-mob-only{display: none!important}
+
+/* Mobile Responsive Slide-Pane Mode (< 860px) */
+@media (max-width: 859px) {
+  #fpPeerHubModal.open{
+    align-items: flex-end!important;
+    padding: 0!important;
+  }
+  .fp-ph-window{
+    width: 100%!important;
+    height: 91vh!important;
+    height: 91dvh!important;
+    border-radius: 22px 22px 0 0!important;
+    grid-template-columns: 1fr!important;
+  }
+  .ph-mob-only{display: inline-flex!important}
+  .fp-ph-window[data-mview="list"] .fp-ph-right{display: none!important}
+  .fp-ph-window[data-mview="chat"] .fp-ph-left{display: none!important}
+  .fp-ph-backbtn{
+    height: 30px; padding: 0 9px; border-radius: 999px;
+    border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8;
+    font-size: .7rem; font-weight: 900; cursor: pointer;
+    align-items: center; gap: 4px; flex-shrink: 0;
+  }
+  .fp-ph-backbtn i{
+    font-style: normal; background: #2563eb; color: #fff;
+    font-size: .59rem; padding: 1px 5px; border-radius: 999px;
+  }
+}

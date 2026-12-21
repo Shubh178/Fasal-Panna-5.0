@@ -1718,30 +1718,33 @@
         </div>
       </div>
 
-      <!-- 1-on-1 Individual Direct Message (DM) Chat Drawer -->
-      <div class="sheet-backdrop" id="vsDmSheet" onclick="if(event.target===this)this.classList.remove('open')">
-        <div class="sheet">
-          <div class="sheet-hdr">
-            <div style="display:flex;align-items:center;gap:9px;min-width:0">
-              <img id="dmPeerAv" src="./icon-192.png" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #2563eb">
+      <!-- Clearly Popped-Out Floating 1-on-1 Direct Messenger Box -->
+      <div class="sheet-backdrop vs-pop-backdrop" id="vsDmSheet" onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="sheet vs-pop-box dm-pop-window">
+          <div class="vs-pop-hdr dm-pop-hdr">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+              <div style="position:relative;flex-shrink:0">
+                <img id="dmPeerAv" src="./icon-192.png" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #93c5fd">
+                <span style="position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:50%;background:#22c55e;border:2px solid #0f172a"></span>
+              </div>
               <div style="min-width:0">
-                <h3 id="dmPeerName" style="font-size:.9rem;line-height:1.15">Direct Message</h3>
-                <div id="dmPeerSub" style="font-size:.67rem;color:#2563eb;font-weight:750"></div>
+                <h3 id="dmPeerName" style="font-size:.9rem;font-weight:900;color:#fff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Direct Message</h3>
+                <div id="dmPeerSub" style="font-size:.68rem;color:#93c5fd;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
               </div>
             </div>
-            <div style="display:flex;gap:6px;align-items:center">
-              <a id="dmPeerCallBtn" href="#" style="display:none;text-decoration:none;height:30px;padding:0 9px" class="dbtn">📞 Call</a>
-              <a id="dmPeerWaBtn" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;height:30px;padding:0 9px;background:#ecfdf5;color:#065f46;border-color:#86efac" class="dbtn">💬 WA</a>
-              <button class="close-x" onclick="document.getElementById('vsDmSheet').classList.remove('open')">✕</button>
+            <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+              <a id="dmPeerCallBtn" href="#" style="display:none;text-decoration:none" class="vs-pop-dm-pill">📞 Call</a>
+              <a id="dmPeerWaBtn" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;background:#16a34a;border-color:#4ade80" class="vs-pop-dm-pill">WA ↗</a>
+              <button type="button" class="vs-pop-close" onclick="document.getElementById('vsDmSheet').classList.remove('open')">✕</button>
             </div>
           </div>
 
-          <div class="dm-thread-box" id="dmThreadBox"></div>
-          <div class="vs-quick-chips" style="margin-bottom:7px" id="dmIcebreakers"></div>
+          <div class="dm-thread-box popped-thread" id="dmThreadBox"></div>
+          <div class="vs-quick-chips" style="padding:0 2px" id="dmIcebreakers"></div>
 
-          <div style="display:flex;gap:6px;align-items:center">
-            <input type="text" id="dmMsgInput" placeholder="Write a direct message..." maxlength="800" style="flex:1;height:38px;border-radius:999px;border:1px solid #cbd5e1;padding:0 14px;font-size:.8rem">
-            <button type="button" class="dbtn share" style="height:38px;padding:0 15px;border-radius:999px;width:auto" id="dmSendBtn">Send ➤</button>
+          <div class="vs-pop-composer dm-pop-composer">
+            <input type="text" id="dmMsgInput" placeholder="Write a message..." maxlength="800">
+            <button type="button" class="vs-pop-send-btn" id="dmSendBtn">Send ➤</button>
           </div>
         </div>
       </div>
@@ -2087,54 +2090,95 @@
     }, 15000);
   }
 
+  let inboxSearchQ = "";
   window.fpRenderInlineInbox = function(stage, hi) {
-    const peers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
+    const allPeers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
     const me = (window.fpVadSambad && window.fpVadSambad.getProfile()) || null;
     const myUid = (me && me.uid) || "me";
+    const q = inboxSearchQ.trim().toLowerCase().replace(/^@+/, "");
 
-    const otherPeers = peers.filter(p => !me || p.uid !== me.uid);
+    const otherPeers = allPeers.filter(p => {
+      if (me && p.uid === me.uid) return false;
+      if (!q) return true;
+      const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
+      return `${h} ${p.name || ""} ${p.role || ""} ${p.position || ""} ${p.location || ""} ${p.crops || ""}`.toLowerCase().includes(q);
+    });
+
+    const activeHeadsHtml = allPeers.filter(p => !me || p.uid !== me.uid).slice(0, 8).map(p => {
+      const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
+      return `
+        <button type="button" class="dm-head-node" data-open-dm="${esc(p.uid)}">
+          <div class="dm-head-av">
+            <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
+            <i></i>
+          </div>
+          <span>@${esc(h.split(".")[0])}</span>
+        </button>`;
+    }).join("");
+
     const rowsHtml = otherPeers.map(p => {
       const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
       const lastMsg = dms.slice().reverse().find(m =>
         (m.fromUid === p.uid && (m.toUid === myUid || m.toUid === "me")) ||
-        (m.fromUid === myUid && m.toUid === p.uid)
+        (m.fromUid === myUid && m.toUid === p.uid) ||
+        (m.id === "dm_welcome_1" && p.uid === "vsu_expert_arvind")
       );
-      const preview = lastMsg ? lastMsg.text : (hi ? "सीधा संदेश भेजने या संपर्क करने हेतु टैप करें" : "Tap to message 1-on-1 or view direct contact");
+      const subText = lastMsg
+        ? lastMsg.text
+        : `${p.position || p.role || "Member"}${p.crops ? " • 🌱 " + p.crops : ""}`;
       return `
-        <div class="dm-inbox-row" data-open-dm="${esc(p.uid)}">
-          <img src="${esc(p.avatar || "./icon-192.png")}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #3b82f6;flex-shrink:0">
+        <div class="dm-inbox-row modern-dm-row ${lastMsg ? "has-msg" : ""}" data-open-dm="${esc(p.uid)}">
+          <div style="position:relative;flex-shrink:0">
+            <img src="${esc(p.avatar || "./icon-192.png")}" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #3b82f6;display:block">
+            <span style="position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff"></span>
+          </div>
           <div style="min-width:0;flex:1">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <strong style="font-size:.84rem;color:#0f172a">${esc(p.name)} <span style="color:#2563eb;font-size:.7rem">@${esc(h)}</span></strong>
-              <span style="font-size:.63rem;color:#64748b">${lastMsg ? esc(String(lastMsg.createdAt).slice(11, 16)) : "🟢"}</span>
+              <strong style="font-size:.86rem;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)} ${p.verified ? '<span class="vs-ver-tick">✓</span>' : ""}</strong>
+              <span style="font-size:.63rem;color:#64748b;flex-shrink:0">${lastMsg ? esc(String(lastMsg.createdAt).slice(11, 16)) : (hi ? "ऑनलाइन" : "Online")}</span>
             </div>
-            <div style="font-size:.73rem;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${esc(preview)}</div>
+            <div style="font-size:.69rem;color:#2563eb;font-weight:750">@${esc(h)} • 📍 ${esc((p.location || "India").split(",")[0])}</div>
+            <div style="font-size:.74rem;color:${lastMsg ? "#0f172a;font-weight:650" : "#64748b"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${esc(subText)}</div>
           </div>
-          <button type="button" class="dbtn share" style="height:30px;padding:0 10px;font-size:.69rem;width:auto">✉️ ${hi ? "चैट" : "Chat"}</button>
+          <button type="button" class="dm-pop-cta">${hi ? "चैट" : "Message"}</button>
         </div>`;
     }).join("");
 
     stage.innerHTML = `
       <div class="vs-feed-col">
-        <div class="vs-live-pulse-bar">
-          <div class="vs-pulse-left">
-            <span>✉️</span>
-            <span class="vs-pulse-txt">${hi ? "1-on-1 निजी संदेश व व्यक्तिगत संपर्क (Direct Inbox)" : "1-on-1 Direct Messages & Individual Contacts"}</span>
+        <div class="vs-peer-search-box" data-no-3dswipe="1">
+          <div class="vs-ps-top">
+            <div class="vs-ps-inp-wrap">
+              <span>🔍</span>
+              <input type="search" id="dmInboxSearchInp" value="${esc(inboxSearchQ)}" placeholder="${hi ? "@username या नाम से संदेश खोजें..." : "Search people by @username, name, or crop..."}">
+            </div>
+            <button type="button" class="vs-ps-me-btn" id="dmRefreshInboxBtn">↻ ${hi ? "सिंक" : "Sync"}</button>
           </div>
-          <button type="button" class="vs-pulse-btn" id="dmRefreshInboxBtn">↻ ${hi ? "सिंक" : "Sync"}</button>
+          <div class="dm-heads-rail">${activeHeadsHtml}</div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:7px">${rowsHtml}</div>
+        <div style="display:flex;flex-direction:column;gap:8px" id="dmInboxRowsHost">
+          ${rowsHtml || `<div class="vs-card" style="padding:24px;text-align:center;color:var(--mut);font-size:.82rem">${hi ? "कोई सदस्य नहीं मिला।" : "No matching member found."}</div>`}
+        </div>
       </div>
     `;
+
+    const sInp = document.getElementById("dmInboxSearchInp");
+    sInp?.addEventListener("input", e => {
+      inboxSearchQ = e.target.value;
+      window.fpRenderInlineInbox(stage, hi);
+      const nf = document.getElementById("dmInboxSearchInp");
+      if (nf) { nf.focus(); nf.setSelectionRange(nf.value.length, nf.value.length); }
+    });
 
     document.getElementById("dmRefreshInboxBtn")?.addEventListener("click", async () => {
       await syncRemoteDmsQuiet();
       window.fpRenderInlineInbox(stage, hi);
-      if (typeof showToast === "function") showToast(hi ? "✓ इनबॉक्स अपडेट हो गया" : "✓ Inbox synced");
+      if (typeof showToast === "function") showToast(hi ? "✓ संदेश सिंक हो गए" : "✓ Messages synced");
     });
-    stage.querySelectorAll("[data-open-dm]").forEach(row => {
-      row.addEventListener("click", () => {
-        const peer = peers.find(x => x.uid === row.getAttribute("data-open-dm"));
+
+    stage.querySelectorAll("[data-open-dm]").forEach(el => {
+      el.addEventListener("click", () => {
+        const peer = allPeers.find(x => x.uid === el.getAttribute("data-open-dm"));
         if (peer) window.fpOpenDirectChatWith(peer);
       });
     });

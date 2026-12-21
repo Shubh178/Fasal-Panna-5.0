@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-21-v33.0";
+const ASSET_VERSION = "2026-12-21-v34.1";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -2587,7 +2587,7 @@ function makeCardUrl(cId, cardId){
 }
 
 function syncUrlHashQuietly(){
-  if(document.getElementById("fpTabNewsBtn")?.classList.contains("on") || document.getElementById("fpTabVadBtn")?.classList.contains("on")) return;
+  if(document.body.getAttribute("data-vertical") !== "crop" || document.getElementById("fpTabNewsBtn")?.classList.contains("on") || document.getElementById("fpTabVadBtn")?.classList.contains("on")) return;
   const item = currentDeckKeys[curSlide];
   if(!item) return;
   const hash = `#state=${encodeURIComponent(stateCode)}&crop=${encodeURIComponent(item.cropId)}&card=${encodeURIComponent(item.cardId)}`;

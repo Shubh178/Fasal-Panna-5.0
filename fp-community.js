@@ -893,7 +893,9 @@
     vadBtn.className = "fp-mode-btn";
     vadBtn.id = "fpTabVadBtn";
     vadBtn.innerHTML = `<span class="fp-vs-dot"></span><span id="fpLblVadTab">Community</span><span class="fp-news-cnt" id="fpVadCntBadge">${posts.length}</span>`;
-    bar.appendChild(vadBtn);
+    const firstBtn = bar.querySelector(".fp-mode-btn");
+    if (firstBtn) bar.insertBefore(vadBtn, firstBtn);
+    else bar.appendChild(vadBtn);
 
     const railWrap = document.createElement("div");
     railWrap.id = "vadTopicRailWrap";
@@ -4852,6 +4854,10 @@
     loadLocalState();
     mountVadSambadDOM();
     syncVadChromeLabels();
+    if ((window._fpEntryVertical || "vad") === "vad") {
+      const pushHash = /tab=(community|vadsambad)/i.test((window._fpEntryHash || "") + "&" + (window._fpEntrySearch || ""));
+      activateVadSambad(pushHash);
+    }
   }
 
   window.fpVadSambad = {

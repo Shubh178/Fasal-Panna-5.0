@@ -1139,7 +1139,7 @@
 ;
 /* =======================================================================
    FASAL PANNA v24.0 — DETACHABLE SONG PLAYER, 1-ON-1 DMs & REALTIME HUB
-   (.MP3 Deezer + .M4A Apple Storefront + Official Spotify Embeds + DMs)
+   (.MP3 Deezer + .M4A Apple Storefront + Direct Audio Sync + DMs)
    ======================================================================= */
 (function initFasalPannaRealSongsAndDmV231() {
   const DM_STORE_KEY   = "fp_vs_dms_v22";
@@ -1240,8 +1240,7 @@
       album: String((r.album && r.album.title) || "").trim(),
       previewUrl: ensureHttpsUrl(r.preview), // Standard 128kbps .mp3 stream!
       altPreviewUrl: "",
-      artUrl: art,
-      spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(title + " " + artist)}`
+      artUrl: art
     };
   }
 
@@ -1258,8 +1257,7 @@
       album: String(r.collectionName || "").trim(),
       previewUrl: ensureHttpsUrl(r.previewUrl), // .m4a stream
       altPreviewUrl: "",
-      artUrl: art,
-      spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(title + " " + artist)}`
+      artUrl: art
     };
   }
 
@@ -1372,15 +1370,6 @@
       saveSongCache();
     }
     return finalItems;
-  }
-
-  function extractSpotifyTrackId(rawInput) {
-    const s = String(rawInput || "").trim();
-    let m = s.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]{15,26})/i);
-    if (m && m[1]) return m[1];
-    m = s.match(/spotify:track:([A-Za-z0-9]{15,26})/i);
-    if (m && m[1]) return m[1];
-    return "";
   }
 
   /* ---------------- Persistent DOM <audio> & Gesture-Unlock Engine ---------------- */
@@ -1600,8 +1589,9 @@
     /* 1. Floating Mini Pill */
     const mini = document.getElementById("fpMiniMusicBar");
     const pickerOpen = document.getElementById("vsMusicPickerSheet")?.classList.contains("open");
+    const inReelsStage = Boolean(document.getElementById("vadSambadStage")?.classList.contains("reels-mode") && document.getElementById("vadSambadStage")?.style.display !== "none");
     if (mini) {
-      if (playingSong && !pickerOpen) {
+      if (playingSong && !pickerOpen && !inReelsStage) {
         mini.classList.add("show");
         const img = document.getElementById("fpMiniMusicImg");
         if (img) img.src = playingSong.artUrl || "./icon-192.png";
@@ -1680,15 +1670,14 @@
         <button type="button" class="fp-mini-icbtn" id="fpMiniMusicStop" title="Stop">✕</button>
       </div>
 
-      <!-- Real Song Search & Spotify Track Embed Picker -->
+      <!-- Native Community & Reel Song Picker (Zero External Platform Branding) -->
       <div class="sheet-backdrop" id="vsMusicPickerSheet" onclick="if(event.target===this){window.fpMusicStudio.stop();this.classList.remove('open');}">
         <div class="sheet">
           <div class="sheet-hdr">
-            <h3 id="spModalTitle">🎵 Add Song or Spotify Track</h3>
+            <h3 id="spModalTitle">🎵 Add Music to Reel or Post</h3>
             <button class="close-x" onclick="window.fpMusicStudio.stop();document.getElementById('vsMusicPickerSheet').classList.remove('open')">✕</button>
           </div>
 
-          <!-- Live Audition Bar Inside Modal (Immediate Visual & Audio Feedback!) -->
           <div class="sp-now-bar" id="spNowPlayingBar">
             <img id="spNowImg" src="./icon-192.png" alt="">
             <div class="sp-now-meta">
@@ -1700,19 +1689,19 @@
           </div>
 
           <div class="sp-search-bar">
-            <input type="search" class="sp-search-inp" id="spSearchInp" placeholder="Search any song, artist, film (e.g. Kesariya, Arijit, Diljit, Coldplay)...">
-            <button type="button" class="dbtn share" style="height:38px;padding:0 13px;width:auto;background:#1DB954;color:#04140a;border-color:#1DB954;font-weight:900" id="spSearchBtn">Search</button>
+            <input type="search" class="sp-search-inp" id="spSearchInp" placeholder="Search songs, artists, films (e.g. Kesariya, Chaudhary, Diljit)...">
+            <button type="button" class="dbtn share" style="height:38px;padding:0 14px;width:auto;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border-color:#2563eb;font-weight:900" id="spSearchBtn">Search</button>
           </div>
 
           <div class="sp-vibe-chips" id="spVibeChips"></div>
 
           <div class="sp-results-list" id="spResultsList"></div>
 
-          <div style="background:#121212;color:#fff;padding:9px 10px;border-radius:12px;border:1px solid rgba(29,185,84,.4)">
-            <div style="font-size:.68rem;font-weight:850;color:#1DB954;margin-bottom:5px">🟢 Or Paste Direct Spotify Song Link (Embeds Official Spotify Player):</div>
+          <div style="background:#f8fafc;color:#0f172a;padding:9px 10px;border-radius:12px;border:1px solid #cbd5e1">
+            <div style="font-size:.68rem;font-weight:850;color:#1e3a8a;margin-bottom:5px">🎵 Or Paste Direct Audio Link (.mp3 / .m4a):</div>
             <div style="display:flex;gap:6px">
-              <input type="url" id="spDirectUrlInp" placeholder="https://open.spotify.com/track/..." style="flex:1;height:33px;border-radius:8px;border:1px solid #333;background:#1e1e1e;color:#fff;padding:0 10px;font-size:.73rem">
-              <button type="button" class="vs-spotify-open" style="height:33px;padding:0 12px" id="spAttachSpotifyBtn">Embed Track</button>
+              <input type="url" id="spDirectUrlInp" placeholder="https://example.com/audio.mp3" style="flex:1;height:33px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;padding:0 10px;font-size:.73rem">
+              <button type="button" class="vs-song-act-pill" style="height:33px;padding:0 12px" id="spAttachDirectAudioBtn">+ Attach</button>
             </div>
           </div>
         </div>
@@ -1787,39 +1776,26 @@
       }
     });
 
-    document.getElementById("spAttachSpotifyBtn")?.addEventListener("click", async () => {
-      const raw = document.getElementById("spDirectUrlInp")?.value.trim() || "";
-      const spId = extractSpotifyTrackId(raw);
-      if (!spId) {
+    document.getElementById("spAttachDirectAudioBtn")?.addEventListener("click", () => {
+      const raw = ensureHttpsUrl(document.getElementById("spDirectUrlInp")?.value.trim() || "");
+      if (!raw || !/^https:\/\//i.test(raw)) {
         if (typeof showToast === "function") {
-          showToast(isHi() ? "कृपया सही Spotify ट्रैक लिंक पेस्ट करें (open.spotify.com/track/...)" : "Paste a valid Spotify song link (open.spotify.com/track/...)");
+          showToast(isHi() ? "कृपया सही https ऑडियो (.mp3 / .m4a) लिंक पेस्ट करें" : "Paste a valid https .mp3 or .m4a audio URL");
         }
         return;
       }
-      let title = "Spotify Track";
-      let artUrl = "";
-      try {
-        const oe = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent("https://open.spotify.com/track/" + spId)}`);
-        if (oe.ok) {
-          const oj = await oe.json();
-          if (oj && oj.title) title = oj.title;
-          if (oj && oj.thumbnail_url) artUrl = oj.thumbnail_url;
-        }
-      } catch (e) {}
-
-      stopSongPreview();
+      const cleanName = decodeURIComponent(raw.split("/").pop().split("?")[0] || "Custom Audio").replace(/\.(mp3|m4a|wav|ogg)$/i, "").replace(/[-_]+/g, " ").slice(0, 42);
+      const customTrack = {
+        id: "aud_" + Date.now().toString(36),
+        kind: "custom_audio",
+        title: cleanName || "Custom Audio",
+        artist: "Original Audio",
+        previewUrl: raw,
+        artUrl: "./icon-192.png"
+      };
       document.getElementById("vsMusicPickerSheet")?.classList.remove("open");
-      if (pickerCallback) {
-        pickerCallback({
-          id: "sp_" + spId,
-          kind: "spotify_embed",
-          spotifyId: spId,
-          title: title,
-          artist: "Spotify Official Player",
-          artUrl: artUrl,
-          spotifyUrl: `https://open.spotify.com/track/${spId}`
-        });
-      }
+      playOrToggleRealSong(customTrack, "composer");
+      if (pickerCallback) pickerCallback(customTrack);
     });
 
     document.getElementById("dmSendBtn")?.addEventListener("click", sendDirectMessageNow);
@@ -1835,7 +1811,7 @@
     if (!items || !items.length) {
       listBox.innerHTML = `<div style="padding:24px;text-align:center;color:#64748b;font-size:.77rem">
         ${navigator.onLine
-          ? (hi ? "कोई गाना नहीं मिला — दूसरा नाम लिखें या नीचे Spotify लिंक पेस्ट करें।" : "No matching songs found — try another song/artist name or paste a Spotify link below.")
+          ? (hi ? "कोई गाना नहीं मिला — दूसरा गाना या कलाकार नाम लिखें।" : "No matching songs found — try another song or artist name.")
           : (hi ? "ऑफ़लाइन मोड — गाने खोजने हेतु इंटरनेट चालू करें।" : "You're offline — connect to search the live song catalog.")}
       </div>`;
       return;
@@ -2195,6 +2171,27 @@
   window.fpMusicStudio = {
     hideForOtherTab: stopSongPreview,
     stop: stopSongPreview,
+    stopIfReelContext: () => {
+      if (String(playingPostId || "").startsWith("reel::")) stopSongPreview();
+    },
+    setPaused: shouldPause => {
+      if (!domAudio || !playingSong) return;
+      try {
+        if (shouldPause) domAudio.pause();
+        else domAudio.play().catch(() => {});
+      } catch (e) {}
+    },
+    playTrackDirect: async (trackObj, contextId, onHydrated) => {
+      if (!trackObj) return;
+      if (playingSong && playingSong.id === trackObj.id && playingPostId === contextId && domAudio && !domAudio.paused) {
+        return;
+      }
+      if (domAudio && !domAudio.paused) {
+        try { domAudio.pause(); } catch (e) {}
+      }
+      playingSong = null;
+      await playOrToggleRealSong(trackObj, contextId, onHydrated);
+    },
     openPicker: openSongPickerModal,
     isPlayingTrack: (tid, pid) => Boolean(playingSong && playingSong.id === tid && !loadingSongId && (!pid || !playingPostId || playingPostId === pid)),
     toggleTrackFromPost: playOrToggleRealSong

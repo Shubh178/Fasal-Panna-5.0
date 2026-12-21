@@ -2234,7 +2234,9 @@
   async function saveIdentityFromModal() {
     const isHi = getLang() === "hi";
     const alreadyClaimed = isStage2Claimed(profile);
-    const myUid = (profile && profile.uid) || getDeviceUid();
+    const myUid = (alreadyClaimed && profile && profile.uid)
+      ? profile.uid
+      : ("vsu_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
     const name = document.getElementById("vsInpName").value.trim();
 
     if (!name) {
@@ -2835,7 +2837,11 @@
       : "Sign out on this device? Your locked @username stays safe and can be restored anytime via PIN or OTP.";
     if (!window.confirm(msg)) return;
     profile = null;
-    try { localStorage.removeItem(VS_PROFILE_KEY); } catch (e) {}
+    try {
+      localStorage.removeItem(VS_PROFILE_KEY);
+      localStorage.setItem("fp_vs_uid_v17", "vsu_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+    } catch (e) {}
+    if (typeof window._fpResetInboxOnAccountSwitch === "function") window._fpResetInboxOnAccountSwitch();
     document.getElementById("vsIdentitySheet").classList.remove("open");
     if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
     renderFeed();

@@ -1931,6 +1931,7 @@
   }
 
   async function syncRemoteDmsQuiet() {
+    if (window._fpPeerHubApi) return; /* Delegated to Peer Engagement Hub v45.0 */
     if (!navigator.onLine || !window.fpVadSambad) return;
     const me = window.fpVadSambad.getProfile();
     if (!me || !me.uid) return;
@@ -2268,8 +2269,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v44_0")) {
-          sessionStorage.setItem("fp_sw_reloaded_v44_0", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v45_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v45_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -5808,7 +5809,14 @@
     if (!me) return m.fromUid === "me";
     const myH = normH(me.username, me.name, me.uid);
     const fH  = normH(m.fromHandle, m.fromName, m.fromUid);
-    return (me.uid && m.fromUid === me.uid) || (myH && fH === myH);
+    const tH  = normH(m.toHandle, m.toName, m.toUid);
+    /* @handle is strictly authoritative so two accounts that ever shared a device UID never flip incoming/outgoing! */
+    if (myH && fH) {
+      if (fH === myH && tH && tH !== myH) return true;
+      if (fH !== myH && tH === myH) return false;
+      return fH === myH;
+    }
+    return Boolean(me.uid && m.fromUid === me.uid);
   }
 
   function isMsgToMe(m, me) {
@@ -5817,7 +5825,13 @@
     if (!me) return m.toUid === "me";
     const myH = normH(me.username, me.name, me.uid);
     const tH  = normH(m.toHandle, m.toName, m.toUid);
-    return (me.uid && m.toUid === me.uid) || m.toUid === "me" || (myH && tH === myH);
+    const fH  = normH(m.fromHandle, m.fromName, m.fromUid);
+    if (m.toUid === "me") return true;
+    if (myH && tH) {
+      if (tH === myH && fH !== myH) return true;
+      return tH === myH;
+    }
+    return Boolean(me.uid && m.toUid === me.uid);
   }
 
   function peerKey(peerObj) {
@@ -5828,15 +5842,19 @@
   function isMsgWithPeer(m, peer, me) {
     if (!m || !peer) return false;
     if (m.id === "dm_welcome_1" && (peer.uid === "vsu_expert_arvind" || normH(peer.username) === "arvind.agronomy")) return true;
-    const pH = normH(peer.username, peer.name, peer.uid);
-    const pU = peer.uid || "";
-    const fH = normH(m.fromHandle, m.fromName, m.fromUid);
-    const tH = normH(m.toHandle, m.toName, m.toUid);
+    const pH  = normH(peer.username, peer.name, peer.uid);
+    const pU  = peer.uid || "";
+    const myH = me ? normH(me.username, me.name, me.uid) : "";
+    const fH  = normH(m.fromHandle, m.fromName, m.fromUid);
+    const tH  = normH(m.toHandle, m.toName, m.toUid);
 
-    const fromMe = isMsgFromMe(m, me);
-    const toMe   = isMsgToMe(m, me);
-    const toPeer   = (pU && m.toUid === pU) || (pH && tH === pH);
-    const fromPeer = (pU && m.fromUid === pU) || (pH && fH === pH);
+    if (myH && pH && fH && tH) {
+      return (fH === myH && tH === pH) || (fH === pH && (tH === myH || m.toUid === "me"));
+    }
+    const fromMe   = isMsgFromMe(m, me);
+    const toMe     = isMsgToMe(m, me);
+    const toPeer   = (pH && tH) ? (tH === pH) : Boolean(pU && m.toUid === pU);
+    const fromPeer = (pH && fH) ? (fH === pH) : Boolean(pU && m.fromUid === pU);
     return (fromMe && toPeer) || (fromPeer && toMe);
   }
 
@@ -5887,7 +5905,7 @@
       if (!p || (!p.name && !p.username)) return;
       const h = normH(p.username, p.name, p.uid);
       if (!h) return;
-      if (me && ((p.uid && p.uid === me.uid) || h === myH)) return;
+      if (me && (h ? h === myH : Boolean(p.uid && p.uid === me.uid))) return;
       const existing = byHandle[h];
       if (!existing) {
         byHandle[h] = {
@@ -6038,11 +6056,24 @@
 
     try {
       const myH = normH(me.username, me.name, me.uid);
-      const res = await window.fpVadSambad.postGas({
-        action: "vs_dm_list",
-        uid: me.uid,
-        handle: myH
-      }, 12000);
+      let res = null;
+      try {
+        const ep = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.analyticsEndpoint) || "";
+        if (ep && ep.startsWith("https://script.google.com/")) {
+          const sep = ep.includes("?") ? "&" : "?";
+          const gRes = await fetch(`${ep}${sep}action=vs_dm_list&uid=${encodeURIComponent(me.uid || "")}&handle=${encodeURIComponent(myH || "")}&_t=${Date.now()}`, {
+            method: "GET", credentials: "omit", cache: "no-store", redirect: "follow"
+          });
+          if (gRes && gRes.ok) res = await gRes.json();
+        }
+      } catch (eGet) {}
+      if (!res || typeof res !== "object") {
+        res = await window.fpVadSambad.postGas({
+          action: "vs_dm_list",
+          uid: me.uid,
+          handle: myH
+        }, 12000);
+      }
 
       let newlyReceived = [];
       if (res && res.ok && Array.isArray(res.messages)) {
@@ -6124,7 +6155,17 @@
         updateAllInboxUnreadBadges();
         if (document.getElementById("fpPeerHubModal")?.classList.contains("open")) {
           renderPeerHubLeftPane();
-          renderPeerHubRightThread();
+          const curInp = document.getElementById("phMsgInput");
+          const hadFocus = Boolean(curInp && document.activeElement === curInp);
+          const draftVal = curInp ? curInp.value : "";
+          if (!(hadFocus && draftVal.length > 0 && newlyReceived.length === 0)) {
+            renderPeerHubRightThread();
+            const nextInp = document.getElementById("phMsgInput");
+            if (nextInp && draftVal) {
+              nextInp.value = draftVal;
+              if (hadFocus) nextInp.focus();
+            }
+          }
         }
       }
       if (showToastOnManual && typeof showToast === "function") {
@@ -6228,9 +6269,27 @@
     return dispatchDirectMessageToPeer(targetPeer, payloadText);
   };
 
+  window._fpResetInboxOnAccountSwitch = () => {
+    activePeer = null;
+    loadHubState();
+    updateAllInboxUnreadBadges();
+    if (document.getElementById("fpPeerHubModal")?.classList.contains("open")) {
+      renderPeerHubLeftPane();
+      renderPeerHubRightThread();
+    }
+  };
+
   window._fpPeerHubApi = {
     getDms: () => hubDms,
     getActivePeer: () => activePeer,
+    refreshUI: () => {
+      saveHubState();
+      updateAllInboxUnreadBadges();
+      if (document.getElementById("fpPeerHubModal")?.classList.contains("open")) {
+        renderPeerHubLeftPane();
+        renderPeerHubRightThread();
+      }
+    },
     updateLocalDm: (msgId, mode, newText, tsStr) => {
       const idx = hubDms.findIndex(x => x && x.id === msgId);
       if (idx < 0) return null;
@@ -7398,10 +7457,12 @@
         const a = stagedAttachment;
         const inp = document.getElementById("phMsgInput");
         const caption = (inp?.value || "").trim();
+        const cdnOv = window._fpStagedInboxCdnOverride;
+        window._fpStagedInboxCdnOverride = null;
         const metaPayload = {
-          id: a.id, kind: a.kind, name: a.name.slice(0, 64), mime: a.mime,
-          size: a.size, dur: a.dur || 0, fullVid: Boolean(a.isFullCloudVid),
-          src: a.cloudData || ""
+          id: a.id, kind: a.kind, name: a.name.slice(0, 96), mime: (cdnOv && cdnOv.mime) || a.mime,
+          size: a.size, dur: a.dur || 0, fullVid: Boolean((cdnOv && cdnOv.kind === "video") || a.isFullCloudVid),
+          src: (cdnOv && cdnOv.url) ? cdnOv.url : (a.cloudData || "")
         };
         const activeRow = document.querySelector("#phLeftListHost .fp-ph-row.active");
         const peerHandle = activeRow?.getAttribute("data-ph-open-h")
@@ -8452,8 +8513,8 @@ create policy "fasal_media_public_insert" on storage.objects for insert to publi
     if (!img || img.tagName !== "IMG" || img.getAttribute("data-v42-healed") === "1") return;
     if (!img.closest(".fp-ph-av, .vs-av-ring, .uqd-me-card, .vs-ish-pleft, .vs-lmatch-row, .vs-spr-av, #topIdentityBtn, .fpd-peer-row, .s-item")) return;
     img.setAttribute("data-v42-healed", "1");
-    const box = img.closest(".fp-ph-row, .vs-card, .vs-modern-pcard, .s-item, .fpd-peer-row, .uqd-me-card");
-    const nm = box?.querySelector("strong, .vs-author-name, .uqd-me-name span")?.textContent?.trim() || "FP";
+    const box = img.closest(".fp-ph-row, .fp-ph-rpeer, .fp-ph-rhdr, .fp-ph-thread-start, .vs-card, .vs-modern-pcard, .s-item, .fpd-peer-row, .uqd-me-card");
+    const nm = box?.querySelector(".fp-ph-rpname span, strong, .vs-author-name, .uqd-me-name span")?.textContent?.trim() || "FP";
     img.src = makeInitialsAvatarSvg(nm);
   }, true);
 
@@ -9829,4 +9890,631 @@ create policy "fasal_media_public_insert" on storage.objects for insert to publi
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV44, 180));
   else setTimeout(bootV44, 180);
+})();
+
+/* =======================================================================
+   FASAL PANNA v45.0 — RELIABLE INCOMING MESSAGE RECEIVER, SUPABASE FILE
+   UPLOAD LOCK, IN-APP PDF/DOCUMENT READER & TRUE BLOB DOWNLOADER
+   ======================================================================= */
+(function initFasalPannaV45InboxReceiverReaderAndDownloader() {
+  const DM_STORE_KEY = "fp_vs_dms_v22";
+  const IDB_NAME     = "fp_inbox_media_v40";
+  const IDB_STORE    = "blobs";
+  const MEDIA_RE     = /\[\[FP_MEDIA:(\{[\s\S]*?\})\]\]\s*([\s\S]*)$/;
+  const CTL_RE       = /^\[\[FP_CTL:(\{[\s\S]*?\})\]\]$/;
+
+  let activeUploadJob = null; // { promise, meta }
+  let v45Busy         = false;
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function cleanHandle(raw) {
+    return String(raw || "")
+      .replace(/^['@]+/, "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9._]+/g, ".")
+      .replace(/\.{2,}/g, ".")
+      .replace(/^[._]+|[._]+$/g, "");
+  }
+
+  function fmtSize(bytes) {
+    const b = Number(bytes || 0);
+    if (!b) return "";
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return Math.max(1, Math.round(b / 1024)) + " KB";
+    return (b / 1048576).toFixed(2) + " MB";
+  }
+
+  function parseTsMs(str) {
+    const s = String(str || "").trim();
+    if (!s) return 0;
+    const iso = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s) ? (s.replace(" ", "T") + "+05:30") : s;
+    const t = Date.parse(iso);
+    return isNaN(t) ? 0 : t;
+  }
+
+  function getMeClean() {
+    const p = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    if (!p || !p.name) return null;
+    const h = cleanHandle(p.username) || (window.fpVadSambad.normalizeHandle ? window.fpVadSambad.normalizeHandle("", p.name, p.uid) : "");
+    return Object.assign({}, p, { username: h });
+  }
+
+  function isTrulyMine(msg, me) {
+    if (!msg || !me) return false;
+    const myH = cleanHandle(me.username);
+    const fH  = cleanHandle(msg.fromHandle);
+    const tH  = cleanHandle(msg.toHandle);
+    if (myH && fH) {
+      if (fH === myH && tH && tH !== myH) return true;
+      if (fH !== myH && tH === myH) return false;
+      return fH === myH;
+    }
+    return Boolean(me.uid && msg.fromUid === me.uid);
+  }
+
+  async function readIdbBlob(key) {
+    if (!key || typeof indexedDB === "undefined") return null;
+    try {
+      const db = await new Promise((res, rej) => {
+        const r = indexedDB.open(IDB_NAME, 1);
+        r.onupgradeneeded = () => {
+          if (!r.result.objectStoreNames.contains(IDB_STORE)) r.result.createObjectStore(IDB_STORE);
+        };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      return await new Promise(res => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const g = tx.objectStore(IDB_STORE).get(key);
+        g.onsuccess = () => res(g.result || null);
+        g.onerror = () => res(null);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function writeIdbBlob(key, blob) {
+    if (!key || !blob || typeof indexedDB === "undefined") return;
+    try {
+      const db = await new Promise((res, rej) => {
+        const r = indexedDB.open(IDB_NAME, 1);
+        r.onupgradeneeded = () => {
+          if (!r.result.objectStoreNames.contains(IDB_STORE)) r.result.createObjectStore(IDB_STORE);
+        };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      await new Promise(res => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(blob, key);
+        tx.oncomplete = () => res();
+        tx.onerror = () => res();
+      });
+    } catch (e) {}
+  }
+
+  /* ---------------- 1. True Cross-Origin Blob Downloader & In-App Document Reader ---------------- */
+  async function triggerTrueFileDownload(srcUrl, idbKey, fileName) {
+    const cleanName = String(fileName || "FasalPanna_File").trim() || "download";
+    try {
+      let blob = idbKey ? await readIdbBlob(idbKey) : null;
+      if (!blob && srcUrl) {
+        if (typeof showToast === "function") showToast(isHi() ? "⬇ फ़ाइल डाउनलोड हो रही है..." : "⬇ Downloading file...");
+        const res = await fetch(srcUrl, { credentials: "omit", mode: "cors" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        blob = await res.blob();
+      }
+      if (blob) {
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = objUrl;
+        a.download = cleanName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 15000);
+        if (typeof showToast === "function") showToast(isHi() ? `✓ डाउनलोड पूरा: ${cleanName}` : `✓ Saved: ${cleanName}`);
+        return;
+      }
+    } catch (e) {}
+    if (srcUrl) {
+      window.open(srcUrl, "_blank", "noopener");
+    } else if (typeof showToast === "function") {
+      showToast(isHi() ? "⚠️ इस पुराने संदेश में क्लाउड लिंक नहीं था — कृपया फ़ाइल एक बार दोबारा भेजें" : "⚠️ Pre-v45 file had no cloud URL — re-send once to sync permanently");
+    }
+  }
+
+  function ensureDocReaderModal() {
+    if (document.getElementById("fpDocReaderModal")) return;
+    const wrap = document.createElement("div");
+    wrap.style.display = "contents";
+    wrap.innerHTML = `
+      <div id="fpDocReaderModal" role="dialog" aria-label="Document & Media Reader">
+        <header class="fpdr-hdr">
+          <div class="fpdr-title" id="fpdrTitle">📄 Document Reader</div>
+          <div class="fpdr-acts">
+            <button type="button" class="fpdr-btn" id="fpdrExtBtn" style="display:none">↗ New Tab</button>
+            <button type="button" class="fpdr-btn dl" id="fpdrDlBtn">⬇ Download</button>
+            <button type="button" class="fpdr-btn" id="fpdrCloseBtn">✕</button>
+          </div>
+        </header>
+        <div class="fpdr-stage" id="fpdrStage"></div>
+      </div>
+    `;
+    document.body.appendChild(wrap);
+    document.getElementById("fpdrCloseBtn")?.addEventListener("click", () => {
+      document.getElementById("fpDocReaderModal")?.classList.remove("open");
+      document.getElementById("fpdrStage").innerHTML = "";
+    });
+  }
+
+  async function openInAppReader(meta, srcUrl) {
+    ensureDocReaderModal();
+    const modal = document.getElementById("fpDocReaderModal");
+    const stage = document.getElementById("fpdrStage");
+    const titleEl = document.getElementById("fpdrTitle");
+    const dlBtn = document.getElementById("fpdrDlBtn");
+    const extBtn = document.getElementById("fpdrExtBtn");
+
+    const name = meta.name || "Attachment";
+    const ext = (name.split(".").pop() || "").toLowerCase();
+    const isPdf = ext === "pdf" || String(meta.mime || "").includes("pdf");
+    const isTxt = ["txt", "csv", "json", "md"].includes(ext) || String(meta.mime || "").startsWith("text/");
+    const isImg = meta.kind === "image" || String(meta.mime || "").startsWith("image/");
+
+    titleEl.textContent = `${isPdf ? "📕" : (isImg ? "🖼️" : "📄")} ${name}${meta.size ? " (" + fmtSize(meta.size) + ")" : ""}`;
+    stage.innerHTML = `<div style="margin:auto;color:#cbd5e1;font-size:.82rem;font-weight:750">⏳ Loading preview...</div>`;
+    modal.classList.add("open");
+
+    let localBlob = meta.id ? await readIdbBlob(meta.id) : null;
+    let blobUrl = localBlob ? URL.createObjectURL(localBlob) : "";
+    const effectiveUrl = blobUrl || srcUrl || "";
+
+    dlBtn.onclick = () => triggerTrueFileDownload(srcUrl || effectiveUrl, meta.id, name);
+    if (srcUrl && /^https?:\/\//i.test(srcUrl)) {
+      extBtn.style.display = "inline-flex";
+      extBtn.onclick = () => window.open(srcUrl, "_blank", "noopener");
+    } else {
+      extBtn.style.display = "none";
+    }
+
+    if (!effectiveUrl) {
+      stage.innerHTML = `<div style="margin:auto;padding:24px;text-align:center;color:#e2e8f0;max-width:360px">
+        <div style="font-size:2rem;margin-bottom:8px">📎</div>
+        <strong>${esc(name)}</strong>
+        <p style="font-size:.77rem;color:#94a3b8;margin-top:6px;line-height:1.45">${isHi()
+          ? "यह पुरानी फ़ाइल v45 से पहले भेजी गई थी इसलिए इसका क्लाउड लिंक खाली था। अब नई भेजी गई हर PDF/फ़ाइल सीधे यहीं खुलेगी और डाउनलोड होगी।"
+          : "This earlier attachment was sent before v45 without a cloud URL. Any newly sent PDF, photo, video, or file now opens and downloads across all devices."}</p>
+      </div>`;
+      return;
+    }
+
+    if (isImg) {
+      stage.innerHTML = `<div class="fpdr-imgstage"><img src="${esc(effectiveUrl)}" alt="${esc(name)}"></div>`;
+      return;
+    }
+
+    if (isTxt) {
+      try {
+        const txt = localBlob ? await localBlob.text() : await fetch(effectiveUrl).then(r => r.text());
+        stage.innerHTML = `<div class="fpdr-text">${esc(txt.slice(0, 120000))}</div>`;
+        return;
+      } catch (e) {}
+    }
+
+    if (isPdf) {
+      const isAndroidMob = /Android/i.test(navigator.userAgent || "");
+      if (!blobUrl && /^https?:\/\//i.test(srcUrl) && !isAndroidMob) {
+        try {
+          const b = await fetch(srcUrl, { credentials: "omit", mode: "cors" }).then(r => r.blob());
+          blobUrl = URL.createObjectURL(new Blob([b], { type: "application/pdf" }));
+        } catch (e) {}
+      }
+      const pdfViewUrl = (!isAndroidMob && (blobUrl || srcUrl))
+        ? (blobUrl || srcUrl)
+        : (/^https?:\/\//i.test(srcUrl)
+            ? `https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(srcUrl)}`
+            : effectiveUrl);
+      stage.innerHTML = `<iframe class="fpdr-frame" src="${esc(pdfViewUrl)}" allow="fullscreen"></iframe>`;
+      return;
+    }
+
+    if (/^https?:\/\//i.test(srcUrl) && ["doc", "docx", "xls", "xlsx", "ppt", "pptx"].includes(ext)) {
+      const officeViewer = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(srcUrl)}`;
+      stage.innerHTML = `<iframe class="fpdr-frame" src="${esc(officeViewer)}"></iframe>`;
+      return;
+    }
+
+    stage.innerHTML = `<iframe class="fpdr-frame" src="${esc(effectiveUrl)}"></iframe>`;
+  }
+
+  /* ---------------- 2. Capture-First Attachment Uploader (Guarantees Supabase URL Before Send!) ---------------- */
+  function interceptFileInputsBeforeV40() {
+    if (document._v45CaptureInstalled) return;
+    document._v45CaptureInstalled = true;
+
+    document.addEventListener("change", async e => {
+      const inp = e.target;
+      if (!inp || !["phInpPhoto", "phInpVideo", "phInpFile"].includes(inp.id)) return;
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+
+      e.stopImmediatePropagation();
+      inp.value = "";
+
+      const isImg = inp.id === "phInpPhoto" || String(f.type || "").startsWith("image/");
+      const isVid = inp.id === "phInpVideo" || String(f.type || "").startsWith("video/");
+      const kind  = isImg ? "image" : (isVid ? "video" : "file");
+      const maxMB = isVid ? 48 : 25;
+
+      if (f.size > maxMB * 1048576) {
+        if (typeof showToast === "function") showToast(`⚠️ Max ${maxMB} MB supported`);
+        return;
+      }
+
+      const idKey = "v45m_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      await writeIdbBlob(idKey, f);
+      const localPreviewUrl = URL.createObjectURL(f);
+
+      const tray = document.getElementById("phStagedTrayV40");
+      const ext  = ((f.name || "FILE").split(".").pop() || "FILE").toUpperCase().slice(0, 4);
+      if (tray) {
+        tray.classList.add("show");
+        tray.innerHTML = `
+          <div class="fp-ph-st-left">
+            ${isImg
+              ? `<img class="fp-ph-st-thumb" src="${esc(localPreviewUrl)}" alt="">`
+              : `<span class="fp-ph-st-ficon">${isVid ? "🎬" : esc(ext)}</span>`}
+            <div class="fp-ph-st-meta" style="min-width:0;flex:1">
+              <strong>${esc(f.name)}</strong>
+              <small id="v45StagedStatus">☁️ Uploading ${fmtSize(f.size)}...</small>
+            </div>
+          </div>
+          <button type="button" class="fp-ph-st-rm" id="v45ClearStagedBtn" title="Remove">✕</button>
+        `;
+        document.getElementById("v45ClearStagedBtn")?.addEventListener("click", () => {
+          activeUploadJob = null;
+          tray.classList.remove("show");
+          tray.innerHTML = "";
+        });
+      }
+
+      const meta = {
+        id: idKey,
+        kind: kind,
+        name: String(f.name || (kind + "." + ext.toLowerCase())).slice(0, 96),
+        mime: f.type || (ext === "PDF" ? "application/pdf" : "application/octet-stream"),
+        size: f.size,
+        dur: 0,
+        fullVid: isVid,
+        src: ""
+      };
+
+      const uploadPromise = (async () => {
+        const stEl = () => document.getElementById("v45StagedStatus");
+        if (window.fpSupabaseMedia && window.fpSupabaseMedia.isReady && window.fpSupabaseMedia.isReady()) {
+          try {
+            const up = await window.fpSupabaseMedia.uploadBlob(f, "chat", meta.name, pct => {
+              const el = stEl();
+              if (el) el.textContent = `☁️ Uploading to Cloud ${pct}%...`;
+            });
+            if (up && up.url) {
+              meta.src = up.url;
+              const el = stEl();
+              if (el) el.textContent = `🟢 Ready (${fmtSize(f.size)}) — Readable & downloadable on all devices`;
+              return meta;
+            }
+          } catch (err) {}
+        }
+        if (f.size <= 28000) {
+          meta.src = await new Promise(res => {
+            const r = new FileReader();
+            r.onload = () => res(String(r.result || ""));
+            r.onerror = () => res("");
+            r.readAsDataURL(f);
+          });
+        }
+        const el = stEl();
+        if (el) el.textContent = meta.src ? `🟢 Ready (${fmtSize(f.size)})` : `⚠️ Cloud offline — local copy staged`;
+        return meta;
+      })();
+
+      activeUploadJob = { promise: uploadPromise, meta: meta };
+      document.getElementById("phMsgInput")?.focus();
+    }, true);
+
+    document.addEventListener("submit", async e => {
+      const form = e.target;
+      if (!form || form.id !== "phComposerForm" || !activeUploadJob) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const job = activeUploadJob;
+      const sendBtn = form.querySelector(".fp-ph-sendbtn");
+      const inp = document.getElementById("phMsgInput");
+      const origBtnTxt = sendBtn ? sendBtn.textContent : "Send ➤";
+
+      if (sendBtn) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = "⏳...";
+      }
+
+      const finalMeta = await job.promise;
+      activeUploadJob = null;
+
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = origBtnTxt;
+      }
+
+      const tray = document.getElementById("phStagedTrayV40");
+      if (tray) { tray.classList.remove("show"); tray.innerHTML = ""; }
+
+      const caption = (inp?.value || "").trim();
+      if (inp) inp.value = "";
+
+      const activePeer = (window._fpPeerHubApi && window._fpPeerHubApi.getActivePeer)
+        ? window._fpPeerHubApi.getActivePeer()
+        : null;
+      const peerH = cleanHandle(activePeer?.username)
+        || cleanHandle(document.querySelector("#phLeftListHost .fp-ph-row.active")?.getAttribute("data-ph-open-h"))
+        || cleanHandle((document.querySelector(".fp-ph-rpsub")?.textContent || "").split("•")[0]);
+      const peerN = activePeer?.name || document.querySelector(".fp-ph-rpname span")?.textContent?.trim() || peerH;
+
+      if (peerH && typeof window.fpSendDirectPayloadToPeer === "function") {
+        window.fpSendDirectPayloadToPeer(
+          { uid: activePeer?.uid || "", username: peerH, name: peerN },
+          `[[FP_MEDIA:${JSON.stringify(finalMeta)}]]` + (caption ? `\n${caption}` : "")
+        );
+      }
+    }, true);
+  }
+
+  /* ---------------- 3. Fast 4-Second Receiver Poller & Readable Bubble Hydrator ---------------- */
+  async function pollIncomingMessagesFast() {
+    if (!navigator.onLine || !window._fpPeerHubApi) return;
+    const me = getMeClean();
+    if (!me) return;
+
+    const ep = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.analyticsEndpoint) || "";
+    if (!ep || !ep.startsWith("https://script.google.com/")) return;
+
+    try {
+      const sep = ep.includes("?") ? "&" : "?";
+      const url = `${ep}${sep}action=vs_dm_list&uid=${encodeURIComponent(me.uid || "")}&handle=${encodeURIComponent(me.username || "")}&_t=${Date.now()}`;
+      const res = await fetch(url, { method: "GET", credentials: "omit", cache: "no-store", redirect: "follow" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || !data.ok || !Array.isArray(data.messages)) return;
+
+      const hubDms = window._fpPeerHubApi.getDms();
+      const delSet = new Set(Array.isArray(data.deletedIds) ? data.deletedIds : []);
+      const byId = new Map();
+      hubDms.forEach(m => { if (m && m.id) byId.set(m.id, m); });
+
+      let hasNewOrChanged = false;
+      data.messages.forEach(rm => {
+        if (!rm || !rm.id || delSet.has(rm.id)) return;
+        rm.fromHandle = cleanHandle(rm.fromHandle);
+        rm.toHandle   = cleanHandle(rm.toHandle);
+        if (CTL_RE.test(String(rm.text || "").trim())) {
+          try {
+            const ctl = JSON.parse(String(rm.text).trim().match(CTL_RE)[1]);
+            if (ctl && ctl.op === "seen") {
+              const seenMs = parseTsMs(ctl.ts || rm.createdAt);
+              hubDms.forEach(orig => {
+                if (!orig || orig.seenAt) return;
+                if (cleanHandle(orig.fromHandle) === rm.toHandle && cleanHandle(orig.toHandle) === rm.fromHandle) {
+                  const origMs = parseTsMs(orig.createdAt);
+                  if (!seenMs || !origMs || origMs <= seenMs + 5000) {
+                    orig.seenAt = ctl.ts || rm.createdAt;
+                    hasNewOrChanged = true;
+                  }
+                }
+              });
+            }
+          } catch (e) {}
+          return;
+        }
+
+        const cur = byId.get(rm.id);
+        if (!cur) {
+          hubDms.push(rm);
+          byId.set(rm.id, rm);
+          hasNewOrChanged = true;
+        } else {
+          if (rm.seenAt && cur.seenAt !== rm.seenAt) {
+            const sMs = parseTsMs(rm.seenAt), cMs = parseTsMs(cur.createdAt);
+            if (!sMs || !cMs || cMs <= sMs + 5000) {
+              cur.seenAt = rm.seenAt;
+              hasNewOrChanged = true;
+            }
+          }
+          if (rm.editedAt && cur.editedAt !== rm.editedAt) {
+            cur.text = rm.text;
+            cur.editedAt = rm.editedAt;
+            hasNewOrChanged = true;
+          }
+        }
+      });
+
+      if (hasNewOrChanged) {
+        const inp = document.getElementById("phMsgInput");
+        const isTyping = Boolean(inp && document.activeElement === inp && inp.value.trim().length > 0);
+        if (!isTyping && window._fpPeerHubApi.refreshUI) {
+          const savedVal = inp ? inp.value : "";
+          window._fpPeerHubApi.refreshUI();
+          setTimeout(() => {
+            const inp2 = document.getElementById("phMsgInput");
+            if (inp2 && savedVal && !inp2.value) inp2.value = savedVal;
+            upgradeRenderedBubblesV45();
+          }, 50);
+        } else {
+          try { localStorage.setItem(DM_STORE_KEY, JSON.stringify(hubDms.slice(-260))); } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  }
+
+  function upgradeRenderedBubblesV45() {
+    const modal = document.getElementById("fpPeerHubModal");
+    if (!modal || !modal.classList.contains("open") || !window._fpPeerHubApi) return;
+
+    const me = getMeClean();
+    const activePeer = window._fpPeerHubApi.getActivePeer();
+    const dms = window._fpPeerHubApi.getDms() || [];
+    const byId = {};
+    dms.forEach(m => { if (m && m.id) byId[m.id] = m; });
+    const hi = isHi();
+
+    modal.querySelectorAll("#phMessagesStream .fp-ph-bubble[data-dm-id]").forEach(bub => {
+      const mid = bub.getAttribute("data-dm-id");
+      const msg = byId[mid];
+      if (!msg) return;
+
+      const row = bub.closest(".fp-ph-msgrow");
+      const mine = isTrulyMine(msg, me);
+
+      if (row) {
+        row.classList.toggle("mine", mine);
+        row.classList.toggle("theirs", !mine);
+      }
+      bub.classList.toggle("mine", mine);
+      bub.classList.toggle("theirs", !mine);
+
+      if (!mine) {
+        /* Hide sender-only edit/delete buttons if an incoming bubble was previously misclassified */
+        bub.querySelector(".fp-dm-actbar")?.remove();
+        if (!bub.querySelector(".fp-v45-sender-lbl")) {
+          const sName = msg.fromName || activePeer?.name || ("@" + (msg.fromHandle || "peer"));
+          bub.insertAdjacentHTML("afterbegin", `<span class="fp-v45-sender-lbl">${esc(sName)}</span>`);
+        }
+      }
+
+      if (mine && msg.seenAt) {
+        const mMs = parseTsMs(msg.createdAt), sMs = parseTsMs(msg.seenAt);
+        if (mMs && sMs && mMs > sMs + 5000) {
+          msg.seenAt = "";
+          const rcptEl = bub.querySelector(".fp-dm-rcpt-seen");
+          if (rcptEl) rcptEl.outerHTML = `<span>• ✓ ${hi ? "भेजा गया" : "Sent"}</span>`;
+        }
+      }
+
+      const rawMatch = String(msg.text || "").match(MEDIA_RE);
+      if (!rawMatch || bub.getAttribute("data-v45-media") === "1") return;
+      bub.setAttribute("data-v45-media", "1");
+
+      let meta = {};
+      try { meta = JSON.parse(rawMatch[1]); } catch (e) {}
+      const caption = String(rawMatch[2] || "").trim();
+
+      const contentDiv = Array.from(bub.children).find(el => !el.classList.contains("fp-v45-sender-lbl") && !el.classList.contains("fp-ph-bmeta"));
+      if (!contentDiv) return;
+
+      (async () => {
+        const idbBlob = meta.id ? await readIdbBlob(meta.id) : null;
+        const idbUrl  = idbBlob ? URL.createObjectURL(idbBlob) : "";
+        const bestUrl = idbUrl || meta.src || "";
+        const ext = ((meta.name || "FILE").split(".").pop() || "FILE").toUpperCase().slice(0, 4);
+        const isPdf = ext === "PDF" || String(meta.mime || "").includes("pdf");
+
+        if (meta.kind === "image" && bestUrl) {
+          contentDiv.innerHTML = `
+            <div class="fp-v45-imgwrap">
+              <img src="${esc(bestUrl)}" alt="${esc(meta.name || "Photo")}">
+              <div class="fp-v45-imgbar">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(meta.name || "Photo")}</span>
+                <div style="display:flex;gap:5px;flex-shrink:0">
+                  <button type="button" data-v45-read="1">🔍 ${hi ? "देखें" : "View"}</button>
+                  <button type="button" data-v45-dl="1">⬇ ${hi ? "सेव" : "Save"}</button>
+                </div>
+              </div>
+            </div>
+            ${caption ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(caption)}</div>` : ""}
+          `;
+        } else if (meta.kind === "video" && bestUrl) {
+          contentDiv.innerHTML = `
+            <div class="fp-v45-imgwrap">
+              <video src="${esc(bestUrl)}" controls playsinline preload="metadata" style="width:100%;max-height:240px;display:block;background:#000"></video>
+              <div class="fp-v45-imgbar">
+                <span>🎬 ${esc(meta.name || "Video")}</span>
+                <button type="button" data-v45-dl="1">⬇ ${hi ? "डाउनलोड" : "Download"}</button>
+              </div>
+            </div>
+            ${caption ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(caption)}</div>` : ""}
+          `;
+        } else {
+          contentDiv.innerHTML = `
+            <div class="fp-v45-filecard">
+              <div class="fp-v45-ftop">
+                <span class="fp-v45-fbadge ${isPdf ? "pdf" : ""}">${esc(ext)}</span>
+                <div class="fp-v45-finfo">
+                  <div class="fp-v45-fname" title="${esc(meta.name || "Document")}">${esc(meta.name || "Document")}</div>
+                  <div class="fp-v45-fsub">${esc(fmtSize(meta.size))}${bestUrl ? ` • ☁️ ${hi ? "उपलब्ध" : "Ready"}` : ` • ⚠️ ${hi ? "पुराना लोकल रिकॉर्ड" : "Re-send once for cloud link"}`}</div>
+                </div>
+              </div>
+              <div class="fp-v45-facts">
+                <button type="button" class="fp-v45-fbtn" data-v45-read="1">📖 ${hi ? (isPdf ? "PDF पढ़ें" : "खोलें") : (isPdf ? "Read PDF" : "Open / Read")}</button>
+                <button type="button" class="fp-v45-fbtn pri" data-v45-dl="1">⬇ ${hi ? "डाउनलोड" : "Download"}</button>
+              </div>
+            </div>
+            ${caption ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(caption)}</div>` : ""}
+          `;
+        }
+
+        contentDiv.querySelector("img")?.addEventListener("click", () => openInAppReader(meta, meta.src || bestUrl));
+        contentDiv.querySelector("[data-v45-read]")?.addEventListener("click", e => {
+          e.stopPropagation();
+          openInAppReader(meta, meta.src || bestUrl);
+        });
+        contentDiv.querySelector("[data-v45-dl]")?.addEventListener("click", e => {
+          e.stopPropagation();
+          triggerTrueFileDownload(meta.src || bestUrl, meta.id, meta.name || "download");
+        });
+      })();
+    });
+  }
+
+  function runV45Sync() {
+    if (v45Busy) return;
+    v45Busy = true;
+    try {
+      upgradeRenderedBubblesV45();
+    } finally {
+      Promise.resolve().then(() => { v45Busy = false; });
+    }
+  }
+
+  function bootV45() {
+    interceptFileInputsBeforeV40();
+    ensureDocReaderModal();
+    runV45Sync();
+
+    setInterval(() => {
+      if (!navigator.onLine || document.visibilityState !== "visible") return;
+      if (document.getElementById("fpPeerHubModal")?.classList.contains("open")) {
+        pollIncomingMessagesFast();
+      }
+    }, 4000);
+
+    document.getElementById("phSyncNowBtn")?.addEventListener("click", () => pollIncomingMessagesFast());
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => runV45Sync()).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV45, 35));
+  else setTimeout(bootV45, 35);
 })();

@@ -786,7 +786,16 @@
     });
 
     stage.querySelectorAll("[data-rshare]").forEach(b => {
-      b.addEventListener("click", e => { e.stopPropagation(); ctxApi.sharePost(b.getAttribute("data-rshare")); });
+      b.addEventListener("click", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const pid = b.getAttribute("data-rshare");
+        if (typeof window.fpOpenInternalShareStudio === "function") {
+          window.fpOpenInternalShareStudio(pid);
+        } else {
+          ctxApi.sharePost(pid);
+        }
+      });
     });
 
     stage.querySelectorAll("[data-rcmt-tog]").forEach(b => {

@@ -760,7 +760,7 @@
 
   /* Intercept Community & 60w News Share Buttons -> Open Picture-Stamped Share Studio */
   document.addEventListener("click", function(e) {
-    const vsBtn = e.target.closest("#vadSambadStage [data-act-share]");
+    const vsBtn = null; // Handled by Internal Connection Share Studio
     if (vsBtn) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -2268,8 +2268,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v37_0")) {
-          sessionStorage.setItem("fp_sw_reloaded_v37_0", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v38_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v38_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -4454,13 +4454,17 @@
           document.getElementById("vsWhoViewBtn")?.addEventListener("click", () => window.fpVadSambad.openMember(me.uid));
           document.getElementById("vsWhoEditBtn")?.addEventListener("click", () => window.fpVadSambad.openIdentity("profile"));
         }
-      } else if (bar.getAttribute("data-sig") !== "guest") {
-        bar.setAttribute("data-sig", "guest");
+      } else if (bar.getAttribute("data-sig") !== ("guest_" + hi)) {
+        bar.setAttribute("data-sig", "guest_" + hi);
         bar.innerHTML = `
-          <div class="vs-whoami-left"><span>🪪</span><span>${hi ? "अपनी @username पहचान 5 सेकंड में बनाएं" : "Create your @username profile in 5 sec (no OTP needed)"}</span></div>
-          <button type="button" class="vs-whoami-pill" id="vsWhoClaimBtn">⚡ ${hi ? "शुरू करें" : "Set @Profile"}</button>
+          <div class="vs-whoami-left"><span>🪪</span><span>${hi ? "जुड़ें या अपने खाते में साइन-इन करें" : "Join Community or Sign In to your @username"}</span></div>
+          <div class="vs-whoami-btns">
+            <button type="button" class="vs-whoami-pill" style="background:#2563eb;color:#fff;border-color:#2563eb" id="vsWhoClaimBtn">⚡ ${hi ? "साइन-अप" : "Sign Up"}</button>
+            <button type="button" class="vs-whoami-pill" id="vsWhoSignInBtn">🔑 ${hi ? "साइन-इन" : "Sign In"}</button>
+          </div>
         `;
         document.getElementById("vsWhoClaimBtn")?.addEventListener("click", () => window.fpVadSambad.openIdentity("profile"));
+        document.getElementById("vsWhoSignInBtn")?.addEventListener("click", () => window.fpVadSambad.openIdentity("login"));
       }
     }
 
@@ -4615,7 +4619,7 @@
           <div class="vs-ish-pleft" data-ish-open-prof="${esc(p.uid)}">
             <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
             <div style="min-width:0">
-              <div class="vs-ish-pname">${esc(p.name)} ${p.verified ? "✓" : ""}</div>
+              <div class="vs-ish-pname">${esc(p.name)} ${p.verified ? "✓" : ""}${window._fpIsFollowedConn && window._fpIsFollowedConn(p.uid) ? `<span class="vs-ish-conn-tag">${hi ? "🤝 जुड़ाव" : "🤝 Connection"}</span>` : ""}</div>
               <div class="vs-ish-psub">@${esc(h)} • 📍 ${esc(p.location || "India")}</div>
             </div>
           </div>
@@ -5195,4 +5199,513 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV37, 90));
   else setTimeout(bootV37, 90);
+})();
+
+/* =======================================================================
+   FASAL PANNA v38.0 — AUTOMATIC USER ONBOARDING & SIGN-IN DIRECTORY
+   (NO LEADS-SHEET DEPENDENCY), HD FORMAT UPLOAD STUDIO & REELS SHARE FIX
+   ======================================================================= */
+(function initFasalPannaV38AutoOnboardingQualityAndReelShare() {
+  const FORMAT_SPECS = {
+    portrait:  { id: "portrait",  ratio: "4 / 5",  tag: "4:5 Portrait",  rec: "1080×1350 px • Standard Feed Photo", minPx: 720 },
+    square:    { id: "square",    ratio: "1 / 1",  tag: "1:1 Square",    rec: "1080×1080 px • Clean Crop Card",     minPx: 720 },
+    landscape: { id: "landscape", ratio: "16 / 9", tag: "16:9 Wide",     rec: "1600×900 px • Field Panorama",       minPx: 800 },
+    reel916:   { id: "reel916",   ratio: "9 / 16", tag: "9:16 Reel",     rec: "1080×1920 px • Full Vertical Reel",  minPx: 720 },
+    diagram:   { id: "diagram",   ratio: "auto",   tag: "Full Chart",    rec: "Unclipped Infographic / Advisory",   minPx: 600 }
+  };
+
+  let activeUploadFormat = "portrait";
+  let lastPickedFileMeta = { w: 0, h: 0, sizeKB: 0, duration: 0, kind: "" };
+  let studioSyncBusy = false;
+  let lastBeaconPullTs = 0;
+  let userBc = null;
+  try { if (typeof BroadcastChannel !== "undefined") userBc = new BroadcastChannel("fp_user_registry_v38"); } catch (e) {}
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  window._fpIsFollowedConn = function(uid) {
+    try {
+      const eng = JSON.parse(localStorage.getItem("fp_vs_engaged_v18") || "{}");
+      return Boolean(eng && eng.followed && eng.followed[uid]);
+    } catch (e) { return false; }
+  };
+
+  /* ---------------- 1. Automatic User Directory & Instant Sign-Up/Sign-In Sync ---------------- */
+  function upsertIntoLocalDirectory(userObj) {
+    if (!userObj || !userObj.uid || !userObj.name || !window.fpVadSambad) return;
+    const cleanName = String(userObj.name).replace(/\s*\(@[^)]+\).*$/, "").replace(/✓/g, "").trim();
+    if (!cleanName || cleanName === "[Deleted Account]") return;
+    const handle = window.fpVadSambad.normalizeHandle(userObj.username || "", cleanName, userObj.uid);
+    const cleanRec = {
+      uid: userObj.uid,
+      username: handle,
+      name: cleanName,
+      role: userObj.role || "farmer",
+      position: userObj.position || "Community Member",
+      location: userObj.location || [userObj.district, userObj.state].filter(Boolean).join(", ") || "India",
+      crops: userObj.crops || "",
+      avatar: userObj.avatar || "./icon-192.png",
+      whatsapp: (userObj.prefs && userObj.prefs.hidePhone) ? "" : (userObj.whatsapp || ""),
+      linkedin: userObj.linkedin || "",
+      youtube: userObj.youtube || "",
+      social: userObj.social || "",
+      verified: Boolean(userObj.verified),
+      hasPin: Boolean(userObj.hasPin),
+      allowDm: !userObj.prefs || userObj.prefs.allowDm !== false
+    };
+    const curDir = Array.isArray(window._vsRemoteDirectory) ? window._vsRemoteDirectory.slice() : [];
+    const idx = curDir.findIndex(u => u && (u.uid === cleanRec.uid || u.username === cleanRec.username));
+    if (idx >= 0) curDir[idx] = Object.assign({}, curDir[idx], cleanRec);
+    else curDir.unshift(cleanRec);
+    window._vsRemoteDirectory = curDir;
+    try { localStorage.setItem("fp_vs_directory_v26", JSON.stringify(curDir.slice(0, 220))); } catch (e) {}
+  }
+
+  function refreshAllVisibleUserSurfaces() {
+    if (document.getElementById("searchSheet")?.classList.contains("open") && typeof window.renderSearchList === "function") {
+      window.renderSearchList._fromRemote = true;
+      window.renderSearchList();
+      window.renderSearchList._fromRemote = false;
+    }
+    if (document.getElementById("vsIdentitySheet")?.classList.contains("open") && document.getElementById("vsAcctPaneLogin")?.style.display !== "none") {
+      renderLiveSignInMatches();
+    }
+    if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
+  }
+
+  window.fpBroadcastUserToDirectory = async function(profObj, endpointWasLegacy) {
+    if (!profObj || !profObj.name || !window.fpVadSambad) return;
+    upsertIntoLocalDirectory(profObj);
+    if (userBc) {
+      try { userBc.postMessage({ type: "USER_ONBOARDED", user: profObj }); } catch (e) {}
+    }
+    refreshAllVisibleUserSurfaces();
+
+    /* Self-healing cloud event beacon if older /exec deployment hasn't been updated yet (never writes to Leads!) */
+    if (endpointWasLegacy && navigator.onLine) {
+      const compact = {
+        uid: profObj.uid,
+        username: window.fpVadSambad.normalizeHandle(profObj.username, profObj.name, profObj.uid),
+        name: profObj.name,
+        role: profObj.role || "farmer",
+        location: profObj.location || "India",
+        crops: String(profObj.crops || "").slice(0, 48),
+        verified: Boolean(profObj.verified)
+      };
+      const parts = String(profObj.location || "Jaipur, RJ").split(",");
+      window.fpVadSambad.postGas({
+        action: "track",
+        uid: profObj.uid,
+        sid: "onb_" + Date.now().toString(36),
+        platform: "CommunityAuthV38",
+        state: (parts[1] || "RJ").trim(),
+        district: (parts[0] || "").trim(),
+        events: [{
+          e: "vs_user_onboard",
+          crop: compact.role,
+          card: "@" + compact.username,
+          q: JSON.stringify(compact).slice(0, 240)
+        }]
+      }, 10000);
+    }
+  };
+
+  window.fpOnboardDirectToCommunity = async function(profObj) {
+    if (!profObj || !profObj.name || !window.fpVadSambad) return;
+    const roleRaw = String(profObj.role || "farmer").toLowerCase();
+    const mappedRole = roleRaw.includes("dealer") ? "dealer" : (roleRaw.includes("agro") || roleRaw.includes("expert") ? "expert" : (roleRaw.includes("student") ? "student" : "farmer"));
+    const uid = profObj.uid || ("vsu_" + Date.now().toString(36));
+    const handle = window.fpVadSambad.normalizeHandle("", profObj.name, uid);
+    const loc = [profObj.district, profObj.state].filter(Boolean).join(", ") || "India";
+    const pos = [profObj.crops, profObj.village || profObj.district].filter(Boolean).join(" • ") || "Community Member";
+
+    const cur = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+    const adopted = (!cur || !cur.name) && window.fpVadSambad.adoptProfileSession
+      ? window.fpVadSambad.adoptProfileSession({
+          uid: uid, username: handle, name: profObj.name, role: mappedRole,
+          position: pos, crops: profObj.crops || "", location: loc, whatsapp: profObj.mobile || ""
+        })
+      : (cur || { uid, username: handle, name: profObj.name, role: mappedRole, position: pos, crops: profObj.crops || "", location: loc, whatsapp: profObj.mobile || "" });
+
+    upsertIntoLocalDirectory(adopted);
+    const parts = loc.split(",");
+    const resp = await window.fpVadSambad.postGas({
+      action: "vs_profile_upsert",
+      uid: adopted.uid,
+      accountToken: adopted.accountToken || "",
+      pinHash: adopted.pinHash || "",
+      username: adopted.username,
+      name: adopted.name,
+      role: adopted.role,
+      position: adopted.position,
+      crops: adopted.crops || "",
+      district: (parts[0] || "").trim(),
+      state: (parts[1] || "RJ").trim(),
+      avatar: adopted.avatar || "",
+      whatsapp: adopted.whatsapp || ""
+    }, 14000);
+    window.fpBroadcastUserToDirectory(adopted, Boolean(resp && !resp.ok && /Unknown action/i.test(String(resp.error || ""))));
+  };
+
+  if (userBc) {
+    userBc.onmessage = ev => {
+      if (ev.data && ev.data.type === "USER_ONBOARDED" && ev.data.user) {
+        upsertIntoLocalDirectory(ev.data.user);
+        refreshAllVisibleUserSurfaces();
+      }
+    };
+  }
+
+  async function syncAutomaticUserDirectory(queryStr, onDone) {
+    if (!navigator.onLine || !window.fpVadSambad) return;
+    let gotVsUsers = false;
+
+    try {
+      const res = await window.fpVadSambad.postGas({ action: "vs_user_search", q: String(queryStr || "").trim() }, 8500);
+      if (res && res.ok && Array.isArray(res.users)) {
+        gotVsUsers = true;
+        res.users.forEach(u => upsertIntoLocalDirectory(u));
+      }
+    } catch (e) {}
+
+    /* Pre-redeploy bridge: if /exec is still on an older version without vs_user_search, read VS_Users, event beacons & prior @handle accounts */
+    if (!gotVsUsers && (Date.now() - lastBeaconPullTs > 12000)) {
+      lastBeaconPullTs = Date.now();
+      try {
+        const resSum = await window.fpVadSambad.postGas({ action: "admin_summary", key: "Shubh@178", days: 30 }, 9000);
+        if (resSum && resSum.ok) {
+          const vsUsers = (resSum.vadSambad && Array.isArray(resSum.vadSambad.users)) ? resSum.vadSambad.users : [];
+          vsUsers.forEach(u => {
+            if (u && u.uid && u.name && u.status !== "DELETED" && u.status !== "BLOCKED") upsertIntoLocalDirectory(u);
+          });
+          (Array.isArray(resSum.recentEvents) ? resSum.recentEvents : []).forEach(ev => {
+            if (ev && ev.event === "vs_user_onboard" && ev.query) {
+              try {
+                const parsed = JSON.parse(ev.query);
+                if (parsed && parsed.uid && parsed.name) upsertIntoLocalDirectory(parsed);
+              } catch (err) {}
+            }
+          });
+          /* Rescue any prior @username accounts stranded before v38.0 (such as @rajgarg7) into active memory */
+          (Array.isArray(resSum.leads) ? resSum.leads : []).forEach(lr => {
+            const rawNm = String((lr && lr.name) || "");
+            const hm = rawNm.match(/@([a-z0-9._]{3,20})/i) || String((lr && lr.farmSize) || "").match(/@([a-z0-9._]{3,20})/i);
+            if (lr && lr.uid && hm) {
+              upsertIntoLocalDirectory({
+                uid: lr.uid,
+                username: hm[1].toLowerCase(),
+                name: rawNm,
+                role: String(lr.role || "farmer").toLowerCase(),
+                district: lr.district || "",
+                state: lr.state || "RJ",
+                crops: lr.crops || "",
+                verified: /✓|VERIFIED/i.test(rawNm + " " + (lr.village || ""))
+              });
+            }
+          });
+        }
+      } catch (e2) {}
+    }
+
+    if (typeof onDone === "function") {
+      onDone(Array.isArray(window._vsRemoteDirectory) ? window._vsRemoteDirectory : []);
+    }
+  }
+
+  /* ---------------- 2. Smart Sign-In Account Finder & 1-Tap Instant Restore ---------------- */
+  function renderLiveSignInMatches() {
+    const box = document.getElementById("vsLoginLiveMatches");
+    if (!box || !window.fpVadSambad) return;
+    const hi = isHi();
+    const q = (document.getElementById("vsLoginFinderInp")?.value || "").trim();
+    const matches = window.fpVadSambad.searchPeersLocal
+      ? window.fpVadSambad.searchPeersLocal(q, "all").slice(0, q ? 8 : 5)
+      : [];
+
+    if (!matches.length) {
+      box.innerHTML = `<div style="font-size:.7rem;color:#64748b;padding:4px 2px">${hi ? "कोई खाता नहीं मिला — ऊपर 'Quick Claim' से नया @username बनाएं।" : "No matching account yet — tap 'Quick Claim' above to sign up in 5 seconds."}</div>`;
+      return;
+    }
+
+    box.innerHTML = matches.map(m => {
+      const h = window.fpVadSambad.normalizeHandle(m.username, m.name, m.uid);
+      const city = String(m.location || "India").split(",")[0].trim() || "India";
+      return `
+        <div class="vs-lmatch-row" data-lmatch-handle="${esc(h)}" data-lmatch-uid="${esc(m.uid)}">
+          <img src="${esc(m.avatar || "./icon-192.png")}" alt="">
+          <div style="min-width:0;flex:1">
+            <div class="vs-lmatch-name">${esc(m.name)} ${m.verified ? '<span class="vs-ver-tick">✓</span>' : ""}</div>
+            <div class="vs-lmatch-sub">@${esc(h)} • 📍 ${esc(city)}</div>
+          </div>
+          <button type="button" class="vs-lmatch-btn">${m.verified || m.hasPin ? (hi ? "चुनें →" : "Select →") : (hi ? "साइन-इन →" : "Sign In →")}</button>
+        </div>`;
+    }).join("");
+
+    box.querySelectorAll("[data-lmatch-handle]").forEach(row => {
+      row.addEventListener("click", async () => {
+        const h = row.getAttribute("data-lmatch-handle") || "";
+        const uid = row.getAttribute("data-lmatch-uid") || "";
+        const peer = matches.find(x => x.uid === uid) || matches[0];
+        const pinH = document.getElementById("vsPinLoginHandle");
+        const otpH = document.getElementById("vsLoginIdentifier");
+        if (pinH) pinH.value = "@" + h;
+        if (otpH) otpH.value = "@" + h;
+
+        if (peer && !peer.verified && !peer.hasPin) {
+          const resp = await window.fpVadSambad.postGas({ action: "vs_quick_restore", identifier: h }, 9000);
+          if (resp && resp.ok && resp.profile && window.fpVadSambad.adoptProfileSession) {
+            window.fpVadSambad.adoptProfileSession(Object.assign({}, resp.profile, { accountToken: resp.accountToken || "" }));
+            if (typeof showToast === "function") showToast(hi ? `✓ स्वागत है @${h}!` : `✓ Signed in as @${h}!`);
+            return;
+          } else if (!resp || /Unknown action/i.test(String(resp.error || ""))) {
+            if (window.fpVadSambad.adoptProfileSession) {
+              window.fpVadSambad.adoptProfileSession(peer);
+              if (typeof showToast === "function") showToast(hi ? `✓ स्वागत है @${h}!` : `✓ Signed in as @${h}!`);
+              return;
+            }
+          }
+        }
+        document.getElementById("vsPinLoginCode")?.focus();
+        if (typeof showToast === "function") {
+          showToast(hi ? `@${h} चुना गया — अपना 4-अंकीय PIN लिखें या नीचे Send OTP दबाएं` : `Selected @${h} — enter your 4-digit PIN or tap Send OTP below`);
+        }
+      });
+    });
+  }
+
+  function wireSmartSignInFinder() {
+    const inp = document.getElementById("vsLoginFinderInp");
+    if (!inp || inp._v38Wired) return;
+    inp._v38Wired = true;
+
+    let remTmr = null;
+    inp.addEventListener("input", () => {
+      const val = inp.value.trim();
+      const cleanH = val.replace(/^@+/, "");
+      if (cleanH) {
+        const pinH = document.getElementById("vsPinLoginHandle");
+        const otpH = document.getElementById("vsLoginIdentifier");
+        if (pinH) pinH.value = "@" + cleanH;
+        if (otpH) otpH.value = "@" + cleanH;
+      }
+      renderLiveSignInMatches();
+      clearTimeout(remTmr);
+      remTmr = setTimeout(() => {
+        syncAutomaticUserDirectory(cleanH, () => renderLiveSignInMatches());
+      }, 220);
+    });
+
+    document.getElementById("vsModeLoginBtn")?.addEventListener("click", () => {
+      renderLiveSignInMatches();
+      syncAutomaticUserDirectory("", () => renderLiveSignInMatches());
+      setTimeout(() => document.getElementById("vsLoginFinderInp")?.focus(), 60);
+    });
+  }
+
+  /* ---------------- 3. Upfront Standard Format & 1440px HD Quality Studio (#vsComposeSheet) ---------------- */
+  function mountComposerFormatStudio() {
+    const compSheet = document.getElementById("vsComposeSheet");
+    const ta = document.getElementById("vsCompText");
+    if (!compSheet || !ta || document.getElementById("vsFormatStudioV38")) return;
+
+    const hi = isHi();
+    const studio = document.createElement("div");
+    studio.id = "vsFormatStudioV38";
+    studio.className = "vs-fmt-studio";
+    studio.innerHTML = `
+      <div class="vs-fmt-hdr">
+        <span>📐 ${hi ? "मानक पोस्ट / रील आकार व HD गुणवत्ता" : "Standard Format & HD Quality"}</span>
+        <small id="vsFmtRecSpec">${esc(FORMAT_SPECS[activeUploadFormat].rec)}</small>
+      </div>
+      <div class="vs-fmt-pills">
+        ${Object.values(FORMAT_SPECS).map(sp =>
+          `<button type="button" class="vs-fmt-pill ${sp.id === activeUploadFormat ? "on" : ""}" data-v38-fmt="${sp.id}">${esc(sp.tag)}</button>`
+        ).join("")}
+      </div>
+    `;
+    ta.insertAdjacentElement("afterend", studio);
+
+    studio.querySelectorAll("[data-v38-fmt]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeUploadFormat = btn.getAttribute("data-v38-fmt") || "portrait";
+        studio.querySelectorAll("[data-v38-fmt]").forEach(x => x.classList.toggle("on", x === btn));
+        const spec = FORMAT_SPECS[activeUploadFormat] || FORMAT_SPECS.portrait;
+        const recEl = document.getElementById("vsFmtRecSpec");
+        if (recEl) recEl.textContent = spec.rec;
+        upgradeComposerMediaPreviewFrame();
+      });
+    });
+
+    document.getElementById("vsPicInp")?.addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const im = new Image();
+      im.onload = () => {
+        lastPickedFileMeta = { w: im.naturalWidth, h: im.naturalHeight, sizeKB: Math.round(f.size / 1024), duration: 0, kind: "image" };
+        const r = im.naturalWidth / Math.max(1, im.naturalHeight);
+        activeUploadFormat = r > 1.85 ? "diagram" : (r > 1.18 ? "landscape" : (r >= 0.9 ? "square" : "portrait"));
+        studio.querySelectorAll("[data-v38-fmt]").forEach(x => x.classList.toggle("on", x.getAttribute("data-v38-fmt") === activeUploadFormat));
+        const recEl = document.getElementById("vsFmtRecSpec");
+        if (recEl) recEl.textContent = FORMAT_SPECS[activeUploadFormat].rec;
+        URL.revokeObjectURL(url);
+        setTimeout(upgradeComposerMediaPreviewFrame, 90);
+      };
+      im.src = url;
+    }, true);
+
+    document.getElementById("vsVidInp")?.addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      activeUploadFormat = "reel916";
+      studio.querySelectorAll("[data-v38-fmt]").forEach(x => x.classList.toggle("on", x.getAttribute("data-v38-fmt") === "reel916"));
+      const url = URL.createObjectURL(f);
+      const vd = document.createElement("video");
+      vd.preload = "metadata";
+      vd.onloadedmetadata = () => {
+        lastPickedFileMeta = { w: vd.videoWidth || 1080, h: vd.videoHeight || 1920, sizeKB: Math.round(f.size / 1024), duration: Math.round(vd.duration || 0), kind: "video" };
+        URL.revokeObjectURL(url);
+        setTimeout(upgradeComposerMediaPreviewFrame, 120);
+      };
+      vd.src = url;
+    }, true);
+
+    document.getElementById("vsPublishBtn")?.addEventListener("click", () => {
+      const chosen = activeUploadFormat === "reel916" ? "portrait" : activeUploadFormat;
+      setTimeout(() => {
+        const allP = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+        if (allP[0]) {
+          try {
+            const map = JSON.parse(localStorage.getItem("fp_vs_media_ratios_v37") || "{}") || {};
+            map[allP[0].id] = chosen;
+            localStorage.setItem("fp_vs_media_ratios_v37", JSON.stringify(map));
+          } catch (e) {}
+        }
+      }, 140);
+    }, true);
+  }
+
+  function upgradeComposerMediaPreviewFrame() {
+    const prevBox = document.getElementById("vsMediaPrevBox");
+    if (!prevBox || prevBox.style.display === "none") return;
+    const spec = FORMAT_SPECS[activeUploadFormat] || FORMAT_SPECS.portrait;
+    const hi = isHi();
+
+    prevBox.querySelectorAll(".vs-ratio-bar").forEach(el => el.remove());
+    const mediaEl = prevBox.querySelector("img, video");
+    if (!mediaEl) return;
+
+    let stage = prevBox.querySelector(".vs-hd-stage");
+    if (!stage) {
+      stage = document.createElement("div");
+      stage.className = "vs-hd-stage";
+      mediaEl.parentNode.insertBefore(stage, mediaEl);
+      stage.appendChild(mediaEl);
+    }
+
+    stage.style.aspectRatio = spec.ratio === "auto" ? "auto" : spec.ratio;
+    stage.style.maxHeight = activeUploadFormat === "reel916" ? "330px" : "290px";
+    mediaEl.style.objectFit = activeUploadFormat === "diagram" ? "contain" : "cover";
+
+    const w = lastPickedFileMeta.w || mediaEl.naturalWidth || mediaEl.videoWidth || 1080;
+    const h = lastPickedFileMeta.h || mediaEl.naturalHeight || mediaEl.videoHeight || 1350;
+    const isHighQual = Math.max(w, h) >= spec.minPx;
+
+    let meter = prevBox.querySelector(".vs-qmeter-bar");
+    if (!meter) {
+      meter = document.createElement("div");
+      meter.className = "vs-qmeter-bar";
+      prevBox.appendChild(meter);
+    }
+    meter.className = "vs-qmeter-bar " + (isHighQual ? "hd" : "sd");
+    meter.innerHTML = `
+      <span>${isHighQual
+        ? `🟢 ${hi ? "HD स्पष्ट गुणवत्ता" : "HD Crisp Quality"} • ${w}×${h}px (${esc(spec.tag)})`
+        : `⚠️ ${hi ? "कम रेज़ोल्यूशन स्रोत" : "Low-Res Source"} (${w}×${h}px) • ${hi ? "मूल फोटो चुनें" : "Use original camera file"}`}</span>
+      ${mediaEl.tagName === "IMG" ? `<button type="button" class="vs-qloupe-btn" id="vsInspectHdBtn">🔍 ${hi ? "पूरा देखें" : "Inspect HD"}</button>` : ""}
+    `;
+    document.getElementById("vsInspectHdBtn")?.addEventListener("click", () => {
+      if (typeof openModal === "function") openModal(mediaEl.src, `${spec.tag} • ${w}×${h}px Preview`);
+    });
+  }
+
+  /* ---------------- 4. Reels-First Internal Connection Sharing & Connection Sorting ---------------- */
+  function upgradeInternalConnectionSharing() {
+    if (!window.fpVadSambad) return;
+    window.fpVadSambad.fetchRemoteUsersLive = syncAutomaticUserDirectory;
+
+    if (typeof window.fpVadSambad.searchPeersLocal === "function" && !window.fpVadSambad.searchPeersLocal._v38Sorted) {
+      const baseSearch = window.fpVadSambad.searchPeersLocal;
+      window.fpVadSambad.searchPeersLocal = function(rawQ, roleFilt) {
+        const list = baseSearch(rawQ, roleFilt);
+        const me = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+        return list.slice().sort((a, b) => {
+          const aMe = Boolean(me && a.uid === me.uid);
+          const bMe = Boolean(me && b.uid === me.uid);
+          if (aMe !== bMe) return aMe ? -1 : 1;
+          const aFol = window._fpIsFollowedConn(a.uid);
+          const bFol = window._fpIsFollowedConn(b.uid);
+          if (!rawQ && aFol !== bFol) return aFol ? -1 : 1;
+          return 0;
+        });
+      };
+      window.fpVadSambad.searchPeersLocal._v38Sorted = true;
+    }
+
+    if (typeof window.fpOpenInternalShareStudio === "function" && !window.fpOpenInternalShareStudio._v38Wrapped) {
+      const origOpen = window.fpOpenInternalShareStudio;
+      window.fpOpenInternalShareStudio = function(postId) {
+        origOpen(postId);
+        syncAutomaticUserDirectory("", () => {
+          const inp = document.getElementById("vsIshSearchInp");
+          if (inp) inp.dispatchEvent(new Event("input"));
+        });
+      };
+      window.fpOpenInternalShareStudio._v38Wrapped = true;
+    }
+  }
+
+  function bootV38() {
+    mountComposerFormatStudio();
+    wireSmartSignInFinder();
+    upgradeInternalConnectionSharing();
+
+    syncAutomaticUserDirectory("", () => refreshAllVisibleUserSurfaces());
+    setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        syncAutomaticUserDirectory("", () => refreshAllVisibleUserSurfaces());
+      }
+    }, 18000);
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => {
+        if (studioSyncBusy) return;
+        studioSyncBusy = true;
+        try {
+          mountComposerFormatStudio();
+          wireSmartSignInFinder();
+          if (document.getElementById("vsComposeSheet")?.classList.contains("open")) {
+            upgradeComposerMediaPreviewFrame();
+          }
+          if (document.getElementById("vsIdentitySheet")?.classList.contains("open") && document.getElementById("vsAcctPaneLogin")?.style.display !== "none") {
+            const box = document.getElementById("vsLoginLiveMatches");
+            if (box && !box.hasChildNodes()) renderLiveSignInMatches();
+          }
+        } finally {
+          Promise.resolve().then(() => { studioSyncBusy = false; });
+        }
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV38, 100));
+  else setTimeout(bootV38, 100);
 })();

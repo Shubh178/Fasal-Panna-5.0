@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-21-v37.0";
+const ASSET_VERSION = "2026-12-21-v38.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -4318,19 +4318,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
     trackFpEvent("profile_saved", { card: role });
 
-    const endpoint = getEndpoint();
-    if (endpoint && navigator.onLine) {
-      try {
-        await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "lead", ...profObj }),
-          redirect: "follow",
-          keepalive: true
-        });
-      } catch (e) {
-        safeSetRaw("local", "fp_pending_lead_v14", JSON.stringify(profObj));
-      }
+    if (typeof window.fpOnboardDirectToCommunity === "function") {
+      window.fpOnboardDirectToCommunity(profObj);
     } else {
       safeSetRaw("local", "fp_pending_lead_v14", JSON.stringify(profObj));
     }
@@ -4342,20 +4331,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if (!endpoint || !raw || !navigator.onLine) return;
     const profObj = safeParseJSON(raw, null);
     if (!profObj) return;
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "lead", ...profObj }),
-        credentials: "omit",
-        cache: "no-store",
-        redirect: "follow",
-        keepalive: true
-      });
-      if (res && (res.ok || res.type === "opaque")) {
-        safeSetRaw("local", "fp_pending_lead_v14", "");
-      }
-    } catch (e) {}
+    if (typeof window.fpOnboardDirectToCommunity === "function") {
+      await window.fpOnboardDirectToCommunity(profObj);
+      safeSetRaw("local", "fp_pending_lead_v14", "");
+    }
   }
 
   function maybeNudgeProfileOnce() {

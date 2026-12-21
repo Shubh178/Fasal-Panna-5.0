@@ -475,9 +475,27 @@
         signal: ctrl.signal
       });
       clearTimeout(tm);
-      return await res.json();
+      const data = await res.json();
+      if (data && typeof data === "object") return data;
     } catch (e) {
       clearTimeout(tm);
+    }
+    try {
+      const slim = Object.assign({}, payload || {});
+      if (slim.avatar && String(slim.avatar).length > 1200) slim.avatar = "";
+      if (slim.fromAvatar && String(slim.fromAvatar).length > 1200) slim.fromAvatar = "";
+      if (slim.base64) return null;
+      const enc = encodeURIComponent(JSON.stringify(slim));
+      if (enc.length > 6500) return null;
+      const sep = ep.includes("?") ? "&" : "?";
+      const ctrl2 = new AbortController();
+      const tm2 = setTimeout(() => ctrl2.abort(), Math.min(12000, timeoutMs));
+      const res2 = await fetch(`${ep}${sep}payload=${enc}&_t=${Date.now()}`, {
+        method: "GET", credentials: "omit", cache: "no-store", redirect: "follow", signal: ctrl2.signal
+      });
+      clearTimeout(tm2);
+      return await res2.json();
+    } catch (e2) {
       return null;
     }
   }
@@ -1092,8 +1110,20 @@
             <button type="button" class="dbtn share" style="width:100%;height:42px;font-size:.85rem" id="vsSaveIdBtn">⚡ Claim @username &amp; Start</button>
           </div>
 
-          <!-- PANE 2: SIGN IN (4-Digit PIN OR Verified OTP) -->
+          <!-- PANE 2: SMART SIGN-IN WITH AUTOMATIC ACCOUNT FINDER (PIN / OTP / INSTANT RESTORE) -->
           <div id="vsAcctPaneLogin" style="display:none">
+            <div class="vs-otp-card" id="vsLoginFinderCard" style="margin-bottom:9px;background:linear-gradient(135deg,#eff6ff,#f8fafc);border-color:#93c5fd">
+              <div class="vs-otp-top">
+                <strong>🔍 Find Your Account Automatically</strong>
+                <small>Type your @username, Name, or City — tap your profile when it appears below.</small>
+              </div>
+              <div class="vs-ps-inp-wrap" style="margin-bottom:6px;background:#fff">
+                <span>🪪</span>
+                <input type="search" id="vsLoginFinderInp" placeholder="Type @username or Name (e.g. raj, shubham)..." autocapitalize="off" autocomplete="off">
+              </div>
+              <div id="vsLoginLiveMatches" class="vs-login-matches"></div>
+            </div>
+
             <!-- Quick 2-Second PIN Sign-In -->
             <div class="vs-otp-card" style="margin-bottom:9px">
               <div class="vs-otp-top">
@@ -1544,11 +1574,11 @@
       const f = e.target.files && e.target.files[0];
       if (!f) return;
       stopLiveCam();
-      const hd = await compressImageFile(f, 1024, false, 0.8);
-      const th = await compressImageFile(f, 720, false, 0.80);
+      const hdView = await compressImageFile(f, 1440, false, 0.92);
+      const sheetSync = await compressImageFile(f, 920, false, 0.82);
       compMedia = {
-        type: "image", url: th, thumb: th,
-        base64: hd.split(",")[1] || "", mime: "image/jpeg",
+        type: "image", url: hdView, thumb: sheetSync,
+        base64: sheetSync.split(",")[1] || "", mime: "image/jpeg",
         fileName: "vs_pic_" + Date.now() + ".jpg", videoSec: 0
       };
       renderCompMediaPreview();
@@ -2299,22 +2329,10 @@
       prefs: profile.prefs
     }, 16000);
 
-    if (isLegacyUnknownAction(resp)) {
-      postGas({
-        action: "lead",
-        uid: myUid,
-        name: `${name} (@${finalHandle})`,
-        mobile: waInp || "",
-        role: role,
-        state: (parts[1] || "RJ").trim(),
-        district: (parts[0] || "").trim(),
-        village: pos.slice(0, 48),
-        farmSize: "Claimed @" + finalHandle,
-        crops: cropsVal || pos.slice(0, 80),
-        lang: getLang(),
-        platform: "Community Progressive"
-      }, 10000);
-    } else if (resp && !resp.ok && resp.code === "HANDLE_TAKEN" && resp.suggestion && !alreadyClaimed) {
+    if (typeof window.fpBroadcastUserToDirectory === "function") {
+      window.fpBroadcastUserToDirectory(profile, isLegacyUnknownAction(resp));
+    }
+    if (resp && !resp.ok && resp.code === "HANDLE_TAKEN" && resp.suggestion && !alreadyClaimed) {
       profile.username = resp.suggestion;
       try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
       renderFeed();
@@ -2494,21 +2512,8 @@
       prefs: profile.prefs || { locked: true, hidePhone: false, allowDm: true }
     }, 15000);
 
-    if (isLegacyUnknownAction(upResp)) {
-      postGas({
-        action: "lead",
-        uid: profile.uid,
-        name: `${profile.name} (@${profile.username} ✓)`,
-        mobile: profile.mobile || profile.whatsapp || "",
-        role: profile.role,
-        state: (parts[1] || "RJ").trim(),
-        district: (parts[0] || "").trim(),
-        village: profile.email ? `[VERIFIED:${profile.email}]` : "[OTP VERIFIED]",
-        farmSize: "Verified @" + profile.username,
-        crops: profile.crops || "",
-        lang: getLang(),
-        platform: "Stage3 Verified"
-      }, 10000);
+    if (typeof window.fpBroadcastUserToDirectory === "function") {
+      window.fpBroadcastUserToDirectory(profile, isLegacyUnknownAction(upResp));
     }
 
     verBtn.disabled = false;
@@ -3579,6 +3584,10 @@
   }
 
   function sharePost(postId) {
+    if (typeof window.fpOpenInternalShareStudio === "function") {
+      window.fpOpenInternalShareStudio(postId);
+      return;
+    }
     const p = posts.find(x => x.id === postId);
     if (!p) return;
     p.shares = Number(p.shares || 0) + 1;
@@ -4944,6 +4953,32 @@
           card.scrollIntoView({ behavior: "smooth", block: "center" });
         }
       }, 90);
+    },
+    adoptProfileSession: function(profObj) {
+      if (!profObj || !profObj.name) return null;
+      const uid = profObj.uid || getDeviceUid();
+      const handle = normalizeHandle(profObj.username || "", profObj.name, uid);
+      profile = Object.assign({
+        uid: uid,
+        username: handle,
+        role: "farmer",
+        position: "Community Member",
+        crops: "",
+        location: "India",
+        avatar: PRESET_AVATARS[0],
+        locked: true,
+        prefs: { locked: true, hidePhone: false, allowDm: true }
+      }, profObj, { uid: uid, username: handle });
+      try {
+        localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile));
+        localStorage.setItem("fp_vs_uid_v17", profile.uid);
+      } catch (e) {}
+      document.getElementById("vsIdentitySheet")?.classList.remove("open");
+      if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
+      updateTabCount();
+      renderFilterRail();
+      renderFeed();
+      return profile;
     },
     postGas: postGas
   };

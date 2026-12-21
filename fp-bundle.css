@@ -3542,3 +3542,409 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
   cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
 }
 .vs-earn-ver-chip:hover{background: #2563eb; color: #ffffff}
+
+/* =====================================================================
+   FASAL PANNA v30.0 — LESS-BULKY COMMUNITY STREAM, PAN-INDIA 23-LANGUAGE
+   STUDIO & HIGH-INTENT 3-COLUMN DESKTOP WORKSPACE (>= 1024px)
+   ===================================================================== */
+
+/* 1. Hide Desktop Rails Completely on Mobile & Tablet Portrait (< 1024px) */
+.fp-desk-rail{display: none!important}
+
+/* 2. De-Bulked Community Top Bar, Quick Filter Chips & Sleek Single-Row Card Footer */
+.vtopic-pill.icon-pill{padding: 0 9px!important}
+.lang-chip-v11{
+  display: inline-flex!important; align-items: center; gap: 4px;
+  max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.vs-top-stream-bar{display: flex; flex-direction: column; gap: 7px}
+.vs-subfilter-strip{
+  display: flex; gap: 5.5px; overflow-x: auto; scrollbar-width: none; padding: 0 1px;
+}
+.vs-subfilter-strip::-webkit-scrollbar{display: none}
+.vs-sf-chip{
+  height: 27px; padding: 0 10.5px; border-radius: 999px;
+  border: 1px solid rgba(37, 99, 235, 0.16); background: rgba(255, 255, 255, 0.86);
+  color: #334155; font-size: .69rem; font-weight: 800;
+  white-space: nowrap; cursor: pointer; flex-shrink: 0; transition: all .14s;
+}
+.vs-sf-chip.on{
+  background: #1e3a8a; border-color: #1e3a8a; color: #ffffff;
+  box-shadow: 0 2px 8px rgba(30, 58, 138, 0.22);
+}
+
+/* Balanced Inline Post Image Height (Eliminates Tall Infographic Bulk) */
+.vs-media-wrap .vs-post-img{
+  max-height: 248px; width: 100%; object-fit: cover; cursor: zoom-in;
+}
+
+.vs-tr-badge{
+  margin-top: 5px; font-size: .66rem; font-weight: 750; color: #2563eb;
+  display: flex; align-items: center; gap: 5px;
+}
+.vs-tr-undo{
+  border: none; background: #eff6ff; color: #1d4ed8; font-size: .65rem;
+  font-weight: 850; padding: 1.5px 7px; border-radius: 99px; cursor: pointer;
+}
+
+.vs-sleek-foot{
+  border-top: 1px solid #f1f5f9;
+  padding: 5px 11px 7px;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.vs-one-reply{
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  background: #f8fafc; border-radius: 10px; padding: 5px 9px;
+  font-size: .72rem; color: #475569; cursor: pointer;
+}
+.vs-one-reply:hover{background: #eff6ff}
+.vs-or-txt{
+  min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: flex; align-items: center; gap: 5px;
+}
+.vs-or-txt b{color: #0f172a; font-weight: 800}
+.vs-or-more{
+  font-size: .63rem; font-weight: 850; color: #2563eb;
+  background: #eff6ff; padding: 1px 6px; border-radius: 99px; flex-shrink: 0;
+}
+
+.vs-sleek-bar{
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.vs-sb-left, .vs-sb-right{display: flex; align-items: center; gap: 4px}
+.vs-sbtn{
+  height: 30px; padding: 0 8.5px; border-radius: 9px; border: none;
+  background: transparent; color: #475569; font-size: .73rem; font-weight: 800;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 4.5px;
+  transition: background .13s, color .13s, transform .12s;
+}
+.vs-sbtn:hover{background: #f1f5f9; color: #0f172a}
+.vs-sbtn:active{transform: scale(.92)}
+.vs-sbtn.liked{color: #e11d48; background: #fff1f2}
+.vs-sbtn.reposted{color: #059669; background: #ecfdf5}
+.vs-sbtn.trans{color: #2563eb; font-size: .68rem}
+.vs-sbtn.trans.on{background: #eff6ff; color: #1d4ed8}
+
+/* 3. Pan-India 23-Language Selector Sheet */
+.fp-lang-modal{max-height: 86vh!important}
+.fp-lang-defaults{display: grid; grid-template-columns: 1fr 1fr; gap: 8px}
+.fp-ldef-btn{
+  border: 1.5px solid #cbd5e1; background: #f8fafc; border-radius: 14px;
+  padding: 9px 11px; cursor: pointer; text-align: left;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  transition: all .14s;
+}
+.fp-ldef-btn strong{display: block; font-size: .86rem; color: #0f172a}
+.fp-ldef-btn small{display: block; font-size: .64rem; color: #64748b}
+.fp-ldef-btn span{
+  background: #e2e8f0; color: #1e293b; font-size: .7rem; font-weight: 900;
+  padding: 3px 8px; border-radius: 8px;
+}
+.fp-ldef-btn.on{
+  border-color: #2563eb; background: #eff6ff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.14);
+}
+.fp-ldef-btn.on span{background: #2563eb; color: #ffffff}
+
+.fp-lang-grid{
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
+  max-height: 44vh; overflow-y: auto; padding-bottom: 6px;
+}
+.fp-lcard{
+  border: 1px solid #e2e8f0; background: #ffffff; border-radius: 12px;
+  padding: 8px 10px; text-align: left; cursor: pointer; transition: all .13s;
+}
+.fp-lcard:hover{border-color: #93c5fd; background: #f8fafc}
+.fp-lcard.on{border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 1px #2563eb}
+.fp-lc-top{display: flex; justify-content: space-between; align-items: center; gap: 5px}
+.fp-lc-top strong{font-size: .84rem; color: #0f172a}
+.fp-lc-chk{color: #2563eb; font-weight: 900; font-size: .78rem}
+.fp-lc-sub{font-size: .69rem; font-weight: 750; color: #334155; margin-top: 1px}
+.fp-lc-reg{font-size: .6rem; color: #64748b; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+
+/* =====================================================================
+   4. DEDICATED HIGH-INTENT DESKTOP WORKSPACE (@media min-width: 1024px)
+      Mobile (< 1024px) Is 100% Untouched!
+   ===================================================================== */
+@media (min-width: 1024px) {
+  html, body{
+    background: #eef2f6!important;
+    overflow: hidden!important;
+  }
+  body[data-vertical="crop"]{background: linear-gradient(135deg, #e7f0ec 0%, #eef3f1 100%)!important}
+  body[data-vertical="news"]{background: linear-gradient(135deg, #f3eae6 0%, #f6f1ee 100%)!important}
+  body[data-vertical="vad"] {background: linear-gradient(135deg, #e6edf8 0%, #eef2f9 100%)!important}
+
+  body{
+    display: grid!important;
+    grid-template-columns: 264px minmax(540px, 760px) 312px;
+    justify-content: center;
+    align-items: stretch;
+    gap: 18px;
+    padding: 14px 20px;
+    height: 100vh!important;
+  }
+
+  .fp-desk-rail{
+    display: flex!important;
+    flex-direction: column;
+    gap: 11px;
+    height: calc(100vh - 28px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .fp-desk-rail::-webkit-scrollbar{width: 4px}
+  .fp-desk-rail::-webkit-scrollbar-thumb{background: rgba(15,23,42,.15); border-radius: 99px}
+
+  /* Upgrade Center .app from 500px Phone Tunnel to Widescreen Desktop Stage */
+  .app{
+    max-width: 760px!important;
+    width: 100%!important;
+    margin: 0!important;
+    height: calc(100vh - 28px)!important;
+    min-height: 0!important;
+    border-radius: 22px!important;
+    overflow: hidden!important;
+    border: 1px solid rgba(15, 23, 42, 0.1)!important;
+    box-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.14)!important;
+    background: #ffffff!important;
+  }
+
+  /* Streamline Center Top Header on Desktop (Primary Verticals & Mandi live permanently in Sidebars!) */
+  .app .fp-mode-bar,
+  .app .mandi-strip{
+    display: none!important;
+  }
+  .app .appbar-v11{
+    height: 54px!important;
+    padding: 0 18px!important;
+  }
+
+  /* Crisp Custom Scrollbars on Desktop Center Feeds */
+  #vadSambadStage, #stageWrap, #liveNewsStage{
+    scrollbar-width: thin;
+    scrollbar-color: rgba(15,23,42,.18) transparent;
+  }
+  #vadSambadStage::-webkit-scrollbar{width: 6px}
+  #vadSambadStage::-webkit-scrollbar-thumb{background: rgba(15,23,42,.18); border-radius: 99px}
+
+  /* Spacious Desktop Community Stream, 2-Column Peers Grid & Theatre Reels */
+  .vs-feed-col{
+    max-width: 690px!important;
+    margin: 0 auto!important;
+    padding: 6px 8px 32px!important;
+    gap: 12px!important;
+  }
+  .vs-media-wrap .vs-post-img{max-height: 360px!important}
+  .vs-peers-grid{
+    display: grid!important;
+    grid-template-columns: repeat(2, 1fr)!important;
+    gap: 10px!important;
+  }
+  #vadSambadStage.reels-mode .vr-shell{
+    max-width: 430px;
+    margin: 10px auto;
+    border-radius: 22px;
+    border: 1px solid rgba(255,255,255,.16);
+    box-shadow: 0 20px 50px rgba(0,0,0,.5);
+  }
+
+  /* Spacious Desktop Crop Guide & 60w News Cards */
+  #stageWrap .slide, #liveNewsStage .slide{
+    padding: 14px 20px!important;
+  }
+  .scard, .ncard{
+    max-width: 700px!important;
+    margin: 0 auto!important;
+  }
+
+  /* Convert All Mobile Bottom-Sheets into Centered Floating Desktop Modals! */
+  .sheet-backdrop.open{
+    align-items: center!important;
+    justify-content: center!important;
+    padding: 20px!important;
+  }
+  .sheet{
+    max-width: 520px!important;
+    width: 100%!important;
+    border-radius: 22px!important;
+    max-height: 86vh!important;
+    box-shadow: 0 28px 64px rgba(2, 8, 23, 0.34)!important;
+  }
+
+  /* Left Desktop Rail Styling */
+  .fpd-brand-card{
+    background: #ffffff; border: 1px solid rgba(15,23,42,.08);
+    border-radius: 18px; padding: 12px 13px; cursor: pointer;
+    display: flex; align-items: center; gap: 11px;
+    box-shadow: 0 4px 14px rgba(15,23,42,.04);
+  }
+  .fpd-bmark{
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--v-mark-bg); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .fpd-bmark svg{width: 20px; height: 20px; stroke: #fff; stroke-width: 2.1; fill: none}
+  .fpd-btitle{font-size: 1.02rem; font-weight: 900; color: #0f172a; display: flex; align-items: center; gap: 6px}
+  .fpd-online-pip{width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block}
+  .fpd-bsub{font-size: .67rem; color: #64748b; font-weight: 700; margin-top: 1px}
+
+  .fpd-ctx-pills{display: grid; grid-template-columns: 1.2fr .9fr; gap: 6px}
+  .fpd-cpill{
+    height: 33px; border-radius: 11px; border: 1px solid rgba(15,23,42,.09);
+    background: #ffffff; color: #1e293b; font-size: .71rem; font-weight: 800;
+    cursor: pointer; padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .fpd-cpill:hover{border-color: var(--v-accent); background: var(--v-soft-bg)}
+
+  .fpd-vnav, .fpd-subnav-card, .fpd-widget, .fpd-search-card{
+    background: #ffffff; border: 1px solid rgba(15,23,42,.08);
+    border-radius: 18px; padding: 11px;
+    box-shadow: 0 4px 14px rgba(15,23,42,.04);
+  }
+  .fpd-sec-lbl{
+    font-size: .62rem; font-weight: 900; color: #64748b;
+    letter-spacing: .55px; padding: 2px 6px 7px;
+  }
+  .fpd-vbtn{
+    width: 100%; height: 42px; border: none; border-radius: 12px;
+    background: transparent; color: #334155; padding: 0 10px;
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+    font-size: .82rem; font-weight: 800; margin-bottom: 3px; transition: all .14s;
+  }
+  .fpd-vbtn:hover{background: #f8fafc; color: #0f172a}
+  .fpd-vbtn.on{
+    background: var(--v-soft-bg); color: var(--v-glider-txt);
+    font-weight: 900; box-shadow: inset 0 0 0 1.5px var(--v-soft-bdr);
+  }
+  .fpd-vico{
+    width: 28px; height: 28px; border-radius: 8px; background: #f1f5f9;
+    display: inline-flex; align-items: center; justify-content: center; font-size: .9rem;
+  }
+  .fpd-vlbl{flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+  .fpd-vbtn kbd, .fpd-omnibox kbd{
+    font-size: .62rem; font-weight: 800; color: #64748b; background: #f1f5f9;
+    border: 1px solid #cbd5e1; border-radius: 5px; padding: 1px 5px;
+  }
+  .fpd-vcnt{
+    font-size: .65rem; font-weight: 900; padding: 2px 7px; border-radius: 99px;
+    background: #fff7ed; color: #ea580c;
+  }
+  .fpd-vcnt.vad{background: #eff6ff; color: #2563eb}
+
+  .fpd-sub-list{display: flex; flex-direction: column; gap: 2px}
+  .fpd-sbtn{
+    width: 100%; height: 35px; border: none; border-radius: 10px;
+    background: transparent; color: #475569; padding: 0 10px;
+    font-size: .77rem; font-weight: 750; cursor: pointer;
+    display: flex; align-items: center; gap: 9px; text-align: left;
+  }
+  .fpd-sbtn:hover{background: #f8fafc; color: #0f172a}
+  .fpd-sbtn.on{background: #eff6ff; color: #1d4ed8; font-weight: 850}
+
+  .fpd-primary-cta{
+    width: 100%; height: 39px; margin-top: 9px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff;
+    font-size: .78rem; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+  }
+  .fpd-primary-cta.news{background: linear-gradient(135deg, #ea580c, #d97706); box-shadow: 0 6px 16px rgba(234,88,12,.24)}
+
+  .fpd-spacer{flex: 1}
+  .fpd-bottom-dock{display: flex; flex-direction: column; gap: 8px}
+  .fpd-lang-bar{
+    width: 100%; border: 1px solid #bfdbfe; background: linear-gradient(90deg, #eff6ff, #ffffff);
+    border-radius: 14px; padding: 8px 11px; cursor: pointer;
+    display: flex; align-items: center; gap: 9px;
+  }
+  .fpd-lang-bar strong{display: block; font-size: .76rem; color: #1e3a8a}
+  .fpd-lang-bar small{display: block; font-size: .62rem; color: #3b82f6; font-weight: 700}
+
+  .fpd-me-card{
+    background: #ffffff; border: 1px solid rgba(15,23,42,.09);
+    border-radius: 16px; padding: 9px 11px; cursor: pointer;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 4px 12px rgba(15,23,42,.04);
+  }
+  .fpd-me-card:hover{border-color: #3b82f6}
+  .fpd-me-card img{width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #2563eb; flex-shrink: 0}
+  .fpd-me-card strong{display: block; font-size: .79rem; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+  .fpd-me-card small{display: block; font-size: .66rem; color: #2563eb; font-weight: 750}
+
+  /* Right Desktop Rail Widgets */
+  .fpd-omnibox{
+    height: 38px; border-radius: 12px; background: #f1f5f9; border: 1px solid #cbd5e1;
+    padding: 0 11px; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; font-size: .76rem; color: #64748b; font-weight: 650; cursor: pointer;
+  }
+  .fpd-omnibox:hover{background: #ffffff; border-color: #3b82f6}
+
+  .fpd-whdr{
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 6px; margin-bottom: 9px;
+  }
+  .fpd-whdr strong{font-size: .78rem; font-weight: 900; color: #0f172a}
+  .fpd-live-tag{
+    font-size: .58rem; font-weight: 900; background: #dcfce7; color: #166534;
+    padding: 2px 7px; border-radius: 99px;
+  }
+  .fpd-wlink{
+    border: none; background: none; color: #2563eb; font-size: .69rem;
+    font-weight: 850; cursor: pointer;
+  }
+
+  .fpd-pulse-tile{
+    border-radius: 13px; padding: 9px 11px; cursor: pointer; margin-bottom: 7px;
+    border: 1px solid #e2e8f0; background: #f8fafc; transition: all .14s;
+  }
+  .fpd-pulse-tile:last-child{margin-bottom: 0}
+  .fpd-pulse-tile.mandi{background: linear-gradient(135deg, #f0fdf4, #ffffff); border-color: #bbf7d0}
+  .fpd-pulse-tile.wx{background: linear-gradient(135deg, #eff6ff, #ffffff); border-color: #bfdbfe}
+  .fpd-pulse-tile:hover{transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,.06)}
+  .fpd-pt-lbl{font-size: .62rem; font-weight: 850; color: #64748b; text-transform: uppercase}
+  .fpd-pt-val{font-size: .84rem; font-weight: 900; color: #0f172a; margin-top: 2px}
+  .fpd-pt-sub{font-size: .66rem; font-weight: 750; color: #059669; margin-top: 2px}
+  .fpd-pulse-tile.wx .fpd-pt-sub{color: #2563eb}
+
+  .fpd-peers-mini{display: flex; flex-direction: column; gap: 7px}
+  .fpd-peer-row{
+    display: flex; align-items: center; gap: 9px; padding: 5px 6px;
+    border-radius: 11px; cursor: pointer; transition: background .13s;
+  }
+  .fpd-peer-row:hover{background: #f8fafc}
+  .fpd-peer-row img{width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid #cbd5e1; flex-shrink: 0}
+  .fpd-peer-row strong{display: block; font-size: .76rem; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+  .fpd-peer-row small{display: block; font-size: .64rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+  .fpd-pview{
+    font-size: .65rem; font-weight: 850; color: #2563eb; background: #eff6ff;
+    padding: 3px 8px; border-radius: 99px; flex-shrink: 0;
+  }
+
+  .fpd-wire-list{display: flex; flex-direction: column; gap: 7px}
+  .fpd-wire-item{
+    padding: 7px 9px; border-radius: 11px; background: #f8fafc;
+    border: 1px solid #eef2f6; cursor: pointer; transition: all .13s;
+  }
+  .fpd-wire-item:hover{background: #fff7ed; border-color: #fed7aa}
+  .fpd-wire-item small{display: block; font-size: .6rem; font-weight: 850; color: #ea580c; text-transform: uppercase}
+  .fpd-wire-item div{font-size: .73rem; font-weight: 750; color: #1e293b; line-height: 1.36; margin-top: 2px}
+
+  .fpd-qr-footer{
+    background: #ffffff; border: 1px solid rgba(15,23,42,.08);
+    border-radius: 18px; padding: 10px 12px; cursor: pointer;
+    display: flex; align-items: center; gap: 11px;
+  }
+  .fpd-qr-footer canvas{border-radius: 8px; border: 1px solid #e2e8f0; flex-shrink: 0}
+  .fpd-qr-footer strong{display: block; font-size: .76rem; color: #0f172a}
+  .fpd-qr-footer small{display: block; font-size: .64rem; color: #64748b; margin-top: 1px}
+}
+
+/* Compact 2-Column Fallback for Medium Laptops (1024px .. 1240px) */
+@media (min-width: 1024px) and (max-width: 1240px) {
+  body{
+    grid-template-columns: 240px minmax(520px, 700px) 272px!important;
+    gap: 12px!important;
+    padding: 12px!important;
+  }
+}

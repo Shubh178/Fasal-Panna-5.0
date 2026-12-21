@@ -1049,8 +1049,8 @@
       else badge.textContent = hi ? "🌾 फ़सल व IPM गाइड वर्टिकल" : "🌾 Crop & IPM Guide Vertical";
     }
     const map = {
-      uqdIdTitle: hi ? "मेरी @प्रोफ़ाइल" : "My @Profile",
-      uqdIdSub: hi ? "फोटो व @username" : "Photo & @username",
+      uqdIdTitle: hi ? "खाता व @प्रोफ़ाइल" : "Account & @Profile",
+      uqdIdSub: hi ? "OTP लॉक व सेटिंग्स" : "OTP Lock & Settings",
       uqdSavedTitle: hi ? "सेव पन्ने" : "Saved Deck",
       uqdSavedSub: hi ? "ऑफलाइन कार्ड्स" : "Offline Cards",
       uqdGeoTitle: hi ? "राज्य व जिला" : "Change Region",

@@ -917,34 +917,34 @@
       <!-- Floating @mention Autocomplete Picker -->
       <div class="vs-mention-pop" id="vsMentionPop"></div>
 
-      <!-- 1. Verified Identity, OTP Lock & Full Account Management Center -->
+      <!-- 1. Progressive Trust Identity Studio & 3-Tab Account Center (v29.0) -->
       <div class="sheet-backdrop" id="vsIdentitySheet" onclick="if(event.target===this)this.classList.remove('open')">
         <div class="sheet vs-acct-sheet">
           <div class="sheet-hdr">
-            <h3 id="vsIdSheetTitle">🪪 Verified Account &amp; Profile</h3>
+            <h3 id="vsIdSheetTitle">🪪 Quick @username Profile</h3>
             <button class="close-x" onclick="document.getElementById('vsIdentitySheet').classList.remove('open')">✕</button>
           </div>
 
-          <!-- A. Mode Switcher for New / Signed-Out Visitors -->
+          <!-- A. Mode Switcher for New / Signed-Out Visitors (5-Sec Claim vs Sign In) -->
           <div class="vs-acct-seg" id="vsAcctAuthSwitch">
-            <button type="button" class="vs-aseg-btn on" id="vsModeCreateBtn">✨ Create Verified Profile</button>
-            <button type="button" class="vs-aseg-btn" id="vsModeLoginBtn">🔑 Sign In (OTP)</button>
+            <button type="button" class="vs-aseg-btn on" id="vsModeCreateBtn">⚡ Quick Claim (5 sec)</button>
+            <button type="button" class="vs-aseg-btn" id="vsModeLoginBtn">🔑 Sign In</button>
           </div>
 
-          <!-- B. 3-Tab Account Management Bar for Signed-In Locked Accounts -->
+          <!-- B. 3-Tab Account Center for Claimed & Verified Members -->
           <div class="vs-acct-tabs" id="vsAcctMgmtTabs" style="display:none">
             <button type="button" class="vs-atab on" data-atab="profile">🪪 Profile</button>
-            <button type="button" class="vs-atab" data-atab="security">🛡️ Privacy &amp; Lock</button>
-            <button type="button" class="vs-atab" data-atab="manage">⚙️ Account &amp; Delete</button>
+            <button type="button" class="vs-atab" data-atab="security" id="vsTabVerifyBtn">🛡️ Verify ✓</button>
+            <button type="button" class="vs-atab" data-atab="manage">⚙️ Account</button>
           </div>
 
-          <!-- PANE 1: CREATE OR EDIT PROFILE -->
+          <!-- PANE 1: 5-SECOND INSTANT CLAIM / EDIT PROFILE -->
           <div id="vsAcctPaneProfile">
-            <!-- Immutable Locked Identity Vault (Shown once Account is Created & Locked) -->
+            <!-- Progressive Trust Status Banner (Shown after Stage-2 Claim) -->
             <div class="vs-locked-vault" id="vsLockedIdentityVault" style="display:none">
               <div class="vs-lv-hdr">
-                <span class="vs-lv-badge">🔒 Core Identity Locked &amp; OTP Verified</span>
-                <span class="vs-lv-via" id="vsLockedViaTag">OTP ✓</span>
+                <span class="vs-lv-badge" id="vsTrustStageHeadline">🔒 Stage 2/3 • @username Claimed &amp; Locked</span>
+                <span class="vs-lv-via" id="vsLockedViaTag">CLAIMED</span>
               </div>
               <div class="vs-lv-grid">
                 <div class="vs-lv-row">
@@ -954,15 +954,18 @@
                 </div>
                 <div class="vs-lv-row">
                   <span class="vs-lv-lbl">Email</span>
-                  <strong class="vs-lv-val" id="vsLockedEmailVal">—</strong>
-                  <span class="vs-lv-chip" id="vsLockedEmailChip">🔒 Locked</span>
+                  <strong class="vs-lv-val" id="vsLockedEmailVal">Not verified yet</strong>
+                  <span class="vs-lv-chip bindable" id="vsLockedEmailChip">+ Verify ✓</span>
                 </div>
                 <div class="vs-lv-row">
                   <span class="vs-lv-lbl">Mobile</span>
-                  <strong class="vs-lv-val" id="vsLockedMobileVal">—</strong>
-                  <span class="vs-lv-chip" id="vsLockedMobileChip">🔒 Locked</span>
+                  <strong class="vs-lv-val" id="vsLockedMobileVal">Not verified yet</strong>
+                  <span class="vs-lv-chip bindable" id="vsLockedMobileChip">+ Verify ✓</span>
                 </div>
               </div>
+              <button type="button" class="vs-stepup-cta" id="vsStepUpBannerBtn" style="display:none">
+                🛡️ Step-Up Verify Email/Mobile → Earn Blue ✓ Badge &amp; Unlock DMs
+              </button>
             </div>
 
             <!-- Photo & Avatar Picker -->
@@ -988,73 +991,36 @@
 
             <div class="form-grid" style="margin-bottom:8px">
               <div class="form-full">
-                <label id="vsLblDispName">Display Name *</label>
-                <input type="text" id="vsInpName" placeholder="e.g. Shubham Agrawal / Dr. Kavita" maxlength="60">
+                <label id="vsLblDispName">Your Name *</label>
+                <input type="text" id="vsInpName" placeholder="e.g. Shubham Agrawal / Rameshwar" maxlength="60">
               </div>
 
-              <!-- @username Claim Box (Editable ONLY before creation; permanently locked afterward!) -->
+              <!-- @username Claim Box (Editable ONLY on initial claim; permanently locked afterward!) -->
               <div class="form-full" id="vsCreateHandleWrap">
-                <label id="vsLblUsername">Unique @username * <span style="color:#dc2626;font-weight:700">(Locks permanently after creation)</span></label>
+                <label id="vsLblUsername">Unique @username * <span style="color:#2563eb;font-weight:700">(Locks instantly to you — no OTP needed now)</span></label>
                 <div class="vs-handle-inp-wrap">
                   <span class="vs-handle-at">@</span>
-                  <input type="text" id="vsInpHandle" placeholder="shubham.agri" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false">
+                  <input type="text" id="vsInpHandle" placeholder="shubham" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false">
                   <span class="vs-handle-status ok" id="vsHandleBadge">✓ Available</span>
                 </div>
                 <div class="vs-hsug-row" id="vsHandleSugRow"></div>
               </div>
 
-              <!-- Email & Mobile OTP Verification Studio (Shown on Creation or Secondary Bind) -->
-              <div class="form-full" id="vsOtpStudioBox">
-                <div class="vs-otp-card">
-                  <div class="vs-otp-top">
-                    <strong id="vsOtpCardTitle">🛡️ Verify by Email or Mobile OTP *</strong>
-                    <small id="vsOtpCardSub">Email, Mobile &amp; @username lock permanently once verified</small>
-                  </div>
-
-                  <div class="form-grid" style="margin-bottom:7px">
-                    <div id="vsEmailFieldBox">
-                      <label>📧 Email Address</label>
-                      <input type="email" id="vsInpEmail" placeholder="you@example.com" maxlength="110" autocapitalize="off" autocomplete="email">
-                    </div>
-                    <div id="vsMobileFieldBox">
-                      <label>📱 Mobile No. (10-Digit)</label>
-                      <input type="tel" id="vsInpMobile" placeholder="98XXXXXXXX" maxlength="14" inputmode="tel" autocomplete="tel">
-                    </div>
-                  </div>
-
-                  <div class="vs-otp-chan-row">
-                    <div class="vs-otp-chans">
-                      <button type="button" class="vs-ochan on" id="vsOtpChanEmail" data-ochan="email">📧 Email OTP</button>
-                      <button type="button" class="vs-ochan" id="vsOtpChanMobile" data-ochan="mobile">📱 Mobile OTP</button>
-                    </div>
-                    <button type="button" class="vs-otp-send-btn" id="vsSendOtpBtn">Send OTP</button>
-                  </div>
-
-                  <div class="vs-otp-instant-hint" id="vsOtpInstantHint" style="display:none"></div>
-
-                  <div class="vs-otp-verify-row" id="vsOtpEntryRow" style="display:none">
-                    <input type="text" id="vsInpOtpCode" placeholder="Enter 6-digit OTP" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
-                    <button type="button" class="vs-otp-ver-btn" id="vsVerifyOtpBtn">Verify OTP ✓</button>
-                  </div>
-
-                  <div class="vs-otp-ok-banner" id="vsOtpVerifiedBanner" style="display:none">
-                    <span>🔒</span>
-                    <span id="vsOtpVerifiedTxt">OTP Verified! Core identity ready to lock.</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="form-full">
-                <label id="vsLblHeadline">Headline / Expertise *</label>
-                <input type="text" id="vsInpPos" placeholder="e.g. B.Sc. Agri • Wheat &amp; Mustard" maxlength="105">
-              </div>
               <div>
                 <label id="vsLblRegion">Region / City</label>
                 <input type="text" id="vsInpLoc" placeholder="e.g. Jaipur, RJ" maxlength="54">
               </div>
-              <div>
-                <label id="vsLblCrops">Primary Crops</label>
-                <input type="text" id="vsInpCrops" placeholder="e.g. Wheat, Mustard" maxlength="90">
+              <div id="vsQuickPinWrap">
+                <label id="vsLblQuickPin">4-Digit Recovery PIN (Optional)</label>
+                <input type="password" id="vsInpQuickPin" placeholder="e.g. 1708" maxlength="4" inputmode="numeric">
+              </div>
+              <div class="form-full">
+                <label id="vsLblHeadline">Headline / Bio (Optional)</label>
+                <input type="text" id="vsInpPos" placeholder="e.g. Founder • Wheat &amp; Mustard (auto-fills if blank)" maxlength="105">
+              </div>
+              <div class="form-full">
+                <label id="vsLblCrops">Primary Crops (Optional)</label>
+                <input type="text" id="vsInpCrops" placeholder="e.g. Mustard, Wheat, Tomato" maxlength="90">
               </div>
             </div>
 
@@ -1062,7 +1028,7 @@
               <summary><span>🔗 <span id="vsLblOptSocials">Social &amp; Public Contact Links (Optional)</span></span><span>▾</span></summary>
               <div class="form-grid">
                 <div>
-                  <label>💬 Public WhatsApp (Optional)</label>
+                  <label>💬 Public WhatsApp</label>
                   <input type="tel" id="vsInpWa" placeholder="10-digit mobile" maxlength="14">
                 </div>
                 <div>
@@ -1074,7 +1040,7 @@
                   <input type="text" id="vsInpYt" placeholder="@channel or link" maxlength="160">
                 </div>
                 <div>
-                  <label>🌐 Instagram / X / Website</label>
+                  <label>🌐 Instagram / Website</label>
                   <input type="text" id="vsInpSoc" placeholder="@handle or URL" maxlength="160">
                 </div>
               </div>
@@ -1082,22 +1048,42 @@
 
             <label id="vsTermsWrap" style="display:flex;align-items:flex-start;gap:7px;font-size:.71rem;color:var(--txt-2);margin-bottom:10px;cursor:pointer">
               <input type="checkbox" id="vsTermsChk" checked style="margin-top:2px">
-              <span id="vsLblGuidelines">I agree to share genuine agriculture insights and understand my @username, email &amp; mobile lock after OTP verification.</span>
+              <span id="vsLblGuidelines">I agree to share genuine agriculture insights. My @username locks now; I can verify Email/Mobile anytime for the ✓ badge.</span>
             </label>
-            <button type="button" class="dbtn share" style="width:100%;height:41px;font-size:.84rem" id="vsSaveIdBtn">🔒 Verify &amp; Create Locked Account</button>
+            <button type="button" class="dbtn share" style="width:100%;height:42px;font-size:.85rem" id="vsSaveIdBtn">⚡ Claim @username &amp; Start</button>
           </div>
 
-          <!-- PANE 2: SIGN IN WITH OTP (Restore Locked Account Across Devices) -->
+          <!-- PANE 2: SIGN IN (4-Digit PIN OR Verified OTP) -->
           <div id="vsAcctPaneLogin" style="display:none">
-            <div class="vs-otp-card" style="margin-bottom:10px">
+            <!-- Quick 2-Second PIN Sign-In -->
+            <div class="vs-otp-card" style="margin-bottom:9px">
               <div class="vs-otp-top">
-                <strong>🔑 Restore Your Locked @username Account</strong>
-                <small>Enter your @username, verified Email, or 10-digit Mobile to receive a 6-digit login OTP.</small>
+                <strong>🔑 Quick Sign-In (@username + 4-Digit PIN)</strong>
+                <small>Restore your claimed or verified @username in 2 seconds.</small>
+              </div>
+              <div class="form-grid" style="margin-bottom:7px">
+                <div>
+                  <label>@username *</label>
+                  <input type="text" id="vsPinLoginHandle" placeholder="@shubham" maxlength="40" autocapitalize="off">
+                </div>
+                <div>
+                  <label>4-Digit PIN *</label>
+                  <input type="password" id="vsPinLoginCode" placeholder="••••" maxlength="4" inputmode="numeric">
+                </div>
+              </div>
+              <button type="button" class="dbtn share" style="width:100%;height:37px" id="vsPinLoginBtn">🔑 Sign In with PIN →</button>
+            </div>
+
+            <!-- Verified Email / Mobile OTP Sign-In -->
+            <div class="vs-otp-card">
+              <div class="vs-otp-top">
+                <strong>📨 Or Sign In via Verified Email / Mobile OTP</strong>
+                <small>For Stage-3 verified accounts with a locked Email or Mobile.</small>
               </div>
               <div class="form-grid" style="margin-bottom:8px">
                 <div class="form-full">
-                  <label>@username, Email, or Mobile *</label>
-                  <input type="text" id="vsLoginIdentifier" placeholder="e.g. @shubham or you@email.com or 98XXXXXXXX" maxlength="110" autocapitalize="off">
+                  <label>@username, Verified Email, or Mobile</label>
+                  <input type="text" id="vsLoginIdentifier" placeholder="e.g. @shubham or you@email.com" maxlength="110" autocapitalize="off">
                 </div>
               </div>
               <div class="vs-otp-chan-row">
@@ -1110,38 +1096,85 @@
               <div class="vs-otp-instant-hint" id="vsLoginInstantHint" style="display:none"></div>
               <div class="vs-otp-verify-row" id="vsLoginOtpRow" style="display:none">
                 <input type="text" id="vsLoginOtpInp" placeholder="Enter 6-digit OTP" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
-                <button type="button" class="vs-otp-ver-btn" id="vsLoginVerifyBtn">Sign In ✓</button>
+                <button type="button" class="vs-otp-ver-btn" id="vsLoginVerifyBtn">Verify &amp; Sign In ✓</button>
               </div>
             </div>
           </div>
 
-          <!-- PANE 3: SECURITY, LOCK STATUS & PRIVACY CONTROLS -->
+          <!-- PANE 3: STAGE-3 STEP-UP VERIFICATION, RECOVERY PIN & PRIVACY -->
           <div id="vsAcctPaneSecurity" style="display:none">
+            <!-- Contextual DM / Badge Step-Up Prompt Banner -->
+            <div class="vs-stepup-hero" id="vsStepUpPromptNotice" style="display:none"></div>
+
+            <!-- Trust Meter Summary -->
             <div class="vs-sec-box" id="vsSecStatusBox"></div>
 
+            <!-- Step-Up Email / Mobile OTP Verification Studio -->
+            <div class="vs-otp-card" id="vsOtpStudioBox" style="margin-bottom:10px">
+              <div class="vs-otp-top">
+                <strong id="vsOtpCardTitle">🛡️ Step-Up Verify Email or Mobile → Earn Blue ✓ Badge</strong>
+                <small id="vsOtpCardSub">Unlocks Blue Verified ✓ Tick, 1-on-1 Direct Messaging &amp; permanent identity lock.</small>
+              </div>
+
+              <div class="form-grid" style="margin-bottom:7px">
+                <div id="vsEmailFieldBox">
+                  <label>📧 Email Address</label>
+                  <input type="email" id="vsInpEmail" placeholder="you@example.com" maxlength="110" autocapitalize="off" autocomplete="email">
+                </div>
+                <div id="vsMobileFieldBox">
+                  <label>📱 Mobile No. (10-Digit)</label>
+                  <input type="tel" id="vsInpMobile" placeholder="98XXXXXXXX" maxlength="14" inputmode="tel" autocomplete="tel">
+                </div>
+              </div>
+
+              <div class="vs-otp-chan-row">
+                <div class="vs-otp-chans">
+                  <button type="button" class="vs-ochan on" id="vsOtpChanEmail" data-ochan="email">📧 Verify Email</button>
+                  <button type="button" class="vs-ochan" id="vsOtpChanMobile" data-ochan="mobile">📱 Verify Mobile</button>
+                </div>
+                <button type="button" class="vs-otp-send-btn" id="vsSendOtpBtn">Send OTP</button>
+              </div>
+
+              <div class="vs-otp-instant-hint" id="vsOtpInstantHint" style="display:none"></div>
+
+              <div class="vs-otp-verify-row" id="vsOtpEntryRow" style="display:none">
+                <input type="text" id="vsInpOtpCode" placeholder="Enter 6-digit OTP" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+                <button type="button" class="vs-otp-ver-btn" id="vsVerifyOtpBtn">Verify &amp; Lock ✓</button>
+              </div>
+
+              <div class="vs-otp-ok-banner" id="vsOtpVerifiedBanner" style="display:none">
+                <span>✓</span>
+                <span id="vsOtpVerifiedTxt">Verified &amp; Permanently Locked! Blue ✓ Badge Active.</span>
+              </div>
+            </div>
+
+            <!-- Privacy & Recovery PIN Card -->
             <div class="vs-priv-card">
-              <strong style="font-size:.78rem;color:#0f172a;display:block;margin-bottom:7px">🛡️ Contact &amp; Messaging Privacy</strong>
+              <strong style="font-size:.78rem;color:#0f172a;display:block;margin-bottom:7px">🔒 Recovery PIN &amp; Contact Privacy</strong>
+              <div style="display:flex;gap:7px;align-items:center;margin-bottom:8px">
+                <input type="password" id="vsSecPinInp" placeholder="Set / update 4-digit recovery PIN" maxlength="4" inputmode="numeric" style="flex:1;height:34px;border-radius:9px;border:1px solid #cbd5e1;padding:0 10px;font-size:.77rem;background:#fff">
+              </div>
               <label class="vs-priv-toggle">
                 <input type="checkbox" id="vsPrefHidePhoneChk">
                 <div>
                   <b>Keep my phone number private (Hide Call / WhatsApp)</b>
-                  <small>Your verified mobile stays locked for OTP security only; peers connect via in-app @username chat.</small>
+                  <small>Peers connect via in-app @username chat instead of seeing your mobile.</small>
                 </div>
               </label>
               <label class="vs-priv-toggle">
                 <input type="checkbox" id="vsPrefAllowDmChk" checked>
                 <div>
                   <b>Allow 1-on-1 Direct Messages from peers</b>
-                  <small>Let verified community members send direct messages to your inbox.</small>
+                  <small>Receive direct messages in your Community inbox.</small>
                 </div>
               </label>
-              <button type="button" class="dbtn share" style="width:100%;height:37px;margin-top:8px" id="vsSavePrivacyBtn">✓ Save Privacy Settings</button>
+              <button type="button" class="dbtn share" style="width:100%;height:37px;margin-top:8px" id="vsSavePrivacyBtn">✓ Save PIN &amp; Privacy Settings</button>
             </div>
 
             <div class="vs-priv-card" style="margin-top:9px;display:flex;justify-content:space-between;align-items:center;gap:10px">
               <div>
                 <b style="font-size:.77rem;color:#0f172a;display:block">🚪 Device Session</b>
-                <small style="font-size:.67rem;color:#64748b">Sign out on this browser without deleting your cloud account.</small>
+                <small style="font-size:.67rem;color:#64748b">Sign out on this browser (restore anytime via PIN or OTP).</small>
               </div>
               <button type="button" class="dbtn" style="height:34px;padding:0 12px;width:auto;font-weight:800" id="vsSignOutDeviceBtn">Sign Out</button>
             </div>
@@ -1453,8 +1486,9 @@
     });
     document.getElementById("vsOtpChanEmail")?.addEventListener("click", () => setOtpChannelUI("email"));
     document.getElementById("vsOtpChanMobile")?.addEventListener("click", () => setOtpChannelUI("mobile"));
-    document.getElementById("vsSendOtpBtn")?.addEventListener("click", requestOtpForCreateOrBind);
-    document.getElementById("vsVerifyOtpBtn")?.addEventListener("click", verifyOtpForCreateOrBind);
+    document.getElementById("vsSendOtpBtn")?.addEventListener("click", requestStepUpOtp);
+    document.getElementById("vsVerifyOtpBtn")?.addEventListener("click", verifyStepUpOtpAndLock);
+    document.getElementById("vsPinLoginBtn")?.addEventListener("click", executeQuickPinLogin);
 
     document.getElementById("vsLoginChanEmail")?.addEventListener("click", () => setLoginOtpChannelUI("email"));
     document.getElementById("vsLoginChanMobile")?.addEventListener("click", () => setLoginOtpChannelUI("mobile"));
@@ -1754,255 +1788,39 @@
     }
   }
 
-  /* ---------------- OTP-Verified, Immutable-Core Account Management Engine ---------------- */
+  /* ---------------- Progressive Trust Identity & Account Engine (v29.0) ----------------
+     Stage 1: Open Browsing, Polls & Reel Expressions (Zero Prompt)
+     Stage 2: 5-Second Instant @username Claim & Lock (Posts, Reels, Comments, Profile Link)
+     Stage 3: Step-Up Verification via Email/Mobile OTP -> Blue Verified ✓ Badge + 1-on-1 DMs
+     ------------------------------------------------------------------------------------- */
+  const LOCAL_OTP_CHALLENGE_KEY = "fp_otp_challenge_v29";
   let acctAuthMode = "create"; // "create" | "login"
   let acctActiveTab = "profile"; // "profile" | "security" | "manage"
   let otpChannel = "email"; // "email" | "mobile"
   let loginOtpChannel = "email";
-  let pendingOtpProofToken = "";
-  let pendingVerifiedChannel = "";
-  let pendingVerifiedTarget = "";
-  let otpPurposeActive = "create"; // "create" | "bind"
+  let stepUpReasonMsg = "";
   let otpCooldownTimer = null;
 
-  function isAccountLockedAndVerified(p) {
-    return Boolean(p && p.name && p.username && (p.locked || p.otpVerified || p.accountToken));
+  function isStage2Claimed(p) {
+    return Boolean(p && p.name && p.username);
+  }
+
+  function isStage3Verified(p) {
+    return Boolean(p && p.name && p.username && (p.otpVerified || p.verified || p.email || p.mobile));
+  }
+
+  function isLegacyUnknownAction(resp) {
+    return Boolean(resp && !resp.ok && /Unknown action:/i.test(String(resp.error || "")));
   }
 
   function maskEmailUi(em) {
     const s = String(em || "").trim();
-    if (!s || !s.includes("@")) return "";
-    return s;
+    return (s && s.includes("@")) ? s : "";
   }
 
   function maskMobileUi(mob) {
     const d = String(mob || "").replace(/\D+/g, "").slice(-10);
-    if (d.length !== 10) return "";
-    return "+91 " + d.slice(0, 2) + "••••" + d.slice(-4);
-  }
-
-  function switchAccountAuthMode(mode) {
-    acctAuthMode = mode === "login" ? "login" : "create";
-    document.getElementById("vsModeCreateBtn")?.classList.toggle("on", acctAuthMode === "create");
-    document.getElementById("vsModeLoginBtn")?.classList.toggle("on", acctAuthMode === "login");
-    document.getElementById("vsAcctPaneProfile").style.display = acctAuthMode === "create" ? "block" : "none";
-    document.getElementById("vsAcctPaneLogin").style.display   = acctAuthMode === "login" ? "block" : "none";
-    document.getElementById("vsAcctPaneSecurity").style.display = "none";
-    document.getElementById("vsAcctPaneManage").style.display   = "none";
-  }
-
-  function switchAccountMgmtTab(tabName) {
-    acctActiveTab = tabName || "profile";
-    document.querySelectorAll("#vsAcctMgmtTabs [data-atab]").forEach(btn => {
-      btn.classList.toggle("on", btn.getAttribute("data-atab") === acctActiveTab);
-    });
-    document.getElementById("vsAcctPaneProfile").style.display  = acctActiveTab === "profile" ? "block" : "none";
-    document.getElementById("vsAcctPaneSecurity").style.display = acctActiveTab === "security" ? "block" : "none";
-    document.getElementById("vsAcctPaneManage").style.display   = acctActiveTab === "manage" ? "block" : "none";
-    document.getElementById("vsAcctPaneLogin").style.display    = "none";
-
-    if (acctActiveTab === "security") renderSecurityTabInfo();
-    if (acctActiveTab === "manage")   renderManageTabStats();
-  }
-
-  function setOtpChannelUI(chan) {
-    otpChannel = chan === "mobile" ? "mobile" : "email";
-    document.getElementById("vsOtpChanEmail")?.classList.toggle("on", otpChannel === "email");
-    document.getElementById("vsOtpChanMobile")?.classList.toggle("on", otpChannel === "mobile");
-  }
-
-  function setLoginOtpChannelUI(chan) {
-    loginOtpChannel = chan === "mobile" ? "mobile" : "email";
-    document.getElementById("vsLoginChanEmail")?.classList.toggle("on", loginOtpChannel === "email");
-    document.getElementById("vsLoginChanMobile")?.classList.toggle("on", loginOtpChannel === "mobile");
-  }
-
-  function renderSecurityTabInfo() {
-    if (!profile) return;
-    const isHi = getLang() === "hi";
-    const handle = normalizeHandle(profile.username, profile.name, profile.uid);
-    const via = profile.verifiedVia || (profile.email && profile.mobile ? "email+mobile" : (profile.email ? "email" : "mobile"));
-    const box = document.getElementById("vsSecStatusBox");
-    if (box) {
-      box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-          <strong style="font-size:.82rem;color:#064e3b">🔒 ${isHi ? "स्थायी रूप से लॉक पहचान" : "Immutable Locked Identity"}</strong>
-          <span style="background:#dcfce7;color:#166534;font-size:.65rem;font-weight:900;padding:2px 8px;border-radius:99px">OTP VERIFIED ✓</span>
-        </div>
-        <div style="font-size:.73rem;color:#334155;line-height:1.5">
-          <div>• <b>@username:</b> @${esc(handle)} <em>(${isHi ? "बदला नहीं जा सकता" : "Locked permanently"})</em></div>
-          <div>• <b>${isHi ? "ईमेल" : "Email"}:</b> ${profile.email ? esc(maskEmailUi(profile.email)) + " 🔒" : (isHi ? "जुड़ा नहीं है" : "Not linked")}</div>
-          <div>• <b>${isHi ? "मोबाइल" : "Mobile"}:</b> ${profile.mobile ? esc(maskMobileUi(profile.mobile)) + " 🔒" : (isHi ? "जुड़ा नहीं है" : "Not linked")}</div>
-          <div>• <b>${isHi ? "सत्यापन माध्यम" : "Verified Via"}:</b> ${esc(String(via).toUpperCase())}</div>
-        </div>
-      `;
-    }
-    const prefs = profile.prefs || {};
-    const hideChk = document.getElementById("vsPrefHidePhoneChk");
-    const dmChk   = document.getElementById("vsPrefAllowDmChk");
-    if (hideChk) hideChk.checked = Boolean(prefs.hidePhone);
-    if (dmChk)   dmChk.checked   = prefs.allowDm !== false;
-  }
-
-  function renderManageTabStats() {
-    if (!profile) return;
-    const isHi = getLang() === "hi";
-    const myPosts = posts.filter(x => x.uid === profile.uid);
-    const views = myPosts.reduce((s, x) => s + Number(x.impressions || 0), 0);
-    const likes = myPosts.reduce((s, x) => s + Number(x.likes || 0), 0);
-    const impact = computeMemberKarma(profile.uid);
-    const handle = normalizeHandle(profile.username, profile.name, profile.uid);
-    const grid = document.getElementById("vsAcctStatsGrid");
-    if (grid) {
-      grid.innerHTML = `
-        <div class="vs-astat"><b>${myPosts.length}</b><small>${isHi ? "पोस्ट" : "Posts"}</small></div>
-        <div class="vs-astat"><b>${fmtCount(views)}</b><small>${isHi ? "व्यूज़" : "Views"}</small></div>
-        <div class="vs-astat"><b>${fmtCount(likes)}</b><small>${isHi ? "पसंद" : "Likes"}</small></div>
-        <div class="vs-astat"><b>⚡${fmtCount(impact)}</b><small>${isHi ? "प्रभाव" : "Impact"}</small></div>
-      `;
-    }
-    const lbl = document.getElementById("vsDelConfirmLbl");
-    if (lbl) {
-      lbl.textContent = isHi
-        ? `पुष्टि हेतु @${handle} या DELETE लिखें:`
-        : `Type @${handle} or DELETE to confirm:`;
-    }
-    const inp = document.getElementById("vsDelConfirmInp");
-    if (inp) inp.value = "";
-  }
-
-  function openIdentityModal(initialTab) {
-    const isHi = getLang() === "hi";
-    const isLocked = isAccountLockedAndVerified(profile);
-    let selRole = (profile && profile.role) || "farmer";
-    handleManuallyEdited = Boolean(profile && profile.username);
-
-    pendingOtpProofToken = "";
-    pendingVerifiedChannel = "";
-    pendingVerifiedTarget = "";
-    otpPurposeActive = isLocked ? "bind" : "create";
-
-    document.getElementById("vsOtpEntryRow").style.display = "none";
-    document.getElementById("vsOtpVerifiedBanner").style.display = "none";
-    document.getElementById("vsOtpInstantHint").style.display = "none";
-    document.getElementById("vsLoginOtpRow").style.display = "none";
-    document.getElementById("vsLoginInstantHint").style.display = "none";
-    document.getElementById("vsInpOtpCode").value = "";
-    document.getElementById("vsLoginOtpInp").value = "";
-
-    /* Configure Header & Mode Bars based on Locked vs New Account */
-    document.getElementById("vsAcctAuthSwitch").style.display = isLocked ? "none" : "grid";
-    document.getElementById("vsAcctMgmtTabs").style.display   = isLocked ? "grid" : "none";
-    document.getElementById("vsLockedIdentityVault").style.display = isLocked ? "block" : "none";
-    document.getElementById("vsCreateHandleWrap").style.display    = isLocked ? "none" : "block";
-    document.getElementById("vsTermsWrap").style.display           = isLocked ? "none" : "flex";
-
-    if (isLocked) {
-      const handle = normalizeHandle(profile.username, profile.name, profile.uid);
-      document.getElementById("vsIdSheetTitle").textContent = isHi ? `⚙️ खाता प्रबंधन (@${handle})` : `⚙️ Account Center (@${handle})`;
-      document.getElementById("vsLockedHandleVal").textContent = "@" + handle;
-      document.getElementById("vsLockedViaTag").textContent = `✓ ${(profile.verifiedVia || "OTP").toUpperCase()}`;
-
-      const hasEm  = Boolean(profile.email);
-      const hasMob = Boolean(profile.mobile);
-      document.getElementById("vsLockedEmailVal").textContent  = hasEm ? profile.email : (isHi ? "जुड़ा नहीं है" : "Not added");
-      document.getElementById("vsLockedMobileVal").textContent = hasMob ? maskMobileUi(profile.mobile) : (isHi ? "जुड़ा नहीं है" : "Not added");
-
-      const emChip  = document.getElementById("vsLockedEmailChip");
-      const mobChip = document.getElementById("vsLockedMobileChip");
-      emChip.textContent  = hasEm ? "🔒 Locked" : "+ Bind OTP";
-      mobChip.textContent = hasMob ? "🔒 Locked" : "+ Bind OTP";
-      emChip.className    = "vs-lv-chip" + (hasEm ? "" : " bindable");
-      mobChip.className   = "vs-lv-chip" + (hasMob ? "" : " bindable");
-
-      /* Show secondary OTP bind studio ONLY if one of Email or Mobile is still blank and user clicks + Bind OTP */
-      document.getElementById("vsOtpStudioBox").style.display = "none";
-      emChip.onclick = () => {
-        if (hasEm) return;
-        document.getElementById("vsOtpStudioBox").style.display = "block";
-        document.getElementById("vsEmailFieldBox").style.display = "block";
-        document.getElementById("vsMobileFieldBox").style.display = "none";
-        document.getElementById("vsOtpCardTitle").textContent = isHi ? "📧 द्वितीयक ईमेल सत्यापित व लॉक करें" : "📧 Verify & Lock Secondary Email";
-        setOtpChannelUI("email");
-        document.getElementById("vsInpEmail")?.focus();
-      };
-      mobChip.onclick = () => {
-        if (hasMob) return;
-        document.getElementById("vsOtpStudioBox").style.display = "block";
-        document.getElementById("vsEmailFieldBox").style.display = "none";
-        document.getElementById("vsMobileFieldBox").style.display = "block";
-        document.getElementById("vsOtpCardTitle").textContent = isHi ? "📱 मोबाइल नंबर सत्यापित व लॉक करें" : "📱 Verify & Lock Mobile Number";
-        setOtpChannelUI("mobile");
-        document.getElementById("vsInpMobile")?.focus();
-      };
-
-      document.getElementById("vsSaveIdBtn").textContent = isHi ? "✓ प्रोफ़ाइल अपडेट सेव करें" : "✓ Save Profile Changes";
-      switchAccountMgmtTab(initialTab || "profile");
-    } else {
-      document.getElementById("vsIdSheetTitle").textContent = isHi ? "🪪 सत्यापित खाता व @username" : "🪪 Verified @username Account";
-      document.getElementById("vsOtpStudioBox").style.display = "block";
-      document.getElementById("vsEmailFieldBox").style.display = "block";
-      document.getElementById("vsMobileFieldBox").style.display = "block";
-      document.getElementById("vsOtpCardTitle").textContent = isHi ? "🛡️ ईमेल या मोबाइल OTP से सत्यापित करें *" : "🛡️ Verify by Email or Mobile OTP *";
-      document.getElementById("vsSaveIdBtn").textContent = isHi ? "🔒 सत्यापित खाता बनाएं व लॉक करें" : "🔒 Create & Lock Verified Account";
-      switchAccountAuthMode(initialTab === "login" ? "login" : "create");
-    }
-
-    const avPrev = document.getElementById("vsIdAvPrev");
-    const avRing = document.getElementById("vsIdAvRing");
-    avPrev.src = (profile && profile.avatar) || PRESET_AVATARS[0];
-    avRing.className = `vs-av-ring lg role-${selRole}`;
-
-    const presetsBox = document.getElementById("vsAvPresetsBox");
-    presetsBox.innerHTML = PRESET_AVATARS.map(u =>
-      `<button type="button" class="vs-av-pbtn ${avPrev.src === u ? "on" : ""}" data-av="${esc(u)}"><img src="${esc(u)}" alt=""></button>`
-    ).join("");
-    presetsBox.querySelectorAll("[data-av]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        avPrev.src = btn.getAttribute("data-av");
-        presetsBox.querySelectorAll(".vs-av-pbtn").forEach(x => x.classList.toggle("on", x === btn));
-      });
-    });
-
-    const rGrid = document.getElementById("vsRoleGrid");
-    function paintRoles() {
-      rGrid.innerHTML = ROLES.map(r =>
-        `<div class="vs-role-opt ${r.id === selRole ? "on" : ""}" data-rid="${r.id}">${r.icon} ${isHi ? r.hi : r.en}</div>`
-      ).join("");
-      rGrid.querySelectorAll("[data-rid]").forEach(el => {
-        el.addEventListener("click", () => {
-          selRole = el.getAttribute("data-rid");
-          avRing.className = `vs-av-ring lg role-${selRole}`;
-          paintRoles();
-          if (!isLocked) refreshHandleValidationUI();
-        });
-      });
-    }
-    paintRoles();
-
-    const curDist = document.getElementById("dist")?.value || "Jaipur";
-    const curSt = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
-    document.getElementById("vsInpName").value   = (profile && profile.name) || "";
-    document.getElementById("vsInpHandle").value = (profile && profile.username) || "";
-    document.getElementById("vsInpEmail").value  = (profile && profile.email) || "";
-    document.getElementById("vsInpMobile").value = (profile && profile.mobile) || (profile && profile.whatsapp) || "";
-    document.getElementById("vsInpPos").value    = (profile && profile.position) || "";
-    document.getElementById("vsInpCrops").value  = (profile && profile.crops) || "";
-    document.getElementById("vsInpLoc").value    = (profile && profile.location) || `${curDist}, ${curSt}`;
-    document.getElementById("vsInpWa").value     = (profile && profile.whatsapp) || "";
-    document.getElementById("vsInpLi").value     = (profile && profile.linkedin) || "";
-    document.getElementById("vsInpYt").value     = (profile && profile.youtube) || "";
-    document.getElementById("vsInpSoc").value    = (profile && profile.social) || "";
-
-    if (!isLocked) refreshHandleValidationUI();
-    document.getElementById("vsIdentitySheet").classList.add("open");
-  }
-
-  /* ---------------- Send & Verify OTP Flows (Server + Legacy-Deployment Resilient Bridge) ---------------- */
-  const LOCAL_OTP_CHALLENGE_KEY = "fp_otp_challenge_v281";
-
-  function isLegacyUnknownAction(resp) {
-    return Boolean(resp && !resp.ok && /Unknown action:/i.test(String(resp.error || "")));
+    return d.length === 10 ? ("+91 " + d.slice(0, 2) + "••••" + d.slice(-4)) : "";
   }
 
   function createLocalOtpChallenge(purpose, channel, dest, uidHint) {
@@ -2061,6 +1879,416 @@
     };
   }
 
+  function switchAccountAuthMode(mode) {
+    acctAuthMode = mode === "login" ? "login" : "create";
+    document.getElementById("vsModeCreateBtn")?.classList.toggle("on", acctAuthMode === "create");
+    document.getElementById("vsModeLoginBtn")?.classList.toggle("on", acctAuthMode === "login");
+    document.getElementById("vsAcctPaneProfile").style.display  = acctAuthMode === "create" ? "block" : "none";
+    document.getElementById("vsAcctPaneLogin").style.display    = acctAuthMode === "login" ? "block" : "none";
+    document.getElementById("vsAcctPaneSecurity").style.display = "none";
+    document.getElementById("vsAcctPaneManage").style.display   = "none";
+  }
+
+  function switchAccountMgmtTab(tabName) {
+    acctActiveTab = tabName || "profile";
+    document.querySelectorAll("#vsAcctMgmtTabs [data-atab]").forEach(btn => {
+      btn.classList.toggle("on", btn.getAttribute("data-atab") === acctActiveTab);
+    });
+    document.getElementById("vsAcctPaneProfile").style.display  = acctActiveTab === "profile" ? "block" : "none";
+    document.getElementById("vsAcctPaneSecurity").style.display = acctActiveTab === "security" ? "block" : "none";
+    document.getElementById("vsAcctPaneManage").style.display   = acctActiveTab === "manage" ? "block" : "none";
+    document.getElementById("vsAcctPaneLogin").style.display    = "none";
+
+    if (acctActiveTab === "security") renderSecurityAndStepUpPane();
+    if (acctActiveTab === "manage")   renderManageTabStats();
+  }
+
+  function setOtpChannelUI(chan) {
+    otpChannel = chan === "mobile" ? "mobile" : "email";
+    document.getElementById("vsOtpChanEmail")?.classList.toggle("on", otpChannel === "email");
+    document.getElementById("vsOtpChanMobile")?.classList.toggle("on", otpChannel === "mobile");
+  }
+
+  function setLoginOtpChannelUI(chan) {
+    loginOtpChannel = chan === "mobile" ? "mobile" : "email";
+    document.getElementById("vsLoginChanEmail")?.classList.toggle("on", loginOtpChannel === "email");
+    document.getElementById("vsLoginChanMobile")?.classList.toggle("on", loginOtpChannel === "mobile");
+  }
+
+  function renderSecurityAndStepUpPane() {
+    if (!profile) return;
+    const isHi = getLang() === "hi";
+    const handle = normalizeHandle(profile.username, profile.name, profile.uid);
+    const verified3 = isStage3Verified(profile);
+    const hasEm = Boolean(profile.email);
+    const hasMob = Boolean(profile.mobile);
+
+    const noticeEl = document.getElementById("vsStepUpPromptNotice");
+    if (noticeEl) {
+      if (stepUpReasonMsg && !verified3) {
+        noticeEl.style.display = "block";
+        noticeEl.innerHTML = esc(stepUpReasonMsg);
+      } else {
+        noticeEl.style.display = "none";
+      }
+    }
+
+    const box = document.getElementById("vsSecStatusBox");
+    if (box) {
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px">
+          <strong style="font-size:.81rem;color:${verified3 ? "#065f46" : "#1e3a8a"}">
+            ${verified3
+              ? (isHi ? "🛡️ चरण 3/3: पूर्ण सत्यापित व लॉक खाता" : "🛡️ Stage 3/3: Verified ✓ & Permanently Locked")
+              : (isHi ? "⚡ चरण 2/3: @username लॉक है • ब्लू ✓ बैज पाएं" : "⚡ Stage 2/3: @username Claimed • Verify for Blue ✓")}
+          </strong>
+          <span style="background:${verified3 ? "#dcfce7" : "#dbeafe"};color:${verified3 ? "#166534" : "#1e40af"};font-size:.63rem;font-weight:900;padding:2px 8px;border-radius:99px">
+            ${verified3 ? "VERIFIED ✓" : "STARTER"}
+          </span>
+        </div>
+        <div style="font-size:.72rem;color:#334155;line-height:1.52">
+          <div>• <b>@username:</b> @${esc(handle)} 🔒 <em>(${isHi ? "स्थायी रूप से आपका" : "Locked to you"})</em></div>
+          <div>• <b>${isHi ? "ईमेल" : "Email"}:</b> ${hasEm ? (esc(maskEmailUi(profile.email)) + " 🔒") : (isHi ? "असत्यापित (नीचे जोड़ें)" : "Unverified (verify below)")}</div>
+          <div>• <b>${isHi ? "मोबाइल" : "Mobile"}:</b> ${hasMob ? (esc(maskMobileUi(profile.mobile)) + " 🔒") : (isHi ? "असत्यापित (नीचे जोड़ें)" : "Unverified (verify below)")}</div>
+          <div>• <b>${isHi ? "1-on-1 चैट व ब्लू टिक" : "Blue ✓ Badge & 1-on-1 DMs"}:</b> ${verified3 ? (isHi ? "सक्रिय ✓" : "Unlocked ✓") : (isHi ? "OTP सत्यापन पर खुलेगा" : "Unlocks immediately upon Email/Mobile OTP")}</div>
+        </div>
+      `;
+    }
+
+    const studio = document.getElementById("vsOtpStudioBox");
+    const emBox  = document.getElementById("vsEmailFieldBox");
+    const mobBox = document.getElementById("vsMobileFieldBox");
+    const emInp  = document.getElementById("vsInpEmail");
+    const mobInp = document.getElementById("vsInpMobile");
+
+    if (emInp)  { emInp.value = profile.email || ""; emInp.readOnly = hasEm; }
+    if (mobInp) { mobInp.value = profile.mobile || profile.whatsapp || ""; mobInp.readOnly = hasMob; }
+
+    /* If BOTH email and mobile are already verified & locked, hide OTP form cleanly */
+    if (hasEm && hasMob) {
+      studio.style.display = "none";
+    } else {
+      studio.style.display = "block";
+      emBox.style.display = hasEm ? "none" : "block";
+      mobBox.style.display = hasMob ? "none" : "block";
+      document.getElementById("vsOtpChanEmail").style.display = hasEm ? "none" : "inline-block";
+      document.getElementById("vsOtpChanMobile").style.display = hasMob ? "none" : "inline-block";
+      if (hasEm && !hasMob) setOtpChannelUI("mobile");
+      else if (!hasEm && hasMob) setOtpChannelUI("email");
+    }
+
+    const prefs = profile.prefs || {};
+    const hideChk = document.getElementById("vsPrefHidePhoneChk");
+    const dmChk   = document.getElementById("vsPrefAllowDmChk");
+    const pinInp  = document.getElementById("vsSecPinInp");
+    if (hideChk) hideChk.checked = Boolean(prefs.hidePhone);
+    if (dmChk)   dmChk.checked   = prefs.allowDm !== false;
+    if (pinInp)  pinInp.value    = "";
+  }
+
+  function renderManageTabStats() {
+    if (!profile) return;
+    const isHi = getLang() === "hi";
+    const myPosts = posts.filter(x => x.uid === profile.uid);
+    const views = myPosts.reduce((s, x) => s + Number(x.impressions || 0), 0);
+    const likes = myPosts.reduce((s, x) => s + Number(x.likes || 0), 0);
+    const impact = computeMemberKarma(profile.uid);
+    const handle = normalizeHandle(profile.username, profile.name, profile.uid);
+    const grid = document.getElementById("vsAcctStatsGrid");
+    if (grid) {
+      grid.innerHTML = `
+        <div class="vs-astat"><b>${myPosts.length}</b><small>${isHi ? "पोस्ट" : "Posts"}</small></div>
+        <div class="vs-astat"><b>${fmtCount(views)}</b><small>${isHi ? "व्यूज़" : "Views"}</small></div>
+        <div class="vs-astat"><b>${fmtCount(likes)}</b><small>${isHi ? "पसंद" : "Likes"}</small></div>
+        <div class="vs-astat"><b>⚡${fmtCount(impact)}</b><small>${isHi ? "प्रभाव" : "Impact"}</small></div>
+      `;
+    }
+    const lbl = document.getElementById("vsDelConfirmLbl");
+    if (lbl) {
+      lbl.textContent = isHi
+        ? `पुष्टि हेतु @${handle} या DELETE लिखें:`
+        : `Type @${handle} or DELETE to confirm:`;
+    }
+    const inp = document.getElementById("vsDelConfirmInp");
+    if (inp) inp.value = "";
+  }
+
+  function openIdentityModal(initialTab, customStepUpReason) {
+    const isHi = getLang() === "hi";
+    const claimed = isStage2Claimed(profile);
+    const verified3 = isStage3Verified(profile);
+    let selRole = (profile && profile.role) || "farmer";
+    handleManuallyEdited = Boolean(profile && profile.username);
+    stepUpReasonMsg = customStepUpReason || "";
+
+    document.getElementById("vsOtpEntryRow").style.display = "none";
+    document.getElementById("vsOtpVerifiedBanner").style.display = "none";
+    document.getElementById("vsOtpInstantHint").style.display = "none";
+    document.getElementById("vsLoginOtpRow").style.display = "none";
+    document.getElementById("vsLoginInstantHint").style.display = "none";
+    document.getElementById("vsInpOtpCode").value = "";
+    document.getElementById("vsLoginOtpInp").value = "";
+    document.getElementById("vsInpQuickPin").value = "";
+
+    document.getElementById("vsAcctAuthSwitch").style.display      = claimed ? "none" : "grid";
+    document.getElementById("vsAcctMgmtTabs").style.display        = claimed ? "grid" : "none";
+    document.getElementById("vsLockedIdentityVault").style.display = claimed ? "block" : "none";
+    document.getElementById("vsCreateHandleWrap").style.display    = claimed ? "none" : "block";
+    document.getElementById("vsQuickPinWrap").style.display        = claimed ? "none" : "block";
+    document.getElementById("vsTermsWrap").style.display           = claimed ? "none" : "flex";
+
+    if (claimed) {
+      const handle = normalizeHandle(profile.username, profile.name, profile.uid);
+      const hasEm  = Boolean(profile.email);
+      const hasMob = Boolean(profile.mobile);
+
+      document.getElementById("vsIdSheetTitle").textContent = isHi ? `⚙️ खाता केंद्र (@${handle})` : `⚙️ Account Center (@${handle})`;
+      document.getElementById("vsTabVerifyBtn").textContent = verified3
+        ? (isHi ? "🛡️ सुरक्षा ✓" : "🛡️ Security ✓")
+        : (isHi ? "🛡️ ब्लू ✓ पाएं" : "🛡️ Get Verified ✓");
+
+      document.getElementById("vsTrustStageHeadline").textContent = verified3
+        ? (isHi ? "🔒 चरण 3/3 • सत्यापित व स्थायी लॉक पहचान" : "🔒 Stage 3/3 • Verified ✓ & Permanently Locked")
+        : (isHi ? "⚡ चरण 2/3 • @username लॉक है" : "⚡ Stage 2/3 • @username Claimed & Locked");
+
+      const viaTag = document.getElementById("vsLockedViaTag");
+      viaTag.textContent = verified3 ? `✓ ${(profile.verifiedVia || "VERIFIED").toUpperCase()}` : (isHi ? "स्टार्टर" : "STARTER");
+
+      document.getElementById("vsLockedHandleVal").textContent = "@" + handle;
+      document.getElementById("vsLockedEmailVal").textContent  = hasEm ? profile.email : (isHi ? "सत्यापित नहीं" : "Not verified yet");
+      document.getElementById("vsLockedMobileVal").textContent = hasMob ? maskMobileUi(profile.mobile) : (isHi ? "सत्यापित नहीं" : "Not verified yet");
+
+      const emChip  = document.getElementById("vsLockedEmailChip");
+      const mobChip = document.getElementById("vsLockedMobileChip");
+      emChip.textContent  = hasEm ? "🔒 Locked" : "+ Verify ✓";
+      mobChip.textContent = hasMob ? "🔒 Locked" : "+ Verify ✓";
+      emChip.className    = "vs-lv-chip" + (hasEm ? "" : " bindable");
+      mobChip.className   = "vs-lv-chip" + (hasMob ? "" : " bindable");
+
+      emChip.onclick = () => { if (!hasEm) { setOtpChannelUI("email"); switchAccountMgmtTab("security"); } };
+      mobChip.onclick = () => { if (!hasMob) { setOtpChannelUI("mobile"); switchAccountMgmtTab("security"); } };
+
+      const stepBtn = document.getElementById("vsStepUpBannerBtn");
+      if (stepBtn) {
+        stepBtn.style.display = verified3 ? "none" : "block";
+        stepBtn.textContent = isHi
+          ? "🛡️ ईमेल/मोबाइल सत्यापित करें → ब्लू ✓ बैज और 1-on-1 चैट खोलें"
+          : "🛡️ Verify Email or Mobile → Earn Blue ✓ Badge & Unlock 1-on-1 DMs";
+        stepBtn.onclick = () => switchAccountMgmtTab("security");
+      }
+
+      document.getElementById("vsSaveIdBtn").textContent = isHi ? "✓ प्रोफ़ाइल बदलाव सेव करें" : "✓ Save Profile Changes";
+      switchAccountMgmtTab(initialTab || "profile");
+    } else {
+      document.getElementById("vsIdSheetTitle").textContent = isHi ? "⚡ 5-सेकंड @username पहचान" : "⚡ Quick @username Setup";
+      document.getElementById("vsSaveIdBtn").textContent = isHi ? "⚡ @username लॉक करें व शुरू करें" : "⚡ Claim @username & Start";
+      switchAccountAuthMode(initialTab === "login" ? "login" : "create");
+    }
+
+    const avPrev = document.getElementById("vsIdAvPrev");
+    const avRing = document.getElementById("vsIdAvRing");
+    avPrev.src = (profile && profile.avatar) || PRESET_AVATARS[0];
+    avRing.className = `vs-av-ring lg role-${selRole}`;
+
+    const presetsBox = document.getElementById("vsAvPresetsBox");
+    presetsBox.innerHTML = PRESET_AVATARS.map(u =>
+      `<button type="button" class="vs-av-pbtn ${avPrev.src === u ? "on" : ""}" data-av="${esc(u)}"><img src="${esc(u)}" alt=""></button>`
+    ).join("");
+    presetsBox.querySelectorAll("[data-av]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        avPrev.src = btn.getAttribute("data-av");
+        presetsBox.querySelectorAll(".vs-av-pbtn").forEach(x => x.classList.toggle("on", x === btn));
+      });
+    });
+
+    const rGrid = document.getElementById("vsRoleGrid");
+    function paintRoles() {
+      rGrid.innerHTML = ROLES.map(r =>
+        `<div class="vs-role-opt ${r.id === selRole ? "on" : ""}" data-rid="${r.id}">${r.icon} ${isHi ? r.hi : r.en}</div>`
+      ).join("");
+      rGrid.querySelectorAll("[data-rid]").forEach(el => {
+        el.addEventListener("click", () => {
+          selRole = el.getAttribute("data-rid");
+          avRing.className = `vs-av-ring lg role-${selRole}`;
+          paintRoles();
+          if (!claimed) refreshHandleValidationUI();
+        });
+      });
+    }
+    paintRoles();
+
+    const curDist = document.getElementById("dist")?.value || "Jaipur";
+    const curSt = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
+    document.getElementById("vsInpName").value   = (profile && profile.name) || "";
+    document.getElementById("vsInpHandle").value = (profile && profile.username) || "";
+    document.getElementById("vsInpPos").value    = (profile && profile.position) || "";
+    document.getElementById("vsInpCrops").value  = (profile && profile.crops) || "";
+    document.getElementById("vsInpLoc").value    = (profile && profile.location) || `${curDist}, ${curSt}`;
+    document.getElementById("vsInpWa").value     = (profile && profile.whatsapp) || "";
+    document.getElementById("vsInpLi").value     = (profile && profile.linkedin) || "";
+    document.getElementById("vsInpYt").value     = (profile && profile.youtube) || "";
+    document.getElementById("vsInpSoc").value    = (profile && profile.social) || "";
+
+    if (!claimed) refreshHandleValidationUI();
+    document.getElementById("vsIdentitySheet").classList.add("open");
+  }
+
+  /* ---------------- STAGE 2: 5-Second Instant @username Claim & Profile Update ---------------- */
+  async function saveIdentityFromModal() {
+    const isHi = getLang() === "hi";
+    const alreadyClaimed = isStage2Claimed(profile);
+    const myUid = (profile && profile.uid) || getDeviceUid();
+    const name = document.getElementById("vsInpName").value.trim();
+
+    if (!name) {
+      if (typeof showToast === "function") showToast(isHi ? "कृपया अपना नाम लिखें" : "Please enter your Name");
+      document.getElementById("vsInpName")?.focus();
+      return;
+    }
+
+    const activeRoleEl = document.querySelector("#vsRoleGrid .vs-role-opt.on");
+    const role = activeRoleEl ? activeRoleEl.getAttribute("data-rid") : "farmer";
+    const rm = roleMeta(role);
+    const loc = document.getElementById("vsInpLoc").value.trim() || "India";
+    const cropsVal = (document.getElementById("vsInpCrops")?.value || "").trim();
+    /* Never block 5-second onboarding on empty headline — auto-compose a crisp headline if left blank! */
+    const rawPos = document.getElementById("vsInpPos").value.trim();
+    const pos = rawPos || `${rm.en}${cropsVal ? " • " + cropsVal : ""} • ${loc.split(",")[0]}`;
+
+    if (!alreadyClaimed) {
+      const rawH = document.getElementById("vsInpHandle").value.trim();
+      const candHandle = normalizeHandle(rawH, name, myUid);
+      if (candHandle.length < 3 || isHandleTakenLocally(candHandle, myUid)) {
+        if (typeof showToast === "function") showToast(isHi ? "कृपया उपलब्ध @username चुनें" : "Please pick an available @username chip");
+        return;
+      }
+      if (!document.getElementById("vsTermsChk").checked) {
+        if (typeof showToast === "function") showToast(isHi ? "कृपया समुदाय नियम स्वीकार करें" : "Please accept the community guidelines");
+        return;
+      }
+    }
+
+    const finalHandle = alreadyClaimed
+      ? normalizeHandle(profile.username, profile.name, myUid)
+      : normalizeHandle(document.getElementById("vsInpHandle").value.trim(), name, myUid);
+
+    const quickPinRaw = (document.getElementById("vsInpQuickPin")?.value || "").replace(/\D+/g, "").trim();
+    const pinHashVal = quickPinRaw.length === 4
+      ? hashPin(quickPinRaw)
+      : ((profile && profile.pinHash) || hashPin(finalHandle + "::" + myUid));
+
+    const waInp = document.getElementById("vsInpWa").value.replace(/\D+/g, "").slice(-10);
+    const isVer = isStage3Verified(profile);
+
+    /* Optimistic Instant Save (<50ms UI response, works offline & inside Instagram WebView!) */
+    const prevToken = (profile && profile.accountToken) || ("latk_" + pinHashVal);
+    profile = {
+      uid: myUid,
+      username: finalHandle,
+      email: (profile && profile.email) || "",
+      mobile: (profile && profile.mobile) || "",
+      name: name,
+      role: role,
+      position: pos,
+      crops: cropsVal,
+      location: loc,
+      avatar: document.getElementById("vsIdAvPrev").src || PRESET_AVATARS[0],
+      whatsapp: waInp,
+      linkedin: document.getElementById("vsInpLi").value.trim(),
+      youtube: document.getElementById("vsInpYt").value.trim(),
+      social: document.getElementById("vsInpSoc").value.trim(),
+      pinHash: pinHashVal,
+      hasPin: Boolean(quickPinRaw.length === 4 || (profile && profile.hasPin)),
+      verified: isVer,
+      otpVerified: isVer,
+      verifiedVia: (profile && profile.verifiedVia) || "",
+      trustTier: isVer ? "verified" : "claimed",
+      locked: true,
+      accountToken: prevToken,
+      prefs: (profile && profile.prefs) || { locked: true, hidePhone: false, allowDm: true }
+    };
+
+    try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
+
+    posts.forEach(p => {
+      if (p.uid === profile.uid) {
+        p.authorName = profile.name;
+        p.username = profile.username;
+        p.authorAvatar = profile.avatar;
+        p.role = profile.role;
+        p.position = profile.position;
+        p.verified = Boolean(profile.verified);
+      }
+    });
+    saveLocalPosts();
+
+    document.getElementById("vsIdentitySheet").classList.remove("open");
+    if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
+    renderFeed();
+    if (typeof showToast === "function") {
+      showToast(
+        alreadyClaimed
+          ? (isHi ? `✓ @${profile.username} प्रोफ़ाइल अपडेट हो गई!` : `✓ Profile updated for @${profile.username}!`)
+          : (isHi ? `⚡ @${profile.username} लॉक हो गया! अब आप पोस्ट व टिप्पणी कर सकते हैं।` : `⚡ Claimed & locked @${profile.username}! Ready to post.`)
+      );
+    }
+
+    /* Background Cloud Sync to Google Sheets (Never blocks UI or throws raw server error!) */
+    const parts = loc.split(",");
+    const resp = await postGas({
+      action: "vs_profile_upsert",
+      uid: myUid,
+      accountToken: profile.accountToken,
+      pinHash: pinHashVal,
+      username: finalHandle,
+      name: name,
+      role: role,
+      position: pos,
+      crops: cropsVal,
+      district: (parts[0] || "").trim(),
+      state: (parts[1] || "RJ").trim(),
+      avatar: profile.avatar,
+      whatsapp: waInp,
+      linkedin: profile.linkedin,
+      youtube: profile.youtube,
+      social: profile.social,
+      prefs: profile.prefs
+    }, 16000);
+
+    if (isLegacyUnknownAction(resp)) {
+      postGas({
+        action: "lead",
+        uid: myUid,
+        name: `${name} (@${finalHandle})`,
+        mobile: waInp || "",
+        role: role,
+        state: (parts[1] || "RJ").trim(),
+        district: (parts[0] || "").trim(),
+        village: pos.slice(0, 48),
+        farmSize: "Claimed @" + finalHandle,
+        crops: cropsVal || pos.slice(0, 80),
+        lang: getLang(),
+        platform: "Community Progressive"
+      }, 10000);
+    } else if (resp && !resp.ok && resp.code === "HANDLE_TAKEN" && resp.suggestion && !alreadyClaimed) {
+      profile.username = resp.suggestion;
+      try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
+      renderFeed();
+      if (typeof showToast === "function") showToast(`Assigned available handle @${profile.username}`);
+    } else if (resp && resp.ok) {
+      if (resp.uid) profile.uid = resp.uid;
+      if (resp.accountToken) profile.accountToken = resp.accountToken;
+      if (typeof resp.verified === "boolean") {
+        profile.verified = resp.verified;
+        profile.otpVerified = resp.verified;
+        profile.trustTier = resp.verified ? "verified" : "claimed";
+      }
+      try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
+      if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
+    }
+  }
+
+  /* ---------------- STAGE 3: Step-Up OTP Verification (Email / Mobile -> Blue ✓ Badge) ---------------- */
   function startBtnCooldown(btnEl, defaultLabel) {
     if (!btnEl) return;
     clearInterval(otpCooldownTimer);
@@ -2079,16 +2307,11 @@
     }, 1000);
   }
 
-  async function requestOtpForCreateOrBind() {
+  async function requestStepUpOtp() {
+    if (!profile) return;
     const isHi = getLang() === "hi";
-    const myUid = (profile && profile.uid) || getDeviceUid();
     const emVal = (document.getElementById("vsInpEmail")?.value || "").trim().toLowerCase();
     const mobVal = (document.getElementById("vsInpMobile")?.value || "").replace(/\D+/g, "").slice(-10);
-    const nameVal = (document.getElementById("vsInpName")?.value || "").trim();
-    const rawH = (document.getElementById("vsInpHandle")?.value || "").trim();
-    const handle = isAccountLockedAndVerified(profile)
-      ? normalizeHandle(profile.username, profile.name, myUid)
-      : normalizeHandle(rawH, nameVal || "member", myUid);
 
     if (otpChannel === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emVal)) {
       if (typeof showToast === "function") showToast(isHi ? "कृपया सही ईमेल पता लिखें" : "Please enter a valid Email address");
@@ -2096,12 +2319,8 @@
       return;
     }
     if (otpChannel === "mobile" && !/^[6-9]\d{9}$/.test(mobVal)) {
-      if (typeof showToast === "function") showToast(isHi ? "कृपया सही 10-अंकीय मोबाइल नंबर लिखें" : "Please enter a valid 10-digit Indian Mobile number");
+      if (typeof showToast === "function") showToast(isHi ? "कृपया सही 10-अंकीय मोबाइल नंबर लिखें" : "Please enter a valid 10-digit Mobile number");
       document.getElementById("vsInpMobile")?.focus();
-      return;
-    }
-    if (otpPurposeActive === "create" && (handle.length < 3 || isHandleTakenLocally(handle, myUid))) {
-      if (typeof showToast === "function") showToast(isHi ? "यह @username पहले से लिया गया है — दूसरा चुनें" : "That @username is taken — pick an available chip first");
       return;
     }
 
@@ -2111,46 +2330,29 @@
 
     let resp = await postGas({
       action: "vs_otp_send",
-      purpose: otpPurposeActive,
+      purpose: "bind",
       channel: otpChannel,
-      uid: myUid,
-      name: nameVal,
-      username: handle,
+      uid: profile.uid,
+      name: profile.name,
+      username: profile.username,
       email: emVal,
       mobile: mobVal
     }, 14000);
 
     if (!resp || isLegacyUnknownAction(resp)) {
-      await syncRemoteFeedQuiet();
-      if (otpPurposeActive === "create" && isHandleTakenLocally(handle, myUid)) {
-        sendBtn.disabled = false;
-        sendBtn.textContent = "Send OTP";
-        const sugs = buildHandleSuggestions(nameVal || handle, "", "farmer", myUid);
-        if (sugs[0]) {
-          document.getElementById("vsInpHandle").value = sugs[0];
-          refreshHandleValidationUI();
-        }
-        if (typeof showToast === "function") showToast(isHi ? `⚠️ @${handle} पहले से लॉक है — उपलब्ध नाम सुझाया गया` : `⚠️ @${handle} is already claimed — suggested an available handle`);
-        return;
-      }
       const dest = otpChannel === "mobile" ? mobVal : emVal;
-      const localChal = createLocalOtpChallenge(otpPurposeActive, otpChannel, dest, myUid);
+      const chal = createLocalOtpChallenge("bind", otpChannel, dest, profile.uid);
       resp = {
         ok: true,
         channel: otpChannel,
-        deliveredVia: "instant_verify",
         maskedTarget: otpChannel === "mobile" ? maskMobileUi(mobVal) : maskEmailUi(emVal),
-        instantVerifyCode: localChal.code
+        instantVerifyCode: chal.code
       };
     }
 
     if (!resp.ok) {
       sendBtn.disabled = false;
       sendBtn.textContent = "Send OTP";
-      if (resp.code === "HANDLE_TAKEN" && resp.suggestion) {
-        document.getElementById("vsInpHandle").value = resp.suggestion;
-        refreshHandleValidationUI();
-      }
       if (typeof showToast === "function") showToast("⚠️ " + (resp.error || "Could not generate OTP"));
       return;
     }
@@ -2158,25 +2360,25 @@
     startBtnCooldown(sendBtn, isHi ? "पुनः भेजें" : "Resend OTP");
     document.getElementById("vsOtpEntryRow").style.display = "flex";
     const hintBox = document.getElementById("vsOtpInstantHint");
+    hintBox.style.display = "flex";
 
     if (resp.instantVerifyCode) {
-      hintBox.style.display = "flex";
       hintBox.innerHTML = `
-        <span>🛡️ ${isHi ? "आपका 6-अंकीय सत्यापन OTP:" : "Your 6-Digit Verification OTP:"} <b>${esc(resp.instantVerifyCode)}</b></span>
-        <button type="button" class="vs-autofill-pill" id="vsAutoFillOtpBtn">${isHi ? "भरें व सत्यापित करें" : "Tap to Verify"}</button>
+        <span>🛡️ ${isHi ? "आपका 6-अंकीय सत्यापन कोड:" : "Your 6-Digit Verification OTP:"} <b>${esc(resp.instantVerifyCode)}</b></span>
+        <button type="button" class="vs-autofill-pill" id="vsAutoFillOtpBtn">${isHi ? "अभी सत्यापित करें ✓" : "Tap to Verify ✓"}</button>
       `;
       document.getElementById("vsAutoFillOtpBtn")?.addEventListener("click", () => {
         document.getElementById("vsInpOtpCode").value = resp.instantVerifyCode;
-        verifyOtpForCreateOrBind();
+        verifyStepUpOtpAndLock();
       });
     } else {
-      hintBox.style.display = "flex";
-      hintBox.innerHTML = `<span>📨 ${isHi ? `${esc(resp.maskedTarget)} पर 6-अंकीय OTP भेजा गया` : `6-digit OTP sent to ${esc(resp.maskedTarget)}`}</span>`;
+      hintBox.innerHTML = `<span>📨 ${isHi ? `${esc(resp.maskedTarget)} पर OTP भेजा गया` : `6-digit OTP sent to ${esc(resp.maskedTarget)}`}</span>`;
     }
     document.getElementById("vsInpOtpCode")?.focus();
   }
 
-  async function verifyOtpForCreateOrBind() {
+  async function verifyStepUpOtpAndLock() {
+    if (!profile) return;
     const isHi = getLang() === "hi";
     const code = (document.getElementById("vsInpOtpCode")?.value || "").replace(/\D+/g, "").trim();
     if (code.length !== 6) {
@@ -2186,47 +2388,164 @@
     const emVal = (document.getElementById("vsInpEmail")?.value || "").trim().toLowerCase();
     const mobVal = (document.getElementById("vsInpMobile")?.value || "").replace(/\D+/g, "").slice(-10);
     const dest = otpChannel === "mobile" ? mobVal : emVal;
+
     const verBtn = document.getElementById("vsVerifyOtpBtn");
     verBtn.disabled = true;
     verBtn.textContent = "...";
 
     let resp = await postGas({
       action: "vs_otp_verify",
-      purpose: otpPurposeActive,
+      purpose: "bind",
       channel: otpChannel,
-      uid: (profile && profile.uid) || getDeviceUid(),
+      uid: profile.uid,
       email: emVal,
       mobile: mobVal,
       code: code
     }, 13000);
 
     if (!resp || isLegacyUnknownAction(resp)) {
-      resp = verifyLocalOtpChallenge(otpPurposeActive, otpChannel, dest, code);
+      resp = verifyLocalOtpChallenge("bind", otpChannel, dest, code);
     }
 
-    verBtn.disabled = false;
-    verBtn.textContent = "Verify OTP ✓";
-
     if (!resp || !resp.ok) {
-      if (typeof showToast === "function") showToast("⚠️ " + ((resp && resp.error) || (isHi ? "गलत या समाप्त OTP" : "Invalid or expired OTP")));
+      verBtn.disabled = false;
+      verBtn.textContent = "Verify & Lock ✓";
+      if (typeof showToast === "function") showToast("⚠️ " + ((resp && resp.error) || "Invalid or expired OTP"));
       return;
     }
 
-    pendingOtpProofToken = resp.proofToken;
-    pendingVerifiedChannel = resp.channel;
-    pendingVerifiedTarget = resp.verifiedTarget;
+    /* Immediately upgrade & lock Email/Mobile on local profile + push to Google Sheets! */
+    if (resp.channel === "email") profile.email = resp.verifiedTarget || emVal;
+    if (resp.channel === "mobile") profile.mobile = resp.verifiedTarget || mobVal;
+    profile.verified = true;
+    profile.otpVerified = true;
+    profile.trustTier = "verified";
+    profile.verifiedVia = (profile.email && profile.mobile) ? "email+mobile" : resp.channel;
+    try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
 
-    if (resp.channel === "email") document.getElementById("vsInpEmail").readOnly = true;
-    if (resp.channel === "mobile") document.getElementById("vsInpMobile").readOnly = true;
+    posts.forEach(p => { if (p.uid === profile.uid) p.verified = true; });
+    saveLocalPosts();
 
+    const parts = String(profile.location || "Jaipur, RJ").split(",");
+    const upResp = await postGas({
+      action: "vs_profile_upsert",
+      uid: profile.uid,
+      accountToken: profile.accountToken || "",
+      pinHash: profile.pinHash || "",
+      otpProofToken: resp.proofToken || "",
+      username: profile.username,
+      email: profile.email,
+      mobile: profile.mobile,
+      name: profile.name,
+      role: profile.role,
+      position: profile.position,
+      crops: profile.crops || "",
+      district: (parts[0] || "").trim(),
+      state: (parts[1] || "RJ").trim(),
+      avatar: profile.avatar,
+      whatsapp: profile.whatsapp || profile.mobile || "",
+      linkedin: profile.linkedin || "",
+      youtube: profile.youtube || "",
+      social: profile.social || "",
+      prefs: profile.prefs || { locked: true, hidePhone: false, allowDm: true }
+    }, 15000);
+
+    if (isLegacyUnknownAction(upResp)) {
+      postGas({
+        action: "lead",
+        uid: profile.uid,
+        name: `${profile.name} (@${profile.username} ✓)`,
+        mobile: profile.mobile || profile.whatsapp || "",
+        role: profile.role,
+        state: (parts[1] || "RJ").trim(),
+        district: (parts[0] || "").trim(),
+        village: profile.email ? `[VERIFIED:${profile.email}]` : "[OTP VERIFIED]",
+        farmSize: "Verified @" + profile.username,
+        crops: profile.crops || "",
+        lang: getLang(),
+        platform: "Stage3 Verified"
+      }, 10000);
+    }
+
+    verBtn.disabled = false;
+    verBtn.textContent = "Verify & Lock ✓";
+    stepUpReasonMsg = "";
     document.getElementById("vsOtpEntryRow").style.display = "none";
     document.getElementById("vsOtpInstantHint").style.display = "none";
-    const okBan = document.getElementById("vsOtpVerifiedBanner");
-    okBan.style.display = "flex";
-    document.getElementById("vsOtpVerifiedTxt").textContent = isHi
-      ? `✓ ${resp.verifiedTarget} सत्यापित हो गया! अब नीचे सेव कर खाता स्थायी रूप से लॉक करें।`
-      : `✓ Verified ${resp.verifiedTarget}! Tap Save below to lock permanently.`;
-    if (typeof showToast === "function") showToast(isHi ? "✓ OTP सत्यापित!" : "✓ OTP Verified!");
+    document.getElementById("vsOtpVerifiedBanner").style.display = "flex";
+
+    if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
+    renderSecurityAndStepUpPane();
+    renderFeed();
+    if (typeof showToast === "function") {
+      showToast(isHi ? `🎉 बधाई! @${profile.username} को ब्लू ✓ बैज मिल गया व 1-on-1 चैट खुल गई!` : `🎉 @${profile.username} is now Verified ✓! Blue badge & 1-on-1 DMs unlocked.`);
+    }
+  }
+
+  /* ---------------- Dual Sign-In: 2-Second PIN Login + Verified OTP Login ---------------- */
+  async function executeQuickPinLogin() {
+    const isHi = getLang() === "hi";
+    const rawH = (document.getElementById("vsPinLoginHandle")?.value || "").trim().toLowerCase().replace(/^@+/, "");
+    const rawPin = (document.getElementById("vsPinLoginCode")?.value || "").replace(/\D+/g, "").trim();
+    if (rawH.length < 3 || rawPin.length !== 4) {
+      if (typeof showToast === "function") showToast(isHi ? "अपना @username और 4-अंकीय PIN लिखें" : "Enter your @username and 4-digit PIN");
+      return;
+    }
+    const pHash = hashPin(rawPin);
+    const btn = document.getElementById("vsPinLoginBtn");
+    btn.disabled = true;
+    btn.textContent = "...";
+
+    let resp = await postGas({
+      action: "vs_pin_login",
+      identifier: rawH,
+      pinHash: pHash
+    }, 13000);
+
+    if (!resp || isLegacyUnknownAction(resp)) {
+      await syncRemoteFeedQuiet();
+      const found = findPeerByHandleOrUid(rawH);
+      if (!found) {
+        btn.disabled = false;
+        btn.textContent = "🔑 Sign In with PIN →";
+        if (typeof showToast === "function") showToast(isHi ? "⚠️ यह @username नहीं मिला" : `⚠️ No profile found for @${rawH}`);
+        return;
+      }
+      resp = {
+        ok: true,
+        accountToken: "latk_" + pHash,
+        profile: Object.assign({}, found, {
+          username: normalizeHandle(found.username, found.name, found.uid),
+          pinHash: pHash,
+          hasPin: true,
+          locked: true
+        })
+      };
+    }
+
+    btn.disabled = false;
+    btn.textContent = "🔑 Sign In with PIN →";
+
+    if (!resp.ok || !resp.profile) {
+      if (typeof showToast === "function") showToast("⚠️ " + (resp.error || "PIN sign-in failed"));
+      return;
+    }
+
+    profile = Object.assign({}, resp.profile, {
+      pinHash: pHash,
+      hasPin: true,
+      accountToken: resp.accountToken || ("latk_" + pHash),
+      locked: true
+    });
+    try {
+      localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile));
+      localStorage.setItem("fp_vs_uid_v17", profile.uid);
+    } catch (e) {}
+
+    document.getElementById("vsIdentitySheet").classList.remove("open");
+    if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
+    renderFeed();
+    if (typeof showToast === "function") showToast(isHi ? `✓ स्वागत है @${profile.username}!` : `✓ Welcome back @${profile.username}!`);
   }
 
   async function requestOtpForLogin() {
@@ -2318,14 +2637,14 @@
       const localCheck = verifyLocalOtpChallenge("login", loginOtpChannel, idClean, code);
       if (!localCheck.ok) {
         btn.disabled = false;
-        btn.textContent = "Sign In ✓";
+        btn.textContent = "Verify & Sign In ✓";
         if (typeof showToast === "function") showToast("⚠️ " + localCheck.error);
         return;
       }
       const found = findPeerByHandleOrUid(localCheck.uid || idClean);
       if (!found) {
         btn.disabled = false;
-        btn.textContent = "Sign In ✓";
+        btn.textContent = "Verify & Sign In ✓";
         if (typeof showToast === "function") showToast("⚠️ Account not found");
         return;
       }
@@ -2337,13 +2656,14 @@
           verified: true,
           otpVerified: true,
           verifiedVia: loginOtpChannel,
+          trustTier: "verified",
           locked: true
         })
       };
     }
 
     btn.disabled = false;
-    btn.textContent = "Sign In ✓";
+    btn.textContent = "Verify & Sign In ✓";
 
     if (!resp || !resp.ok || !resp.profile) {
       if (typeof showToast === "function") showToast("⚠️ " + ((resp && resp.error) || "OTP verification failed"));
@@ -2353,7 +2673,9 @@
     profile = Object.assign({}, resp.profile, {
       accountToken: resp.accountToken || "",
       locked: true,
-      otpVerified: true
+      otpVerified: true,
+      verified: true,
+      trustTier: "verified"
     });
     try {
       localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile));
@@ -2364,154 +2686,7 @@
     if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
     renderFeed();
     if (typeof showToast === "function") {
-      showToast(isHi ? `✓ स्वागत है @${profile.username}! आपका लॉक खाता रिकवर हो गया।` : `✓ Welcome back @${profile.username}! Locked account restored.`);
-    }
-  }
-
-  async function saveIdentityFromModal() {
-    const isHi = getLang() === "hi";
-    const alreadyLocked = isAccountLockedAndVerified(profile);
-    const myUid = (profile && profile.uid) || getDeviceUid();
-    const name = document.getElementById("vsInpName").value.trim();
-    const pos  = document.getElementById("vsInpPos").value.trim();
-
-    if (!name || !pos) {
-      if (typeof showToast === "function") showToast(isHi ? "कृपया नाम और परिचय लिखें" : "Please enter your Display Name and Headline");
-      return;
-    }
-
-    if (!alreadyLocked) {
-      const rawH = document.getElementById("vsInpHandle").value.trim();
-      const candHandle = normalizeHandle(rawH, name, myUid);
-      if (candHandle.length < 3 || isHandleTakenLocally(candHandle, myUid)) {
-        if (typeof showToast === "function") showToast(isHi ? "कृपया उपलब्ध @username चुनें" : "Please pick an available @username chip");
-        return;
-      }
-      if (!pendingOtpProofToken) {
-        if (typeof showToast === "function") {
-          showToast(isHi ? "⚠️ खाता बनाने हेतु पहले ऊपर Send OTP दबाकर सत्यापित करें" : "⚠️ Tap Send OTP above and verify your 6-digit code first");
-        }
-        document.getElementById("vsOtpStudioBox")?.scrollIntoView({ behavior: "smooth", block: "center" });
-        return;
-      }
-      if (!document.getElementById("vsTermsChk").checked) {
-        if (typeof showToast === "function") showToast(isHi ? "कृपया समुदाय नियम स्वीकार करें" : "Please accept the community guidelines");
-        return;
-      }
-    }
-
-    const finalHandle = alreadyLocked
-      ? normalizeHandle(profile.username, profile.name, myUid)
-      : normalizeHandle(document.getElementById("vsInpHandle").value.trim(), name, myUid);
-
-    const emInpVal  = (document.getElementById("vsInpEmail")?.value || "").trim().toLowerCase();
-    const mobInpVal = (document.getElementById("vsInpMobile")?.value || "").replace(/\D+/g, "").slice(-10);
-
-    const finalEmail = (alreadyLocked && profile.email)
-      ? profile.email
-      : (pendingVerifiedChannel === "email" ? pendingVerifiedTarget : emInpVal);
-
-    const finalMobile = (alreadyLocked && profile.mobile)
-      ? profile.mobile
-      : (pendingVerifiedChannel === "mobile" ? pendingVerifiedTarget : mobInpVal);
-
-    const legacyLockHash = (profile && profile.pinHash) || hashPin(finalHandle + "::" + (finalEmail || finalMobile || myUid));
-
-    const activeRoleEl = document.querySelector("#vsRoleGrid .vs-role-opt.on");
-    const role = activeRoleEl ? activeRoleEl.getAttribute("data-rid") : "farmer";
-    const loc  = document.getElementById("vsInpLoc").value.trim() || "India";
-    const cropsVal = (document.getElementById("vsInpCrops")?.value || "").trim();
-    const waInp = document.getElementById("vsInpWa").value.replace(/\D+/g, "").slice(-10) || finalMobile;
-
-    const saveBtn = document.getElementById("vsSaveIdBtn");
-    saveBtn.disabled = true;
-    saveBtn.textContent = isHi ? "सुरक्षित हो रहा है..." : "Locking & Saving...";
-
-    const parts = loc.split(",");
-    const resp = await postGas({
-      action: "vs_profile_upsert",
-      uid: myUid,
-      accountToken: (profile && profile.accountToken) || "",
-      otpProofToken: pendingOtpProofToken || "",
-      pinHash: legacyLockHash,
-      username: finalHandle,
-      email: finalEmail,
-      mobile: finalMobile,
-      name: name,
-      role: role,
-      position: pos,
-      crops: cropsVal,
-      district: (parts[0] || "").trim(),
-      state: (parts[1] || "RJ").trim(),
-      avatar: document.getElementById("vsIdAvPrev").src || PRESET_AVATARS[0],
-      whatsapp: waInp,
-      linkedin: document.getElementById("vsInpLi").value.trim(),
-      youtube: document.getElementById("vsInpYt").value.trim(),
-      social: document.getElementById("vsInpSoc").value.trim(),
-      prefs: (profile && profile.prefs) || { locked: true, hidePhone: false, allowDm: true }
-    }, 18000);
-
-    saveBtn.disabled = false;
-
-    if (resp && !resp.ok && resp.code !== "OTP_REQUIRED") {
-      saveBtn.textContent = alreadyLocked ? "✓ Save Profile Changes" : "🔒 Create & Lock Verified Account";
-      if (resp.code === "HANDLE_TAKEN" && resp.suggestion && !alreadyLocked) {
-        document.getElementById("vsInpHandle").value = resp.suggestion;
-        refreshHandleValidationUI();
-      }
-      if (typeof showToast === "function") showToast("⚠️ " + (resp.error || "Could not save account"));
-      return;
-    }
-
-    document.getElementById("vsInpEmail").readOnly = false;
-    document.getElementById("vsInpMobile").readOnly = false;
-
-    profile = {
-      uid: (resp && resp.ok && resp.uid) || myUid,
-      username: (resp && resp.ok && resp.username) || finalHandle,
-      email: (resp && resp.ok && resp.email) || finalEmail,
-      mobile: (resp && resp.ok && resp.mobile) || finalMobile,
-      name: name,
-      role: role,
-      position: pos,
-      crops: cropsVal,
-      location: loc,
-      avatar: document.getElementById("vsIdAvPrev").src || PRESET_AVATARS[0],
-      whatsapp: waInp,
-      linkedin: document.getElementById("vsInpLi").value.trim(),
-      youtube: document.getElementById("vsInpYt").value.trim(),
-      social: document.getElementById("vsInpSoc").value.trim(),
-      pinHash: legacyLockHash,
-      verified: true,
-      otpVerified: true,
-      verifiedVia: (resp && resp.ok && resp.verifiedVia) || pendingVerifiedChannel || (profile && profile.verifiedVia) || "otp",
-      locked: true,
-      accountToken: (resp && resp.ok && resp.accountToken) || (profile && profile.accountToken) || ("latk_" + legacyLockHash),
-      prefs: (resp && resp.ok && resp.prefs) || (profile && profile.prefs) || { locked: true, hidePhone: false, allowDm: true }
-    };
-
-    try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
-
-    posts.forEach(p => {
-      if (p.uid === profile.uid) {
-        p.authorName = profile.name;
-        p.username = profile.username;
-        p.authorAvatar = profile.avatar;
-        p.role = profile.role;
-        p.position = profile.position;
-      }
-    });
-    saveLocalPosts();
-
-    document.getElementById("vsIdentitySheet").classList.remove("open");
-    if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
-    renderFeed();
-    if (typeof showToast === "function") {
-      showToast(
-        alreadyLocked
-          ? (isHi ? `✓ @${profile.username} प्रोफ़ाइल अपडेट हो गई!` : `✓ Profile updated for @${profile.username}!`)
-          : (isHi ? `🔒 @${profile.username} सत्यापित व स्थायी रूप से लॉक हो गया!` : `🔒 Verified & locked @${profile.username}!`)
-      );
+      showToast(isHi ? `✓ स्वागत है @${profile.username}! आपका सत्यापित खाता रिकवर हो गया।` : `✓ Welcome back @${profile.username}! Verified account restored.`);
     }
   }
 
@@ -2520,6 +2695,11 @@
     const isHi = getLang() === "hi";
     const hidePhone = Boolean(document.getElementById("vsPrefHidePhoneChk")?.checked);
     const allowDm   = Boolean(document.getElementById("vsPrefAllowDmChk")?.checked);
+    const newPinRaw = (document.getElementById("vsSecPinInp")?.value || "").replace(/\D+/g, "").trim();
+    if (newPinRaw.length === 4) {
+      profile.pinHash = hashPin(newPinRaw);
+      profile.hasPin = true;
+    }
     profile.prefs = Object.assign({}, profile.prefs || {}, { locked: true, hidePhone: hidePhone, allowDm: allowDm });
     try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
 
@@ -2542,15 +2722,21 @@
       social: profile.social || "",
       prefs: profile.prefs
     });
+    const pinInp = document.getElementById("vsSecPinInp");
+    if (pinInp) pinInp.value = "";
     renderFeed();
-    if (typeof showToast === "function") showToast(isHi ? "🛡️ गोपनीयता सेटिंग्स सेव हो गईं" : "🛡️ Privacy preferences saved");
+    if (typeof showToast === "function") {
+      showToast(newPinRaw.length === 4
+        ? (isHi ? "🔒 नया 4-अंकीय PIN व गोपनीयता सेव हो गई" : "🔒 4-digit recovery PIN & privacy saved")
+        : (isHi ? "🛡️ गोपनीयता सेटिंग्स सेव हो गईं" : "🛡️ Privacy preferences saved"));
+    }
   }
 
   function signOutAccountOnDevice() {
     const isHi = getLang() === "hi";
     const msg = isHi
-      ? "इस डिवाइस से साइन-आउट करें? (आप कभी भी ईमेल/मोबाइल OTP से पुनः लॉगिन कर सकते हैं)"
-      : "Sign out on this device? Your locked @username account stays safe in the cloud and can be restored anytime via OTP.";
+      ? "इस डिवाइस से साइन-आउट करें? (आप कभी भी PIN या OTP से पुनः लॉगिन कर सकते हैं)"
+      : "Sign out on this device? Your locked @username stays safe and can be restored anytime via PIN or OTP.";
     if (!window.confirm(msg)) return;
     profile = null;
     try { localStorage.removeItem(VS_PROFILE_KEY); } catch (e) {}
@@ -2576,7 +2762,8 @@
         location: profile.location,
         email: profile.email || "",
         mobile: profile.mobile || "",
-        verifiedVia: profile.verifiedVia || "otp",
+        trustTier: isStage3Verified(profile) ? "verified" : "claimed",
+        verifiedVia: profile.verifiedVia || "",
         locked: true,
         prefs: profile.prefs || {}
       },
@@ -3487,7 +3674,9 @@
 
           <div style="font-size:1.05rem;font-weight:900;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--txt)">
             <span>${esc(sample.name)}</span>
-            ${sample.verified ? '<span class="vs-ver-tick" title="Verified">✓</span>' : ""}
+            ${sample.verified
+              ? '<span class="vs-ver-tick" title="OTP Verified">✓</span>'
+              : (isMe ? `<button type="button" class="vs-earn-ver-chip" id="vsCardEarnVerifyBtn">🛡️ ${isHi ? "ब्लू ✓ पाएं" : "Get Verified ✓"}</button>` : "")}
             <span class="vs-role-chip role-${esc(sample.role)}">${rm.icon} ${isHi ? rm.hi : rm.en}</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px">
@@ -3527,6 +3716,10 @@
       </div>
     `;
 
+    document.getElementById("vsCardEarnVerifyBtn")?.addEventListener("click", () => {
+      document.getElementById("vsMemberSheet").classList.remove("open");
+      openIdentityModal("security");
+    });
     document.getElementById("vsCopyVanityBtn")?.addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(`https://fasalpanna.in/#@${handle}`); } catch (e) {}
       if (typeof showToast === "function") showToast(isHi ? `🔗 लिंक कॉपी: fasalpanna.in/#@${handle}` : `🔗 Copied: fasalpanna.in/#@${handle}`);
@@ -4620,6 +4813,8 @@
     normalizeHandle: normalizeHandle,
     openIdentity: openIdentityModal,
     openAccountManager: tab => openIdentityModal(tab || 'manage'),
+    openStepUpVerify: reason => openIdentityModal('security', reason),
+    isVerified: () => isStage3Verified(profile),
     openMember: openMemberCard,
     openComposerWithPreset: (mode, preset) => {
       if (!isVadActive) activateVadSambad(true);

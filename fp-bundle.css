@@ -3516,3 +3516,29 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
   cursor: pointer; white-space: nowrap;
 }
 .vs-del-exec-btn:hover{background: #b91c1c}
+
+/* =====================================================================
+   FASAL PANNA v29.0 — PROGRESSIVE TRUST STEP-UP & VERIFICATION BADGES
+   ===================================================================== */
+.vs-stepup-cta{
+  width: 100%; margin-top: 8px; padding: 7.5px 10px;
+  border-radius: 10px; border: 1px solid #93c5fd;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff;
+  font-size: .71rem; font-weight: 900; cursor: pointer; text-align: center;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32);
+}
+.vs-stepup-cta:active{transform: scale(.98)}
+
+.vs-stepup-hero{
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border: 1.5px solid #60a5fa; color: #1e3a8a;
+  border-radius: 13px; padding: 9px 11px; margin-bottom: 9px;
+  font-size: .73rem; font-weight: 800; line-height: 1.42;
+}
+
+.vs-earn-ver-chip{
+  border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8;
+  border-radius: 999px; padding: 2px 9px; font-size: .67rem; font-weight: 900;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+}
+.vs-earn-ver-chip:hover{background: #2563eb; color: #ffffff}

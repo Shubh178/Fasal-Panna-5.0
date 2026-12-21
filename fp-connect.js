@@ -1907,14 +1907,22 @@
   }
 
   /* ---------------- 1-on-1 Direct Message (DM) Engine ---------------- */
-  function getMyIdentityOrPrompt() {
+  function getMyIdentityOrPrompt(requireStepUpForDm) {
     if (!window.fpVadSambad) return null;
+    const hi = isHi();
     const me = window.fpVadSambad.getProfile();
     if (!me || !me.name) {
       window.fpVadSambad.openIdentity();
       if (typeof showToast === "function") {
-        showToast(isHi() ? "संदेश भेजने हेतु पहले अपना @username सेव करें" : "Claim your @username first to message peers");
+        showToast(hi ? "चैट शुरू करने हेतु 5 सेकंड में अपना @username चुनें" : "Claim your @username in 5 seconds first");
       }
+      return null;
+    }
+    if (requireStepUpForDm && typeof window.fpVadSambad.isVerified === "function" && !window.fpVadSambad.isVerified()) {
+      const reason = hi
+        ? "🛡️ 1-on-1 निजी संदेश (DM) स्पैम-मुक्त रखने हेतु केवल सत्यापित सदस्यों के लिए खुले हैं। अभी ईमेल या मोबाइल OTP से ब्लू ✓ बैज और चैट अनलॉक करें!"
+        : "🛡️ To keep 1-on-1 Direct Messages spam-free, verify your Email or Mobile once below to unlock DMs & earn your Blue ✓ Badge!";
+      window.fpVadSambad.openStepUpVerify(reason);
       return null;
     }
     return me;
@@ -1952,7 +1960,7 @@
 
   window.fpOpenDirectChatWith = function(peer) {
     if (!peer) return;
-    const me = getMyIdentityOrPrompt();
+    const me = getMyIdentityOrPrompt(true);
     if (!me) return;
     activeChatPeer = peer;
     const hi = isHi();

@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-21-v40.0";
+const ASSET_VERSION = "2026-12-21-v41.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -1924,6 +1924,8 @@ function refreshGeoSheetUI(){
     ? "Stamp Geo-Tag on shared cards & slips"
     : "शेयर कार्ड व पर्ची पर Geo-Tag जोड़ें";
   document.getElementById("lblAll41Btn").textContent = lang === "en" ? "Farm Setup" : "खेत सेटअप";
+  const stLbl = document.querySelector("#geoSheet .form-full label");
+  if (stLbl) stLbl.textContent = lang === "en" ? "Select Any Indian State / UT (36)" : "कोई भी भारतीय राज्य / केंद्र शासित प्रदेश चुनें (36)";
   document.getElementById("chkShareGps").checked = !!geoState.stampShares;
 
   const pill = document.getElementById("geoCoordsPill");
@@ -2005,6 +2007,17 @@ function renderWeatherSheet(){
   document.getElementById("wxKpiWind").textContent = `${cur.windKmh} km/h`;
   document.getElementById("wxKpiProb").textContent = `${cur.next6hRainProb}%`;
   document.getElementById("wxKpiRain7").textContent= `${wxState.next7dMm} mm`;
+  const kpiSmalls = document.querySelectorAll("#weatherSheet .wx-kpi small");
+  const kpiLbls = lang === "en" ? ["Humidity", "Wind", "6h Rain %", "7d Rain"] : ["नमी", "हवा गति", "6घं वर्षा %", "7-दिन वर्षा"];
+  kpiSmalls.forEach((sm, idx) => { if (kpiLbls[idx]) sm.textContent = kpiLbls[idx]; });
+  const wxSh = document.getElementById("weatherSheet");
+  if (wxSh) {
+    const fcHdr = wxSh.querySelector("#wxFc7Rail")?.previousElementSibling;
+    if (fcHdr) fcHdr.textContent = lang === "en" ? "📅 7-Day Field Forecast" : "📅 7-दिवसीय खेत मौसम पूर्वानुमान";
+    const wxBtns = wxSh.querySelectorAll(".sheet > div:last-child .dbtn");
+    if (wxBtns[0]) wxBtns[0].textContent = lang === "en" ? "💬 Share Weather Alert" : "💬 मौसम अलर्ट शेयर करें";
+    if (wxBtns[1]) wxBtns[1].textContent = lang === "en" ? "📝 Report Local Hail/Pest" : "📝 ओलावृष्टि / कीट रिपोर्ट";
+  }
 
   /* Phenomena & Crop Micro-Climate Bio-Trigger Cards */
   document.getElementById("wxPhenomList").innerHTML = (wxState.phenomena || []).map(p => {

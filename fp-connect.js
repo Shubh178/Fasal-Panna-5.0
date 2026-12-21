@@ -2268,8 +2268,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v40_0")) {
-          sessionStorage.setItem("fp_sw_reloaded_v40_0", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v41_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v41_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -5830,6 +5830,17 @@
       const rest = s.replace(WAVE_TAG_RE, "").trim();
       return rest || "👋 Waved Namaste to connect!";
     }
+    m = s.match(/\[\[FP_MEDIA:(\{[\s\S]*?\})\]\]\s*([\s\S]*)/);
+    if (m) {
+      let o = {}; try { o = JSON.parse(m[1]); } catch (e) {}
+      const rest = (m[2] || "").trim();
+      const lbl = o.kind === "image" ? "🖼️ Photo" : (o.kind === "video" ? `🎬 Video` : `📎 ${o.name || "File"}`);
+      return lbl + (rest ? " • " + rest : "");
+    }
+    if (s.startsWith("[[FP_MEDIA:{")) {
+      const nm = (s.match(/"name":"([^"]+)"/) || [])[1] || "Photo";
+      return `🖼️ ${nm}`;
+    }
     return s;
   }
 
@@ -6002,18 +6013,61 @@
 
       let newlyReceived = [];
       if (res && res.ok && Array.isArray(res.messages)) {
-        const byId = new Set(hubDms.map(m => m && m.id));
+        const delSet = new Set(Array.isArray(res.deletedIds) ? res.deletedIds : []);
+        const byIdMap = new Map();
+        hubDms.forEach(m => { if (m && m.id) byIdMap.set(m.id, m); });
+
         res.messages.forEach(m => {
-          if (!m || !m.id || byId.has(m.id)) return;
-          hubDms.push(m);
-          byId.add(m.id);
-          if (!seenIncomingIds[m.id]) {
-            seenIncomingIds[m.id] = 1;
-            if (!isMsgFromMe(m, me) && isMsgToMe(m, me)) {
-              newlyReceived.push(m);
+          if (!m || !m.id) return;
+          const existing = byIdMap.get(m.id);
+          if (!existing) {
+            hubDms.push(m);
+            byIdMap.set(m.id, m);
+            const isCtl = /^\[\[FP_CTL:\{[\s\S]*?\}\]\]$/.test(String(m.text || "").trim());
+            if (!isCtl && !seenIncomingIds[m.id]) {
+              seenIncomingIds[m.id] = 1;
+              if (!isMsgFromMe(m, me) && isMsgToMe(m, me)) {
+                newlyReceived.push(m);
+              }
             }
+          } else {
+            /* Update text, seenAt, editedAt in-place while protecting intact local media from older truncated sheet rows */
+            const localFullMedia = String(existing.text || "").length > 1200 && /\}\]\][\s\S]*$/.test(existing.text || "");
+            const remTruncMedia  = String(m.text || "").startsWith("[[FP_MEDIA:{") && !/\}\]\]/.test(m.text || "");
+            if (!localFullMedia || !remTruncMedia) existing.text = m.text;
+            if (m.trackId) existing.trackId = m.trackId;
+            if (m.seenAt) existing.seenAt = m.seenAt;
+            if (m.editedAt) existing.editedAt = m.editedAt;
           }
         });
+
+        /* Apply fallback [[FP_CTL:...]] packets (edit / del / seen) directly onto hubDms */
+        const ctlIds = new Set();
+        hubDms.forEach(m => {
+          const cm = String((m && m.text) || "").trim().match(/^\[\[FP_CTL:(\{[\s\S]*?\})\]\]$/);
+          if (!cm) return;
+          ctlIds.add(m.id);
+          let ctl = null; try { ctl = JSON.parse(cm[1]); } catch (e) {}
+          if (!ctl) return;
+          if (ctl.op === "del" && ctl.id) delSet.add(ctl.id);
+          else if (ctl.op === "edit" && ctl.id && ctl.txt) {
+            const t = byIdMap.get(ctl.id);
+            if (t) { t.text = ctl.txt; t.editedAt = ctl.ts || m.createdAt || "Edited"; }
+          } else if (ctl.op === "seen") {
+            const fH = normH(m.fromHandle, m.fromName, m.fromUid);
+            const tH = normH(m.toHandle, m.toName, m.toUid);
+            hubDms.forEach(orig => {
+              if (!orig || ctlIds.has(orig.id)) return;
+              if (normH(orig.fromHandle, orig.fromName, orig.fromUid) === tH && normH(orig.toHandle, orig.toName, orig.toUid) === fH) {
+                if (!orig.seenAt) orig.seenAt = ctl.ts || m.createdAt || "Seen";
+              }
+            });
+          }
+        });
+
+        if (delSet.size > 0 || ctlIds.size > 0) {
+          hubDms = hubDms.filter(m => m && m.id && !delSet.has(m.id) && !ctlIds.has(m.id));
+        }
 
         if (newlyReceived.length > 0) {
           /* If user is actively looking at this exact sender's thread right now, mark it read */
@@ -6139,6 +6193,43 @@
 
   window.fpSendDirectPayloadToPeer = function(targetPeer, payloadText) {
     return dispatchDirectMessageToPeer(targetPeer, payloadText);
+  };
+
+  window._fpPeerHubApi = {
+    getDms: () => hubDms,
+    getActivePeer: () => activePeer,
+    updateLocalDm: (msgId, mode, newText, tsStr) => {
+      const idx = hubDms.findIndex(x => x && x.id === msgId);
+      if (idx < 0) return null;
+      const target = hubDms[idx];
+      if (mode === "delete") {
+        hubDms.splice(idx, 1);
+      } else {
+        target.text = newText;
+        target.editedAt = tsStr || "Edited";
+      }
+      saveHubState();
+      updateAllInboxUnreadBadges();
+      if (dmBc) { try { dmBc.postMessage({ type: "DM_MUTATE", id: msgId, mode: mode, newText: newText, ts: tsStr }); } catch (e) {} }
+      if (document.getElementById("fpPeerHubModal")?.classList.contains("open")) {
+        renderPeerHubLeftPane();
+        renderPeerHubRightThread();
+      }
+      return target;
+    },
+    markIncomingSeenLocal: (peerH, tsStr) => {
+      let touched = false;
+      const me = getMe();
+      hubDms.forEach(m => {
+        if (!m || m.id === "dm_welcome_1") return;
+        if (normH(m.fromHandle, m.fromName, m.fromUid) === peerH && isMsgToMe(m, me) && !m.seenAt) {
+          m.seenAt = tsStr;
+          touched = true;
+        }
+      });
+      if (touched) saveHubState();
+      return touched;
+    }
   };
 
   /* ---------------- Mount Separate 2-Pane Peer Engagement & Inbox Hub Modal ---------------- */
@@ -6518,7 +6609,7 @@
       return `
         <div class="fp-ph-msgrow ${mine ? "mine" : "theirs"}">
           ${!mine ? `<img class="fp-ph-msgav" src="${esc(p.avatar || "./icon-192.png")}" alt="">` : ""}
-          <div class="fp-ph-bubble ${mine ? "mine" : "theirs"}">
+          <div class="fp-ph-bubble ${mine ? "mine" : "theirs"}" data-dm-id="${esc(msg.id)}">
             ${renderRichBubbleBodyHtml(msg.text)}
             <div class="fp-ph-bmeta">
               <span>${esc(fmtShortClock(msg.createdAt))}</span>
@@ -6783,6 +6874,15 @@
 
     if (dmBc) {
       dmBc.onmessage = ev => {
+        if (ev.data && ev.data.type === "DM_MUTATE") {
+          loadHubState();
+          updateAllInboxUnreadBadges();
+          if (document.getElementById("fpPeerHubModal")?.classList.contains("open")) {
+            renderPeerHubLeftPane();
+            renderPeerHubRightThread();
+          }
+          return;
+        }
         if (ev.data && ev.data.type === "DM_NEW" && ev.data.msg) {
           if (!hubDms.some(x => x.id === ev.data.msg.id)) {
             hubDms.push(ev.data.msg);
@@ -7397,4 +7497,694 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV40, 110));
   else setTimeout(bootV40, 110);
+})();
+
+/* =======================================================================
+   FASAL PANNA v41.0 — CROSS-DEVICE PHOTO SYNC, SEEN RECEIPTS (✓✓), 2-WAY
+   MESSAGE EDIT/UNSEND, FULL-SCREEN HD LIVE CAMERA & ALL-MODAL TRANSLATION
+   ======================================================================= */
+(function initFasalPannaV41ReceiptsEditFullCamAndModalLang() {
+  const ANY_TAG_HEAD = /^(\[\[FP_(?:MEDIA|SHARE|CROP|MANDI|WAVE):\{[\s\S]*?\}\]\])\s*([\s\S]*)$/;
+
+  let editingDmObj = null;
+  let lastAckSignature = "";
+  let camStream = null;
+  let camRecorder = null;
+  let camChunks = [];
+  let camFacing = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ? "environment" : "user";
+  let camMode = "photo"; // "photo" | "video"
+  let camMicOn = true;
+  let camTorchOn = false;
+  let camGridOn = true;
+  let camTarget = "post"; // "post" | "inbox"
+  let camTimerInt = null;
+  let camRecStartMs = 0;
+  let capturedReview = null;
+  let modalTransTimer = null;
+  let v41Busy = false;
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    if (window.fpIndicLang && window.fpIndicLang.getMeta) {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function getMe() {
+    const p = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    if (!p || !p.name) return null;
+    const h = window.fpVadSambad.normalizeHandle ? window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid) : p.username;
+    return Object.assign({}, p, { username: h });
+  }
+
+  function parseTrackMeta(rawTrack) {
+    const s = String(rawTrack || "").trim();
+    if (!s || s.charAt(0) !== "{") return {};
+    try { return JSON.parse(s) || {}; } catch (e) { return {}; }
+  }
+
+  /* ---------------- 1. Seen Receipts (✓✓), 2-Way Message Edit/Unsend & Truncated-Photo Self-Healer ---------------- */
+  async function acknowledgeSeenIfNeeded() {
+    const modal = document.getElementById("fpPeerHubModal");
+    if (!modal || !modal.classList.contains("open") || !window.fpVadSambad || !window._fpPeerHubApi) return;
+    const win = document.getElementById("fpPeerHubWindow");
+    if (window.innerWidth < 860 && win?.getAttribute("data-mview") !== "chat") return;
+
+    const me = getMe();
+    const activePeer = window._fpPeerHubApi.getActivePeer();
+    const peerH = activePeer ? String(activePeer.username || "").toLowerCase() : "";
+    if (!me || !peerH) return;
+
+    const dms = window._fpPeerHubApi.getDms() || [];
+    const unseenIncoming = dms.filter(m => {
+      if (!m || m.id === "dm_welcome_1") return false;
+      const fH = String(m.fromHandle || "").toLowerCase();
+      const tH = String(m.toHandle || "").toLowerCase();
+      const meta = parseTrackMeta(m.trackId);
+      return fH === peerH && (tH === me.username || m.toUid === me.uid) && !m.seenAt && !meta.seenAt;
+    });
+
+    if (!unseenIncoming.length) return;
+    const sig = peerH + "::" + unseenIncoming.map(x => x.id).join(",");
+    if (sig === lastAckSignature) return;
+    lastAckSignature = sig;
+
+    const nowClock = new Date(Date.now() + 19800000).toISOString().slice(0, 19).replace("T", " ");
+    window._fpPeerHubApi.markIncomingSeenLocal(peerH, nowClock);
+
+    const resp = await window.fpVadSambad.postGas({
+      action: "vs_dm_ack_seen",
+      viewerUid: me.uid,
+      viewerHandle: me.username,
+      peerUid: unseenIncoming[0].fromUid || activePeer.uid || "",
+      peerHandle: peerH
+    }, 10000);
+
+    if (resp && !resp.ok && /Unknown action/i.test(String(resp.error || ""))) {
+      window.fpVadSambad.postGas({
+        action: "vs_dm_send",
+        id: "dm_ctl_" + Date.now().toString(36),
+        fromUid: me.uid, fromHandle: me.username, fromName: me.name,
+        toUid: unseenIncoming[0].fromUid || activePeer.uid || "", toHandle: peerH, toName: activePeer.name || peerH,
+        text: `[[FP_CTL:${JSON.stringify({ op: "seen", ts: nowClock })}]]`
+      }, 10000);
+    }
+  }
+
+  async function executeDmEditOrDelete(msgId, mode, newFullText) {
+    const me = getMe();
+    if (!me || !msgId || !window.fpVadSambad || !window._fpPeerHubApi) return;
+
+    const nowClock = new Date(Date.now() + 19800000).toISOString().slice(0, 19).replace("T", " ");
+    const target = window._fpPeerHubApi.updateLocalDm(msgId, mode, newFullText, nowClock);
+    if (!target) return;
+
+    const resp = await window.fpVadSambad.postGas({
+      action: "vs_dm_edit",
+      id: msgId,
+      fromUid: me.uid,
+      fromHandle: me.username,
+      mode: mode,
+      newText: mode === "delete" ? "" : newFullText
+    }, 14000);
+
+    if (resp && !resp.ok && /Unknown action/i.test(String(resp.error || ""))) {
+      const ctlObj = mode === "delete"
+        ? { op: "del", id: msgId }
+        : { op: "edit", id: msgId, txt: newFullText.slice(0, 900), ts: nowClock };
+      window.fpVadSambad.postGas({
+        action: "vs_dm_send",
+        id: "dm_ctl_" + Date.now().toString(36),
+        fromUid: me.uid, fromHandle: me.username, fromName: me.name,
+        toUid: target.toUid || "", toHandle: target.toHandle || "", toName: target.toName || "",
+        text: `[[FP_CTL:${JSON.stringify(ctlObj)}]]`
+      }, 10000);
+    }
+  }
+
+  function startInlineDmEdit(msg) {
+    const raw = String(msg.text || "");
+    const m = raw.match(ANY_TAG_HEAD);
+    const prefixTag = m ? m[1] : "";
+    const editableText = m ? (m[2] || "").trim() : (raw.startsWith("[[FP_MEDIA:{") ? "" : raw);
+
+    editingDmObj = { id: msg.id, prefixTag: prefixTag };
+    const eBar = document.getElementById("phEditBannerV41");
+    const eTxt = document.getElementById("phEditBannerTxt");
+    const inp  = document.getElementById("phMsgInput");
+    const sBtn = document.querySelector("#phComposerForm .fp-ph-sendbtn");
+    if (eTxt) eTxt.textContent = isHi() ? "✏️ संदेश संपादित कर रहे हैं (दोनों तरफ़ अपडेट होगा)" : "✏️ Editing message (updates for both you & peer)";
+    eBar?.classList.add("show");
+    if (sBtn) sBtn.textContent = isHi() ? "सेव ✓" : "Save ✓";
+    if (inp) {
+      inp.value = editableText;
+      inp.focus();
+    }
+  }
+
+  function cancelInlineDmEdit() {
+    editingDmObj = null;
+    document.getElementById("phEditBannerV41")?.classList.remove("show");
+    const inp = document.getElementById("phMsgInput");
+    const sBtn = document.querySelector("#phComposerForm .fp-ph-sendbtn");
+    if (inp) inp.value = "";
+    if (sBtn) sBtn.textContent = isHi() ? "भेजें ➤" : "Send ➤";
+  }
+
+  function decorateInboxReceiptsEditsAndCamera() {
+    const modal = document.getElementById("fpPeerHubModal");
+    if (!modal || !modal.classList.contains("open") || !window._fpPeerHubApi) return;
+    const hi = isHi();
+    const dms = window._fpPeerHubApi.getDms() || [];
+    const byId = {};
+    dms.forEach(m => { if (m && m.id) byId[m.id] = m; });
+
+    modal.querySelectorAll("#phMessagesStream .fp-ph-bubble[data-dm-id]").forEach(bub => {
+      const mid = bub.getAttribute("data-dm-id");
+      const msg = byId[mid];
+      if (!msg) return;
+
+      /* A. Clean Any Pre-v41 1000-Char Truncated [[FP_MEDIA:{... Bubble on Desktop */
+      const firstDiv = bub.firstElementChild;
+      if (firstDiv && (firstDiv.textContent || "").startsWith("[[FP_MEDIA:{") && !(firstDiv.textContent || "").includes("]]")) {
+        const rawT = firstDiv.textContent || "";
+        const nm = (rawT.match(/"name":"([^"]+)"/) || [])[1] || "Photo.jpg";
+        const kind = (rawT.match(/"kind":"([^"]+)"/) || [])[1] || "image";
+        firstDiv.innerHTML = `
+          <div class="fp-dm-trunc-card">
+            <strong>${kind === "video" ? "🎬" : "🖼️"} ${esc(nm)}</strong>
+            <span style="font-size:.65rem;color:#93c5fd">${hi ? "पुराने 1KB सिंक में कट गया था — नया फ़ोटो अब मोबाइल व डेस्कटॉप दोनों पर पूरा दिखेगा।" : "Clipped by pre-v41 1KB sheet limit — new photos now sync in full HD across Mobile & Desktop."}</span>
+          </div>`;
+      }
+
+      /* B. Render Seen Receipt (✓ Sent -> ✓✓ Seen HH:MM), Edited Tag & Edit/Unsend Buttons */
+      const meta = parseTrackMeta(msg.trackId);
+      const seenAt = msg.seenAt || meta.seenAt || "";
+      const editedAt = msg.editedAt || meta.editedAt || "";
+      const stateKey = `${msg.id}|${seenAt}|${editedAt}|${msg.text.length}|${hi}`;
+      if (bub.getAttribute("data-v41-st") === stateKey) return;
+      bub.setAttribute("data-v41-st", stateKey);
+
+      const isMine = bub.classList.contains("mine");
+      const metaRow = bub.querySelector(".fp-ph-bmeta");
+      if (metaRow) {
+        const timeStr = String(msg.createdAt || "").slice(11, 16) || "Now";
+        const editHtml = editedAt ? `<span class="fp-dm-edited-tag">${hi ? "(संपादित)" : "(Edited)"}</span> ` : "";
+        let rcptHtml = "";
+        let actsHtml = "";
+        if (isMine && msg.id !== "dm_welcome_1") {
+          const seenClock = String(seenAt).length >= 16 ? String(seenAt).slice(11, 16) : "";
+          rcptHtml = seenAt
+            ? `<span class="fp-dm-rcpt-seen">• ✓✓ ${hi ? "देखा गया" : "Seen"}${seenClock ? " " + esc(seenClock) : ""}</span>`
+            : `<span>• ✓ ${hi ? "भेजा गया" : "Sent"}</span>`;
+          actsHtml = `
+            <span class="fp-dm-actbar">
+              <button type="button" class="fp-dm-abtn" data-dm-edit="${esc(msg.id)}" title="${hi ? "संदेश बदलें" : "Edit Message"}">✎</button>
+              <button type="button" class="fp-dm-abtn" data-dm-del="${esc(msg.id)}" title="${hi ? "दोनों तरफ से हटाएं" : "Unsend for Both"}">🗑️</button>
+            </span>`;
+        }
+        metaRow.innerHTML = `${editHtml}<span>${esc(timeStr)}</span>${rcptHtml}${actsHtml}`;
+
+        metaRow.querySelector("[data-dm-edit]")?.addEventListener("click", e => {
+          e.stopPropagation();
+          startInlineDmEdit(msg);
+        });
+        metaRow.querySelector("[data-dm-del]")?.addEventListener("click", e => {
+          e.stopPropagation();
+          const ok = window.confirm(hi ? "यह संदेश दोनों तरफ़ (आपके और प्राप्तकर्ता के इनबॉक्स) से हटाएं?" : "Unsend this message for both you and the recipient?");
+          if (ok) executeDmEditOrDelete(msg.id, "delete", "");
+        });
+      }
+    });
+
+    /* C. Add Live Camera (`📷`) Button & Edit Banner Inside Inbox Composer */
+    const form = document.getElementById("phComposerForm");
+    const tools = form?.querySelector(".fp-ph-tools");
+    if (tools && !tools.querySelector("#phBtnLiveCam")) {
+      const camBtn = document.createElement("button");
+      camBtn.type = "button";
+      camBtn.className = "fp-ph-tbtn";
+      camBtn.id = "phBtnLiveCam";
+      camBtn.title = hi ? "लाइव HD कैमरा (फ़ोटो / वीडियो)" : "Live HD Camera";
+      camBtn.textContent = "📷";
+      camBtn.addEventListener("click", () => window.fpOpenFullCameraStudio({ target: "inbox", defaultMode: "photo" }));
+      tools.insertBefore(camBtn, tools.children[1] || null);
+    }
+
+    if (form && !document.getElementById("phEditBannerV41")) {
+      const eBar = document.createElement("div");
+      eBar.id = "phEditBannerV41";
+      eBar.className = "fp-dm-edit-banner";
+      eBar.innerHTML = `<span id="phEditBannerTxt">✏️ Editing message</span><button type="button" class="fp-dm-edit-cancel" id="phEditCancelBtn">✕ Cancel</button>`;
+      form.insertAdjacentElement("beforebegin", eBar);
+      document.getElementById("phEditCancelBtn")?.addEventListener("click", cancelInlineDmEdit);
+
+      form.addEventListener("submit", e => {
+        if (!editingDmObj) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const inp = document.getElementById("phMsgInput");
+        const val = (inp?.value || "").trim();
+        if (!val && !editingDmObj.prefixTag) return;
+        const combined = editingDmObj.prefixTag
+          ? (editingDmObj.prefixTag + (val ? "\n" + val : ""))
+          : val;
+        const targetId = editingDmObj.id;
+        cancelInlineDmEdit();
+        executeDmEditOrDelete(targetId, "edit", combined);
+      }, true);
+    }
+
+    acknowledgeSeenIfNeeded();
+  }
+
+  /* ---------------- 2. Full-Viewport 100dvh Live HD Camera Studio (#fpFullCamStudio) ---------------- */
+  function ensureFullCamStudioDOM() {
+    if (document.getElementById("fpFullCamStudio")) return;
+    const host = document.createElement("div");
+    host.style.display = "contents";
+    host.innerHTML = `
+      <div id="fpFullCamStudio" role="dialog" aria-label="Full Screen HD Camera">
+        <div class="fpcam-stage">
+          <video class="fpcam-vid" id="fpCamLiveVid" autoplay muted playsinline></video>
+          <img class="fpcam-rev-media" id="fpCamRevImg" style="display:none" alt="">
+          <video class="fpcam-rev-media" id="fpCamRevVid" style="display:none" controls playsinline></video>
+          <div class="fpcam-grid" id="fpCamGridOverlay"></div>
+        </div>
+
+        <header class="fpcam-top">
+          <span class="fpcam-badge" id="fpCamStatusPill">🟢 HD Camera</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button type="button" class="fpcam-orb" id="fpCamTorchBtn" style="display:none" title="Flash / Torch">🔦</button>
+            <button type="button" class="fpcam-orb on" id="fpCamGridBtn" title="Framing Grid">#</button>
+            <button type="button" class="fpcam-orb on" id="fpCamMicBtn" title="Microphone">🎤</button>
+            <button type="button" class="fpcam-orb" id="fpCamCloseBtn" title="Close Camera">✕</button>
+          </div>
+        </header>
+
+        <footer class="fpcam-bot">
+          <div class="fpcam-modes" id="fpCamModeBar">
+            <button type="button" class="fpcam-mbtn on" data-cammode="photo" id="fpCamModePhoto">📸 HD Photo</button>
+            <button type="button" class="fpcam-mbtn" data-cammode="video" id="fpCamModeVideo">🎬 HD Reel</button>
+          </div>
+
+          <div class="fpcam-shutter-row" id="fpCamLiveControls">
+            <label class="fpcam-subpill" title="Open Native Hardware Camera">
+              📱 <span id="fpCamOsLbl">OS Cam</span>
+              <input type="file" id="fpCamNativeInput" accept="image/*" capture="environment" style="display:none">
+            </label>
+            <button type="button" class="fpcam-shutter" id="fpCamShutterBtn" aria-label="Capture">
+              <span class="fpcam-shutter-core"></span>
+            </button>
+            <button type="button" class="fpcam-subpill" id="fpCamFlipBtn">🔄 <span id="fpCamFlipLbl">Flip</span></button>
+          </div>
+
+          <div class="fpcam-rev-bar" id="fpCamReviewBar">
+            <button type="button" class="fpcam-rbtn" id="fpCamRetakeBtn">↺ Retake</button>
+            <button type="button" class="fpcam-rbtn use" id="fpCamUseBtn">✓ Use Media</button>
+          </div>
+        </footer>
+      </div>
+    `;
+    document.body.appendChild(host);
+
+    document.getElementById("fpCamCloseBtn")?.addEventListener("click", closeFullCameraStudio);
+    document.getElementById("fpCamGridBtn")?.addEventListener("click", () => {
+      camGridOn = !camGridOn;
+      document.getElementById("fpCamGridOverlay")?.classList.toggle("off", !camGridOn);
+      document.getElementById("fpCamGridBtn")?.classList.toggle("on", camGridOn);
+    });
+    document.getElementById("fpCamMicBtn")?.addEventListener("click", () => {
+      camMicOn = !camMicOn;
+      document.getElementById("fpCamMicBtn")?.classList.toggle("on", camMicOn);
+      document.getElementById("fpCamMicBtn").textContent = camMicOn ? "🎤" : "🔇";
+      if (camStream) camStream.getAudioTracks().forEach(t => { t.enabled = camMicOn; });
+    });
+    document.getElementById("fpCamTorchBtn")?.addEventListener("click", async () => {
+      if (!camStream) return;
+      const vt = camStream.getVideoTracks()[0];
+      if (!vt || !vt.applyConstraints) return;
+      camTorchOn = !camTorchOn;
+      try {
+        await vt.applyConstraints({ advanced: [{ torch: camTorchOn }] });
+        document.getElementById("fpCamTorchBtn")?.classList.toggle("on", camTorchOn);
+      } catch (e) { camTorchOn = false; }
+    });
+    document.getElementById("fpCamFlipBtn")?.addEventListener("click", () => {
+      camFacing = camFacing === "environment" ? "user" : "environment";
+      startFullCameraStream();
+    });
+    document.querySelectorAll("#fpCamModeBar [data-cammode]").forEach(b => {
+      b.addEventListener("click", () => setFullCamMode(b.getAttribute("data-cammode")));
+    });
+    document.getElementById("fpCamShutterBtn")?.addEventListener("click", onShutterTap);
+    document.getElementById("fpCamRetakeBtn")?.addEventListener("click", () => {
+      clearCapturedReview();
+      startFullCameraStream();
+    });
+    document.getElementById("fpCamUseBtn")?.addEventListener("click", commitCapturedMediaToTarget);
+
+    document.getElementById("fpCamNativeInput")?.addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      forwardNativeFileToTarget(f);
+      closeFullCameraStudio();
+    });
+  }
+
+  function setFullCamMode(mode) {
+    camMode = mode === "video" ? "video" : "photo";
+    document.getElementById("fpCamModePhoto")?.classList.toggle("on", camMode === "photo");
+    document.getElementById("fpCamModeVideo")?.classList.toggle("on", camMode === "video");
+    document.getElementById("fpCamShutterBtn")?.classList.toggle("video-mode", camMode === "video");
+    const natInp = document.getElementById("fpCamNativeInput");
+    if (natInp) {
+      natInp.setAttribute("accept", camMode === "video" ? "video/*" : "image/*");
+      natInp.setAttribute("capture", camFacing);
+    }
+  }
+
+  function stopFullCameraTracks() {
+    clearInterval(camTimerInt);
+    if (camRecorder && camRecorder.state === "recording") {
+      try { camRecorder.stop(); } catch (e) {}
+    }
+    camRecorder = null;
+    if (camStream) {
+      camStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+      camStream = null;
+    }
+    camTorchOn = false;
+  }
+
+  function clearCapturedReview() {
+    capturedReview = null;
+    document.getElementById("fpCamLiveVid").style.display = "block";
+    document.getElementById("fpCamRevImg").style.display = "none";
+    const rv = document.getElementById("fpCamRevVid");
+    if (rv) { try { rv.pause(); } catch (e) {} rv.removeAttribute("src"); rv.style.display = "none"; }
+    document.getElementById("fpCamReviewBar")?.classList.remove("show");
+    document.getElementById("fpCamLiveControls").style.display = "flex";
+    document.getElementById("fpCamModeBar").style.display = "inline-flex";
+  }
+
+  async function startFullCameraStream() {
+    stopFullCameraTracks();
+    clearCapturedReview();
+
+    const vid = document.getElementById("fpCamLiveVid");
+    const statusPill = document.getElementById("fpCamStatusPill");
+    const hi = isHi();
+    statusPill?.classList.remove("rec");
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      document.getElementById("fpCamNativeInput")?.click();
+      return;
+    }
+
+    const tiers = [
+      { video: { facingMode: { ideal: camFacing }, width: { ideal: 1920, min: 1080 }, height: { ideal: 1080, min: 720 } }, audio: true },
+      { video: { facingMode: { ideal: camFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true },
+      { video: { facingMode: camFacing }, audio: true },
+      { video: true, audio: false }
+    ];
+
+    let stream = null;
+    for (let i = 0; i < tiers.length; i++) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(tiers[i]);
+        if (stream) break;
+      } catch (e) {}
+    }
+
+    if (!stream) {
+      if (statusPill) statusPill.textContent = hi ? "⚠️ कैमरा अनुमति आवश्यक — नीचे OS Cam दबाएं" : "⚠️ Camera blocked — tap OS Cam below";
+      return;
+    }
+
+    camStream = stream;
+    camStream.getAudioTracks().forEach(t => { t.enabled = camMicOn; });
+    vid.srcObject = stream;
+    vid.classList.toggle("mirrored", camFacing === "user");
+
+    const vt = stream.getVideoTracks()[0];
+    const caps = (vt && vt.getCapabilities) ? vt.getCapabilities() : {};
+    const torchBtn = document.getElementById("fpCamTorchBtn");
+    if (torchBtn) torchBtn.style.display = caps && caps.torch ? "inline-flex" : "none";
+
+    vid.onloadedmetadata = () => {
+      const rw = vid.videoWidth || 1280, rh = vid.videoHeight || 720;
+      const camLbl = camFacing === "environment" ? (hi ? "बैक कैमरा" : "Rear Cam") : (hi ? "फ्रंट कैमरा" : "Front Cam");
+      if (statusPill) statusPill.textContent = `🟢 HD ${rw}×${rh} • ${camLbl}`;
+    };
+  }
+
+  function onShutterTap() {
+    if (!camStream) {
+      document.getElementById("fpCamNativeInput")?.click();
+      return;
+    }
+    const vid = document.getElementById("fpCamLiveVid");
+    const hi = isHi();
+
+    if (camMode === "photo") {
+      const vw = vid.videoWidth || 1280, vh = vid.videoHeight || 960;
+      const cv = document.createElement("canvas");
+      const scale = Math.min(1, 1600 / Math.max(vw, vh));
+      cv.width = Math.max(1, Math.round(vw * scale));
+      cv.height = Math.max(1, Math.round(vh * scale));
+      const ctx = cv.getContext("2d");
+      if (camFacing === "user") {
+        ctx.translate(cv.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(vid, 0, 0, cv.width, cv.height);
+      const hdDataUrl = cv.toDataURL("image/jpeg", 0.92);
+      cv.toBlob(blob => {
+        stopFullCameraTracks();
+        capturedReview = { kind: "image", blob: blob, url: hdDataUrl, dataUrl: hdDataUrl, w: cv.width, h: cv.height, sec: 0 };
+        vid.style.display = "none";
+        const revImg = document.getElementById("fpCamRevImg");
+        revImg.src = hdDataUrl;
+        revImg.style.display = "block";
+        document.getElementById("fpCamLiveControls").style.display = "none";
+        document.getElementById("fpCamModeBar").style.display = "none";
+        document.getElementById("fpCamUseBtn").textContent = hi ? `✓ फ़ोटो चुनें (${cv.width}×${cv.height})` : `✓ Use HD Photo (${cv.width}×${cv.height})`;
+        document.getElementById("fpCamReviewBar")?.classList.add("show");
+      }, "image/jpeg", 0.92);
+      return;
+    }
+
+    /* Video Reel Recording Mode */
+    const shutter = document.getElementById("fpCamShutterBtn");
+    const statusPill = document.getElementById("fpCamStatusPill");
+    if (camRecorder && camRecorder.state === "recording") {
+      camRecorder.stop();
+      shutter?.classList.remove("recording");
+      return;
+    }
+
+    camChunks = [];
+    const mime = (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported("video/webm;codecs=vp8"))
+      ? "video/webm;codecs=vp8"
+      : "video/mp4";
+    camRecorder = new MediaRecorder(camStream, { mimeType: mime, videoBitsPerSecond: 1800000 });
+    camRecStartMs = Date.now();
+    const recW = vid.videoWidth || 1080, recH = vid.videoHeight || 1920;
+
+    camRecorder.ondataavailable = ev => { if (ev.data && ev.data.size > 0) camChunks.push(ev.data); };
+    camRecorder.onstop = () => {
+      clearInterval(camTimerInt);
+      shutter?.classList.remove("recording");
+      statusPill?.classList.remove("rec");
+      const sec = Math.min(180, Math.max(1, Math.round((Date.now() - camRecStartMs) / 1000)));
+      const blob = new Blob(camChunks, { type: camRecorder?.mimeType || "video/webm" });
+      const bUrl = URL.createObjectURL(blob);
+      stopFullCameraTracks();
+      capturedReview = { kind: "video", blob: blob, url: bUrl, dataUrl: "", w: recW, h: recH, sec: sec };
+      vid.style.display = "none";
+      const revVid = document.getElementById("fpCamRevVid");
+      revVid.src = bUrl;
+      revVid.style.display = "block";
+      revVid.play().catch(() => {});
+      document.getElementById("fpCamLiveControls").style.display = "none";
+      document.getElementById("fpCamModeBar").style.display = "none";
+      document.getElementById("fpCamUseBtn").textContent = hi ? `✓ रील चुनें (0:${String(sec).padStart(2, "0")})` : `✓ Use HD Reel (0:${String(sec).padStart(2, "0")})`;
+      document.getElementById("fpCamReviewBar")?.classList.add("show");
+    };
+
+    camRecorder.start(250);
+    shutter?.classList.add("recording");
+    statusPill?.classList.add("rec");
+    camTimerInt = setInterval(() => {
+      const el = Math.floor((Date.now() - camRecStartMs) / 1000);
+      const mm = Math.floor(el / 60), ss = String(el % 60).padStart(2, "0");
+      if (statusPill) statusPill.textContent = `🔴 REC ${mm}:${ss} / 3:00`;
+      if (el >= 180 && camRecorder && camRecorder.state === "recording") camRecorder.stop();
+    }, 250);
+  }
+
+  function forwardNativeFileToTarget(fileObj) {
+    if (!fileObj) return;
+    const isVid = String(fileObj.type || "").indexOf("video/") === 0;
+    const targetInputId = camTarget === "inbox"
+      ? (isVid ? "phInpVideo" : "phInpPhoto")
+      : (isVid ? "vsVidInp" : "vsPicInp");
+    const inp = document.getElementById(targetInputId);
+    if (inp && typeof DataTransfer !== "undefined") {
+      const dt = new DataTransfer();
+      dt.items.add(fileObj);
+      inp.files = dt.files;
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+
+  function commitCapturedMediaToTarget() {
+    if (!capturedReview) return;
+    const rev = capturedReview;
+    const ext = rev.kind === "video" ? ".webm" : ".jpg";
+    const fname = "fp_live_" + Date.now() + ext;
+    const fileObj = new File([rev.blob || new Blob()], fname, {
+      type: rev.kind === "video" ? (rev.blob?.type || "video/webm") : "image/jpeg"
+    });
+    forwardNativeFileToTarget(fileObj);
+    closeFullCameraStudio();
+  }
+
+  function closeFullCameraStudio() {
+    stopFullCameraTracks();
+    clearCapturedReview();
+    document.getElementById("fpFullCamStudio")?.classList.remove("open");
+  }
+
+  window.fpOpenFullCameraStudio = function(opts) {
+    ensureFullCamStudioDOM();
+    const o = opts || {};
+    camTarget = o.target === "inbox" ? "inbox" : "post";
+    setFullCamMode(o.defaultMode || "photo");
+    document.getElementById("fpFullCamStudio")?.classList.add("open");
+    const legacyBox = document.getElementById("vsLiveCamBox");
+    if (legacyBox) legacyBox.style.display = "none";
+    startFullCameraStream();
+    scheduleOpenModalTranslation(30);
+  };
+
+  /* ---------------- 3. Universal Open-Modal Language Sweeper (Hindi + All 21 Regional Languages) ---------------- */
+  async function translateActiveOpenModalsRegional() {
+    if (!window.fpIndicLang || !window.fpIndicLang.isRegionalActive || !window.fpIndicLang.isRegionalActive()) return;
+    if (!navigator.onLine || typeof window.fpIndicLang.translateSingleText !== "function") return;
+
+    const meta = window.fpIndicLang.getMeta();
+    const openRoots = document.querySelectorAll(".sheet-backdrop.open, #fpPeerHubModal.open, #fpFullCamStudio.open");
+    if (!openRoots.length) return;
+
+    const nodesToTr = [];
+    const attrsToTr = [];
+
+    openRoots.forEach(root => {
+      if (root.id === "fpLangSheet") return;
+      root.querySelectorAll("h3, strong, small, label, button, span, p, option, .phenom-box > div, .rain-dep-tag, .r-lbl, #wxCondSub, #wxSprayBadge, #wxSprayReason, #wxRainAdvice, #geoSheetHeadline, #geoSheetSub, #geoIntelTitle, #geoIntelWatch").forEach(el => {
+        if (el.closest(".mol-title, .mr-price, .vs-handle-tag, .fp-ph-rhandle, .fp-ph-rpsub, code")) return;
+        if (el.children.length > 0) return;
+        const txt = (el.textContent || "").trim();
+        if (!txt || txt.length < 2 || /^[\d\s/•%+–\-.,:₹°()×↑↓→›@✓✕]+$/.test(txt)) return;
+        if (el.getAttribute("data-v41-lang") === meta.code && el.getAttribute("data-v41-val") === txt) return;
+        const orig = (el.getAttribute("data-v41-val") === txt && el.getAttribute("data-v41-orig")) ? el.getAttribute("data-v41-orig") : txt;
+        el.setAttribute("data-v41-orig", orig);
+        nodesToTr.push({ el, orig });
+      });
+
+      root.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(inp => {
+        const ph = (inp.getAttribute("placeholder") || "").trim();
+        if (!ph || ph.length < 3) return;
+        if (inp.getAttribute("data-v41-phlang") === meta.code && inp.getAttribute("data-v41-phval") === ph) return;
+        const orig = (inp.getAttribute("data-v41-phval") === ph && inp.getAttribute("data-v41-phorig")) ? inp.getAttribute("data-v41-phorig") : ph;
+        inp.setAttribute("data-v41-phorig", orig);
+        attrsToTr.push({ inp, orig });
+      });
+    });
+
+    const sliceNodes = nodesToTr.slice(0, 34);
+    await Promise.allSettled(sliceNodes.map(async item => {
+      const r = await window.fpIndicLang.translateSingleText(item.orig);
+      if (r && r.text && item.el.isConnected && window.fpIndicLang.getCode() === meta.code) {
+        item.el.textContent = r.text;
+        item.el.setAttribute("data-v41-lang", meta.code);
+        item.el.setAttribute("data-v41-val", r.text);
+      }
+    }));
+
+    await Promise.allSettled(attrsToTr.slice(0, 10).map(async item => {
+      const r = await window.fpIndicLang.translateSingleText(item.orig);
+      if (r && r.text && item.inp.isConnected && window.fpIndicLang.getCode() === meta.code) {
+        item.inp.setAttribute("placeholder", r.text);
+        item.inp.setAttribute("data-v41-phlang", meta.code);
+        item.inp.setAttribute("data-v41-phval", r.text);
+      }
+    }));
+  }
+
+  function scheduleOpenModalTranslation(delayMs) {
+    clearTimeout(modalTransTimer);
+    modalTransTimer = setTimeout(translateActiveOpenModalsRegional, typeof delayMs === "number" ? delayMs : 45);
+  }
+
+  function hookLanguageChangeForAllModals() {
+    if (!window.fpIndicLang || typeof window.fpIndicLang.setLanguage !== "function" || window.fpIndicLang.setLanguage._v41Hooked) return;
+    const origSetLang = window.fpIndicLang.setLanguage;
+    window.fpIndicLang.setLanguage = function(code) {
+      document.querySelectorAll("[data-v41-orig]").forEach(el => {
+        el.textContent = el.getAttribute("data-v41-orig");
+        el.removeAttribute("data-v41-lang");
+        el.removeAttribute("data-v41-val");
+      });
+      document.querySelectorAll("[data-v41-phorig]").forEach(inp => {
+        inp.setAttribute("placeholder", inp.getAttribute("data-v41-phorig"));
+        inp.removeAttribute("data-v41-phlang");
+        inp.removeAttribute("data-v41-phval");
+      });
+      const res = origSetLang(code);
+      if (document.getElementById("weatherSheet")?.classList.contains("open") && typeof renderWeatherSheet === "function") renderWeatherSheet();
+      if (document.getElementById("geoSheet")?.classList.contains("open") && typeof refreshGeoSheetUI === "function") refreshGeoSheetUI();
+      if (document.getElementById("mandiSheet")?.classList.contains("open") && typeof renderMandiSheet === "function") renderMandiSheet();
+      scheduleOpenModalTranslation(45);
+      return res;
+    };
+    window.fpIndicLang.setLanguage._v41Hooked = true;
+  }
+
+  function runV41Sync() {
+    if (v41Busy) return;
+    v41Busy = true;
+    try {
+      decorateInboxReceiptsEditsAndCamera();
+      hookLanguageChangeForAllModals();
+      if (document.querySelector(".sheet-backdrop.open, #fpPeerHubModal.open, #fpFullCamStudio.open")) {
+        scheduleOpenModalTranslation(60);
+      }
+    } finally {
+      Promise.resolve().then(() => { v41Busy = false; });
+    }
+  }
+
+  function bootV41() {
+    ensureFullCamStudioDOM();
+    runV41Sync();
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => runV41Sync()).observe(document.body, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ["class"]
+      });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV41, 130));
+  else setTimeout(bootV41, 130);
 })();

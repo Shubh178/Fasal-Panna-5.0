@@ -465,12 +465,13 @@
     const ctrl = new AbortController();
     const tm = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
+      const bodyStr = JSON.stringify(payload);
       const res = await fetch(ep, {
         method: "POST",
         credentials: "omit",
         cache: "no-store",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload),
+        body: bodyStr,
         redirect: "follow",
         signal: ctrl.signal
       });
@@ -479,6 +480,22 @@
       if (data && typeof data === "object") return data;
     } catch (e) {
       clearTimeout(tm);
+      /* Retry large POST payloads (photos/media DMs) once over POST so they do not get dropped by GET length limits */
+      try {
+        const bodyRetry = JSON.stringify(payload);
+        if (bodyRetry.length > 5000) {
+          const ctrlR = new AbortController();
+          const tmR = setTimeout(() => ctrlR.abort(), 16000);
+          const resR = await fetch(ep, {
+            method: "POST", credentials: "omit", cache: "no-store",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: bodyRetry, redirect: "follow", signal: ctrlR.signal
+          });
+          clearTimeout(tmR);
+          const dataR = await resR.json();
+          if (dataR && typeof dataR === "object") return dataR;
+        }
+      } catch (eRetry) {}
     }
     try {
       const slim = Object.assign({}, payload || {});
@@ -2939,6 +2956,11 @@
 
   /* ---------------- Live 10s Cam, Poll Builder & Fast Composer ---------------- */
   async function toggleLive10sCam() {
+    if (typeof window.fpOpenFullCameraStudio === "function") {
+      stopLiveCam();
+      window.fpOpenFullCameraStudio({ target: "post", defaultMode: "photo" });
+      return;
+    }
     const box = document.getElementById("vsLiveCamBox");
     if (box.style.display === "block") { stopLiveCam(); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
@@ -3144,7 +3166,23 @@
       qBox.innerHTML = "";
     }
 
+    const compTaEl = document.getElementById("vsCompText");
+    if (compTaEl) compTaEl.placeholder = isHi ? "खेत का अनुभव, सवाल या रील साझा करें... साथी को टैग करने हेतु @ लिखें" : "Share a field tip, ask a question, or post a Reel... Type @ to mention peers or #tags";
+    const vidLnkEl = document.getElementById("vsVidLinkInp");
+    if (vidLnkEl) vidLnkEl.placeholder = isHi ? "या YouTube / Shorts / Drive / .mp4 रील लिंक पेस्ट करें (अधिकतम 3 मिनट)" : "Or paste YouTube / Shorts / Drive / .mp4 Reel link (up to 3 min)";
+    const cibSpans = document.querySelectorAll("#vsComposeSheet .vs-cibtn span");
+    const cibHi = ["फ़ोटो", "रील", "कैमरा", "गाना", "पोल"];
+    const cibEn = ["Photo", "Reel", "Cam", "Song", "Poll"];
+    cibSpans.forEach((sp, i) => { if (cibEn[i]) sp.textContent = isHi ? cibHi[i] : cibEn[i]; });
+    const topSel = document.getElementById("vsCompTopic");
+    if (topSel) {
+      Array.from(topSel.options).forEach(opt => {
+        const tObj = TOPICS.find(x => x.id === opt.value);
+        if (tObj) opt.textContent = `${tObj.icon} ${isHi ? tObj.hi : tObj.en}`;
+      });
+    }
     document.getElementById("vsComposeSheet").classList.add("open");
+    if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(15);
     if (!editPost) {
       if (initialMode === "photo") setTimeout(() => document.getElementById("vsPicInp")?.click(), 120);
       if (initialMode === "video") setTimeout(() => document.getElementById("vsVidInp")?.click(), 120);

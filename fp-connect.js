@@ -2268,8 +2268,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v38_0")) {
-          sessionStorage.setItem("fp_sw_reloaded_v38_0", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v39_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v39_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -3355,6 +3355,14 @@
       <div class="fpd-subnav-card" id="fpdContextSubnav"></div>
       <div class="fpd-spacer"></div>
       <div class="fpd-bottom-dock">
+        <button type="button" class="fpd-inbox-bar" id="fpdOpenInboxBtn">
+          <span class="fpd-inb-ico">💬</span>
+          <div style="min-width:0;flex:1;text-align:left">
+            <strong id="fpdInboxTitle">Direct Inbox &amp; Chats</strong>
+            <small id="fpdInboxSub">Sent, Received &amp; Waves →</small>
+          </div>
+          <span class="fpd-inb-badge" id="fpdInboxBadge" style="display:none">0</span>
+        </button>
         <button type="button" class="fpd-install-bar" id="fpdInstallAppBtn">
           <span class="fpd-inst-ico">📲</span>
           <div style="min-width:0;flex:1;text-align:left">
@@ -3381,6 +3389,7 @@
     `;
 
     document.getElementById("fpdBrandHome")?.addEventListener("click", () => window.fpSwitchVertical && window.fpSwitchVertical("vad"));
+    document.getElementById("fpdOpenInboxBtn")?.addEventListener("click", () => window.fpOpenDmInbox && window.fpOpenDmInbox());
     document.getElementById("fpdInstallAppBtn")?.addEventListener("click", () => window.fpSmartInstallApp ? window.fpSmartInstallApp() : (typeof triggerInstall === "function" && triggerInstall()));
     document.getElementById("fpdOpenLangBtn")?.addEventListener("click", openLanguageStudioSheet);
     document.getElementById("fpdMeCardBtn")?.addEventListener("click", () => window.openGlobalIdentityHub && window.openGlobalIdentityHub());
@@ -4386,11 +4395,16 @@
                 <div class="uqd-me-meta">${esc(me.position || me.role || "Member")} • 📍 ${esc(me.location || "India")}</div>
               </div>
             </div>
-            <div class="uqd-me-acts">
-              <button type="button" class="uqd-me-btn pri" id="uqdViewMyCardBtn">🪪 ${hi ? "मेरी प्रोफ़ाइल देखें" : "View My Profile"}</button>
-              <button type="button" class="uqd-me-btn" id="uqdEditMyProfBtn">✏️ ${hi ? "विवरण बदलें" : "Edit Details"}</button>
+            <div class="uqd-me-acts" style="grid-template-columns:1.1fr 1fr .85fr">
+              <button type="button" class="uqd-me-btn pri" id="uqdOpenMyInboxBtn">💬 ${hi ? "मेरा इनबॉक्स" : "My Inbox"}</button>
+              <button type="button" class="uqd-me-btn" id="uqdViewMyCardBtn">🪪 ${hi ? "प्रोफ़ाइल" : "Profile"}</button>
+              <button type="button" class="uqd-me-btn" id="uqdEditMyProfBtn">✏️ ${hi ? "बदलें" : "Edit"}</button>
             </div>
           `;
+          document.getElementById("uqdOpenMyInboxBtn")?.addEventListener("click", () => {
+            window.closeUpperQuickDrawer && window.closeUpperQuickDrawer();
+            window.fpOpenDmInbox && window.fpOpenDmInbox();
+          });
           document.getElementById("uqdViewMyCardBtn")?.addEventListener("click", () => {
             window.closeUpperQuickDrawer && window.closeUpperQuickDrawer();
             window.fpVadSambad.openMember(me.uid);
@@ -4570,18 +4584,8 @@
     };
     const payloadText = `[[FP_SHARE:${JSON.stringify(shareMeta)}]]` + (note ? `\n${note}` : "");
 
-    const dmSheet = document.getElementById("vsDmSheet");
-    const wasOpen = dmSheet?.classList.contains("open");
-    if (typeof window.fpOpenDirectChatWith === "function") {
-      window.fpOpenDirectChatWith(targetPeer);
-      if (!wasOpen) dmSheet?.classList.remove("open");
-      const dmInp = document.getElementById("dmMsgInput");
-      const dmBtn = document.getElementById("dmSendBtn");
-      if (dmInp && dmBtn) {
-        dmInp.value = payloadText;
-        dmBtn.click();
-      }
-      if (!wasOpen) dmSheet?.classList.remove("open");
+    if (typeof window.fpSendDirectPayloadToPeer === "function") {
+      window.fpSendDirectPayloadToPeer(targetPeer, payloadText);
     }
 
     postObj.shares = Number(postObj.shares || 0) + 1;
@@ -5708,4 +5712,1157 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV38, 100));
   else setTimeout(bootV38, 100);
+})();
+
+/* =======================================================================
+   FASAL PANNA v39.0 — DEDICATED 2-PANE PEER ENGAGEMENT & DIRECT INBOX HUB
+   - Separate Pop-Up Messenger & Collaboration Studio (#fpPeerHubModal)
+   - Direct Sender & Receiver Inbox (Chats | Waves & Pings | Find Peers)
+   - Synthesizes Threads by BOTH UID & @username (Zero Invisible Senders!)
+   - 10s Real-Time Receiver Sync, Unread Badges & Live Incoming Toast
+   - 4 Interactive Agri Cards in Chat: Reel/Post, Crop Rx, Mandi Bhav & Wave
+   ======================================================================= */
+(function initFasalPannaPeerEngagementInboxHubV39() {
+  const DM_STORE_KEY     = "fp_vs_dms_v22";
+  const READ_TS_KEY      = "fp_dm_read_ts_v39";
+  const SEEN_TOAST_KEY   = "fp_dm_toast_seen_v39";
+  const SHARE_TAG_RE     = /\[\[FP_SHARE:(\{[\s\S]*?\})\]\]\s*/;
+  const CROP_TAG_RE      = /\[\[FP_CROP:(\{[\s\S]*?\})\]\]\s*/;
+  const MANDI_TAG_RE     = /\[\[FP_MANDI:(\{[\s\S]*?\})\]\]\s*/;
+  const WAVE_TAG_RE      = /\[\[FP_WAVE:(\{[\s\S]*?\})\]\]\s*/;
+
+  const ROLE_LABELS = {
+    farmer:  { icon: "🌾", en: "Farmer",        hi: "किसान" },
+    expert:  { icon: "🔬", en: "Agronomist",    hi: "कृषि विशेषज्ञ" },
+    student: { icon: "🎓", en: "Agri Student",  hi: "कृषि छात्र" },
+    dealer:  { icon: "🏪", en: "Agri Supplier", hi: "कृषि विक्रेता" },
+    user:    { icon: "🌱", en: "Member",        hi: "सदस्य" }
+  };
+
+  let hubDms = [];
+  let readTsByPeer = {};
+  let seenIncomingIds = {};
+  let activeHubTab = "chats"; // "chats" | "waves" | "people"
+  let activePeer = null;
+  let mobilePane = "list"; // "list" | "chat"
+  let hubSearchQ = "";
+  let syncingNow = false;
+  let dmBc = null;
+  try { if (typeof BroadcastChannel !== "undefined") dmBc = new BroadcastChannel("fp_peer_hub_v39"); } catch (e) {}
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function normH(raw, fallbackName, uidHint) {
+    if (window.fpVadSambad && typeof window.fpVadSambad.normalizeHandle === "function") {
+      return window.fpVadSambad.normalizeHandle(raw || "", fallbackName || "", uidHint || "");
+    }
+    return String(raw || "").trim().toLowerCase().replace(/^@+/, "");
+  }
+
+  function parseMsgTimeMs(createdAtStr, fallbackIdx) {
+    const s = String(createdAtStr || "").trim();
+    if (s) {
+      const iso = s.includes("T") ? s : (s.replace(" ", "T") + "+05:30");
+      const ms = Date.parse(iso);
+      if (!isNaN(ms)) return ms;
+    }
+    return 1700000000000 + (fallbackIdx || 0) * 1000;
+  }
+
+  function fmtShortClock(createdAtStr) {
+    const s = String(createdAtStr || "").trim();
+    if (!s) return isHi() ? "अभी" : "Now";
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (s.slice(0, 10) === todayIso && s.length >= 16) return s.slice(11, 16);
+    if (s.length >= 10) return s.slice(5, 10);
+    return s;
+  }
+
+  function loadHubState() {
+    try { hubDms = JSON.parse(localStorage.getItem(DM_STORE_KEY) || "null") || []; } catch (e) { hubDms = []; }
+    try { readTsByPeer = JSON.parse(localStorage.getItem(READ_TS_KEY) || "{}") || {}; } catch (e) { readTsByPeer = {}; }
+    try { seenIncomingIds = JSON.parse(localStorage.getItem(SEEN_TOAST_KEY) || "{}") || {}; } catch (e) { seenIncomingIds = {}; }
+    if (!hubDms.length) {
+      hubDms = [{
+        id: "dm_welcome_1",
+        createdAt: "2026-12-20 09:00:00",
+        fromUid: "vsu_expert_arvind",
+        fromHandle: "arvind.agronomy",
+        fromName: "Dr. Arvind Shekhawat",
+        fromAvatar: "",
+        toUid: "me",
+        toHandle: "you",
+        toName: "You",
+        text: "👋 Welcome to Fasal Panna Peer Engagement Hub! Send direct messages, Crop Rx cards, Mandi rates, or Reels to any member here.",
+        trackId: ""
+      }];
+    }
+    hubDms.forEach(m => { if (m && m.id) seenIncomingIds[m.id] = 1; });
+  }
+
+  function saveHubState() {
+    try {
+      if (hubDms.length > 260) hubDms = hubDms.slice(-260);
+      localStorage.setItem(DM_STORE_KEY, JSON.stringify(hubDms));
+      localStorage.setItem(READ_TS_KEY, JSON.stringify(readTsByPeer));
+      localStorage.setItem(SEEN_TOAST_KEY, JSON.stringify(seenIncomingIds));
+    } catch (e) {}
+  }
+
+  function getMe() {
+    const p = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    if (p && p.name) {
+      return Object.assign({}, p, { username: normH(p.username, p.name, p.uid) });
+    }
+    return null;
+  }
+
+  function isMsgFromMe(m, me) {
+    if (!m) return false;
+    if (!me) return m.fromUid === "me";
+    const myH = normH(me.username, me.name, me.uid);
+    const fH  = normH(m.fromHandle, m.fromName, m.fromUid);
+    return (me.uid && m.fromUid === me.uid) || (myH && fH === myH);
+  }
+
+  function isMsgToMe(m, me) {
+    if (!m) return false;
+    if (m.id === "dm_welcome_1") return true;
+    if (!me) return m.toUid === "me";
+    const myH = normH(me.username, me.name, me.uid);
+    const tH  = normH(m.toHandle, m.toName, m.toUid);
+    return (me.uid && m.toUid === me.uid) || m.toUid === "me" || (myH && tH === myH);
+  }
+
+  function peerKey(peerObj) {
+    if (!peerObj) return "";
+    return normH(peerObj.username, peerObj.name, peerObj.uid) || String(peerObj.uid || "").toLowerCase();
+  }
+
+  function isMsgWithPeer(m, peer, me) {
+    if (!m || !peer) return false;
+    if (m.id === "dm_welcome_1" && (peer.uid === "vsu_expert_arvind" || normH(peer.username) === "arvind.agronomy")) return true;
+    const pH = normH(peer.username, peer.name, peer.uid);
+    const pU = peer.uid || "";
+    const fH = normH(m.fromHandle, m.fromName, m.fromUid);
+    const tH = normH(m.toHandle, m.toName, m.toUid);
+
+    const fromMe = isMsgFromMe(m, me);
+    const toMe   = isMsgToMe(m, me);
+    const toPeer   = (pU && m.toUid === pU) || (pH && tH === pH);
+    const fromPeer = (pU && m.fromUid === pU) || (pH && fH === pH);
+    return (fromMe && toPeer) || (fromPeer && toMe);
+  }
+
+  function summarizePlainPreview(rawText) {
+    const s = String(rawText || "").trim();
+    let m = s.match(SHARE_TAG_RE);
+    if (m) {
+      let o = {}; try { o = JSON.parse(m[1]); } catch (e) {}
+      const rest = s.replace(SHARE_TAG_RE, "").trim();
+      return `${o.kind === "reel" ? "🎬 Shared Reel" : "📝 Shared Post"} ${o.author || ""}${rest ? " • " + rest : ""}`.trim();
+    }
+    m = s.match(CROP_TAG_RE);
+    if (m) {
+      let o = {}; try { o = JSON.parse(m[1]); } catch (e) {}
+      return `🌾 Crop Rx: ${o.crop || "Crop"} — ${o.title || "Advisory"}`;
+    }
+    m = s.match(MANDI_TAG_RE);
+    if (m) {
+      let o = {}; try { o = JSON.parse(m[1]); } catch (e) {}
+      return `📊 Mandi: ${o.quote || "APMC Rate"}`;
+    }
+    m = s.match(WAVE_TAG_RE);
+    if (m) {
+      const rest = s.replace(WAVE_TAG_RE, "").trim();
+      return rest || "👋 Waved Namaste to connect!";
+    }
+    return s;
+  }
+
+  /* Synthesize COMPLETE Peer Map from Known Directory + All Sent/Received DMs + Remote Waves! */
+  function buildCompletePeersIndex() {
+    const me = getMe();
+    const myH = me ? normH(me.username, me.name, me.uid) : "";
+    const byHandle = {};
+
+    const putPeer = p => {
+      if (!p || (!p.name && !p.username)) return;
+      const h = normH(p.username, p.name, p.uid);
+      if (!h) return;
+      if (me && ((p.uid && p.uid === me.uid) || h === myH)) return;
+      const existing = byHandle[h];
+      if (!existing) {
+        byHandle[h] = {
+          uid: p.uid || ("peer_" + h),
+          username: h,
+          name: p.name || ("@" + h),
+          role: p.role || "user",
+          position: p.position || "",
+          location: p.location || "India",
+          crops: p.crops || "",
+          avatar: p.avatar || "./icon-192.png",
+          whatsapp: p.whatsapp || "",
+          verified: Boolean(p.verified)
+        };
+      } else {
+        if (p.uid && String(existing.uid).startsWith("peer_")) existing.uid = p.uid;
+        if (p.name && !String(p.name).startsWith("@")) existing.name = p.name;
+        if (p.avatar && p.avatar !== "./icon-192.png" && existing.avatar === "./icon-192.png") existing.avatar = p.avatar;
+        if (p.location && existing.location === "India") existing.location = p.location;
+        if (p.position && !existing.position) existing.position = p.position;
+        if (p.crops && !existing.crops) existing.crops = p.crops;
+        if (p.whatsapp && !existing.whatsapp) existing.whatsapp = p.whatsapp;
+        if (p.verified) existing.verified = true;
+      }
+    };
+
+    const known = (window.fpVadSambad && window.fpVadSambad.searchPeersLocal)
+      ? window.fpVadSambad.searchPeersLocal("", "all")
+      : ((window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : []);
+    (known || []).forEach(putPeer);
+
+    /* Ensure EVERY sender or recipient in hubDms appears in Inbox even if they have 0 posts! */
+    hubDms.forEach(m => {
+      if (!m) return;
+      if (isMsgFromMe(m, me)) {
+        putPeer({ uid: m.toUid, username: m.toHandle, name: m.toName || m.toHandle });
+      } else if (isMsgToMe(m, me)) {
+        putPeer({ uid: m.fromUid, username: m.fromHandle, name: m.fromName || m.fromHandle, avatar: m.fromAvatar || "" });
+      }
+    });
+
+    /* Also synthesize any peer who waved */
+    (window._vsRemoteWaves || []).forEach(w => {
+      if (!w) return;
+      if (me && w.toUid === me.uid) {
+        putPeer({ uid: w.fromUid, username: "", name: w.fromName, role: w.fromRole, avatar: w.fromAvatar });
+      } else if (me && w.fromUid === me.uid) {
+        putPeer({ uid: w.toUid, username: "", name: w.toName });
+      }
+    });
+
+    return Object.values(byHandle);
+  }
+
+  function buildConversationSummaries() {
+    const me = getMe();
+    const peers = buildCompletePeersIndex();
+    const summaries = [];
+
+    peers.forEach(peer => {
+      const thread = [];
+      hubDms.forEach((m, idx) => {
+        if (isMsgWithPeer(m, peer, me)) {
+          thread.push({ msg: m, tsMs: parseMsgTimeMs(m.createdAt, idx) });
+        }
+      });
+      if (!thread.length) return;
+      thread.sort((a, b) => a.tsMs - b.tsMs);
+      const last = thread[thread.length - 1];
+      const pk = peerKey(peer);
+      const lastRead = Number(readTsByPeer[pk] || 0);
+      const unreadCnt = thread.filter(x => x.msg.id !== "dm_welcome_1" && !isMsgFromMe(x.msg, me) && x.tsMs > lastRead).length;
+      summaries.push({
+        peer: peer,
+        lastMsg: last.msg,
+        lastTsMs: last.tsMs,
+        lastFromMe: isMsgFromMe(last.msg, me),
+        unreadCount: unreadCnt,
+        totalCount: thread.length
+      });
+    });
+
+    summaries.sort((a, b) => b.lastTsMs - a.lastTsMs);
+    return summaries;
+  }
+
+  function getTotalUnreadCount() {
+    return buildConversationSummaries().reduce((sum, s) => sum + s.unreadCount, 0);
+  }
+
+  function markPeerThreadRead(peer) {
+    if (!peer) return;
+    const pk = peerKey(peer);
+    if (!pk) return;
+    readTsByPeer[pk] = Date.now() + 2000;
+    saveHubState();
+    updateAllInboxUnreadBadges();
+  }
+
+  function updateAllInboxUnreadBadges() {
+    const unread = getTotalUnreadCount();
+    const txt = unread > 9 ? "9+" : String(unread);
+
+    const topBadge = document.getElementById("inboxUnreadBadge");
+    if (topBadge) {
+      topBadge.textContent = txt;
+      topBadge.classList.toggle("show", unread > 0);
+    }
+
+    const deskBadge = document.getElementById("fpdInboxBadge");
+    if (deskBadge) {
+      deskBadge.textContent = txt;
+      deskBadge.style.display = unread > 0 ? "inline-flex" : "none";
+    }
+
+    /* Update Community sub-rail `Messages` pill counter if mounted */
+    document.querySelectorAll('#vadTopicRail [data-vf="inbox"]').forEach(pill => {
+      let b = pill.querySelector(".vtopic-cnt");
+      if (unread > 0) {
+        if (!b) {
+          b = document.createElement("span");
+          b.className = "vtopic-cnt";
+          b.style.background = "#2563eb";
+          b.style.color = "#fff";
+          pill.appendChild(b);
+        }
+        b.textContent = txt;
+      } else if (b) {
+        b.remove();
+      }
+    });
+
+    const mobBackBadge = document.getElementById("phMobBackUnread");
+    if (mobBackBadge) {
+      mobBackBadge.textContent = txt;
+      mobBackBadge.style.display = unread > 0 ? "inline-flex" : "none";
+    }
+  }
+
+  /* ---------------- Real-Time Remote Sync & Live Receiver Toast ---------------- */
+  async function syncPeerInboxRemote(showToastOnManual) {
+    if (syncingNow || !navigator.onLine || !window.fpVadSambad) return false;
+    const me = getMe();
+    if (!me) return false;
+    syncingNow = true;
+    const syncBtn = document.getElementById("phSyncNowBtn");
+    if (syncBtn) syncBtn.classList.add("spinning");
+
+    try {
+      const myH = normH(me.username, me.name, me.uid);
+      const res = await window.fpVadSambad.postGas({
+        action: "vs_dm_list",
+        uid: me.uid,
+        handle: myH
+      }, 12000);
+
+      let newlyReceived = [];
+      if (res && res.ok && Array.isArray(res.messages)) {
+        const byId = new Set(hubDms.map(m => m && m.id));
+        res.messages.forEach(m => {
+          if (!m || !m.id || byId.has(m.id)) return;
+          hubDms.push(m);
+          byId.add(m.id);
+          if (!seenIncomingIds[m.id]) {
+            seenIncomingIds[m.id] = 1;
+            if (!isMsgFromMe(m, me) && isMsgToMe(m, me)) {
+              newlyReceived.push(m);
+            }
+          }
+        });
+
+        if (newlyReceived.length > 0) {
+          /* If user is actively looking at this exact sender's thread right now, mark it read */
+          const modalOpen = document.getElementById("fpPeerHubModal")?.classList.contains("open");
+          newlyReceived.forEach(nm => {
+            const senderPeer = {
+              uid: nm.fromUid,
+              username: normH(nm.fromHandle, nm.fromName, nm.fromUid),
+              name: nm.fromName || nm.fromHandle || "Peer",
+              avatar: nm.fromAvatar || "./icon-192.png"
+            };
+            if (modalOpen && activePeer && isMsgWithPeer(nm, activePeer, me) && (window.innerWidth >= 860 || mobilePane === "chat")) {
+              markPeerThreadRead(activePeer);
+            } else {
+              showIncomingDmLiveBanner(senderPeer, nm);
+            }
+          });
+        }
+
+        saveHubState();
+        updateAllInboxUnreadBadges();
+        if (document.getElementById("fpPeerHubModal")?.classList.contains("open")) {
+          renderPeerHubLeftPane();
+          renderPeerHubRightThread();
+        }
+      }
+      if (showToastOnManual && typeof showToast === "function") {
+        showToast(isHi() ? "✓ इनबॉक्स सिंक हो गया!" : "✓ Inbox synced with cloud!");
+      }
+      return true;
+    } catch (e) {
+      return false;
+    } finally {
+      syncingNow = false;
+      if (syncBtn) syncBtn.classList.remove("spinning");
+    }
+  }
+
+  function showIncomingDmLiveBanner(senderPeer, msgObj) {
+    const bar = document.getElementById("fpRtToast");
+    const preview = summarizePlainPreview(msgObj.text).slice(0, 68);
+    if (bar) {
+      document.getElementById("fpRtToastImg").src = senderPeer.avatar || "./icon-192.png";
+      document.getElementById("fpRtToastMsg").innerHTML = `💬 <b>${esc(senderPeer.name)} (@${esc(senderPeer.username)})</b>: ${esc(preview)}`;
+      const btn = document.getElementById("fpRtToastBtn");
+      btn.textContent = isHi() ? "चैट खोलें →" : "Reply →";
+      btn.onclick = () => {
+        bar.classList.remove("show");
+        window.fpOpenPeerEngageHub({ peer: senderPeer });
+      };
+      bar.classList.add("show");
+      setTimeout(() => bar.classList.remove("show"), 6500);
+    } else if (typeof showToast === "function") {
+      showToast(`💬 ${senderPeer.name}: ${preview}`);
+    }
+    const topBtn = document.getElementById("topInboxBtn");
+    if (topBtn) {
+      topBtn.classList.remove("bell-ring");
+      void topBtn.offsetWidth;
+      topBtn.classList.add("bell-ring");
+    }
+  }
+
+  /* ---------------- Core Message Dispatcher (Used by Chat, Reel Share, Crop Rx, Mandi & Waves) ---------------- */
+  function dispatchDirectMessageToPeer(targetPeer, rawText) {
+    const me = getMe();
+    if (!me) {
+      document.getElementById("fpPeerHubModal")?.classList.remove("open");
+      if (window.fpVadSambad) window.fpVadSambad.openIdentity("profile");
+      if (typeof showToast === "function") {
+        showToast(isHi() ? "संदेश भेजने हेतु 5 सेकंड में अपना @username चुनें" : "Set your @username in 5 seconds to engage with peers");
+      }
+      return null;
+    }
+    const cleanTxt = String(rawText || "").trim();
+    if (!targetPeer || !cleanTxt) return null;
+
+    const myH = normH(me.username, me.name, me.uid);
+    const toH = normH(targetPeer.username, targetPeer.name, targetPeer.uid);
+    const nowIst = new Date(Date.now() + 19800000).toISOString().slice(0, 19).replace("T", " ");
+    const msgObj = {
+      id: "dm_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      createdAt: nowIst,
+      fromUid: me.uid,
+      fromHandle: myH,
+      fromName: me.name,
+      fromAvatar: String(me.avatar || "").startsWith("data:image/svg") ? "" : String(me.avatar || "").slice(0, 12000),
+      toUid: targetPeer.uid || ("peer_" + toH),
+      toHandle: toH,
+      toName: targetPeer.name || ("@" + toH),
+      text: cleanTxt,
+      trackId: ""
+    };
+
+    hubDms.push(msgObj);
+    seenIncomingIds[msgObj.id] = 1;
+    markPeerThreadRead(targetPeer);
+    saveHubState();
+    if (dmBc) { try { dmBc.postMessage({ type: "DM_NEW", msg: msgObj }); } catch (e) {} }
+
+    if (window.fpVadSambad && window.fpVadSambad.postGas) {
+      window.fpVadSambad.postGas({
+        action: "vs_dm_send",
+        id: msgObj.id,
+        fromUid: msgObj.fromUid,
+        fromHandle: msgObj.fromHandle,
+        fromName: msgObj.fromName,
+        fromAvatar: msgObj.fromAvatar,
+        toUid: msgObj.toUid,
+        toHandle: msgObj.toHandle,
+        toName: msgObj.toName,
+        text: msgObj.text
+      }, 15000);
+    }
+
+    updateAllInboxUnreadBadges();
+    if (document.getElementById("fpPeerHubModal")?.classList.contains("open")) {
+      renderPeerHubLeftPane();
+      renderPeerHubRightThread();
+    }
+    return msgObj;
+  }
+
+  window.fpSendDirectPayloadToPeer = function(targetPeer, payloadText) {
+    return dispatchDirectMessageToPeer(targetPeer, payloadText);
+  };
+
+  /* ---------------- Mount Separate 2-Pane Peer Engagement & Inbox Hub Modal ---------------- */
+  function ensurePeerHubModalDOM() {
+    if (document.getElementById("fpPeerHubModal")) return;
+    const host = document.createElement("div");
+    host.style.display = "contents";
+    host.innerHTML = `
+      <div class="sheet-backdrop vs-pop-backdrop fp-ph-backdrop" id="fpPeerHubModal" onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="fp-ph-window" id="fpPeerHubWindow" data-mview="list">
+          <!-- LEFT PANE: INBOX, WAVES & PEER DISCOVERY -->
+          <aside class="fp-ph-left">
+            <div class="fp-ph-lhdr">
+              <div style="min-width:0;flex:1">
+                <div class="fp-ph-ltitle">💬 <span id="phMainHeading">Direct Inbox &amp; Engagement</span></div>
+                <div class="fp-ph-lme" id="phLoggedIdentitySub">🟢 Loading...</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <button type="button" class="fp-ph-iconbtn" id="phSyncNowBtn" title="Sync Cloud Messages">↻</button>
+                <button type="button" class="fp-ph-iconbtn ph-mob-only" onclick="document.getElementById('fpPeerHubModal').classList.remove('open')" aria-label="Close">✕</button>
+              </div>
+            </div>
+
+            <div class="fp-ph-tabs">
+              <button type="button" class="fp-ph-tab on" data-phtab="chats" id="phTabBtnChats">
+                💬 <span id="phLblTabChats">Chats</span>
+                <i class="fp-ph-tcnt" id="phCntChats">0</i>
+              </button>
+              <button type="button" class="fp-ph-tab" data-phtab="waves" id="phTabBtnWaves">
+                👋 <span id="phLblTabWaves">Waves</span>
+                <i class="fp-ph-tcnt" id="phCntWaves" style="display:none">0</i>
+              </button>
+              <button type="button" class="fp-ph-tab" data-phtab="people" id="phTabBtnPeople">
+                🌐 <span id="phLblTabPeople">Peers</span>
+              </button>
+            </div>
+
+            <div class="fp-ph-search">
+              <span>🔍</span>
+              <input type="search" id="phSearchInp" placeholder="Search @username, chats, city, or crop..." autocomplete="off">
+            </div>
+
+            <div class="fp-ph-list" id="phLeftListHost"></div>
+          </aside>
+
+          <!-- RIGHT PANE: RICH 1-ON-1 AGRI ENGAGEMENT SPACE -->
+          <section class="fp-ph-right" id="phRightPaneHost"></section>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(host);
+
+    document.getElementById("phSyncNowBtn")?.addEventListener("click", () => syncPeerInboxRemote(true));
+
+    document.querySelectorAll("#fpPeerHubModal [data-phtab]").forEach(tabBtn => {
+      tabBtn.addEventListener("click", () => {
+        activeHubTab = tabBtn.getAttribute("data-phtab") || "chats";
+        renderPeerHubLeftPane();
+      });
+    });
+
+    let remSearchTmr = null;
+    const sInp = document.getElementById("phSearchInp");
+    sInp?.addEventListener("input", () => {
+      hubSearchQ = sInp.value || "";
+      renderPeerHubLeftPane();
+      clearTimeout(remSearchTmr);
+      const qClean = hubSearchQ.trim();
+      if (qClean.length >= 1 && window.fpVadSambad && window.fpVadSambad.fetchRemoteUsersLive) {
+        remSearchTmr = setTimeout(() => {
+          window.fpVadSambad.fetchRemoteUsersLive(qClean, () => renderPeerHubLeftPane());
+        }, 240);
+      }
+    });
+  }
+
+  function renderPeerHubLeftPane() {
+    const listEl = document.getElementById("phLeftListHost");
+    if (!listEl) return;
+    const hi = isHi();
+    const me = getMe();
+    const q = hubSearchQ.trim().toLowerCase().replace(/^@+/, "");
+
+    document.getElementById("phMainHeading").textContent = hi ? "मेरा इनबॉक्स व संवाद स्पेस" : "Direct Inbox & Engagement";
+    document.getElementById("phLblTabChats").textContent = hi ? "चैट्स" : "Chats";
+    document.getElementById("phLblTabWaves").textContent = hi ? "नमस्ते" : "Waves";
+    document.getElementById("phLblTabPeople").textContent = hi ? "साथी" : "Peers";
+
+    const meSub = document.getElementById("phLoggedIdentitySub");
+    if (meSub) {
+      if (me) {
+        meSub.innerHTML = `🟢 <b>${esc(me.name)}</b> (@${esc(me.username)})`;
+      } else {
+        meSub.innerHTML = `<button type="button" class="fp-ph-claim-inline" id="phClaimInlineBtn">⚡ ${hi ? "चैट हेतु @username चुनें / साइन-इन" : "Claim @username or Sign In →"}</button>`;
+        document.getElementById("phClaimInlineBtn")?.addEventListener("click", () => {
+          document.getElementById("fpPeerHubModal")?.classList.remove("open");
+          window.fpVadSambad && window.fpVadSambad.openIdentity("profile");
+        });
+      }
+    }
+
+    document.querySelectorAll("#fpPeerHubModal [data-phtab]").forEach(b => {
+      b.classList.toggle("on", b.getAttribute("data-phtab") === activeHubTab);
+    });
+
+    const summaries = buildConversationSummaries();
+    const unreadTotal = summaries.reduce((s, x) => s + x.unreadCount, 0);
+    const cntChatsEl = document.getElementById("phCntChats");
+    if (cntChatsEl) {
+      cntChatsEl.textContent = unreadTotal > 0 ? `${unreadTotal} new` : String(summaries.length);
+      cntChatsEl.classList.toggle("has-unread", unreadTotal > 0);
+    }
+
+    /* Count wave threads / remote waves */
+    const waveItems = collectWaveItems(me);
+    const cntWavesEl = document.getElementById("phCntWaves");
+    if (cntWavesEl) {
+      cntWavesEl.textContent = String(waveItems.length);
+      cntWavesEl.style.display = waveItems.length > 0 ? "inline-flex" : "none";
+    }
+
+    const allPeers = buildCompletePeersIndex();
+
+    if (activeHubTab === "chats") {
+      const filteredChats = summaries.filter(s => {
+        if (!q) return true;
+        const p = s.peer;
+        const hay = `${p.username} ${p.name} ${p.location} ${p.crops} ${summarizePlainPreview(s.lastMsg.text)}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (!filteredChats.length) {
+        listEl.innerHTML = `
+          <div class="fp-ph-empty">
+            <div style="font-size:1.8rem">💬</div>
+            <strong>${hi ? "अभी कोई सक्रिय चैट नहीं है" : "No matching conversations yet"}</strong>
+            <p>${hi ? "किसी भी साथी से 1-on-1 संवाद, रील या फ़सल सलाह साझा करने हेतु 'साथी (Peers)' टैब खोलें।" : "Tap 'Peers' above to start a 1-on-1 chat, share a Crop Rx, or send a Reel to any member."}</p>
+            <button type="button" class="fp-ph-pribtn" id="phJumpPeersBtn">🌐 ${hi ? "सक्रिय साथी देखें →" : "Browse Active Peers →"}</button>
+          </div>`;
+        document.getElementById("phJumpPeersBtn")?.addEventListener("click", () => {
+          activeHubTab = "people";
+          renderPeerHubLeftPane();
+        });
+        return;
+      }
+
+      listEl.innerHTML = filteredChats.map(s => {
+        const p = s.peer;
+        const isSel = Boolean(activePeer && peerKey(activePeer) === peerKey(p));
+        const preview = summarizePlainPreview(s.lastMsg.text);
+        const dirTag = s.lastFromMe
+          ? `<span class="fp-ph-you-pill">${hi ? "आप:" : "You:"}</span> `
+          : "";
+        return `
+          <div class="fp-ph-row ${isSel ? "active" : ""} ${s.unreadCount > 0 ? "unread" : ""}" data-ph-open-h="${esc(p.username)}">
+            <div class="fp-ph-av">
+              <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
+              <i></i>
+            </div>
+            <div class="fp-ph-rmeta">
+              <div class="fp-ph-rtop">
+                <strong>${esc(p.name)} ${p.verified ? '<span class="vs-ver-tick">✓</span>' : ""}</strong>
+                <time>${esc(fmtShortClock(s.lastMsg.createdAt))}</time>
+              </div>
+              <div class="fp-ph-rhandle">@${esc(p.username)} • 📍 ${esc((p.location || "India").split(",")[0])}</div>
+              <div class="fp-ph-rprev">${dirTag}${esc(preview)}</div>
+            </div>
+            ${s.unreadCount > 0 ? `<span class="fp-ph-ubadge">${s.unreadCount}</span>` : ""}
+          </div>`;
+      }).join("");
+    } else if (activeHubTab === "waves") {
+      if (!waveItems.length) {
+        listEl.innerHTML = `
+          <div class="fp-ph-empty">
+            <div style="font-size:1.8rem">👋</div>
+            <strong>${hi ? "अभी कोई नमस्ते पिंग नहीं है" : "No Wave handshakes yet"}</strong>
+            <p>${hi ? "किसी भी प्रोफ़ाइल पर '👋 Wave' दबाते ही वह यहां और चैट में दिखेगा।" : "Tap '👋 Wave' on any member profile to send a quick handshake."}</p>
+          </div>`;
+        return;
+      }
+      listEl.innerHTML = waveItems.map(w => `
+        <div class="fp-ph-row" data-ph-open-h="${esc(w.peer.username)}">
+          <div class="fp-ph-av">
+            <img src="${esc(w.peer.avatar || "./icon-192.png")}" alt="">
+            <i></i>
+          </div>
+          <div class="fp-ph-rmeta">
+            <div class="fp-ph-rtop">
+              <strong>${esc(w.peer.name)}</strong>
+              <time>${esc(w.clock)}</time>
+            </div>
+            <div class="fp-ph-rhandle">@${esc(w.peer.username)} • ${w.outgoing ? (hi ? "आपने नमस्ते भेजा" : "You waved 👋") : (hi ? "ने नमस्ते भेजा 👋" : "Waved at you 👋")}</div>
+            <div class="fp-ph-rprev">${esc(w.note)}</div>
+          </div>
+          <span class="fp-ph-chat-chip">${hi ? "चैट →" : "Chat →"}</span>
+        </div>`).join("");
+    } else {
+      const matchedPeers = allPeers.filter(p => {
+        if (!q) return true;
+        return `${p.username} ${p.name} ${p.role} ${p.position} ${p.location} ${p.crops}`.toLowerCase().includes(q);
+      });
+      listEl.innerHTML = matchedPeers.map(p => {
+        const isFol = window._fpIsFollowedConn && window._fpIsFollowedConn(p.uid);
+        const rm = ROLE_LABELS[String(p.role || "user").toLowerCase()] || ROLE_LABELS.user;
+        return `
+          <div class="fp-ph-row ${activePeer && peerKey(activePeer) === peerKey(p) ? "active" : ""}" data-ph-open-h="${esc(p.username)}">
+            <div class="fp-ph-av">
+              <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
+              <i></i>
+            </div>
+            <div class="fp-ph-rmeta">
+              <div class="fp-ph-rtop">
+                <strong>${esc(p.name)} ${p.verified ? '<span class="vs-ver-tick">✓</span>' : ""}</strong>
+                ${isFol ? `<span class="vs-ish-conn-tag">${hi ? "🤝 जुड़ाव" : "🤝 Connected"}</span>` : ""}
+              </div>
+              <div class="fp-ph-rhandle">@${esc(p.username)} • ${rm.icon} ${esc(hi ? rm.hi : rm.en)}</div>
+              <div class="fp-ph-rprev">📍 ${esc(p.location || "India")}${p.crops ? " • 🌱 " + esc(p.crops) : ""}</div>
+            </div>
+            <span class="fp-ph-chat-chip">${hi ? "संदेश" : "Engage"}</span>
+          </div>`;
+      }).join("") || `<div class="fp-ph-empty"><strong>${hi ? "कोई सदस्य नहीं मिला" : "No members matched"}</strong></div>`;
+    }
+
+    listEl.querySelectorAll("[data-ph-open-h]").forEach(row => {
+      row.addEventListener("click", () => {
+        const h = row.getAttribute("data-ph-open-h");
+        const found = buildCompletePeersIndex().find(x => x.username === h);
+        if (found) openConversationInHub(found);
+      });
+    });
+  }
+
+  function collectWaveItems(me) {
+    const peers = buildCompletePeersIndex();
+    const out = [];
+    const seen = new Set();
+
+    hubDms.slice().reverse().forEach(m => {
+      if (!m || !WAVE_TAG_RE.test(String(m.text || ""))) return;
+      const fromMe = isMsgFromMe(m, me);
+      const toMe = isMsgToMe(m, me);
+      if (!fromMe && !toMe) return;
+      const targetH = fromMe ? normH(m.toHandle, m.toName, m.toUid) : normH(m.fromHandle, m.fromName, m.fromUid);
+      if (!targetH || seen.has(targetH)) return;
+      seen.add(targetH);
+      const p = peers.find(x => x.username === targetH) || {
+        uid: fromMe ? m.toUid : m.fromUid,
+        username: targetH,
+        name: (fromMe ? m.toName : m.fromName) || ("@" + targetH),
+        avatar: (!fromMe && m.fromAvatar) ? m.fromAvatar : "./icon-192.png"
+      };
+      out.push({
+        peer: p,
+        outgoing: fromMe,
+        note: summarizePlainPreview(m.text),
+        clock: fmtShortClock(m.createdAt)
+      });
+    });
+
+    (window._vsRemoteWaves || []).forEach(w => {
+      if (!w || !me) return;
+      const outgoing = w.fromUid === me.uid;
+      const incoming = w.toUid === me.uid;
+      if (!outgoing && !incoming) return;
+      const pUid = outgoing ? w.toUid : w.fromUid;
+      const p = peers.find(x => x.uid === pUid) || {
+        uid: pUid,
+        username: normH("", outgoing ? w.toName : w.fromName, pUid),
+        name: (outgoing ? w.toName : w.fromName) || "Peer",
+        avatar: (!outgoing && w.fromAvatar) ? w.fromAvatar : "./icon-192.png"
+      };
+      if (seen.has(p.username)) return;
+      seen.add(p.username);
+      out.push({ peer: p, outgoing: outgoing, note: w.note || "👋 Namaste!", clock: fmtShortClock(w.ts) });
+    });
+
+    return out;
+  }
+
+  function renderRichBubbleBodyHtml(rawText) {
+    const s = String(rawText || "").trim();
+
+    let m = s.match(SHARE_TAG_RE);
+    if (m) {
+      let meta = {}; try { meta = JSON.parse(m[1]); } catch (e) {}
+      const note = s.replace(SHARE_TAG_RE, "").trim();
+      const isReel = meta.kind === "reel";
+      return `
+        <div class="dm-reel-card" data-ph-jump-post="${esc(meta.id || "")}" data-ph-jump-kind="${esc(meta.kind || "post")}">
+          <div class="dm-rc-top">
+            <span class="dm-rc-tag">${isReel ? "🎬 SHARED REEL" : "📝 SHARED POST"}</span>
+            <span class="dm-rc-auth">${esc(meta.author || "@member")}</span>
+          </div>
+          <div class="dm-rc-cap">${esc(meta.cap || "View on Fasal Panna Community")}</div>
+          <span class="dm-rc-play">${isReel ? (isHi() ? "▶ रील चलाएं" : "▶ Watch Reel") : (isHi() ? "↗ पोस्ट खोलें" : "↗ Open Post")}</span>
+        </div>
+        ${note ? `<div style="margin-top:5px">${esc(note)}</div>` : ""}`;
+    }
+
+    m = s.match(CROP_TAG_RE);
+    if (m) {
+      let meta = {}; try { meta = JSON.parse(m[1]); } catch (e) {}
+      const note = s.replace(CROP_TAG_RE, "").trim();
+      return `
+        <div class="fp-ph-agcard crop" data-ph-jump-crop="${esc(meta.cropId || "")}">
+          <div class="fp-ph-agtop">🌾 <span>${isHi() ? "फ़सल सलाह कार्ड" : "CROP ADVISORY CARD"}</span></div>
+          <strong>${esc(meta.icon || "🌱")} ${esc(meta.crop || "Crop")} — ${esc(meta.title || "Field Guide")}</strong>
+          <small>📍 ${esc(meta.dist || "India")}</small>
+          <span class="fp-ph-agcta">${isHi() ? "🌾 फ़सल गाइड खोलें →" : "🌾 Open Crop Rx →"}</span>
+        </div>
+        ${note ? `<div style="margin-top:5px">${esc(note)}</div>` : ""}`;
+    }
+
+    m = s.match(MANDI_TAG_RE);
+    if (m) {
+      let meta = {}; try { meta = JSON.parse(m[1]); } catch (e) {}
+      const note = s.replace(MANDI_TAG_RE, "").trim();
+      return `
+        <div class="fp-ph-agcard mandi" data-ph-open-mandi="1">
+          <div class="fp-ph-agtop">📊 <span>${isHi() ? "लाइव मंडी भाव" : "LIVE APMC MANDI"}</span></div>
+          <strong>${esc(meta.quote || "Regional Mandi Rate")}</strong>
+          <small>${esc(meta.delta || "")} • Agmarknet / MSP Ref</small>
+          <span class="fp-ph-agcta">${isHi() ? "📊 मंडी बोर्ड देखें →" : "📊 Open Mandi Board →"}</span>
+        </div>
+        ${note ? `<div style="margin-top:5px">${esc(note)}</div>` : ""}`;
+    }
+
+    m = s.match(WAVE_TAG_RE);
+    if (m) {
+      const note = s.replace(WAVE_TAG_RE, "").trim();
+      return `
+        <div class="fp-ph-agcard wave">
+          <div class="fp-ph-agtop">👋 <span>${isHi() ? "नमस्ते संवाद" : "PEER HANDSHAKE"}</span></div>
+          <strong>${esc(note || (isHi() ? "नमस्ते! आइए फ़सल पन्ना पर जुड़ें।" : "Namaste! Let's connect & collaborate on Fasal Panna."))}</strong>
+        </div>`;
+    }
+
+    return `<div style="white-space:pre-wrap;word-break:break-word">${esc(s)}</div>`;
+  }
+
+  function renderPeerHubRightThread() {
+    const host = document.getElementById("phRightPaneHost");
+    if (!host) return;
+    const hi = isHi();
+    const me = getMe();
+
+    if (!activePeer) {
+      const summaries = buildConversationSummaries();
+      if (summaries[0] && window.innerWidth >= 860) {
+        activePeer = summaries[0].peer;
+      } else {
+        host.innerHTML = `
+          <div class="fp-ph-placeholder">
+            <button type="button" class="fp-ph-close-desk" onclick="document.getElementById('fpPeerHubModal').classList.remove('open')">✕</button>
+            <div style="font-size:2.4rem">🤝</div>
+            <h3>${hi ? "साथियों के साथ सीधा कृषि संवाद" : "Peer-to-Peer Agri Engagement Space"}</h3>
+            <p>${hi ? "बाईं सूची से कोई भी चैट चुनें — संदेश भेजें, रील साझा करें, फ़सल सलाह या मंडी भाव 1-टैप में भेजें।" : "Select any conversation or peer on the left to exchange direct messages, Crop Rx cards, Mandi rates, and Reels."}</p>
+          </div>`;
+        return;
+      }
+    }
+
+    const p = activePeer;
+    const rm = ROLE_LABELS[String(p.role || "user").toLowerCase()] || ROLE_LABELS.user;
+    const phone = String(p.whatsapp || "").replace(/\D+/g, "").slice(-10);
+    const isFol = window._fpIsFollowedConn && window._fpIsFollowedConn(p.uid);
+    const unreadRem = getTotalUnreadCount();
+
+    const thread = [];
+    hubDms.forEach((m, idx) => {
+      if (isMsgWithPeer(m, p, me)) thread.push({ msg: m, tsMs: parseMsgTimeMs(m.createdAt, idx) });
+    });
+    thread.sort((a, b) => a.tsMs - b.tsMs);
+
+    const bubblesHtml = thread.length ? thread.map(({ msg }) => {
+      const mine = isMsgFromMe(msg, me);
+      return `
+        <div class="fp-ph-msgrow ${mine ? "mine" : "theirs"}">
+          ${!mine ? `<img class="fp-ph-msgav" src="${esc(p.avatar || "./icon-192.png")}" alt="">` : ""}
+          <div class="fp-ph-bubble ${mine ? "mine" : "theirs"}">
+            ${renderRichBubbleBodyHtml(msg.text)}
+            <div class="fp-ph-bmeta">
+              <span>${esc(fmtShortClock(msg.createdAt))}</span>
+              ${mine ? `<span>• ${hi ? "भेजा गया ✓" : "Sent ✓"}</span>` : ""}
+            </div>
+          </div>
+        </div>`;
+    }).join("") : `
+      <div class="fp-ph-thread-start">
+        <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
+        <strong>${esc(p.name)} (@${esc(p.username)})</strong>
+        <small>${rm.icon} ${esc(hi ? rm.hi : rm.en)} • 📍 ${esc(p.location || "India")}${p.crops ? " • 🌱 " + esc(p.crops) : ""}</small>
+        <p>${hi ? "नीचे 1-टैप कार्ड या संदेश भेजकर सीधा संवाद शुरू करें!" : "Start engaging directly — send a quick greeting, Crop Rx card, or Mandi rate below!"}</p>
+      </div>`;
+
+    const quickReplies = hi
+      ? ["👋 नमस्ते! आइए जुड़ें।", "🌱 आप अभी कौन-सी फ़सल/किस्म लगा रहे हैं?", "🌦️ आपके क्षेत्र में मौसम व स्प्रे स्थिति कैसी है?"]
+      : ["👋 Namaste! Great to connect here.", "🌱 Which crop variety are you growing this season?", "🌦️ How is the crop & spray weather in your belt?"];
+
+    host.innerHTML = `
+      <header class="fp-ph-rhdr">
+        <div class="fp-ph-rpeer">
+          <button type="button" class="fp-ph-backbtn ph-mob-only" id="phBackToInboxBtn">
+            ← <span>${hi ? "इनबॉक्स" : "Inbox"}</span>
+            <i id="phMobBackUnread" style="display:${unreadRem > 0 ? "inline-flex" : "none"}">${unreadRem}</i>
+          </button>
+          <div class="fp-ph-av sm" id="phOpenPeerProfAv" style="cursor:pointer">
+            <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
+            <i></i>
+          </div>
+          <div style="min-width:0;flex:1;cursor:pointer" id="phOpenPeerProfTxt">
+            <div class="fp-ph-rpname">
+              <span>${esc(p.name)}</span>
+              ${p.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
+              <span class="fp-ph-rolepill">${rm.icon} ${esc(hi ? rm.hi : rm.en)}</span>
+            </div>
+            <div class="fp-ph-rpsub">@${esc(p.username)} • 📍 ${esc(p.location || "India")}</div>
+          </div>
+        </div>
+        <div class="fp-ph-racts">
+          ${phone.length === 10 ? `<a class="fp-ph-actpill" href="tel:+91${esc(phone)}">📞</a><a class="fp-ph-actpill wa" href="https://wa.me/91${esc(phone)}" target="_blank" rel="noopener">WA ↗</a>` : ""}
+          <button type="button" class="fp-ph-actpill" id="phViewProfBtn">🪪 ${hi ? "प्रोफ़ाइल" : "Profile"}</button>
+          <button type="button" class="fp-ph-iconbtn" onclick="document.getElementById('fpPeerHubModal').classList.remove('open')" aria-label="Close">✕</button>
+        </div>
+      </header>
+
+      <div class="fp-ph-ctxstrip">
+        <span>${rm.icon} ${esc(p.position || (hi ? rm.hi : rm.en))}${p.crops ? " • 🌱 " + esc(p.crops) : ""}</span>
+        <span style="font-size:.63rem;color:#059669;font-weight:850">${isFol ? (hi ? "✓ जुड़े हुए" : "✓ Connected") : (hi ? "🟢 सीधा संवाद खुला" : "🟢 Direct Chat Open")}</span>
+      </div>
+
+      <div class="fp-ph-stream" id="phMessagesStream">${bubblesHtml}</div>
+
+      <div class="fp-ph-attachbar">
+        <button type="button" class="fp-ph-attchip" id="phAttachCropBtn">🌾 ${hi ? "फ़सल सलाह भेजें" : "Send Crop Rx"}</button>
+        <button type="button" class="fp-ph-attchip" id="phAttachMandiBtn">📊 ${hi ? "मंडी भाव भेजें" : "Send Mandi"}</button>
+        <button type="button" class="fp-ph-attchip" id="phAttachWaveBtn">👋 ${hi ? "नमस्ते भेजें" : "Send Wave"}</button>
+        ${quickReplies.map(qr => `<button type="button" class="fp-ph-qchip" data-ph-qr="${esc(qr)}">${esc(qr)}</button>`).join("")}
+      </div>
+
+      <form class="fp-ph-composer" id="phComposerForm">
+        <input type="text" id="phMsgInput" placeholder="${hi ? `@${p.username} को संदेश लिखें...` : `Message @${p.username}...`}" maxlength="900" autocomplete="off">
+        <button type="submit" class="fp-ph-sendbtn">${hi ? "भेजें ➤" : "Send ➤"}</button>
+      </form>
+    `;
+
+    const streamEl = document.getElementById("phMessagesStream");
+    if (streamEl) streamEl.scrollTop = streamEl.scrollHeight;
+
+    document.getElementById("phBackToInboxBtn")?.addEventListener("click", () => {
+      mobilePane = "list";
+      document.getElementById("fpPeerHubWindow")?.setAttribute("data-mview", "list");
+      renderPeerHubLeftPane();
+    });
+
+    const openProfFn = () => {
+      document.getElementById("fpPeerHubModal")?.classList.remove("open");
+      if (window.fpVadSambad) window.fpVadSambad.openMember(p.uid || p.username);
+    };
+    document.getElementById("phOpenPeerProfAv")?.addEventListener("click", openProfFn);
+    document.getElementById("phOpenPeerProfTxt")?.addEventListener("click", openProfFn);
+    document.getElementById("phViewProfBtn")?.addEventListener("click", openProfFn);
+
+    /* Wire Interactive In-Chat Cards (Reels, Posts, Crop Rx, Mandi) */
+    host.querySelectorAll("[data-ph-jump-post]").forEach(card => {
+      card.addEventListener("click", () => {
+        const pid = card.getAttribute("data-ph-jump-post");
+        const kind = card.getAttribute("data-ph-jump-kind");
+        document.getElementById("fpPeerHubModal")?.classList.remove("open");
+        if (kind === "reel" && window.fpCommunityReels && window.fpCommunityReels.openPostInReels) {
+          window.fpCommunityReels.openPostInReels(pid);
+        } else if (window.fpVadSambad && window.fpVadSambad.focusPost) {
+          window.fpVadSambad.focusPost(pid, false);
+        }
+      });
+    });
+
+    host.querySelectorAll("[data-ph-jump-crop]").forEach(card => {
+      card.addEventListener("click", () => {
+        const cid = card.getAttribute("data-ph-jump-crop");
+        document.getElementById("fpPeerHubModal")?.classList.remove("open");
+        if (cid && typeof selectCrop === "function") selectCrop(cid);
+      });
+    });
+
+    host.querySelectorAll("[data-ph-open-mandi]").forEach(card => {
+      card.addEventListener("click", () => {
+        document.getElementById("fpPeerHubModal")?.classList.remove("open");
+        if (typeof openSheet === "function") openSheet("mandiSheet");
+      });
+    });
+
+    /* Wire 1-Tap Agri Engagement Toolbar Buttons */
+    document.getElementById("phAttachCropBtn")?.addEventListener("click", () => {
+      const cId = (typeof cropId !== "undefined" && cropId) ? cropId : "wheat";
+      const crObj = (typeof CROPS !== "undefined" && Array.isArray(CROPS)) ? (CROPS.find(x => x.id === cId) || CROPS[0]) : null;
+      const cName = crObj ? (hi ? crObj.name.hi : crObj.name.en) : cId;
+      const cIcon = (crObj && crObj.icon) || "🌾";
+      const activeHead = document.querySelector("#stageWrap .slide.active h2.headline")?.textContent?.trim() || "Seed & Spray Guide";
+      const distLbl = document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "India";
+      const payload = `[[FP_CROP:${JSON.stringify({ cropId: cId, icon: cIcon, crop: cName, title: activeHead.slice(0, 72), dist: distLbl })}]]`;
+      dispatchDirectMessageToPeer(p, payload);
+    });
+
+    document.getElementById("phAttachMandiBtn")?.addEventListener("click", () => {
+      const quote = document.getElementById("mandiTickerTxt")?.textContent?.trim() || "Regional APMC Mandi Rate";
+      const delta = document.getElementById("mandiTickerDelta")?.textContent?.trim() || "+₹0";
+      const payload = `[[FP_MANDI:${JSON.stringify({ quote: quote, delta: delta })}]]`;
+      dispatchDirectMessageToPeer(p, payload);
+    });
+
+    document.getElementById("phAttachWaveBtn")?.addEventListener("click", () => {
+      const msg = hi ? `👋 नमस्ते ${p.name}! आइए फ़सल पन्ना पर कृषि अनुभव साझा करें।` : `👋 Namaste ${p.name}! Let's connect & collaborate on Fasal Panna.`;
+      dispatchDirectMessageToPeer(p, `[[FP_WAVE:{"v":1}]] ${msg}`);
+    });
+
+    host.querySelectorAll("[data-ph-qr]").forEach(b => {
+      b.addEventListener("click", () => {
+        dispatchDirectMessageToPeer(p, b.getAttribute("data-ph-qr"));
+      });
+    });
+
+    document.getElementById("phComposerForm")?.addEventListener("submit", e => {
+      e.preventDefault();
+      const inp = document.getElementById("phMsgInput");
+      const val = (inp?.value || "").trim();
+      if (!val) return;
+      if (dispatchDirectMessageToPeer(p, val)) {
+        inp.value = "";
+        inp.focus();
+      }
+    });
+  }
+
+  function openConversationInHub(peerObj) {
+    if (!peerObj) return;
+    ensurePeerHubModalDOM();
+    const h = normH(peerObj.username, peerObj.name, peerObj.uid);
+    const enriched = buildCompletePeersIndex().find(x => x.username === h || (peerObj.uid && x.uid === peerObj.uid))
+      || Object.assign({}, peerObj, { username: h });
+    activePeer = enriched;
+    mobilePane = "chat";
+    document.getElementById("fpPeerHubWindow")?.setAttribute("data-mview", "chat");
+    markPeerThreadRead(enriched);
+    renderPeerHubLeftPane();
+    renderPeerHubRightThread();
+    document.getElementById("fpPeerHubModal")?.classList.add("open");
+    syncPeerInboxRemote(false);
+    setTimeout(() => document.getElementById("phMsgInput")?.focus(), 90);
+  }
+
+  window.fpOpenPeerEngageHub = function(opts) {
+    ensurePeerHubModalDOM();
+    const options = opts || {};
+    if (options.tab) activeHubTab = options.tab;
+    if (options.peer) {
+      openConversationInHub(options.peer);
+      return;
+    }
+    mobilePane = "list";
+    document.getElementById("fpPeerHubWindow")?.setAttribute("data-mview", "list");
+    const summaries = buildConversationSummaries();
+    if (!activePeer && summaries[0] && window.innerWidth >= 860) {
+      activePeer = summaries[0].peer;
+      markPeerThreadRead(activePeer);
+    }
+    renderPeerHubLeftPane();
+    renderPeerHubRightThread();
+    document.getElementById("fpPeerHubModal")?.classList.add("open");
+    syncPeerInboxRemote(false);
+  };
+
+  function bridgeGlobalInboxAndWaveEntryPoints() {
+    /* Route all global Inbox & 1-on-1 Message triggers to the new Dedicated Pop-Up Hub */
+    window.fpOpenDmInbox = function() {
+      window.fpOpenPeerEngageHub({ tab: "chats" });
+    };
+
+    window.fpOpenDirectChatWith = function(peer) {
+      if (!peer) {
+        window.fpOpenPeerEngageHub({ tab: "chats" });
+        return;
+      }
+      if (!getMe()) {
+        if (window.fpVadSambad) window.fpVadSambad.openIdentity("profile");
+        if (typeof showToast === "function") {
+          showToast(isHi() ? "चैट शुरू करने हेतु 5 सेकंड में अपना @username चुनें" : "Set your @username in 5 seconds first");
+        }
+        return;
+      }
+      document.getElementById("vsDmSheet")?.classList.remove("open");
+      openConversationInHub(peer);
+    };
+
+    window._fpSyncDmsHeartbeat = () => syncPeerInboxRemote(false);
+
+    /* Enhance `👋 Wave` so waving ALSO creates a visible handshake card in both Sender's & Receiver's Inbox! */
+    if (typeof window.sendRealtimePeerWave === "function" && !window.sendRealtimePeerWave._v39Upgraded) {
+      const origWave = window.sendRealtimePeerWave;
+      window.sendRealtimePeerWave = function(targetPeer) {
+        origWave(targetPeer);
+        if (targetPeer && getMe()) {
+          const hi = isHi();
+          const note = hi
+            ? `👋 नमस्ते ${targetPeer.name}! आइए फ़सल पन्ना पर कृषि अनुभव साझा करें।`
+            : `👋 Namaste ${targetPeer.name}! Let's connect & share crop insights on Fasal Panna.`;
+          dispatchDirectMessageToPeer(targetPeer, `[[FP_WAVE:{"v":1}]] ${note}`);
+        }
+      };
+      window.sendRealtimePeerWave._v39Upgraded = true;
+    }
+
+    /* Add a 1-Tap "💬 View Sent Items in My Inbox →" shortcut inside #vsInternalShareSheet */
+    if (typeof window.fpOpenInternalShareStudio === "function" && !window.fpOpenInternalShareStudio._v39InboxLink) {
+      const prevOpenIsh = window.fpOpenInternalShareStudio;
+      window.fpOpenInternalShareStudio = function(postId) {
+        prevOpenIsh(postId);
+        const ishModal = document.getElementById("vsInternalShareSheet");
+        const extBar = ishModal?.querySelector(".vs-ish-extbar");
+        if (extBar && !ishModal.querySelector("#vsIshOpenMyInboxBar")) {
+          const bar = document.createElement("button");
+          bar.type = "button";
+          bar.id = "vsIshOpenMyInboxBar";
+          bar.className = "fp-ph-ish-inboxbtn";
+          bar.innerHTML = `💬 <span>${isHi() ? "भेजे गए व प्राप्त संदेश मेरे इनबॉक्स में देखें →" : "Open My Sent & Received Inbox →"}</span>`;
+          bar.addEventListener("click", () => {
+            ishModal.classList.remove("open");
+            window.fpOpenPeerEngageHub({ tab: "chats" });
+          });
+          extBar.insertAdjacentElement("beforebegin", bar);
+        }
+      };
+      window.fpOpenInternalShareStudio._v39InboxLink = true;
+    }
+  }
+
+  function bootPeerHubV39() {
+    loadHubState();
+    ensurePeerHubModalDOM();
+    bridgeGlobalInboxAndWaveEntryPoints();
+    updateAllInboxUnreadBadges();
+
+    if (dmBc) {
+      dmBc.onmessage = ev => {
+        if (ev.data && ev.data.type === "DM_NEW" && ev.data.msg) {
+          if (!hubDms.some(x => x.id === ev.data.msg.id)) {
+            hubDms.push(ev.data.msg);
+            updateAllInboxUnreadBadges();
+            if (document.getElementById("fpPeerHubModal")?.classList.contains("open")) {
+              renderPeerHubLeftPane();
+              renderPeerHubRightThread();
+            }
+          }
+        }
+      };
+    }
+
+    /* Fast 10-Second Real-Time Receiver & Sender Sync Heartbeat */
+    setTimeout(() => syncPeerInboxRemote(false), 900);
+    setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        syncPeerInboxRemote(false);
+      }
+    }, 10000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && navigator.onLine) syncPeerInboxRemote(false);
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootPeerHubV39, 120));
+  else setTimeout(bootPeerHubV39, 120);
 })();

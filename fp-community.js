@@ -3764,7 +3764,8 @@
       <div style="display:flex;gap:7px">
         <button type="button" class="dbtn ${isMe ? "share" : ""}" style="flex:1;height:37px" id="vsFilterByMemBtn">🔍 ${isHi ? "पोस्ट देखें" : "View Posts"} (${authored.length})</button>
         ${isMe
-          ? `<button type="button" class="dbtn" style="height:37px;padding:0 12px" id="vsEditMeFromCardBtn">⚙️ ${isHi ? "खाता प्रबंधन" : "Manage Account"}</button>`
+          ? `<button type="button" class="dbtn share" style="height:37px;padding:0 12px" id="vsOpenMyInboxFromCardBtn">💬 ${isHi ? "मेरा इनबॉक्स" : "My Inbox"}</button>
+             <button type="button" class="dbtn" style="height:37px;padding:0 12px" id="vsEditMeFromCardBtn">⚙️ ${isHi ? "खाता" : "Account"}</button>`
           : `<button type="button" class="dbtn" style="height:37px;padding:0 11px;color:#dc2626" id="vsBlockMemBtn" title="Hide User">🚫</button>`}
       </div>
     `;
@@ -3799,6 +3800,10 @@
       document.getElementById("vsMemberSheet").classList.remove("open");
       renderFilterRail();
       renderFeed();
+    });
+    document.getElementById("vsOpenMyInboxFromCardBtn")?.addEventListener("click", () => {
+      document.getElementById("vsMemberSheet").classList.remove("open");
+      if (typeof window.fpOpenDmInbox === "function") window.fpOpenDmInbox();
     });
     document.getElementById("vsEditMeFromCardBtn")?.addEventListener("click", () => {
       document.getElementById("vsMemberSheet").classList.remove("open");
@@ -3864,7 +3869,12 @@
 
     rail.querySelectorAll("[data-vf]").forEach(b => {
       b.addEventListener("click", () => {
-        activeFilter = b.getAttribute("data-vf");
+        const nextVf = b.getAttribute("data-vf");
+        if (nextVf === "inbox" && typeof window.fpOpenPeerEngageHub === "function") {
+          window.fpOpenPeerEngageHub({ tab: "chats" });
+          return;
+        }
+        activeFilter = nextVf;
         filterMemberUid = "";
         deckIdx = 0;
         syncStageDeckClass();
@@ -4924,7 +4934,14 @@
     setViewMode: setViewMode,
     getActiveFilter: () => activeFilter,
     openComposer: mode => { if (!isVadActive) activateVadSambad(true); setTimeout(() => openComposeModal(mode || 'text'), 40); },
-    openFilter: fId => { if (!isVadActive) activateVadSambad(true); activeFilter = fId; filterMemberUid = ''; renderFilterRail(); renderFeed(); },
+    openFilter: fId => {
+      if (fId === 'inbox' && typeof window.fpOpenPeerEngageHub === 'function') {
+        window.fpOpenPeerEngageHub({ tab: 'chats' });
+        return;
+      }
+      if (!isVadActive) activateVadSambad(true);
+      activeFilter = fId; filterMemberUid = ''; renderFilterRail(); renderFeed();
+    },
     getProfile: () => profile,
     getPosts: () => posts,
     getPeers: collectKnownPeers,

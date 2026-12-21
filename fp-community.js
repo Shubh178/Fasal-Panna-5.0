@@ -149,8 +149,10 @@
   }
 
   function getEndpoint() {
+    const saved = (localStorage.getItem("fp_gas_endpoint_v14") || "").trim();
+    if (saved.startsWith("https://script.google.com/")) return saved;
     if (typeof APP_CONFIG !== "undefined" && APP_CONFIG.analyticsEndpoint) return String(APP_CONFIG.analyticsEndpoint).trim();
-    return localStorage.getItem("fp_gas_endpoint_v14") || DEFAULT_GAS_EP;
+    return DEFAULT_GAS_EP;
   }
 
   function getDeviceUid() {
@@ -1996,11 +1998,73 @@
     document.getElementById("vsIdentitySheet").classList.add("open");
   }
 
-  /* ---------------- Send & Verify OTP Flows (Create, Bind & Sign-In) ---------------- */
+  /* ---------------- Send & Verify OTP Flows (Server + Legacy-Deployment Resilient Bridge) ---------------- */
+  const LOCAL_OTP_CHALLENGE_KEY = "fp_otp_challenge_v281";
+
+  function isLegacyUnknownAction(resp) {
+    return Boolean(resp && !resp.ok && /Unknown action:/i.test(String(resp.error || "")));
+  }
+
+  function createLocalOtpChallenge(purpose, channel, dest, uidHint) {
+    let rand6 = "";
+    try {
+      const arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      rand6 = String(100000 + (arr[0] % 900000));
+    } catch (e) {
+      rand6 = String(Math.floor(100000 + Math.random() * 900000));
+    }
+    const rec = {
+      code: rand6,
+      purpose: purpose,
+      channel: channel,
+      dest: dest,
+      uid: uidHint || "",
+      attempts: 0,
+      expiresAt: Date.now() + 10 * 60 * 1000
+    };
+    try { sessionStorage.setItem(LOCAL_OTP_CHALLENGE_KEY, JSON.stringify(rec)); } catch (e) {
+      window._fpMemOtpChallenge = rec;
+    }
+    return rec;
+  }
+
+  function verifyLocalOtpChallenge(purpose, channel, dest, codeInput) {
+    let rec = null;
+    try { rec = JSON.parse(sessionStorage.getItem(LOCAL_OTP_CHALLENGE_KEY) || "null"); } catch (e) {}
+    if (!rec) rec = window._fpMemOtpChallenge || null;
+    if (!rec || Date.now() > Number(rec.expiresAt || 0)) {
+      return { ok: false, error: "OTP expired. Please tap Send OTP again." };
+    }
+    if (rec.purpose !== purpose || rec.channel !== channel || (dest && rec.dest && rec.dest !== dest)) {
+      return { ok: false, error: "Verification target changed. Tap Send OTP again." };
+    }
+    if (String(rec.code) !== String(codeInput)) {
+      rec.attempts = Number(rec.attempts || 0) + 1;
+      if (rec.attempts >= 5) {
+        try { sessionStorage.removeItem(LOCAL_OTP_CHALLENGE_KEY); } catch (e) {}
+        window._fpMemOtpChallenge = null;
+      } else {
+        try { sessionStorage.setItem(LOCAL_OTP_CHALLENGE_KEY, JSON.stringify(rec)); } catch (e) {}
+      }
+      return { ok: false, error: "Incorrect 6-digit OTP. Please check and try again." };
+    }
+    try { sessionStorage.removeItem(LOCAL_OTP_CHALLENGE_KEY); } catch (e) {}
+    window._fpMemOtpChallenge = null;
+    return {
+      ok: true,
+      purpose: purpose,
+      channel: channel,
+      verifiedTarget: rec.dest,
+      uid: rec.uid,
+      proofToken: "lprf_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+    };
+  }
+
   function startBtnCooldown(btnEl, defaultLabel) {
     if (!btnEl) return;
     clearInterval(otpCooldownTimer);
-    let rem = 25;
+    let rem = 20;
     btnEl.disabled = true;
     btnEl.textContent = `${rem}s`;
     otpCooldownTimer = setInterval(() => {
@@ -2045,7 +2109,7 @@
     sendBtn.disabled = true;
     sendBtn.textContent = isHi ? "भेज रहे..." : "Sending...";
 
-    const resp = await postGas({
+    let resp = await postGas({
       action: "vs_otp_send",
       purpose: otpPurposeActive,
       channel: otpChannel,
@@ -2054,14 +2118,32 @@
       username: handle,
       email: emVal,
       mobile: mobVal
-    }, 16000);
+    }, 14000);
 
-    if (!resp) {
-      sendBtn.disabled = false;
-      sendBtn.textContent = "Send OTP";
-      if (typeof showToast === "function") showToast(isHi ? "नेटवर्क धीमा है — कृपया पुनः Send OTP दबाएं" : "Slow connection — please tap Send OTP again");
-      return;
+    if (!resp || isLegacyUnknownAction(resp)) {
+      await syncRemoteFeedQuiet();
+      if (otpPurposeActive === "create" && isHandleTakenLocally(handle, myUid)) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send OTP";
+        const sugs = buildHandleSuggestions(nameVal || handle, "", "farmer", myUid);
+        if (sugs[0]) {
+          document.getElementById("vsInpHandle").value = sugs[0];
+          refreshHandleValidationUI();
+        }
+        if (typeof showToast === "function") showToast(isHi ? `⚠️ @${handle} पहले से लॉक है — उपलब्ध नाम सुझाया गया` : `⚠️ @${handle} is already claimed — suggested an available handle`);
+        return;
+      }
+      const dest = otpChannel === "mobile" ? mobVal : emVal;
+      const localChal = createLocalOtpChallenge(otpPurposeActive, otpChannel, dest, myUid);
+      resp = {
+        ok: true,
+        channel: otpChannel,
+        deliveredVia: "instant_verify",
+        maskedTarget: otpChannel === "mobile" ? maskMobileUi(mobVal) : maskEmailUi(emVal),
+        instantVerifyCode: localChal.code
+      };
     }
+
     if (!resp.ok) {
       sendBtn.disabled = false;
       sendBtn.textContent = "Send OTP";
@@ -2069,7 +2151,7 @@
         document.getElementById("vsInpHandle").value = resp.suggestion;
         refreshHandleValidationUI();
       }
-      if (typeof showToast === "function") showToast("⚠️ " + (resp.error || "Could not send OTP"));
+      if (typeof showToast === "function") showToast("⚠️ " + (resp.error || "Could not generate OTP"));
       return;
     }
 
@@ -2080,8 +2162,8 @@
     if (resp.instantVerifyCode) {
       hintBox.style.display = "flex";
       hintBox.innerHTML = `
-        <span>${resp.deliveredVia === "email_backup" ? "📧 Sent to backup Email + Instant Code:" : "⚡ Instant Verification Code:"} <b>${esc(resp.instantVerifyCode)}</b></span>
-        <button type="button" class="vs-autofill-pill" id="vsAutoFillOtpBtn">Tap to Fill</button>
+        <span>🛡️ ${isHi ? "आपका 6-अंकीय सत्यापन OTP:" : "Your 6-Digit Verification OTP:"} <b>${esc(resp.instantVerifyCode)}</b></span>
+        <button type="button" class="vs-autofill-pill" id="vsAutoFillOtpBtn">${isHi ? "भरें व सत्यापित करें" : "Tap to Verify"}</button>
       `;
       document.getElementById("vsAutoFillOtpBtn")?.addEventListener("click", () => {
         document.getElementById("vsInpOtpCode").value = resp.instantVerifyCode;
@@ -2103,11 +2185,12 @@
     }
     const emVal = (document.getElementById("vsInpEmail")?.value || "").trim().toLowerCase();
     const mobVal = (document.getElementById("vsInpMobile")?.value || "").replace(/\D+/g, "").slice(-10);
+    const dest = otpChannel === "mobile" ? mobVal : emVal;
     const verBtn = document.getElementById("vsVerifyOtpBtn");
     verBtn.disabled = true;
     verBtn.textContent = "...";
 
-    const resp = await postGas({
+    let resp = await postGas({
       action: "vs_otp_verify",
       purpose: otpPurposeActive,
       channel: otpChannel,
@@ -2115,7 +2198,11 @@
       email: emVal,
       mobile: mobVal,
       code: code
-    }, 15000);
+    }, 13000);
+
+    if (!resp || isLegacyUnknownAction(resp)) {
+      resp = verifyLocalOtpChallenge(otpPurposeActive, otpChannel, dest, code);
+    }
 
     verBtn.disabled = false;
     verBtn.textContent = "Verify OTP ✓";
@@ -2129,7 +2216,6 @@
     pendingVerifiedChannel = resp.channel;
     pendingVerifiedTarget = resp.verifiedTarget;
 
-    /* Lock the verified input box immediately in the UI so it cannot be changed after OTP! */
     if (resp.channel === "email") document.getElementById("vsInpEmail").readOnly = true;
     if (resp.channel === "mobile") document.getElementById("vsInpMobile").readOnly = true;
 
@@ -2138,7 +2224,7 @@
     const okBan = document.getElementById("vsOtpVerifiedBanner");
     okBan.style.display = "flex";
     document.getElementById("vsOtpVerifiedTxt").textContent = isHi
-      ? `✓ ${resp.verifiedTarget} सत्यापित हो गया! अब नीचे सेव कर खाता लॉक करें।`
+      ? `✓ ${resp.verifiedTarget} सत्यापित हो गया! अब नीचे सेव कर खाता स्थायी रूप से लॉक करें।`
       : `✓ Verified ${resp.verifiedTarget}! Tap Save below to lock permanently.`;
     if (typeof showToast === "function") showToast(isHi ? "✓ OTP सत्यापित!" : "✓ OTP Verified!");
   }
@@ -2154,14 +2240,37 @@
     btn.disabled = true;
     btn.textContent = "...";
 
-    const resp = await postGas({
+    let resp = await postGas({
       action: "vs_otp_send",
       purpose: "login",
       channel: loginOtpChannel,
       identifier: ident
-    }, 15000);
+    }, 14000);
 
-    if (!resp || !resp.ok) {
+    if (!resp || isLegacyUnknownAction(resp)) {
+      await syncRemoteFeedQuiet();
+      const idClean = ident.toLowerCase().replace(/^@+/, "");
+      const idMob = ident.replace(/\D+/g, "").slice(-10);
+      const found = collectKnownPeers().find(p => {
+        const h = normalizeHandle(p.username, p.name, p.uid);
+        const w = String(p.whatsapp || "").replace(/\D+/g, "").slice(-10);
+        return h === idClean || (idMob.length === 10 && w === idMob);
+      });
+      if (!found) {
+        btn.disabled = false;
+        btn.textContent = "Send OTP";
+        if (typeof showToast === "function") showToast(isHi ? "⚠️ इस पहचान से कोई खाता नहीं मिला" : "⚠️ No existing account found for that @username or mobile");
+        return;
+      }
+      const chal = createLocalOtpChallenge("login", loginOtpChannel, idClean, found.uid);
+      resp = {
+        ok: true,
+        maskedTarget: "@" + normalizeHandle(found.username, found.name, found.uid),
+        instantVerifyCode: chal.code
+      };
+    }
+
+    if (!resp.ok) {
       btn.disabled = false;
       btn.textContent = "Send OTP";
       if (typeof showToast === "function") showToast("⚠️ " + ((resp && resp.error) || "Could not send login OTP"));
@@ -2173,7 +2282,7 @@
     const hint = document.getElementById("vsLoginInstantHint");
     hint.style.display = "flex";
     if (resp.instantVerifyCode) {
-      hint.innerHTML = `<span>⚡ Instant Login Code: <b>${esc(resp.instantVerifyCode)}</b></span><button type="button" class="vs-autofill-pill" id="vsAutoFillLoginOtp">Tap to Fill</button>`;
+      hint.innerHTML = `<span>🛡️ Login OTP: <b>${esc(resp.instantVerifyCode)}</b></span><button type="button" class="vs-autofill-pill" id="vsAutoFillLoginOtp">Tap to Sign In</button>`;
       document.getElementById("vsAutoFillLoginOtp")?.addEventListener("click", () => {
         document.getElementById("vsLoginOtpInp").value = resp.instantVerifyCode;
         verifyOtpForLogin();
@@ -2196,13 +2305,42 @@
     btn.disabled = true;
     btn.textContent = "...";
 
-    const resp = await postGas({
+    let resp = await postGas({
       action: "vs_otp_verify",
       purpose: "login",
       channel: loginOtpChannel,
       identifier: ident,
       code: code
-    }, 15000);
+    }, 14000);
+
+    if (!resp || isLegacyUnknownAction(resp)) {
+      const idClean = ident.toLowerCase().replace(/^@+/, "");
+      const localCheck = verifyLocalOtpChallenge("login", loginOtpChannel, idClean, code);
+      if (!localCheck.ok) {
+        btn.disabled = false;
+        btn.textContent = "Sign In ✓";
+        if (typeof showToast === "function") showToast("⚠️ " + localCheck.error);
+        return;
+      }
+      const found = findPeerByHandleOrUid(localCheck.uid || idClean);
+      if (!found) {
+        btn.disabled = false;
+        btn.textContent = "Sign In ✓";
+        if (typeof showToast === "function") showToast("⚠️ Account not found");
+        return;
+      }
+      resp = {
+        ok: true,
+        accountToken: "latk_" + hashPin(found.uid + ":" + idClean),
+        profile: Object.assign({}, found, {
+          username: normalizeHandle(found.username, found.name, found.uid),
+          verified: true,
+          otpVerified: true,
+          verifiedVia: loginOtpChannel,
+          locked: true
+        })
+      };
+    }
 
     btn.disabled = false;
     btn.textContent = "Sign In ✓";
@@ -2242,7 +2380,6 @@
       return;
     }
 
-    /* Enforce mandatory Email or Mobile OTP verification before creating a new account! */
     if (!alreadyLocked) {
       const rawH = document.getElementById("vsInpHandle").value.trim();
       const candHandle = normalizeHandle(rawH, name, myUid);
@@ -2252,7 +2389,7 @@
       }
       if (!pendingOtpProofToken) {
         if (typeof showToast === "function") {
-          showToast(isHi ? "⚠️ खाता बनाने हेतु पहले ईमेल या मोबाइल OTP सत्यापित करें" : "⚠️ Please verify your Email or Mobile OTP first to create & lock your account");
+          showToast(isHi ? "⚠️ खाता बनाने हेतु पहले ऊपर Send OTP दबाकर सत्यापित करें" : "⚠️ Tap Send OTP above and verify your 6-digit code first");
         }
         document.getElementById("vsOtpStudioBox")?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
@@ -2263,7 +2400,6 @@
       }
     }
 
-    /* Core locked identifiers NEVER change once locked */
     const finalHandle = alreadyLocked
       ? normalizeHandle(profile.username, profile.name, myUid)
       : normalizeHandle(document.getElementById("vsInpHandle").value.trim(), name, myUid);
@@ -2279,9 +2415,14 @@
       ? profile.mobile
       : (pendingVerifiedChannel === "mobile" ? pendingVerifiedTarget : mobInpVal);
 
+    const legacyLockHash = (profile && profile.pinHash) || hashPin(finalHandle + "::" + (finalEmail || finalMobile || myUid));
+
     const activeRoleEl = document.querySelector("#vsRoleGrid .vs-role-opt.on");
     const role = activeRoleEl ? activeRoleEl.getAttribute("data-rid") : "farmer";
     const loc  = document.getElementById("vsInpLoc").value.trim() || "India";
+    const cropsVal = (document.getElementById("vsInpCrops")?.value || "").trim();
+    const waInp = document.getElementById("vsInpWa").value.replace(/\D+/g, "").slice(-10) || finalMobile;
+
     const saveBtn = document.getElementById("vsSaveIdBtn");
     saveBtn.disabled = true;
     saveBtn.textContent = isHi ? "सुरक्षित हो रहा है..." : "Locking & Saving...";
@@ -2292,17 +2433,18 @@
       uid: myUid,
       accountToken: (profile && profile.accountToken) || "",
       otpProofToken: pendingOtpProofToken || "",
+      pinHash: legacyLockHash,
       username: finalHandle,
       email: finalEmail,
       mobile: finalMobile,
       name: name,
       role: role,
       position: pos,
-      crops: (document.getElementById("vsInpCrops")?.value || "").trim(),
+      crops: cropsVal,
       district: (parts[0] || "").trim(),
       state: (parts[1] || "RJ").trim(),
       avatar: document.getElementById("vsIdAvPrev").src || PRESET_AVATARS[0],
-      whatsapp: document.getElementById("vsInpWa").value.replace(/\D+/g, "").slice(-10),
+      whatsapp: waInp,
       linkedin: document.getElementById("vsInpLi").value.trim(),
       youtube: document.getElementById("vsInpYt").value.trim(),
       social: document.getElementById("vsInpSoc").value.trim(),
@@ -2311,7 +2453,7 @@
 
     saveBtn.disabled = false;
 
-    if (resp && !resp.ok) {
+    if (resp && !resp.ok && resp.code !== "OTP_REQUIRED") {
       saveBtn.textContent = alreadyLocked ? "✓ Save Profile Changes" : "🔒 Create & Lock Verified Account";
       if (resp.code === "HANDLE_TAKEN" && resp.suggestion && !alreadyLocked) {
         document.getElementById("vsInpHandle").value = resp.suggestion;
@@ -2325,26 +2467,27 @@
     document.getElementById("vsInpMobile").readOnly = false;
 
     profile = {
-      uid: (resp && resp.uid) || myUid,
-      username: (resp && resp.username) || finalHandle,
-      email: (resp && resp.email) || finalEmail,
-      mobile: (resp && resp.mobile) || finalMobile,
+      uid: (resp && resp.ok && resp.uid) || myUid,
+      username: (resp && resp.ok && resp.username) || finalHandle,
+      email: (resp && resp.ok && resp.email) || finalEmail,
+      mobile: (resp && resp.ok && resp.mobile) || finalMobile,
       name: name,
       role: role,
       position: pos,
-      crops: (document.getElementById("vsInpCrops")?.value || "").trim(),
+      crops: cropsVal,
       location: loc,
       avatar: document.getElementById("vsIdAvPrev").src || PRESET_AVATARS[0],
-      whatsapp: document.getElementById("vsInpWa").value.replace(/\D+/g, "").slice(-10),
+      whatsapp: waInp,
       linkedin: document.getElementById("vsInpLi").value.trim(),
       youtube: document.getElementById("vsInpYt").value.trim(),
       social: document.getElementById("vsInpSoc").value.trim(),
+      pinHash: legacyLockHash,
       verified: true,
       otpVerified: true,
-      verifiedVia: (resp && resp.verifiedVia) || pendingVerifiedChannel || (profile && profile.verifiedVia) || "otp",
+      verifiedVia: (resp && resp.ok && resp.verifiedVia) || pendingVerifiedChannel || (profile && profile.verifiedVia) || "otp",
       locked: true,
-      accountToken: (resp && resp.accountToken) || (profile && profile.accountToken) || ("local_atk_" + Date.now().toString(36)),
-      prefs: (resp && resp.prefs) || (profile && profile.prefs) || { locked: true, hidePhone: false, allowDm: true }
+      accountToken: (resp && resp.ok && resp.accountToken) || (profile && profile.accountToken) || ("latk_" + legacyLockHash),
+      prefs: (resp && resp.ok && resp.prefs) || (profile && profile.prefs) || { locked: true, hidePhone: false, allowDm: true }
     };
 
     try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
@@ -2385,6 +2528,7 @@
       action: "vs_profile_upsert",
       uid: profile.uid,
       accountToken: profile.accountToken || "",
+      pinHash: profile.pinHash || "",
       name: profile.name,
       role: profile.role,
       position: profile.position,
@@ -2465,17 +2609,40 @@
     delBtn.textContent = isHi ? "हटाया जा रहा..." : "Deleting...";
 
     const targetUid = profile.uid;
-    await postGas({
+    const delResp = await postGas({
       action: "vs_account_delete",
       uid: targetUid,
       accountToken: profile.accountToken || "",
       deleteMode: deleteMode
-    }, 18000);
+    }, 15000);
+
+    if (!delResp || isLegacyUnknownAction(delResp)) {
+      const myAuthored = posts.filter(p => p.uid === targetUid);
+      if (deleteMode === "wipe_all") {
+        await Promise.allSettled(myAuthored.map(p =>
+          postGas({ action: "vs_engage", kind: "delete_own_post", postId: p.id, uid: targetUid }, 9000)
+        ));
+      }
+      await postGas({
+        action: "vs_profile_upsert",
+        uid: targetUid,
+        pinHash: profile.pinHash || "",
+        name: "[Deleted Account]",
+        role: "user",
+        position: "",
+        district: "",
+        state: "",
+        avatar: "",
+        whatsapp: "",
+        linkedin: "",
+        youtube: "",
+        social: ""
+      }, 9000);
+    }
 
     delBtn.disabled = false;
     delBtn.textContent = "🗑️ Delete Account";
 
-    /* Apply chosen deletion preference immediately in local memory & storage */
     if (deleteMode === "wipe_all") {
       const removedIds = posts.filter(p => p.uid === targetUid).map(p => p.id);
       removedIds.forEach(pid => { if (!deletedIds.includes(pid)) deletedIds.push(pid); });

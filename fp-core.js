@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-21-v28.0";
+const ASSET_VERSION = "2026-12-21-v28.1";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -5322,9 +5322,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   }
 
   async function fetchFromAppsScript(forceRefresh) {
-    const ep = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.analyticsEndpoint)
-      ? String(APP_CONFIG.analyticsEndpoint).trim()
-      : (localStorage.getItem("fp_gas_endpoint_v14") || DEFAULT_GAS_EP);
+    const savedOv = (localStorage.getItem("fp_gas_endpoint_v14") || "").trim();
+    const ep = savedOv.startsWith("https://script.google.com/")
+      ? savedOv
+      : ((typeof APP_CONFIG !== "undefined" && APP_CONFIG.analyticsEndpoint) ? String(APP_CONFIG.analyticsEndpoint).trim() : DEFAULT_GAS_EP);
     if (!ep || !ep.startsWith("https://script.google.com/")) return null;
 
     const sep = ep.includes("?") ? "&" : "?";

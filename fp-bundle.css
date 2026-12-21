@@ -2651,7 +2651,7 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
 /* =====================================================================
    COMMUNITY VERTICAL REELS STAGE (Regular Top-Down Swipe + Expressions)
    ===================================================================== */
-#vadSambadStage.reels-mode{
+body[data-vertical="vad"] #vadSambadStage.reels-mode{
   padding: 0!important; overflow: hidden!important;
   background: #040914!important; display: flex!important; flex-direction: column;
 }
@@ -5246,4 +5246,412 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     font-style: normal; background: #2563eb; color: #fff;
     font-size: .59rem; padding: 1px 5px; border-radius: 999px;
   }
+}
+
+/* =====================================================================
+   FASAL PANNA v40.0 — SUPER UI (MOBILE & DESKTOP), ZERO DOUBLE-SECTION
+   ISOLATION, SONG-TITLE-ONLY EMBED & RICH INBOX MEDIA SUITE
+   ===================================================================== */
+
+/* 1. IRONCLAD SINGLE-SECTION MUTEX (Eliminates Double-Section Bug Across Mobile & Desktop!) */
+body[data-vertical="vad"] .crop-rail-wrap,
+body[data-vertical="vad"] .mandi-strip,
+body[data-vertical="vad"] #stageWrap,
+body[data-vertical="vad"] #rail,
+body[data-vertical="vad"] #newsTopicRailWrap,
+body[data-vertical="vad"] #liveNewsStage,
+body[data-vertical="vad"] #newsRail{
+  display: none!important;
+}
+body[data-vertical="vad"] #vadTopicRailWrap{display: block!important}
+
+body[data-vertical="news"] .crop-rail-wrap,
+body[data-vertical="news"] .mandi-strip,
+body[data-vertical="news"] #stageWrap,
+body[data-vertical="news"] #rail,
+body[data-vertical="news"] #vadTopicRailWrap,
+body[data-vertical="news"] #vadSambadStage,
+body[data-vertical="news"] #vadSambadStage.reels-mode,
+body[data-vertical="news"] #vadSambadStage.deck-mode,
+body[data-vertical="news"] #vadFabCompose{
+  display: none!important;
+}
+body[data-vertical="news"] #newsTopicRailWrap,
+body[data-vertical="news"] #liveNewsStage{display: block!important}
+
+body[data-vertical="crop"] #vadTopicRailWrap,
+body[data-vertical="crop"] #vadSambadStage,
+body[data-vertical="crop"] #vadSambadStage.reels-mode,
+body[data-vertical="crop"] #vadSambadStage.deck-mode,
+body[data-vertical="crop"] #vadFabCompose,
+body[data-vertical="crop"] #newsTopicRailWrap,
+body[data-vertical="crop"] #liveNewsStage,
+body[data-vertical="crop"] #newsRail{
+  display: none!important;
+}
+body[data-vertical="crop"] .crop-rail-wrap,
+body[data-vertical="crop"] #stageWrap{display: block!important}
+
+/* Prevent Sub-Rail Collapse Gaps & Align Top Stage Padding Cleanly */
+.crop-rail-wrap, #newsTopicRailWrap, #vadTopicRailWrap{
+  transition: none!important;
+  max-height: none!important;
+  opacity: 1!important;
+  pointer-events: auto!important;
+}
+#vadTopicRailWrap.rail-collapsed{
+  max-height: none!important;
+  padding: 1px 10px 7px!important;
+  opacity: 1!important;
+}
+#vadSambadStage:not(.reels-mode){padding: 8px 9px 18px!important}
+#stageWrap .slide, #liveNewsStage .slide{padding: 8px 11px 9px!important}
+#stageWrap .flip-rig, #liveNewsStage .flip-rig{inset: 8px 11px 9px!important}
+
+/* 2. UNCRUSHED TOP APP BAR ON MOBILE (<1024px) & UNCLIPPED AVATAR ON DESKTOP (>=1024px) */
+.appbar-v11{
+  padding: 0 11px!important;
+  gap: 6px!important;
+}
+.brand-v11{
+  min-width: 0!important;
+  flex: 1 1 auto!important;
+  gap: 8px!important;
+}
+.brand-title-row span.t-main{
+  font-size: .96rem!important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.loc-sub-row{
+  min-width: 0!important;
+  gap: 4px!important;
+}
+#gpsTopBtn{
+  min-width: 0!important;
+  max-width: 118px;
+}
+#locDistLabel{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actions-v11{
+  gap: 4px!important;
+  flex-shrink: 0!important;
+}
+.actions-v11 .ic-btn{
+  width: 30px!important;
+  height: 30px!important;
+  border-radius: 9px!important;
+}
+.lang-chip-v11{
+  height: 30px!important;
+  padding: 0 7.5px!important;
+  font-size: .7rem!important;
+  max-width: 62px!important;
+}
+@media (max-width: 430px) {
+  #topInstallAppBtn #topInstallLbl{display: none!important}
+  #topInstallAppBtn{width: 30px!important; height: 30px!important; padding: 0!important; justify-content: center!important}
+}
+@media (min-width: 1024px) {
+  body.fp-desk-ready .appbar-v11{padding: 0 16px!important}
+  body.fp-desk-ready .appbar-v11 #topInstallAppBtn{display: none!important}
+  #gpsTopBtn{max-width: 220px!important}
+  #vadSambadStage:not(.reels-mode){padding: 10px 14px 28px!important}
+  #stageWrap .slide, #liveNewsStage .slide{padding: 10px 16px 12px!important}
+  #stageWrap .flip-rig, #liveNewsStage .flip-rig{inset: 10px 16px 12px!important}
+}
+
+/* 3. SINGLE-ROW LIVE AGRI-PULSE RIBBON (Replaces 2-Row Box -> Frees +50px on Mobile!) */
+.vs-pulse-ribbon-v40{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 1px 1px 2px;
+}
+.vs-pulse-ribbon-v40::-webkit-scrollbar{display: none}
+@media (min-width: 1024px) {
+  body.fp-desk-ready .vs-pulse-ribbon-v40{display: none!important}
+}
+.vs-pr-chip{
+  height: 31px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  background: #ffffff;
+  color: #0f172a;
+  font-size: .7rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.035);
+}
+.vs-pr-chip.mandi{background: linear-gradient(90deg, #f0fdf4, #ffffff); border-color: #bbf7d0}
+.vs-pr-chip.mandi b{color: #059669; background: #dcfce7; padding: 1px 5px; border-radius: 5px; font-size: .63rem}
+.vs-pr-chip.wx{background: linear-gradient(90deg, #eff6ff, #ffffff); border-color: #bfdbfe}
+.vs-pr-chip.news{background: linear-gradient(90deg, #fff7ed, #ffffff); border-color: #fed7aa}
+
+/* 4. CIRCULAR STORY-RING ACTIVE PEERS STRIP (Replaces Chunky Boxes -> Frees +40px & Zero Clipping!) */
+.vs-story-peers-v40{
+  padding: 2px 0;
+}
+.vs-spr-track{
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px;
+}
+.vs-spr-track::-webkit-scrollbar{display: none}
+.vs-sp-ring{
+  border: none;
+  background: transparent;
+  padding: 0;
+  width: 52px;
+  flex-shrink: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.vs-spr-av{
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  padding: 2px;
+  background: linear-gradient(135deg, #2563eb, #10b981);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+}
+.vs-sp-ring.is-me .vs-spr-av{
+  background: linear-gradient(135deg, #1d4ed8, #38bdf8);
+}
+.vs-spr-av.all{
+  background: #eff6ff;
+  border: 1.5px dashed #60a5fa;
+  font-size: .95rem;
+}
+.vs-spr-av img{
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #ffffff;
+  background: #ffffff;
+  display: block;
+}
+.vs-spr-dot, .vs-spr-ver{
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  font-style: normal;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.vs-spr-dot{background: #22c55e; width: 10px; height: 10px; right: 0; bottom: 0}
+.vs-spr-ver{background: #2563eb; color: #ffffff; font-size: .5rem; font-weight: 900}
+.vs-spr-lbl{
+  font-size: .63rem;
+  font-weight: 800;
+  color: #334155;
+  max-width: 54px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+.vs-sp-ring.is-me .vs-spr-lbl{color: #1d4ed8; font-weight: 900}
+
+/* Uncrushed 2-Line Post Card Author Header */
+.vs-author-name.full-fit{
+  max-width: 215px!important;
+}
+@media (min-width: 520px) {
+  .vs-author-name.full-fit{max-width: 340px!important}
+}
+.vs-inline-crop{flex-shrink: 0!important; white-space: nowrap!important}
+
+/* 5. EMBEDDED SONG-TITLE-ONLY MUSIC PILL (No Bulky Separate Player Box!) */
+.vs-song-card.title-only{
+  display: inline-flex!important;
+  align-items: center!important;
+  gap: 6px!important;
+  width: auto!important;
+  max-width: calc(100% - 24px)!important;
+  margin: 2px 12px 7px!important;
+  padding: 4.5px 11px!important;
+  border-radius: 999px!important;
+  background: rgba(15, 23, 42, 0.88)!important;
+  border: 1px solid rgba(147, 197, 253, 0.36)!important;
+  color: #ffffff!important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16)!important;
+  cursor: pointer;
+}
+.vs-song-card.title-only.playing{
+  background: linear-gradient(135deg, #1e3a8a, #2563eb)!important;
+  border-color: #93c5fd!important;
+}
+.vs-song-only-title{
+  font-size: .71rem;
+  font-weight: 850;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 210px;
+}
+.vs-song-mini-state{
+  font-size: .63rem;
+  opacity: .9;
+  margin-left: 1px;
+}
+.vs-media-wrap .vs-song-card.is-media-embedded{
+  position: absolute!important;
+  left: 10px!important;
+  bottom: 10px!important;
+  margin: 0!important;
+  z-index: 7!important;
+  background: rgba(9, 19, 50, 0.82)!important;
+  backdrop-filter: blur(8px)!important;
+  -webkit-backdrop-filter: blur(8px)!important;
+}
+.vs-media-wrap.is-reel-frame .vs-song-card.is-media-embedded{
+  bottom: 42px!important;
+}
+.vr-music-bar .vr-mbar-disc,
+.vr-music-bar .vr-mbar-prog,
+#fpMiniMusicBar #fpMiniMusicImg{
+  display: none!important;
+}
+.vr-music-bar{
+  display: inline-flex!important;
+  align-self: flex-start!important;
+  width: auto!important;
+  max-width: 88%!important;
+  padding: 4.5px 11px!important;
+  border-radius: 999px!important;
+  gap: 6px!important;
+}
+.dm-rc-song-pill{
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(37, 99, 235, 0.28); border: 1px solid rgba(147, 197, 253, 0.42);
+  color: #dbeafe; border-radius: 999px; padding: 2px 8.5px;
+  font-size: .64rem; font-weight: 850; margin-bottom: 6px; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 6. MODERN INBOX COMPOSER: PHOTO, VIDEO, FILE & EMOJI SUITE */
+.fp-ph-right{position: relative!important}
+.fp-ph-composer{
+  padding: 7px 10px!important;
+  gap: 6px!important;
+  position: relative;
+}
+.fp-ph-tools{display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0}
+.fp-ph-tbtn{
+  width: 33px; height: 33px; border-radius: 50%;
+  border: 1px solid #e2e8f0; background: #f8fafc; color: #334155;
+  font-size: .92rem; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background .13s ease, border-color .13s ease, transform .1s ease;
+}
+.fp-ph-tbtn:hover, .fp-ph-tbtn.on{background: #eff6ff; border-color: #93c5fd; color: #1d4ed8}
+.fp-ph-tbtn:active{transform: scale(.92)}
+
+.fp-ph-staged{
+  display: none; align-items: center; justify-content: space-between; gap: 9px;
+  padding: 7px 11px; background: #f8fafc; border-top: 1px solid #cbd5e1;
+}
+.fp-ph-staged.show{display: flex}
+.fp-ph-st-left{display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1}
+.fp-ph-st-thumb{
+  width: 44px; height: 44px; border-radius: 9px; object-fit: cover;
+  border: 1px solid #cbd5e1; background: #0f172a; flex-shrink: 0;
+}
+.fp-ph-st-ficon{
+  width: 42px; height: 42px; border-radius: 10px;
+  background: #dbeafe; color: #1d4ed8; font-size: .7rem; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.fp-ph-st-meta strong{display: block; font-size: .75rem; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.fp-ph-st-meta small{display: block; font-size: .64rem; color: #059669; font-weight: 800}
+.fp-ph-st-rm{
+  width: 27px; height: 27px; border-radius: 50%; border: 1px solid #cbd5e1;
+  background: #ffffff; color: #475569; font-weight: 900; cursor: pointer; flex-shrink: 0;
+}
+
+.fp-ph-emojipop{
+  position: absolute; left: 10px; bottom: 56px; z-index: 40;
+  width: min(310px, calc(100% - 20px));
+  background: rgba(255, 255, 255, 0.98);
+  border: 1.5px solid #bfdbfe; border-radius: 16px;
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.22);
+  padding: 8px; display: none; flex-direction: column; gap: 6px;
+  backdrop-filter: blur(10px);
+}
+.fp-ph-emojipop.open{display: flex}
+.fp-ph-ecats{display: flex; gap: 4px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px}
+.fp-ph-ecat{
+  flex: 1; height: 27px; border: none; border-radius: 8px;
+  background: #f1f5f9; color: #475569; font-size: .67rem; font-weight: 850; cursor: pointer;
+}
+.fp-ph-ecat.on{background: #2563eb; color: #ffffff}
+.fp-ph-egrid{
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px;
+  max-height: 156px; overflow-y: auto;
+}
+.fp-ph-ebtn{
+  height: 32px; border: none; border-radius: 8px; background: transparent;
+  font-size: 1.08rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.fp-ph-ebtn:hover{background: #eff6ff; transform: scale(1.12)}
+
+.fp-dm-media-card{margin-bottom: 4px; border-radius: 11px; overflow: hidden; max-width: 260px}
+.fp-dm-img{
+  width: 100%; max-height: 230px; object-fit: cover; display: block;
+  border-radius: 10px; cursor: zoom-in; background: #0f172a;
+}
+.fp-dm-vid-wrap{position: relative; background: #040b16; border-radius: 10px; overflow: hidden}
+.fp-dm-vid{width: 100%; max-height: 240px; display: block; background: #000}
+.fp-dm-vdur{
+  position: absolute; top: 7px; left: 7px;
+  background: rgba(0,0,0,.72); color: #fff; font-size: .6rem; font-weight: 850;
+  padding: 2px 7px; border-radius: 999px; pointer-events: none;
+}
+.fp-dm-file-card{
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: 11px;
+  background: rgba(255, 255, 255, 0.95); color: #0f172a;
+  border: 1px solid #cbd5e1; min-width: 205px; max-width: 265px;
+}
+.fp-dm-fext{
+  width: 36px; height: 36px; border-radius: 9px;
+  background: #1d4ed8; color: #ffffff; font-size: .63rem; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.fp-dm-fmeta{min-width: 0; flex: 1}
+.fp-dm-fmeta strong{display: block; font-size: .74rem; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.fp-dm-fmeta small{display: block; font-size: .62rem; color: #64748b; font-weight: 700}
+.fp-dm-fdl{
+  height: 28px; padding: 0 9px; border-radius: 999px; border: none;
+  background: #059669; color: #ffffff; font-size: .65rem; font-weight: 900;
+  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; flex-shrink: 0;
 }

@@ -6,7 +6,16 @@
    ======================================================================= */
 (function initFasalPannaGlobalCommunityV21() {
   const VS_PROFILE_KEY = "fp_vs_profile_v17";
-  const VS_POSTS_KEY   = "fp_vs_posts_v25";
+  const VS_POSTS_KEY   = "fp_vs_posts_v26";
+  const VS_DIR_KEY     = "fp_vs_directory_v26";
+  const FIXED_SEED_HANDLES = {
+    vsu_expert_arvind:    { username: "arvind.agronomy", crops: "Wheat, Soil Health, Mustard" },
+    vsu_user_vikram:      { username: "vikram.horti",    crops: "Tomato, Drip Horti, Chilli" },
+    vsu_expert_kavita:    { username: "kavita.crops",    crops: "Mustard, Gram, Oilseeds IPM" },
+    vsu_farmer_rameshwar: { username: "rameshwar.dausa", crops: "Mustard 45S46, Wheat Raj-4079" },
+    vsu_student_priya:    { username: "priya.agri",      crops: "Chickpea, Agri-Drone Trials" },
+    vsu_dealer_mahaveer:  { username: "mahaveer.inputs", crops: "Coriander, Jeera, Bio-Inputs" }
+  };
   const VS_ENGAGE_KEY  = "fp_vs_engaged_v18";
   const VS_BLOCKED_KEY = "fp_vs_blocked_v17";
   const DEFAULT_GAS_EP = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
@@ -22,11 +31,12 @@
 
   /* 1:1 Globally Correlated Filters (No Meta-trademarked terms or stiff transliterations) */
   const FILTERS = [
-    { id: "all",     icKey: "flame", icon: "🔥", en: "Feed",     hi: "सभी" },
-    { id: "videos",  icKey: "reel",  icon: "🎬", en: "Reels",    hi: "रील्स" },
-    { id: "peers",   icKey: "users", icon: "👥", en: "Peers",    hi: "साथी" },
-    { id: "inbox",   icKey: "mail",  icon: "✉️", en: "Messages", hi: "संदेश" },
-    { id: "pinned",  icKey: "pin",   icon: "📌", en: "Saved",    hi: "सेव" }
+    { id: "all",     icKey: "feed",  icon: "🔥", en: "Feed",       hi: "फ़ीड" },
+    { id: "deck3d",  icKey: "flip",  icon: "🃏", en: "3D Cards",   hi: "3D कार्ड" },
+    { id: "videos",  icKey: "reel",  icon: "🎬", en: "Reels",      hi: "रील्स" },
+    { id: "peers",   icKey: "users", icon: "👥", en: "Find Peers", hi: "साथी खोजें" },
+    { id: "inbox",   icKey: "mail",  icon: "✉️", en: "Messages",   hi: "संदेश" },
+    { id: "pinned",  icKey: "pin",   icon: "📌", en: "Saved",      hi: "सेव" }
   ];
 
   const TOPICS = [
@@ -84,6 +94,10 @@
   let deckIdx = 0;
   let activeFilter = "all";
   let filterMemberUid = "";
+  let peerSearchQuery = "";
+  let peerRoleFilter = "all";
+  let engageModalPostId = "";
+  let remoteSearchTimer = null;
   let showPromptDrawer = false;
   let promptIdx = 0;
 
@@ -282,7 +296,11 @@
         spotifyUrl: "https://open.spotify.com/search/Kesariya%20Arijit%20Singh"
       };
     }
-    p.username = normalizeHandle(p.username || "", p.authorName || "member", p.uid || "");
+    const fixedSeed = FIXED_SEED_HANDLES[p.uid];
+    p.username = fixedSeed ? fixedSeed.username : normalizeHandle(p.username || "", p.authorName || "member", p.uid || "");
+    (p.comments || []).forEach(c => {
+      if (FIXED_SEED_HANDLES[c.uid]) c.username = FIXED_SEED_HANDLES[c.uid].username;
+    });
     (p.comments || []).forEach(c => {
       c.username = normalizeHandle(c.username || "", c.authorName || "peer", c.uid || "");
     });
@@ -338,6 +356,7 @@
       engaged = Object.assign({ liked: {}, pinned: {}, reposted: {}, followed: {}, pollVotes: {}, reacts: {} }, oldEng);
     } catch (e) {}
     try { blockedUids = JSON.parse(localStorage.getItem(VS_BLOCKED_KEY) || "[]") || []; } catch (e) {}
+    try { window._vsRemoteDirectory = JSON.parse(localStorage.getItem(VS_DIR_KEY) || "[]") || []; } catch (e) { window._vsRemoteDirectory = []; }
     try {
       const cachedPosts = JSON.parse(localStorage.getItem(VS_POSTS_KEY) || localStorage.getItem("fp_vs_posts_v18") || "null");
       if (Array.isArray(cachedPosts) && cachedPosts.length) {
@@ -480,7 +499,7 @@
       if (!res.ok) return false;
       const data = await res.json();
       if (data && data.ok && Array.isArray(data.posts)) {
-        if (Array.isArray(data.directory)) window._vsRemoteDirectory = data.directory;
+        if (Array.isArray(data.directory)) { window._vsRemoteDirectory = data.directory; try { localStorage.setItem(VS_DIR_KEY, JSON.stringify(data.directory)); } catch (e) {} }
         if (Array.isArray(data.waves)) window._vsRemoteWaves = data.waves;
         const prevSig = posts.map(p => `${p.id}:${(p.comments || []).length}:${p.likes || 0}`).join("|");
         if (typeof window.onRealtimeFeedSnapshot === "function") {
@@ -515,7 +534,7 @@
       clearTimeout(tm);
       const data = await res.json();
       if (data && data.ok && Array.isArray(data.posts)) {
-        if (Array.isArray(data.directory)) window._vsRemoteDirectory = data.directory;
+        if (Array.isArray(data.directory)) { window._vsRemoteDirectory = data.directory; try { localStorage.setItem(VS_DIR_KEY, JSON.stringify(data.directory)); } catch (e) {} }
         if (Array.isArray(data.waves)) window._vsRemoteWaves = data.waves;
         if (typeof window.onRealtimeFeedSnapshot === "function") {
           window.onRealtimeFeedSnapshot(data.posts, data.waves || []);
@@ -1069,6 +1088,11 @@
         <div class="sheet"><div id="vsMemberCardHost"></div></div>
       </div>
 
+      <!-- Popped-Out Floating Engagement & Discussion Box -->
+      <div class="sheet-backdrop vs-pop-backdrop" id="vsEngageSheet" onclick="if(event.target===this)window.fpVadSambad.closeEngageBox()">
+        <div class="sheet vs-pop-box" id="vsEngageHost"></div>
+      </div>
+
       <div class="sheet-backdrop" id="vsRepostSheet" onclick="if(event.target===this)this.classList.remove('open')">
         <div class="sheet">
           <div class="sheet-hdr">
@@ -1327,17 +1351,28 @@
     });
   }
 
+  function syncStageDeckClass() {
+    const stage = document.getElementById("vadSambadStage");
+    const fab = document.getElementById("vadFabCompose");
+    const is3D = (activeFilter === "deck3d");
+    viewMode = is3D ? "deck" : "feed";
+    if (stage) {
+      stage.classList.toggle("deck-mode", is3D);
+      if (isVadActive) stage.style.display = (is3D || activeFilter === "videos") ? "flex" : "block";
+    }
+    if (fab && isVadActive) {
+      fab.style.display = (is3D || activeFilter === "videos" || activeFilter === "inbox") ? "none" : "inline-flex";
+    }
+  }
+
   function initFocusDeckSwipe(stage) {
-    /* TRUE 3D LEFT <-> RIGHT SWIPE ENGINE IN COMMUNITY
-       - In 'Flip' (3D Card Mode): Swiping Left/Right flips cards in 3D (rotateY)
-       - In 'Feed' / 'Reels' / 'Peers' / 'Messages': Swiping Left/Right rotates stage in 3D
-         with floating preview pill to glide across Community sub-tabs! */
-    const SWIPE_FILTERS = ["all", "videos", "peers", "inbox", "pinned"];
+    const SWIPE_FILTERS = ["all", "deck3d", "videos", "peers", "inbox", "pinned"];
     let sx = 0, sy = 0, t0 = 0;
     let pointerActive = false;
     let lockedAxis = null; // "x" | "y"
-    let lastDx = 0;
+    let lastDx = 0, lastDy = 0;
     let animLock = false;
+    let scrollEl = null;
 
     function getNeighborFilterObj(dir) {
       const curI = Math.max(0, SWIPE_FILTERS.indexOf(activeFilter));
@@ -1345,19 +1380,15 @@
       return FILTERS.find(f => f.id === nxtId) || FILTERS[0];
     }
 
-    function get3DTarget() {
-      if (viewMode === "deck") return stage.querySelector(".vs-deck-card-slot .vs-card");
-      return stage.firstElementChild;
-    }
-
     stage.addEventListener("touchstart", e => {
       if (!isVadActive || animLock || e.touches.length !== 1) return;
-      if (e.target.closest("input, textarea, select, .vs-stories-rail, .vs-quick-chips, .vs-react-pills, [data-no-3dswipe]")) return;
+      if (e.target.closest("input, textarea, select, button, a, .vs-stories-rail, .vs-quick-chips, [data-no-3dswipe]")) return;
       sx = e.touches[0].clientX;
       sy = e.touches[0].clientY;
       t0 = Date.now();
-      lastDx = 0;
+      lastDx = 0; lastDy = 0;
       lockedAxis = null;
+      scrollEl = e.target.closest(".vs-deck-body-scroll");
       pointerActive = true;
     }, { passive: true });
 
@@ -1367,42 +1398,96 @@
       const dy = e.touches[0].clientY - sy;
 
       if (!lockedAxis) {
-        if (Math.hypot(dx, dy) < 12) return;
-        lockedAxis = (Math.abs(dx) > Math.abs(dy) * 1.22) ? "x" : "y";
+        if (Math.hypot(dx, dy) < 11) return;
+        lockedAxis = (Math.abs(dx) >= Math.abs(dy) * 1.08) ? "x" : "y";
       }
-      if (lockedAxis !== "x") return;
 
+      const is3DDeck = (activeFilter === "deck3d");
+
+      /* Vertical 3D Flip inside 3D Cards mode (when card body isn't internally scrolling) */
+      if (lockedAxis === "y") {
+        if (!is3DDeck) return;
+        if (scrollEl && scrollEl.scrollHeight > scrollEl.clientHeight + 6) {
+          const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 3;
+          const atTop = scrollEl.scrollTop <= 3;
+          if ((dy < 0 && !atBottom) || (dy > 0 && !atTop)) {
+            pointerActive = false;
+            return;
+          }
+        }
+        if (e.cancelable) e.preventDefault();
+        lastDy = dy;
+        const frontCard = stage.querySelector(".vs-3d-front");
+        const back1 = stage.querySelector(".vs-3d-back-1");
+        const stamp = stage.querySelector(".vs-3d-stamp");
+        const cDy = Math.max(-160, Math.min(160, dy));
+        const rotX = (-cDy / 160) * 26;
+        if (frontCard) {
+          frontCard.style.transition = "none";
+          frontCard.style.transform = `perspective(1200px) translate3d(0, ${(dy * 0.42).toFixed(1)}px, -${(Math.abs(cDy) * 0.3).toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg)`;
+        }
+        if (back1) {
+          const p = Math.min(1, Math.abs(cDy) / 140);
+          back1.style.transition = "none";
+          back1.style.transform = `translate3d(0, ${(14 - p * 8).toFixed(1)}px, ${(-46 + p * 28).toFixed(1)}px) scale(${(0.945 + p * 0.04).toFixed(3)})`;
+        }
+        if (stamp && Math.abs(dy) > 26) {
+          stamp.textContent = dy < 0 ? "NEXT 3D ↑" : "PREV 3D ↓";
+          stamp.className = "vs-3d-stamp show " + (dy < 0 ? "next" : "prev");
+        }
+        return;
+      }
+
+      /* Horizontal 3D Gesture (Deals 3D Cards in deck3d, or glides Community tabs in Feed/Peers/Inbox) */
       if (e.cancelable) e.preventDefault();
       lastDx = dx;
-      const target = get3DTarget();
-      const pill = document.getElementById("vs3DSwipePill");
-      const dir = dx < 0 ? 1 : -1; // swipe left -> next (1), swipe right -> prev (-1)
-      const clampedDx = Math.max(-180, Math.min(180, dx));
-      const rotY = (clampedDx / 180) * 24; // Smooth 3D Y-axis rotation up to ±24deg
-      const depthZ = Math.abs(clampedDx) * 0.36;
 
+      if (is3DDeck) {
+        const frontCard = stage.querySelector(".vs-3d-front");
+        const back1 = stage.querySelector(".vs-3d-back-1");
+        const shine = stage.querySelector(".vs-3d-shine");
+        const stamp = stage.querySelector(".vs-3d-stamp");
+        const cDx = Math.max(-190, Math.min(190, dx));
+        const rotY = (cDx / 190) * 28;
+        const rotZ = (cDx / 190) * 4.5;
+        if (frontCard) {
+          frontCard.style.transition = "none";
+          frontCard.style.transform = `perspective(1200px) translate3d(${(dx * 0.72).toFixed(1)}px, ${(-Math.abs(cDx) * 0.06).toFixed(1)}px, -${(Math.abs(cDx) * 0.25).toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg)`;
+        }
+        if (shine) {
+          const pct = 50 - (cDx / 190) * 42;
+          shine.style.opacity = Math.min(0.85, Math.abs(cDx) / 170).toFixed(2);
+          shine.style.background = `radial-gradient(circle at ${pct.toFixed(0)}% 32%, rgba(255,255,255,0.45), transparent 62%)`;
+        }
+        if (back1) {
+          const p = Math.min(1, Math.abs(cDx) / 145);
+          back1.style.transition = "none";
+          back1.style.transform = `translate3d(0, ${(14 - p * 9).toFixed(1)}px, ${(-46 + p * 32).toFixed(1)}px) scale(${(0.945 + p * 0.042).toFixed(3)})`;
+        }
+        if (stamp && Math.abs(dx) > 26) {
+          stamp.textContent = dx < 0 ? "NEXT CARD →" : "← PREV CARD";
+          stamp.className = "vs-3d-stamp show " + (dx < 0 ? "next" : "prev");
+        }
+        return;
+      }
+
+      const target = stage.firstElementChild;
+      const pill = document.getElementById("vs3DSwipePill");
+      const dir = dx < 0 ? 1 : -1;
+      const clampedDx = Math.max(-175, Math.min(175, dx));
+      const rotY = (clampedDx / 175) * 20;
       if (target) {
         target.style.transition = "none";
         target.style.transformOrigin = dx < 0 ? "left center" : "right center";
-        target.style.transform = `perspective(1350px) translate3d(${(dx * 0.56).toFixed(1)}px, 0, -${depthZ.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg)`;
+        target.style.transform = `perspective(1350px) translate3d(${(dx * 0.52).toFixed(1)}px, 0, -${(Math.abs(clampedDx) * 0.3).toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg)`;
       }
-
-      if (pill && Math.abs(dx) > 24) {
+      if (pill && Math.abs(dx) > 26) {
         const isHi = getLang() === "hi";
-        if (viewMode === "deck") {
-          const list = getVisiblePosts();
-          const nxtCard = ((deckIdx + dir + list.length) % Math.max(1, list.length)) + 1;
-          pill.className = `vs-3d-pill ${dir === 1 ? "right" : "left"} show`;
-          pill.innerHTML = dir === 1
-            ? `<span>${isHi ? "कार्ड" : "Card"} ${nxtCard}</span> ${ic("arrowRight", 14)}`
-            : `${ic("arrowLeft", 14)} <span>${isHi ? "कार्ड" : "Card"} ${nxtCard}</span>`;
-        } else {
-          const nf = getNeighborFilterObj(dir);
-          pill.className = `vs-3d-pill ${dir === 1 ? "right" : "left"} show`;
-          pill.innerHTML = dir === 1
-            ? `${ic(nf.icKey, 14)} <span>${esc(isHi ? nf.hi : nf.en)}</span> ${ic("arrowRight", 13)}`
-            : `${ic("arrowLeft", 13)} ${ic(nf.icKey, 14)} <span>${esc(isHi ? nf.hi : nf.en)}</span>`;
-        }
+        const nf = getNeighborFilterObj(dir);
+        pill.className = `vs-3d-pill ${dir === 1 ? "right" : "left"} show`;
+        pill.innerHTML = dir === 1
+          ? `${ic(nf.icKey, 14)} <span>${esc(isHi ? nf.hi : nf.en)}</span> ${ic("arrowRight", 13)}`
+          : `${ic("arrowLeft", 13)} ${ic(nf.icKey, 14)} <span>${esc(isHi ? nf.hi : nf.en)}</span>`;
       }
     }, { passive: false });
 
@@ -1411,15 +1496,55 @@
       pointerActive = false;
       const pill = document.getElementById("vs3DSwipePill");
       if (pill) pill.classList.remove("show");
-      if (lockedAxis !== "x") { lockedAxis = null; return; }
+      const stamp = stage.querySelector(".vs-3d-stamp");
+      if (stamp) stamp.classList.remove("show");
+      const shine = stage.querySelector(".vs-3d-shine");
+      if (shine) shine.style.opacity = "0";
+
+      if (!lockedAxis) return;
+      const axis = lockedAxis;
       lockedAxis = null;
-
+      const is3DDeck = (activeFilter === "deck3d");
       const elapsed = Math.max(1, Date.now() - t0);
-      const commit = Math.abs(lastDx) > 56 || (elapsed < 250 && Math.abs(lastDx) > 28);
-      const target = get3DTarget();
-      const dir = lastDx < 0 ? 1 : -1;
 
-      if (!commit) {
+      if (is3DDeck) {
+        const delta = axis === "x" ? lastDx : lastDy;
+        const commit = Math.abs(delta) > 48 || (elapsed < 250 && Math.abs(delta) > 24);
+        const frontCard = stage.querySelector(".vs-3d-front");
+        const back1 = stage.querySelector(".vs-3d-back-1");
+        if (!commit) {
+          if (frontCard) {
+            frontCard.style.transition = "transform 0.26s cubic-bezier(0.22,1,0.36,1)";
+            frontCard.style.transform = "none";
+          }
+          if (back1) {
+            back1.style.transition = "transform 0.26s cubic-bezier(0.22,1,0.36,1)";
+            back1.style.transform = "";
+          }
+          return;
+        }
+        const dir = delta < 0 ? 1 : -1;
+        animLock = true;
+        if (frontCard) {
+          frontCard.style.transition = "transform 0.19s ease-in, opacity 0.17s ease";
+          frontCard.style.transform = axis === "x"
+            ? `perspective(1200px) translate3d(${dir === 1 ? "-112%" : "112%"}, -14px, -80px) rotateY(${dir === 1 ? "-38deg" : "38deg"}) rotateZ(${dir === 1 ? "-8deg" : "8deg"})`
+            : `perspective(1200px) translate3d(0, ${dir === 1 ? "-95%" : "95%"}, -80px) rotateX(${dir === 1 ? "42deg" : "-42deg"})`;
+          frontCard.style.opacity = "0.15";
+        }
+        setTimeout(() => {
+          stepDeckCard(dir, axis);
+          try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+          animLock = false;
+        }, 175);
+        return;
+      }
+
+      if (axis !== "x") return;
+      const commitTab = Math.abs(lastDx) > 58 || (elapsed < 250 && Math.abs(lastDx) > 28);
+      const target = stage.firstElementChild;
+      const dir = lastDx < 0 ? 1 : -1;
+      if (!commitTab) {
         if (target) {
           target.style.transition = "transform 0.24s cubic-bezier(0.22,1,0.36,1)";
           target.style.transform = "none";
@@ -1427,65 +1552,44 @@
         }
         return;
       }
-
       animLock = true;
       if (target) {
-        target.style.transition = "transform 0.18s ease-in, opacity 0.16s ease";
-        target.style.transform = `perspective(1350px) translate3d(${dir === 1 ? "-75%" : "75%"}, 0, -90px) rotateY(${dir === 1 ? "-34deg" : "34deg"})`;
+        target.style.transition = "transform 0.17s ease-in, opacity 0.15s ease";
+        target.style.transform = `perspective(1350px) translate3d(${dir === 1 ? "-72%" : "72%"}, 0, -80px) rotateY(${dir === 1 ? "-30deg" : "30deg"})`;
         target.style.opacity = "0.28";
       }
-
       setTimeout(() => {
-        if (viewMode === "deck") {
-          stepDeckCard(dir);
-        } else {
-          const nf = getNeighborFilterObj(dir);
-          activeFilter = nf.id;
-          filterMemberUid = "";
-          renderFilterRail();
-          renderFeed();
-          const incoming = get3DTarget();
-          if (incoming) {
-            incoming.style.transition = "none";
-            incoming.style.transformOrigin = dir === 1 ? "right center" : "left center";
-            incoming.style.transform = `perspective(1350px) translate3d(${dir === 1 ? "58%" : "-58%"}, 0, -70px) rotateY(${dir === 1 ? "28deg" : "-28deg"})`;
-            incoming.style.opacity = "0.4";
-            void incoming.offsetWidth;
-            incoming.style.transition = "transform 0.28s cubic-bezier(0.22,1,0.36,1), opacity 0.24s ease";
-            incoming.style.transform = "none";
-            incoming.style.opacity = "1";
-            setTimeout(() => {
-              if (incoming) { incoming.style.transition = ""; incoming.style.transform = ""; incoming.style.opacity = ""; }
-            }, 295);
-          }
-        }
+        const nf = getNeighborFilterObj(dir);
+        activeFilter = nf.id;
+        filterMemberUid = "";
+        syncStageDeckClass();
+        renderFilterRail();
+        renderFeed();
         try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
         animLock = false;
-      }, 170);
+      }, 165);
     }
 
     stage.addEventListener("touchend", finish3DGesture, { passive: true });
     stage.addEventListener("touchcancel", finish3DGesture, { passive: true });
   }
 
-  function stepDeckCard(dir) {
+  function stepDeckCard(dir, axisHint) {
     const list = getVisiblePosts();
     if (!list.length) return;
-    let nxt = deckIdx + dir;
-    if (nxt >= list.length) nxt = 0;
-    if (nxt < 0) nxt = list.length - 1;
-    deckIdx = nxt;
+    deckIdx = (deckIdx + dir + list.length) % list.length;
     renderFeed();
-    const card = document.querySelector(".vs-deck-card-slot .vs-card");
-    if (card) {
-      card.style.transition = "none";
-      card.style.transformOrigin = dir === 1 ? "right center" : "left center";
-      card.style.transform = `perspective(1350px) translate3d(${dir === 1 ? "46%" : "-46%"}, 0, -60px) rotateY(${dir === 1 ? "26deg" : "-26deg"})`;
-      card.style.opacity = "0.45";
-      void card.offsetWidth;
-      card.style.transition = "transform 0.26s cubic-bezier(0.22,1,0.36,1), opacity 0.22s ease";
-      card.style.transform = "none";
-      card.style.opacity = "1";
+    const front = document.querySelector(".vs-3d-front");
+    if (front) {
+      front.style.transition = "none";
+      front.style.transform = axisHint === "y"
+        ? `perspective(1200px) translate3d(0, ${dir === 1 ? "32px" : "-32px"}, -55px) rotateX(${dir === 1 ? "-18deg" : "18deg"}) scale(0.95)`
+        : `perspective(1200px) translate3d(0, 14px, -50px) scale(0.945)`;
+      front.style.opacity = "0.65";
+      void front.offsetWidth;
+      front.style.transition = "transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease";
+      front.style.transform = "none";
+      front.style.opacity = "1";
     }
   }
 
@@ -1531,8 +1635,7 @@
 
     const stage = document.getElementById("vadSambadStage");
     document.getElementById("vadTopicRailWrap").style.display = "block";
-    stage.style.display = viewMode === "deck" ? "flex" : "block";
-    stage.classList.toggle("deck-mode", viewMode === "deck");
+    syncStageDeckClass();
 
     const fab = document.getElementById("vadFabCompose");
     if (fab) {
@@ -1704,7 +1807,7 @@
     const resp = await postGas({
       action: "vs_profile_upsert",
       uid: profile.uid, username: profile.username, name: profile.name, role: profile.role,
-      position: profile.position, district: (parts[0] || "").trim(),
+      position: profile.position, crops: profile.crops || "", district: (parts[0] || "").trim(),
       state: (parts[1] || "RJ").trim(), avatar: profile.avatar,
       whatsapp: profile.whatsapp, linkedin: profile.linkedin,
       youtube: profile.youtube, social: profile.social, pinHash: pHash
@@ -1714,7 +1817,13 @@
       try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
       renderFeed();
       if (typeof showToast === "function") showToast(`Assigned available handle @${profile.username}`);
-    } else if (resp && resp.ok && resp.verified) {
+    } else if (resp && resp.ok) {
+      if (resp.uid && resp.uid !== profile.uid) profile.uid = resp.uid;
+      if (resp.username) profile.username = resp.username;
+      if (resp.verified) profile.verified = true;
+      try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
+      renderFeed();
+    } else if (false) {
       profile.verified = true;
       try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
       renderFeed();
@@ -2403,35 +2512,68 @@
     }
     (window._vsRemoteDirectory || []).forEach(u => {
       if (u && u.uid && !blockedUids.includes(u.uid) && !map[u.uid]) {
+        const fx = FIXED_SEED_HANDLES[u.uid];
         map[u.uid] = {
           uid: u.uid,
-          username: normalizeHandle(u.username || "", u.name, u.uid),
+          username: fx ? fx.username : normalizeHandle(u.username || "", u.name, u.uid),
           name: u.name, role: u.role || "farmer",
-          position: u.position || "", location: [u.district, u.state].filter(Boolean).join(", ") || "India",
+          position: u.position || "",
+          location: u.location || [u.district, u.state].filter(Boolean).join(", ") || "India",
           avatar: u.avatar || PRESET_AVATARS[0], verified: Boolean(u.verified),
           whatsapp: u.whatsapp || "", linkedin: u.linkedin || "",
-          youtube: u.youtube || "", social: u.social || "", crops: ""
+          youtube: u.youtube || "", social: u.social || "",
+          crops: u.crops || (fx ? fx.crops : "")
         };
       }
     });
     posts.forEach(p => {
       if (!p || !p.uid || blockedUids.includes(p.uid)) return;
+      const fx = FIXED_SEED_HANDLES[p.uid];
       if (!map[p.uid]) {
         map[p.uid] = {
           uid: p.uid,
-          username: normalizeHandle(p.username || "", p.authorName, p.uid),
+          username: fx ? fx.username : normalizeHandle(p.username || "", p.authorName, p.uid),
           name: p.authorName, role: p.role || "farmer",
           position: p.position || "", location: p.location || "India",
           avatar: p.authorAvatar || PRESET_AVATARS[0], verified: Boolean(p.verified),
           whatsapp: p.socials?.whatsapp || "", linkedin: p.socials?.linkedin || "",
           youtube: p.socials?.youtube || "", social: p.socials?.social || "",
-          crops: p.cropTag || ""
+          crops: (fx && fx.crops) || p.cropTag || ""
         };
-      } else if (p.cropTag && !String(map[p.uid].crops || "").includes(p.cropTag)) {
+      } else if (p.cropTag && !String(map[p.uid].crops || "").toLowerCase().includes(String(p.cropTag).toLowerCase())) {
         map[p.uid].crops = [map[p.uid].crops, p.cropTag].filter(Boolean).join(", ");
       }
     });
     return Object.values(map);
+  }
+
+  function searchPeersLocal(rawQ, roleFilt) {
+    const q = String(rawQ || "").trim().toLowerCase().replace(/^@+/, "");
+    const rf = String(roleFilt || "all").toLowerCase();
+    return collectKnownPeers().filter(m => {
+      if (rf && rf !== "all" && String(m.role || "").toLowerCase() !== rf) return false;
+      if (!q) return true;
+      const h = normalizeHandle(m.username, m.name, m.uid);
+      const hay = `${h} ${m.name || ""} ${m.role || ""} ${m.position || ""} ${m.location || ""} ${m.crops || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  async function triggerRemoteUserSearchQuiet(queryStr) {
+    if (!navigator.onLine || !queryStr || queryStr.length < 2) return;
+    try {
+      const res = await postGas({ action: "vs_user_search", q: queryStr }, 9000);
+      if (res && res.ok && Array.isArray(res.users) && res.users.length) {
+        const curDir = Array.isArray(window._vsRemoteDirectory) ? window._vsRemoteDirectory : [];
+        const byUid = {};
+        curDir.concat(res.users).forEach(u => { if (u && u.uid) byUid[u.uid] = u; });
+        window._vsRemoteDirectory = Object.values(byUid);
+        try { localStorage.setItem(VS_DIR_KEY, JSON.stringify(window._vsRemoteDirectory)); } catch (e) {}
+        if (isVadActive && (activeFilter === "peers" || activeFilter === "inbox")) {
+          renderPeersDirectoryOnly();
+        }
+      }
+    } catch (e) {}
   }
 
   function findPeerByHandleOrUid(key) {
@@ -2600,13 +2742,6 @@
     if (!rail) return;
     const isHi = getLang() === "hi";
 
-    const viewToggleHtml = `
-      <div class="vs-view-seg" role="group" aria-label="View Mode">
-        <button type="button" class="vs-vseg-btn ${viewMode === "feed" ? "on" : ""}" data-vmode="feed" title="Feed">${ic("feed", 13)} <span>${isHi ? "फ़ीड" : "Feed"}</span></button>
-        <button type="button" class="vs-vseg-btn ${viewMode === "deck" ? "on" : ""}" data-vmode="deck" title="3D Card">${ic("flip", 13)} <span>3D</span></button>
-      </div>
-    `;
-
     const pillsHtml = FILTERS.map(f => {
       const cnt = countForFilter(f.id);
       const showCnt = (f.id === "videos" || f.id === "pinned") && cnt > 0;
@@ -2616,15 +2751,15 @@
       </button>`;
     }).join("");
 
-    rail.innerHTML = viewToggleHtml + pillsHtml +
+    rail.innerHTML = pillsHtml +
       `<button type="button" class="nsync-chip ${syncing ? "busy" : ""}" id="vsSyncChip" title="Live Sync">${ic("refresh", 13, "nsync-ico")}</button>`;
 
-    rail.querySelectorAll("[data-vmode]").forEach(b => b.addEventListener("click", () => setViewMode(b.getAttribute("data-vmode"))));
     rail.querySelectorAll("[data-vf]").forEach(b => {
       b.addEventListener("click", () => {
         activeFilter = b.getAttribute("data-vf");
         filterMemberUid = "";
         deckIdx = 0;
+        syncStageDeckClass();
         renderFilterRail();
         renderFeed();
       });
@@ -2636,12 +2771,8 @@
     const filtered = posts.filter(p => {
       if (!p || blockedUids.includes(p.uid)) return false;
       if (filterMemberUid && p.uid !== filterMemberUid) return false;
-      if (activeFilter === "music")  return Boolean(p.musicTrack);
-      if (activeFilter === "polls")  return Boolean(p.poll);
       if (activeFilter === "videos") return p.mediaType === "video";
       if (activeFilter === "pinned") return Boolean(engaged.pinned[p.id] || p.globalPinned);
-      if (activeFilter === "advice") return p.intent === "advice";
-      if (["expert", "farmer", "dealer", "student"].includes(activeFilter)) return p.role === activeFilter;
       return true;
     });
 
@@ -2656,14 +2787,193 @@
     });
   }
 
-  /* ---------------- Ultra-Clean, Zero-Bulk Post Card (Feed & 3D Card) ---------------- */
+  /* ---------------- Clearly Popped-Out Floating Engagement & Discussion Box ---------------- */
+  function openEngageBox(postId) {
+    const p = posts.find(x => x.id === postId);
+    if (!p) return;
+    engageModalPostId = postId;
+    renderEngageBoxContent();
+    document.getElementById("vsEngageSheet")?.classList.add("open");
+    setTimeout(() => document.getElementById("vsPopReplyInp")?.focus(), 90);
+  }
+
+  function closeEngageBox() {
+    engageModalPostId = "";
+    document.getElementById("vsEngageSheet")?.classList.remove("open");
+  }
+
+  function renderEngageBoxContent() {
+    const host = document.getElementById("vsEngageHost");
+    const p = posts.find(x => x.id === engageModalPostId);
+    if (!host || !p) return;
+    const isHi = getLang() === "hi";
+    const handle = normalizeHandle(p.username, p.authorName, p.uid);
+    const liked = Boolean(engaged.liked[p.id]);
+    const isMe = Boolean(profile && profile.uid === p.uid);
+    const cmts = (p.comments || []).slice().sort((a, b) => (Boolean(b.isSolution) - Boolean(a.isSolution)));
+
+    const quickEmojis = [
+      { key: "heart", em: "❤️", lbl: isHi ? "पसंद" : "Love" },
+      { key: "fire",  em: "🔥", lbl: isHi ? "दमदार" : "Lit" },
+      { key: "field", em: "🌱", lbl: isHi ? "आज़माया" : "Tested" },
+      { key: "clap",  em: "🎯", lbl: isHi ? "सटीक" : "Spot-On" }
+    ];
+
+    const rx = p.reactions || { heart: p.likes || 0, field: 0, fire: 0, clap: 0 };
+    const emojiBarHtml = quickEmojis.map(item => {
+      const on = item.key === "heart" ? liked : Boolean(engaged.reacts[p.id + "::" + item.key]);
+      const val = item.key === "heart" ? Number(p.likes || 0) : Number(rx[item.key] || 0);
+      return `<button type="button" class="vs-pop-emo ${on ? "on" : ""}" data-pop-rx="${esc(item.key)}">
+        <span>${item.em}</span><b>${fmtCount(val)}</b><small>${esc(item.lbl)}</small>
+      </button>`;
+    }).join("");
+
+    const quickChipsHtml = QUICK_REPLIES.map(qr => {
+      const lbl = isHi ? qr.hi : qr.en;
+      return `<button type="button" class="vs-qreply-chip" data-pop-qtxt="${esc(lbl)}">${esc(lbl)}</button>`;
+    }).join("");
+
+    const cmtsHtml = cmts.map(c => {
+      const ch = normalizeHandle(c.username, c.authorName, c.uid);
+      return `
+        <div class="vs-pop-cmt ${c.isSolution ? "solution" : ""}">
+          <img src="${esc(c.authorAvatar || PRESET_AVATARS[0])}" alt="" data-pop-open-uid="${esc(c.uid)}">
+          <div style="min-width:0;flex:1">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:.74rem">
+                <strong style="cursor:pointer;color:#0f172a" data-pop-open-uid="${esc(c.uid)}">${esc(c.authorName)}</strong>
+                ${c.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
+                <span style="color:#2563eb;font-weight:750;font-size:.68rem">@${esc(ch)}</span>
+                ${c.isSolution ? `<span class="vs-sol-pill">✓ ${isHi ? "समाधान" : "Solution"}</span>` : ""}
+              </div>
+              <div style="display:flex;gap:8px;font-size:.65rem;font-weight:800">
+                <button type="button" style="border:none;background:none;color:#059669;cursor:pointer" data-pop-sol="${esc(c.id)}">✓</button>
+                <button type="button" style="border:none;background:none;color:#2563eb;cursor:pointer" data-pop-tag="${esc(ch)}">↩</button>
+                ${(profile && profile.uid === c.uid) ? `<button type="button" style="border:none;background:none;color:#dc2626;cursor:pointer" data-pop-del="${esc(c.id)}">✕</button>` : ""}
+              </div>
+            </div>
+            <div style="font-size:.79rem;line-height:1.45;color:#1e293b;margin-top:3px">${formatBodyHtml(locText(c.text))}</div>
+          </div>
+        </div>`;
+    }).join("");
+
+    host.innerHTML = `
+      <div class="vs-pop-hdr">
+        <div style="display:flex;align-items:center;gap:9px;min-width:0">
+          <img src="${esc(p.authorAvatar || PRESET_AVATARS[0])}" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #60a5fa">
+          <div style="min-width:0">
+            <div style="font-size:.86rem;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.authorName)} <span style="color:#93c5fd;font-size:.72rem">@${esc(handle)}</span></div>
+            <div style="font-size:.7rem;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(locText(p.text).slice(0, 70))}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          ${!isMe ? `<button type="button" class="vs-pop-dm-pill" id="vsPopDirectDmBtn">${ic("mail", 13)} <span>${isHi ? "चैट" : "DM"}</span></button>` : ""}
+          <button type="button" class="vs-pop-close" id="vsPopCloseBtn">${ic("close", 15)}</button>
+        </div>
+      </div>
+
+      <!-- Popped-Out 4-Tile Reaction Bar -->
+      <div class="vs-pop-emo-grid">${emojiBarHtml}</div>
+
+      <!-- Discussion Stream -->
+      <div class="vs-pop-stream" id="vsPopStreamBox">
+        ${cmtsHtml || `<div class="vs-pop-empty">${ic("comment", 26)}<div>${isHi ? "इस पोस्ट पर अपनी राय या सवाल लिखें" : "Be the first to share a reply or field tip"}</div></div>`}
+      </div>
+
+      <!-- 1-Tap Quick Agronomic Replies -->
+      <div class="vs-quick-chips" style="padding:0 2px">${quickChipsHtml}</div>
+
+      <!-- Popped-Out High-Contrast Reply Capsule -->
+      <div class="vs-pop-composer">
+        <input type="text" id="vsPopReplyInp" placeholder="${isHi ? "जवाब लिखें (@ से टैग करें)..." : "Write a reply (type @ to tag)..."}" maxlength="600">
+        <button type="button" class="vs-pop-send-btn" id="vsPopSendBtn">${ic("send", 15)} <span>${isHi ? "भेजें" : "Post"}</span></button>
+      </div>
+    `;
+
+    document.getElementById("vsPopCloseBtn")?.addEventListener("click", closeEngageBox);
+    document.getElementById("vsPopDirectDmBtn")?.addEventListener("click", () => {
+      closeEngageBox();
+      const peer = findPeerByHandleOrUid(p.uid);
+      if (peer && typeof window.fpOpenDirectChatWith === "function") window.fpOpenDirectChatWith(peer);
+    });
+
+    host.querySelectorAll("[data-pop-rx]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const rk = btn.getAttribute("data-pop-rx");
+        if (rk === "heart") toggleLike(p.id, null, true);
+        else toggleSignalReaction(p.id, rk);
+        renderEngageBoxContent();
+      });
+    });
+
+    host.querySelectorAll("[data-pop-qtxt]").forEach(chip => {
+      chip.addEventListener("click", () => {
+        submitInlineComment(p.id, chip.getAttribute("data-pop-qtxt"), "");
+        renderEngageBoxContent();
+      });
+    });
+
+    host.querySelectorAll("[data-pop-open-uid]").forEach(el => {
+      el.addEventListener("click", () => {
+        const uid = el.getAttribute("data-pop-open-uid");
+        closeEngageBox();
+        openMemberCard(uid);
+      });
+    });
+
+    host.querySelectorAll("[data-pop-tag]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const inp = document.getElementById("vsPopReplyInp");
+        if (inp) { inp.value = `@${btn.getAttribute("data-pop-tag")} `; inp.focus(); }
+      });
+    });
+
+    host.querySelectorAll("[data-pop-sol]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cid = btn.getAttribute("data-pop-sol");
+        const c = (p.comments || []).find(x => x.id === cid);
+        if (c) {
+          c.isSolution = !c.isSolution;
+          saveLocalPosts();
+          renderEngageBoxContent();
+          renderFeed();
+          postGas({ action: "vs_engage", kind: "mark_solution", postId: p.id, commentId: cid });
+        }
+      });
+    });
+
+    host.querySelectorAll("[data-pop-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        deleteOwnComment(p.id, btn.getAttribute("data-pop-del"));
+        renderEngageBoxContent();
+      });
+    });
+
+    const popInp = document.getElementById("vsPopReplyInp");
+    popInp?.addEventListener("keyup", () => handleMentionKeyup(popInp));
+    const sendNow = () => {
+      const val = (popInp?.value || "").trim();
+      if (!val) return;
+      hideMentionPicker();
+      submitInlineComment(p.id, val, "");
+      renderEngageBoxContent();
+      const sb = document.getElementById("vsPopStreamBox");
+      if (sb) sb.scrollTop = sb.scrollHeight;
+    };
+    document.getElementById("vsPopSendBtn")?.addEventListener("click", sendNow);
+    popInp?.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); sendNow(); }
+    });
+  }
+
+  /* ---------------- Modern Card Builder (Feed & 3D Deck) ---------------- */
   function buildPostCardHtml(p, isHi, isDeckMode) {
     const rm = roleMeta(p.role);
     const handle = normalizeHandle(p.username, p.authorName, p.uid);
     const liked = Boolean(engaged.liked[p.id]);
     const pinned = Boolean(engaged.pinned[p.id]);
     const reposted = Boolean(engaged.reposted[p.id]);
-    const isMe = profile && profile.uid === p.uid;
+    const isMe = Boolean(profile && profile.uid === p.uid);
     const isFollowing = Boolean(engaged.followed[p.uid]);
 
     let inlineCropHtml = "";
@@ -2679,7 +2989,7 @@
     }
 
     const bodyStr = locText(p.text);
-    const clampLim = isDeckMode ? 220 : 165;
+    const clampLim = isDeckMode ? 240 : 175;
     const isLong = bodyStr.length > clampLim && !expandedTextIds[p.id];
     const bodyHtml = bodyStr ? `
       <div class="vs-text-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
@@ -2703,7 +3013,7 @@
         const rKind = p.mediaUrl.replace("canvas_reel://", "");
         mediaHtml = `
           <div class="vs-media-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
-            <div class="vs-reel-box" style="height:212px">
+            <div class="vs-reel-box" style="height:210px">
               <canvas width="640" height="320" data-reel="${esc(rKind)}" data-sec="${vSec}"></canvas>
               <div class="vs-reel-top">
                 <span class="vs-reel-pill">REEL • ${durClock}</span>
@@ -2717,14 +3027,14 @@
       } else if (extEmb) {
         mediaHtml = `
           <div class="vs-media-wrap">
-            <div class="vs-reel-box" style="height:220px">
+            <div class="vs-reel-box" style="height:216px">
               <iframe src="${esc(extEmb)}" allow="autoplay; encrypted-media" allowfullscreen></iframe>
             </div>
           </div>`;
       } else {
         mediaHtml = `
           <div class="vs-media-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
-            <div class="vs-reel-box" style="height:220px">
+            <div class="vs-reel-box" style="height:216px">
               <video src="${esc(p.mediaUrl)}" data-vs-vid="1" data-max-sec="${vSec}" data-embed-fallback="${esc(p.embedUrl || "")}" muted loop autoplay playsinline></video>
               <div class="vs-reel-top">
                 <span class="vs-reel-pill">REEL • ${durClock}</span>
@@ -2795,7 +3105,7 @@
         <div class="vs-poll-box clean-poll">
           <div class="vs-poll-q">${esc(locText(p.poll.q))}</div>
           ${optsHtml}
-          <div class="vs-poll-foot">${p.poll.opts.reduce((s, o) => s + Number(o.votes || 0), 0)} ${isHi ? "वोट • टैप कर चुनें" : "votes • Tap an option"}</div>
+          <div class="vs-poll-foot">${p.poll.opts.reduce((s, o) => s + Number(o.votes || 0), 0)} ${isHi ? "वोट • टैप कर चुनें" : "votes • Tap to vote"}</div>
           ${hasVoted && p.poll.note ? `<div class="vs-poll-note">${esc(locText(p.poll.note))}</div>` : ""}
         </div>`;
     }
@@ -2808,39 +3118,17 @@
 
     const cmts = (p.comments || []).slice().sort((a, b) => (Boolean(b.isSolution) - Boolean(a.isSolution)));
     const cmtTotal = Math.max(Number(p.commentsCount || 0), cmts.length);
-    const threadOpen = Boolean(openThreadIds[p.id]);
     const topCmt = cmts[0] || null;
 
-    let solPreviewHtml = "";
-    if (!threadOpen && topCmt) {
-      const cHandle = normalizeHandle(topCmt.username, topCmt.authorName, topCmt.uid);
-      solPreviewHtml = `
-        <div class="vs-clean-preview" data-toggle-thread="${esc(p.id)}">
-          <span class="vs-cp-txt">${topCmt.isSolution ? `<b style="color:#059669">✓</b> ` : ""}<b>@${esc(cHandle)}</b> ${esc(locText(topCmt.text))}</span>
-        </div>`;
-    }
-
-    const cmtsListHtml = cmts.map(c => {
-      const ch = normalizeHandle(c.username, c.authorName, c.uid);
-      return `
-        <div class="vs-cmt-item ${c.parentId ? "is-reply" : ""} ${c.isSolution ? "solution" : ""}">
-          <div class="vs-av-ring sm role-${esc(c.role)}" data-open-uid="${esc(c.uid)}"><img class="vs-av-img" src="${esc(c.authorAvatar || PRESET_AVATARS[0])}" alt=""></div>
-          <div style="min-width:0;flex:1">
-            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:.72rem">
-              <strong style="cursor:pointer" data-open-uid="${esc(c.uid)}">${esc(c.authorName)}</strong>
-              ${c.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
-              <span style="color:#64748b;font-size:.67rem">@${esc(ch)}</span>
-              ${c.isSolution ? `<span class="vs-sol-pill">✓</span>` : ""}
-            </div>
-            <div style="font-size:.76rem;line-height:1.42;color:#1e293b;margin-top:2px">${formatBodyHtml(locText(c.text))}</div>
-            <div style="display:flex;gap:12px;margin-top:3px;font-size:.64rem;font-weight:750;color:#64748b">
-              <button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#64748b" data-cmt-reply="${esc(p.id)}" data-cmt-handle="${esc(ch)}">${isHi ? "जवाब" : "Reply"}</button>
-              <button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#059669" data-cmt-sol="${esc(p.id)}::${esc(c.id)}">✓ ${isHi ? "उपयोगी" : "Helpful"}</button>
-              ${(profile && profile.uid === c.uid) ? `<button type="button" style="border:none;background:none;cursor:pointer;font-weight:750;color:#dc2626" data-cmt-del="${esc(p.id)}::${esc(c.id)}">${isHi ? "हटाएं" : "Delete"}</button>` : ""}
-            </div>
-          </div>
-        </div>`;
-    }).join("");
+    const engageTriggerStripHtml = `
+      <div class="vs-popout-trigger" data-open-engage="${esc(p.id)}">
+        <div class="vs-pt-left">
+          ${topCmt
+            ? `${topCmt.isSolution ? `<span class="vs-sol-pill">✓</span>` : ic("comment", 13)} <b>@${esc(normalizeHandle(topCmt.username, topCmt.authorName, topCmt.uid))}:</b> <span>${esc(locText(topCmt.text))}</span>`
+            : `${ic("comment", 13)} <span>${isHi ? "टिप्पणी लिखें या चर्चा खोलें..." : "Add a reply or join the discussion..."}</span>`}
+        </div>
+        <span class="vs-pt-cta">${cmtTotal > 0 ? `${cmtTotal} ${isHi ? "चर्चा" : "Replies"} ↗` : (isHi ? "जवाब ↗" : "Reply ↗")}</span>
+      </div>`;
 
     const headerAndBodyHtml = `
       ${ribbonHtml}
@@ -2892,33 +3180,33 @@
       ${quoteHtml}
     `;
 
+    /* Clearly Popped-Out Elevated Engagement Dock + Pop-Out Discussion Box Trigger */
     const footerHtml = `
-      <div>
-        <div class="vs-clean-footer">
-          <div class="vs-cf-left">
-            <button type="button" class="vs-cact ${liked ? "liked" : ""}" data-act-like="${esc(p.id)}" title="Like">${ic(liked ? "heartFill" : "heart", 17)} <span>${fmtCount(p.likes)}</span></button>
-            <button type="button" class="vs-cact ${threadOpen ? "on" : ""}" data-toggle-thread="${esc(p.id)}" title="Replies">${ic("comment", 17)} <span>${cmtTotal}</span></button>
-            <button type="button" class="vs-cact ${reposted ? "reposted" : ""}" data-act-repost="${esc(p.id)}" title="Repost">${ic("repost", 17)} <span>${fmtCount(p.reposts)}</span></button>
-            <button type="button" class="vs-cact" data-act-share="${esc(p.id)}" title="Share">${ic("share", 16)}</button>
-          </div>
-          <span class="vs-cf-views"><span data-imp-cnt>${fmtCount(p.impressions)}</span> ${isHi ? "व्यूज़" : "views"}</span>
+      <div class="vs-card-engage-zone">
+        <div class="vs-popped-dock">
+          <button type="button" class="vs-pbtn ${liked ? "liked" : ""}" data-act-like="${esc(p.id)}" title="Like">
+            ${ic(liked ? "heartFill" : "heart", 16)} <span>${fmtCount(p.likes)}</span>
+          </button>
+          <button type="button" class="vs-pbtn discuss" data-open-engage="${esc(p.id)}" title="Open Discussion Box">
+            ${ic("comment", 16)} <span>${cmtTotal}</span>
+          </button>
+          <button type="button" class="vs-pbtn ${reposted ? "reposted" : ""}" data-act-repost="${esc(p.id)}" title="Repost">
+            ${ic("repost", 16)} <span>${fmtCount(p.reposts)}</span>
+          </button>
+          ${!isMe ? `<button type="button" class="vs-pbtn dm" data-dm-uid="${esc(p.uid)}" title="Message Author">${ic("mail", 15)} <span>${isHi ? "चैट" : "DM"}</span></button>` : ""}
+          <button type="button" class="vs-pbtn" data-act-share="${esc(p.id)}" title="Share">
+            ${ic("share", 15)}
+          </button>
         </div>
-
-        ${solPreviewHtml}
-
-        <div class="vs-thread-wrap ${threadOpen ? "open" : ""}">
-          ${cmtsListHtml ? `<div class="vs-cmt-list">${cmtsListHtml}</div>` : ""}
-          <div class="vs-inline-reply">
-            <input type="text" class="vs-reply-inp" data-cmt-inp="${esc(p.id)}" placeholder="${isHi ? "जवाब लिखें..." : "Write a reply..."}" maxlength="600">
-            <button type="button" class="vs-reply-send" data-cmt-send="${esc(p.id)}" aria-label="Send">${ic("send", 14)}</button>
-          </div>
-        </div>
+        ${engageTriggerStripHtml}
       </div>
     `;
 
     if (isDeckMode) {
       return `
-        <article class="vs-card clean-card" data-post-id="${esc(p.id)}">
+        <article class="vs-card clean-card vs-3d-front" data-post-id="${esc(p.id)}">
+          <div class="vs-3d-shine"></div>
+          <div class="vs-3d-stamp"></div>
           <div class="vs-deck-body-scroll">${headerAndBodyHtml}</div>
           ${footerHtml}
         </article>`;
@@ -2930,13 +3218,17 @@
     if (activeFilter !== "all" || filterMemberUid) return "";
     const myAv = (profile && profile.avatar) || PRESET_AVATARS[0];
     const myRole = (profile && profile.role) || "farmer";
+    const myH = (profile && profile.name) ? ("@" + normalizeHandle(profile.username, profile.name, profile.uid)) : (isHi ? "@प्रोफ़ाइल बनाएं" : "Claim @handle");
     return `
       <section class="vs-slim-comp clean-comp">
-        <div class="vs-av-ring sm role-${esc(myRole)}" id="vsSlimAvBtn" title="My @Profile">
+        <div class="vs-av-ring sm role-${esc(myRole)}" id="vsSlimAvBtn" title="${esc(myH)}">
           <img class="vs-av-img" src="${esc(myAv)}" alt="">
         </div>
         <button type="button" class="vs-slim-trigger" id="vsQuickTextTrigger">
-          ${isHi ? "अपना अनुभव, सवाल या रील लिखें..." : "Share a field update, question, or Reel..."}
+          ${isHi ? "अपडेट, रील या सवाल लिखें..." : "Share an update, Reel, or question..."}
+        </button>
+        <button type="button" class="vs-comp-pill-cta" id="vsQuickPeerSearchBtn" style="background:#eff6ff;color:#1d4ed8;box-shadow:none;border:1px solid #bfdbfe" title="Search People">
+          ${ic("users", 14)}
         </button>
         <button type="button" class="vs-comp-pill-cta" id="vsQuickPostCta">
           ${ic("plus", 14)} <span>${isHi ? "पोस्ट" : "Post"}</span>
@@ -2944,16 +3236,94 @@
       </section>`;
   }
 
-  /* ---------------- Main Renderer (Feed, Flip Deck & Peers Directory) ---------------- */
+  /* ---------------- Searchable Peer Directory Renderer ---------------- */
+  function renderPeersDirectoryOnly() {
+    const listHost = document.getElementById("vsPeersResultsHost");
+    if (!listHost) return;
+    const isHi = getLang() === "hi";
+    const matched = searchPeersLocal(peerSearchQuery, peerRoleFilter);
+    const myDist = (document.getElementById("dist")?.value || "Jaipur").toLowerCase();
+
+    if (!matched.length) {
+      listHost.innerHTML = `<div class="vs-card" style="padding:26px;text-align:center;color:var(--mut);font-size:.82rem">
+        ${isHi ? "कोई सदस्य नहीं मिला — दूसरा @username, नाम या शहर खोजें।" : "No matching members — try another @username, name, role, or crop."}
+      </div>`;
+      return;
+    }
+
+    listHost.innerHTML = matched.map(m => {
+      const isMe = Boolean(profile && profile.uid === m.uid);
+      const rm = roleMeta(m.role);
+      const handle = normalizeHandle(m.username, m.name, m.uid);
+      const karma = computeMemberKarma(m.uid);
+      const isFol = Boolean(engaged.followed[m.uid]);
+      const sameDist = String(m.location || "").toLowerCase().includes(myDist);
+      const cTags = String(m.crops || "")
+        .split(",").map(x => x.trim()).filter(Boolean).slice(0, 3)
+        .map(c => `<span class="vs-pcrop-tag">🌱 ${esc(c)}</span>`).join("");
+
+      return `
+        <article class="vs-modern-pcard">
+          <div class="vs-mpc-top" data-open-uid="${esc(m.uid)}">
+            <div class="vs-av-ring lg role-${esc(m.role)}">
+              <img class="vs-av-img" src="${esc(m.avatar || PRESET_AVATARS[0])}" alt="">
+              <span class="vs-presence-dot"></span>
+            </div>
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+                <strong style="font-size:.9rem;color:#0f172a">${esc(m.name)}</strong>
+                ${m.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
+                <span class="vs-role-chip role-${esc(m.role)}">${rm.icon} ${isHi ? rm.hi : rm.en}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;margin-top:2px;flex-wrap:wrap">
+                <span class="vs-handle-tag">@${esc(handle)}</span>
+                <span style="font-size:.67rem;color:#64748b">📍 ${esc(m.location || "India")}</span>
+                ${sameDist && !isMe ? `<span style="font-size:.62rem;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:99px;font-weight:800">${isHi ? "नज़दीक" : "Nearby"}</span>` : ""}
+              </div>
+              <div style="font-size:.73rem;color:#334155;margin-top:3px;font-weight:600">${esc(m.position || "")}</div>
+            </div>
+          </div>
+          ${cTags ? `<div class="vs-peer-crops" style="margin-top:7px">${cTags}</div>` : ""}
+          <div class="vs-mpc-acts">
+            ${isMe
+              ? `<button type="button" class="vs-mpc-btn" id="vsPeerEditSelfBtn">${ic("edit", 14)} <span>${isHi ? "प्रोफ़ाइल बदलें" : "Edit @Profile"}</span></button>
+                 <button type="button" class="vs-mpc-btn pri" data-share-idcard="${esc(m.uid)}">${ic("share", 14)} <span>${isHi ? "प्रोफ़ाइल शेयर" : "Share @Profile"}</span></button>`
+              : `<button type="button" class="vs-mpc-btn pri" data-dm-uid="${esc(m.uid)}">${ic("mail", 14)} <span>${isHi ? "संदेश भेजें" : "Message"}</span></button>
+                 <button type="button" class="vs-mpc-btn ${isFol ? "on" : ""}" data-follow-uid="${esc(m.uid)}">${ic(isFol ? "check" : "plus", 14)} <span>${isFol ? (isHi ? "जुड़े" : "Following") : (isHi ? "जुड़ें" : "Follow")}</span></button>
+                 <button type="button" class="vs-mpc-btn" data-wave-peer="${esc(m.uid)}" title="Wave">👋</button>`}
+          </div>
+        </article>`;
+    }).join("");
+
+    document.getElementById("vsPeerEditSelfBtn")?.addEventListener("click", openIdentityModal);
+    listHost.querySelectorAll("[data-open-uid]").forEach(el => el.addEventListener("click", () => openMemberCard(el.getAttribute("data-open-uid"))));
+    listHost.querySelectorAll("[data-follow-uid]").forEach(b => b.addEventListener("click", () => toggleFollowMember(b.getAttribute("data-follow-uid"))));
+    listHost.querySelectorAll("[data-wave-peer]").forEach(b => b.addEventListener("click", () => {
+      const target = matched.find(x => x.uid === b.getAttribute("data-wave-peer"));
+      if (target && typeof window.sendRealtimePeerWave === "function") window.sendRealtimePeerWave(target);
+    }));
+    listHost.querySelectorAll("[data-dm-uid]").forEach(b => b.addEventListener("click", () => {
+      const target = matched.find(x => x.uid === b.getAttribute("data-dm-uid"));
+      if (target && typeof window.fpOpenDirectChatWith === "function") window.fpOpenDirectChatWith(target);
+    }));
+    listHost.querySelectorAll("[data-share-idcard]").forEach(b => b.addEventListener("click", () => {
+      const target = matched.find(x => x.uid === b.getAttribute("data-share-idcard"));
+      if (target && typeof window.shareMemberIdentityCard === "function") window.shareMemberIdentityCard(target, computeMemberKarma(target.uid));
+    }));
+  }
+
+  /* ---------------- Main Renderer (Feed, 3D Cards, Reels, Searchable Peers & Inbox) ---------------- */
   function renderFeed() {
     const stage = document.getElementById("vadSambadStage");
     if (!stage) return;
-    stopAllCanvasAndVideos(); if (window.fpCommunityReels && window.fpCommunityReels.stop) window.fpCommunityReels.stop();
+    stopAllCanvasAndVideos();
+    if (window.fpCommunityReels && window.fpCommunityReels.stop) window.fpCommunityReels.stop();
     const isHi = getLang() === "hi";
 
+    syncStageDeckClass();
     stage.classList.toggle("reels-mode", activeFilter === "videos" && Boolean(window.fpCommunityReels));
 
-    /* MODE REELS: TOP-DOWN VERTICAL SWIPE & LIVE EXPRESSIONS INSIDE COMMUNITY ONLY */
+    /* 1. MODE REELS */
     if (activeFilter === "videos" && window.fpCommunityReels && typeof window.fpCommunityReels.renderStage === "function") {
       window.fpCommunityReels.renderStage(stage, {
         isHi: () => isHi,
@@ -2970,7 +3340,7 @@
         openRepost: openRepostPrompt,
         sharePost: sharePost,
         openCompose: mode => openComposeModal(mode || "video"),
-        switchFilter: fId => { activeFilter = fId; renderFilterRail(); renderFeed(); },
+        switchFilter: fId => { activeFilter = fId; syncStageDeckClass(); renderFilterRail(); renderFeed(); },
         submitComment: (pid, txt) => submitInlineComment(pid, txt, ""),
         recordImpression: pid => {
           if (!pid || seenSessionImpressions[pid]) return;
@@ -2982,7 +3352,7 @@
       return;
     }
 
-    /* MODE INBOX: 1-ON-1 DIRECT MESSAGES & INDIVIDUAL CONTACTS */
+    /* 2. MODE MESSAGES (1-on-1 Direct Inbox with Live Search) */
     if (activeFilter === "inbox") {
       if (typeof window.fpRenderInlineInbox === "function") {
         window.fpRenderInlineInbox(stage, isHi);
@@ -2990,128 +3360,110 @@
       }
     }
 
-    /* MODE PEERS: GLOBAL @USERNAME PEER DIRECTORY */
+    /* 3. MODE PEERS (Searchable @username & Role Directory) */
     if (activeFilter === "peers") {
-      const peers = collectKnownPeers();
-      const myDist = (document.getElementById("dist")?.value || "Jaipur").toLowerCase();
-      const myCrop = (typeof cropId !== "undefined" ? String(cropId) : "mustard").toLowerCase();
-
-      const peerCardsHtml = peers.map(m => {
-        const isMe = Boolean(profile && profile.uid === m.uid);
-        const rm = roleMeta(m.role);
-        const handle = normalizeHandle(m.username, m.name, m.uid);
-        const karma = computeMemberKarma(m.uid);
-        const isFol = Boolean(engaged.followed[m.uid]);
-        const sameDist = String(m.location || "").toLowerCase().includes(myDist);
-        const sameCrop = String(m.crops || m.position || "").toLowerCase().includes(myCrop);
-        const matchTag = isMe
-          ? (isHi ? "✨ आप" : "✨ You")
-          : (sameDist ? `📍 ${isHi ? "नज़दीकी क्षेत्र" : "Nearby Belt"}` : (sameCrop ? `🎯 ${isHi ? "समान फ़सल" : "Crop Match"}` : `⚡ ${fmtCount(karma)} ${isHi ? "प्रभाव" : "Impact"}`));
-        const cTags = String(m.crops || "")
-          .split(",").map(x => x.trim()).filter(Boolean).slice(0, 3)
-          .map(c => `<span class="vs-pcrop-tag">🌱 ${esc(c)}</span>`).join("");
-
-        return `
-          <article class="vs-peer-card">
-            <div class="vs-peer-banner role-${esc(m.role)}">
-              <span class="vs-peer-match">${esc(matchTag)}</span>
-            </div>
-            <div class="vs-peer-main">
-              <div class="vs-peer-top">
-                <div class="vs-av-ring lg role-${esc(m.role)}" data-open-uid="${esc(m.uid)}">
-                  <img class="vs-av-img" src="${esc(m.avatar || PRESET_AVATARS[0])}" alt="">
-                  <span class="vs-presence-dot"></span>
-                  <span class="vs-av-emblem">${rm.icon}</span>
-                </div>
-                <span class="vs-role-chip role-${esc(m.role)}">${rm.icon} ${isHi ? rm.hi : rm.en}</span>
-              </div>
-              <div>
-                <div style="font-size:.92rem;font-weight:850;color:var(--txt);cursor:pointer;display:flex;align-items:center;gap:5px;flex-wrap:wrap" data-open-uid="${esc(m.uid)}">
-                  <span>${esc(m.name)}</span>
-                  ${m.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
-                  <span class="vs-handle-tag">@${esc(handle)}</span>
-                </div>
-                <div style="font-size:.73rem;color:var(--txt-2);font-weight:650;margin-top:2px">${esc(m.position)}</div>
-                <div style="font-size:.66rem;color:var(--mut);margin-top:2px">📍 ${esc(m.location || "India")}</div>
-              </div>
-              ${cTags ? `<div class="vs-peer-crops">${cTags}</div>` : ""}
-              ${buildSocialChipsHtml(m, true)}
-              ${isMe
-                ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px">
-                     <button type="button" class="dbtn" style="height:33px;font-size:.72rem" id="vsPeerEditSelfBtn">✏️ ${isHi ? "प्रोफ़ाइल बदलें" : "Edit Profile"}</button>
-                     <button type="button" class="dbtn share" style="height:33px;font-size:.72rem" data-share-idcard="${esc(m.uid)}">📤 ${isHi ? "प्रोफ़ाइल शेयर" : "Share Profile"}</button>
-                   </div>`
-                : `<div class="vs-peer-actions">
-                     <button type="button" class="dbtn" style="height:33px;font-size:.71rem;background:#fefce8;border-color:#fde68a;color:#854d0e;font-weight:800" data-wave-peer="${esc(m.uid)}">👋 ${isHi ? "नमस्ते" : "Wave"}</button>
-                     <button type="button" class="dbtn share" style="height:33px;font-size:.71rem" data-dm-uid="${esc(m.uid)}">✉️ ${isHi ? "संदेश" : "Message"}</button>
-                     <button type="button" class="dbtn ${isFol ? "bm-on" : ""}" style="height:33px;font-size:.71rem" data-follow-uid="${esc(m.uid)}">${isFol ? (isHi ? "✓ जुड़े" : "✓ Following") : (isHi ? "+ जुड़ें" : "+ Follow")}</button>
-                   </div>`}
-            </div>
-          </article>`;
-      }).join("");
+      const rolePills = [{ id: "all", en: "All", hi: "सभी" }].concat(ROLES.map(r => ({ id: r.id, en: `${r.icon} ${r.en}`, hi: `${r.icon} ${r.hi}` })));
+      const myLabel = (profile && profile.name)
+        ? `@${normalizeHandle(profile.username, profile.name, profile.uid)}`
+        : (isHi ? "+ मेरी @प्रोफ़ाइल" : "+ Claim @Profile");
 
       stage.innerHTML = `
         <div class="vs-feed-col">
-          <div class="vs-live-pulse-bar">
-            <div class="vs-pulse-left">
-              <span class="fp-vs-dot"></span>
-              <span class="vs-pulse-txt">🟢 ${isHi ? `${peers.length} ऑनलाइन • साथियों से जुड़ें` : `${peers.length} Online • Connect with peers`}</span>
+          <div class="vs-peer-search-box" data-no-3dswipe="1">
+            <div class="vs-ps-top">
+              <div class="vs-ps-inp-wrap">
+                <span>🔍</span>
+                <input type="search" id="vsPeerSearchInp" value="${esc(peerSearchQuery)}" placeholder="${isHi ? "@username, नाम, शहर या फ़सल खोजें..." : "Search @username, name, city, or crop..."}">
+              </div>
+              <button type="button" class="vs-ps-me-btn" id="vsPeersSetMyIdBtn">${esc(myLabel)}</button>
             </div>
-            <button type="button" class="vs-pulse-btn" id="vsPeersSetMyIdBtn">🪪 ${profile && profile.name ? ("@" + normalizeHandle(profile.username, profile.name, profile.uid)) : (isHi ? "जुड़ें +" : "Claim @")}</button>
+            <div class="vs-ps-roles" id="vsPeerRoleChips">
+              ${rolePills.map(rp => `<button type="button" class="vs-ps-rchip ${peerRoleFilter === rp.id ? "on" : ""}" data-prf="${rp.id}">${esc(isHi ? rp.hi : rp.en)}</button>`).join("")}
+            </div>
           </div>
-          <div class="vs-peers-grid">${peerCardsHtml}</div>
+          <div class="vs-peers-grid" id="vsPeersResultsHost"></div>
         </div>
       `;
+
+      renderPeersDirectoryOnly();
+
       document.getElementById("vsPeersSetMyIdBtn")?.addEventListener("click", () => {
         if (profile && profile.name) openMemberCard(profile.uid);
         else openIdentityModal();
       });
-      document.getElementById("vsPeerEditSelfBtn")?.addEventListener("click", openIdentityModal);
-      stage.querySelectorAll("[data-open-uid]").forEach(el => el.addEventListener("click", () => openMemberCard(el.getAttribute("data-open-uid"))));
-      stage.querySelectorAll("[data-follow-uid]").forEach(b => b.addEventListener("click", () => toggleFollowMember(b.getAttribute("data-follow-uid"))));
-      stage.querySelectorAll("[data-wave-peer]").forEach(b => b.addEventListener("click", () => {
-        const target = peers.find(x => x.uid === b.getAttribute("data-wave-peer"));
-        if (target && typeof window.sendRealtimePeerWave === "function") window.sendRealtimePeerWave(target);
-      }));
-      stage.querySelectorAll("[data-dm-uid]").forEach(b => b.addEventListener("click", () => {
-        const target = peers.find(x => x.uid === b.getAttribute("data-dm-uid"));
-        if (target && typeof window.fpOpenDirectChatWith === "function") window.fpOpenDirectChatWith(target);
-      }));
-      stage.querySelectorAll("[data-share-idcard]").forEach(b => b.addEventListener("click", () => {
-        const target = peers.find(x => x.uid === b.getAttribute("data-share-idcard"));
-        if (target && typeof window.shareMemberIdentityCard === "function") window.shareMemberIdentityCard(target, computeMemberKarma(target.uid));
-      }));
+
+      const psInp = document.getElementById("vsPeerSearchInp");
+      psInp?.addEventListener("input", e => {
+        peerSearchQuery = e.target.value;
+        renderPeersDirectoryOnly();
+        clearTimeout(remoteSearchTimer);
+        const qClean = peerSearchQuery.trim();
+        if (qClean.length >= 2) {
+          remoteSearchTimer = setTimeout(() => triggerRemoteUserSearchQuiet(qClean), 340);
+        }
+      });
+
+      stage.querySelectorAll("[data-prf]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          peerRoleFilter = btn.getAttribute("data-prf");
+          stage.querySelectorAll("[data-prf]").forEach(x => x.classList.toggle("on", x === btn));
+          renderPeersDirectoryOnly();
+        });
+      });
       return;
     }
 
     const list = getVisiblePosts();
 
-    /* MODE FLIP: FULL-VIEWPORT 1-CARD SWIPEABLE FOCUS STAGE */
-    if (viewMode === "deck") {
+    /* 4. MODE 3D CARDS: LAYERED PHYSICAL 3D STACK (Left↔Right & Up↕Down 3D Flip!) */
+    if (activeFilter === "deck3d") {
       if (deckIdx >= list.length) deckIdx = 0;
       if (!list.length) {
-        stage.innerHTML = `<div class="vs-card" style="padding:26px;text-align:center;color:var(--mut);font-size:.84rem;margin:auto">${isHi ? "इस श्रेणी में अभी कोई पोस्ट नहीं है।" : "No posts in this filter yet."}</div>`;
+        stage.innerHTML = `<div class="vs-card" style="padding:26px;text-align:center;color:var(--mut);font-size:.84rem;margin:auto">${isHi ? "अभी कोई कार्ड नहीं है।" : "No cards in deck yet."}</div>`;
         return;
       }
       const curPost = list[deckIdx];
-      const segsHtml = list.slice(0, 16).map((_, i) =>
-        `<span class="vs-deck-seg ${i < deckIdx ? "done" : (i === deckIdx ? "cur" : "")}"></span>`
+      const next1 = list[(deckIdx + 1) % list.length];
+      const next2 = list[(deckIdx + 2) % list.length];
+      const segsHtml = list.slice(0, 18).map((_, i) =>
+        `<span class="vs-deck-seg ${i < deckIdx ? "done" : (i === deckIdx ? "cur" : "")}" data-dseg="${i}"></span>`
       ).join("");
+
+      const backStackHtml = list.length > 1 ? `
+        ${list.length > 2 ? `
+        <div class="vs-3d-back vs-3d-back-2" aria-hidden="true">
+          <div class="vs-3d-peek-hdr">
+            <img src="${esc(next2.authorAvatar || PRESET_AVATARS[0])}" alt="">
+            <span>${esc(next2.authorName)}</span>
+          </div>
+        </div>` : ""}
+        <div class="vs-3d-back vs-3d-back-1" aria-hidden="true">
+          <div class="vs-3d-peek-hdr">
+            <img src="${esc(next1.authorAvatar || PRESET_AVATARS[0])}" alt="">
+            <span>${esc(next1.authorName)} • @${esc(normalizeHandle(next1.username, next1.authorName, next1.uid))}</span>
+          </div>
+        </div>
+      ` : "";
 
       stage.innerHTML = `
         <div class="vs-deck-shell clean-deck">
           <div class="vs-deck-top">
+            <button type="button" class="vs-3d-orb" id="vs3DPrevOrb" title="Previous Card">${ic("arrowLeft", 15)}</button>
             <div class="vs-deck-prog">${segsHtml}</div>
             <span class="vs-deck-idx-pill">${deckIdx + 1} / ${list.length}</span>
+            <button type="button" class="vs-3d-orb" id="vs3DNextOrb" title="Next Card">${ic("arrowRight", 15)}</button>
           </div>
-          <div class="vs-deck-card-slot">
+          <div class="vs-deck-card-slot vs-3d-stack-stage">
+            ${backStackHtml}
             ${buildPostCardHtml(curPost, isHi, true)}
           </div>
         </div>
       `;
-      stage.querySelectorAll(".vs-deck-seg").forEach((seg, sIdx) => {
-        seg.style.cursor = "pointer";
-        seg.addEventListener("click", () => { deckIdx = sIdx; renderFeed(); });
+
+      document.getElementById("vs3DPrevOrb")?.addEventListener("click", () => stepDeckCard(-1, "x"));
+      document.getElementById("vs3DNextOrb")?.addEventListener("click", () => stepDeckCard(1, "x"));
+      stage.querySelectorAll("[data-dseg]").forEach(seg => {
+        seg.addEventListener("click", () => { deckIdx = Number(seg.getAttribute("data-dseg")); renderFeed(); });
       });
       bindCardInteractions(stage, isHi);
       mountInteractive10sReels(stage);
@@ -3119,7 +3471,7 @@
       return;
     }
 
-    /* MODE FEED: HIGH-EFFICIENCY GLOBAL STREAM */
+    /* 5. MODE FEED: CLEAN STREAM */
     const topHubHtml = buildTopCompactHubHtml(isHi);
     const filteredPeer = filterMemberUid ? findPeerByHandleOrUid(filterMemberUid) : null;
     const filterBannerHtml = filterMemberUid ? `
@@ -3134,15 +3486,23 @@
       <div class="vs-feed-col">
         ${topHubHtml}
         ${filterBannerHtml}
-        ${cardsHtml || `<div class="vs-card" style="padding:26px;text-align:center;color:var(--mut);font-size:.83rem">${isHi ? "इस श्रेणी में अभी कोई पोस्ट नहीं है।" : "No posts in this filter yet. Start the discussion!"}</div>`}
+        ${cardsHtml || `<div class="vs-card" style="padding:26px;text-align:center;color:var(--mut);font-size:.83rem">${isHi ? "अभी कोई पोस्ट नहीं है।" : "No posts yet. Start the discussion!"}</div>`}
       </div>
     `;
 
-    document.getElementById("vsSlimAvBtn")?.addEventListener("click", openIdentityModal);
-
+    document.getElementById("vsSlimAvBtn")?.addEventListener("click", () => {
+      if (profile && profile.name) openMemberCard(profile.uid);
+      else openIdentityModal();
+    });
+    document.getElementById("vsQuickPeerSearchBtn")?.addEventListener("click", () => {
+      activeFilter = "peers";
+      syncStageDeckClass();
+      renderFilterRail();
+      renderFeed();
+      setTimeout(() => document.getElementById("vsPeerSearchInp")?.focus(), 80);
+    });
     document.getElementById("vsQuickTextTrigger")?.addEventListener("click", () => openComposeModal("text"));
     document.getElementById("vsQuickPostCta")?.addEventListener("click", () => openComposeModal("text"));
-    stage.querySelectorAll("[data-qmode]").forEach(b => b.addEventListener("click", () => openComposeModal(b.getAttribute("data-qmode"))));
     document.getElementById("vsClearMemFilterBtn")?.addEventListener("click", () => { filterMemberUid = ""; renderFeed(); });
 
     bindCardInteractions(stage, isHi);
@@ -3257,6 +3617,12 @@
     stage.querySelectorAll("[data-act-repost]").forEach(b => b.addEventListener("click", () => openRepostPrompt(b.getAttribute("data-act-repost"))));
     stage.querySelectorAll("[data-act-share]").forEach(b => b.addEventListener("click", () => sharePost(b.getAttribute("data-act-share"))));
 
+    stage.querySelectorAll("[data-open-engage]").forEach(el => {
+      el.addEventListener("click", e => {
+        e.stopPropagation();
+        openEngageBox(el.getAttribute("data-open-engage"));
+      });
+    });
     stage.querySelectorAll("[data-toggle-thread]").forEach(el => {
       el.addEventListener("click", () => {
         const pid = el.getAttribute("data-toggle-thread");
@@ -3388,6 +3754,9 @@
       const fb = document.getElementById("vadFabCompose");    if (fb) fb.style.display = "none";
     },
     closeComposer: closeComposer,
+    closeEngageBox: closeEngageBox,
+    openEngageBox: openEngageBox,
+    searchPeersLocal: searchPeersLocal,
     refresh: () => syncRemoteFeed(true),
     refreshQuiet: syncRemoteFeedQuiet,
     setViewMode: setViewMode,
@@ -3407,7 +3776,7 @@
       if (!isVadActive) activateVadSambad(false);
       activeFilter = "all";
       filterMemberUid = "";
-      if (expandThread) openThreadIds[pid] = true;
+      if (expandThread) setTimeout(() => openEngageBox(pid), 260);
       renderFilterRail();
       renderFeed();
       setTimeout(() => {

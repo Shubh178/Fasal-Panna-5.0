@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-21-v25.0";
+const ASSET_VERSION = "2026-12-21-v26.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -3782,7 +3782,32 @@ function renderSearchList(){
     });
   }
 
-  document.getElementById("searchList").innerHTML = hits.slice(0, 28).map(h => `
+  /* Search Verified & Community User Profiles (@username, Name, Role, District, Crop) */
+  let peopleHtml = "";
+  if (window.fpVadSambad && typeof window.fpVadSambad.searchPeersLocal === "function") {
+    const cleanQ = q.replace(/^@+/, "");
+    const matchedPeers = (q.startsWith("@") || cleanQ.length >= 2)
+      ? window.fpVadSambad.searchPeersLocal(cleanQ).slice(0, 6)
+      : [];
+    if (matchedPeers.length) {
+      peopleHtml = `<div style="padding:4px 4px 6px;font-size:.68rem;font-weight:850;color:#2563eb;text-transform:uppercase;letter-spacing:.4px">${lang==="en"?"Community Members (@Profiles)":"समुदाय सदस्य (@प्रोफ़ाइल)"}</div>` +
+        matchedPeers.map(m => `
+          <div class="s-item" style="border-color:#bfdbfe;background:linear-gradient(90deg,#eff6ff,#ffffff)" onclick="closeSheets();window.fpVadSambad.open();setTimeout(()=>window.fpVadSambad.openMember('${m.uid.replace(/'/g,"")}'),90)">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+              <img src="${(m.avatar||'./icon-192.png').replace(/"/g,'&quot;')}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #2563eb;flex-shrink:0">
+              <div style="min-width:0">
+                <strong style="display:block;color:#0f172a">${m.name.replace(/</g,"&lt;")} <span style="color:#2563eb;font-size:.74rem">@${m.username.replace(/</g,"&lt;")}</span>${m.verified?" ✓":""}</strong>
+                <small style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(m.position || m.location || "Member").replace(/</g,"&lt;")}</small>
+              </div>
+            </div>
+            <span class="seam-tag blue" style="flex-shrink:0">${lang==="en"?"PROFILE →":"प्रोफ़ाइल →"}</span>
+          </div>
+        `).join("") +
+        (hits.length ? `<div style="padding:8px 4px 4px;font-size:.68rem;font-weight:850;color:var(--mut);text-transform:uppercase;letter-spacing:.4px">${lang==="en"?"Crops, Hybrids & Pest Guides":"फ़सल, किस्में व कीट गाइड"}</div>` : "");
+    }
+  }
+
+  document.getElementById("searchList").innerHTML = peopleHtml + (hits.slice(0, 28).map(h => `
     <div class="s-item" onclick="jumpToCropSlide('${h.cropId}', ${h.slideIdx})">
       <div>
         <strong>${h.icon} ${h.cropName} — ${h.title}</strong>
@@ -3790,7 +3815,7 @@ function renderSearchList(){
       </div>
       <span class="seam-tag ${h.kind==='pest'?'':(h.kind==='seed'?'green':'blue')}" style="flex-shrink:0">${h.kind.toUpperCase()} →</span>
     </div>
-  `).join("") || `<div style="padding:14px;color:var(--mut);font-size:.85rem">No matching crop, hybrid, brand or pest found.</div>`;
+  `).join("")) || (peopleHtml ? "" : `<div style="padding:14px;color:var(--mut);font-size:.85rem">No matching @username, member, crop, hybrid, or pest found.</div>`);
 }
 
 async function jumpToCropSlide(cid, sIdx){

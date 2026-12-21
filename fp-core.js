@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-21-v34.1";
+const ASSET_VERSION = "2026-12-21-v35.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -3859,25 +3859,40 @@ window.addEventListener("hashchange", async () => {
   }
 });
 
-/* PWA Install + Offline Status */
+/* PWA Install + Offline Status (Upgraded v35.0 Main-UI Smart Install Bridge) */
 window.addEventListener("beforeinstallprompt", e => {
   e.preventDefault();
   deferredInstallPrompt = e;
+  window._fpDeferredPrompt = e;
+  document.body.classList.add("fp-install-ready");
   document.getElementById("installMiniBtn")?.classList.add("show");
+  if (typeof window._fpOnInstallPromptReady === "function") window._fpOnInstallPromptReady(e);
 });
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
+  window._fpDeferredPrompt = null;
+  document.body.classList.remove("fp-install-ready");
+  document.body.classList.add("fp-is-installed");
   document.getElementById("installMiniBtn")?.classList.remove("show");
-  showToast(lang==="en" ? "✓ Fasal Panna installed for offline use!" : "✓ फ़सल पन्ना ऑफलाइन उपयोग हेतु इंस्टॉल हो गया!");
+  document.getElementById("fpInstallAppSheet")?.classList.remove("open");
+  document.getElementById("fpInstallToastBar")?.classList.remove("show");
+  showToast(lang==="en" ? "✓ Fasal Panna App installed on your device!" : "✓ फ़सल पन्ना ऐप आपके डिवाइस पर इंस्टॉल हो गया!");
 });
 async function triggerInstall(){
+  if (typeof window.fpSmartInstallApp === "function") {
+    return window.fpSmartInstallApp();
+  }
   if(deferredInstallPrompt){
     deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
+    const choice = await deferredInstallPrompt.userChoice;
+    if (choice && choice.outcome === "accepted") {
+      document.body.classList.add("fp-is-installed");
+    }
     deferredInstallPrompt = null;
+    window._fpDeferredPrompt = null;
     document.getElementById("installMiniBtn")?.classList.remove("show");
   } else {
-    showToast(lang==="en" ? "Browser Menu (⋮ or Share) → Tap 'Add to Home Screen'" : "ब्राउज़र मेनू (⋮) → 'Add to Home Screen' दबाएं");
+    showToast(lang==="en" ? "Browser Menu (⋮ or Share) → Tap 'Install app / Add to Home Screen'" : "ब्राउज़र मेनू (⋮) → 'Install app / Add to Home Screen' दबाएं");
   }
 }
 

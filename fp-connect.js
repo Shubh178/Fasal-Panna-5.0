@@ -2054,7 +2054,7 @@
       fromUid: me.uid,
       fromHandle: myH,
       fromName: me.name,
-      fromAvatar: String(me.avatar || "").startsWith("data:image/svg") ? "" : String(me.avatar || "").slice(0, 14000),
+      fromAvatar: (String(me.avatar || "").startsWith("http") || (String(me.avatar || "").startsWith("data:image/") && !String(me.avatar || "").startsWith("data:image/svg") && String(me.avatar || "").length <= 16000)) ? String(me.avatar) : "",
       toUid: activeChatPeer.uid,
       toHandle: toH,
       toName: activeChatPeer.name,
@@ -2268,8 +2268,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v41_0")) {
-          sessionStorage.setItem("fp_sw_reloaded_v41_0", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v42_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v42_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -5705,30 +5705,63 @@
     return (typeof lang !== "undefined" && lang === "hi");
   }
 
+  const SEED_UID_HANDLES_V42 = {
+    vsu_expert_arvind: "arvind.agronomy",
+    vsu_expert_kavita: "kavita.crops",
+    vsu_user_vikram: "vikram.horti",
+    vsu_farmer_rameshwar: "rameshwar.dausa",
+    vsu_student_priya: "priya.agri",
+    vsu_dealer_mahaveer: "mahaveer.inputs"
+  };
+  const LEGACY_HANDLE_ALIASES_V42 = {
+    "arvind.shekhawat": "arvind.agronomy",
+    "dr.arvind.shekhawat": "arvind.agronomy",
+    "kavita.rathore": "kavita.crops",
+    "vikramaditya.singh": "vikram.horti",
+    "priya.choudhary": "priya.agri"
+  };
+
   function normH(raw, fallbackName, uidHint) {
+    const uKey = String(uidHint || "").trim();
+    if (SEED_UID_HANDLES_V42[uKey]) return SEED_UID_HANDLES_V42[uKey];
+    let h = "";
     if (window.fpVadSambad && typeof window.fpVadSambad.normalizeHandle === "function") {
-      return window.fpVadSambad.normalizeHandle(raw || "", fallbackName || "", uidHint || "");
+      h = window.fpVadSambad.normalizeHandle(raw || "", fallbackName || "", uidHint || "");
+    } else {
+      h = String(raw || "").trim().toLowerCase().replace(/^@+/, "");
     }
-    return String(raw || "").trim().toLowerCase().replace(/^@+/, "");
+    return LEGACY_HANDLE_ALIASES_V42[h] || h;
+  }
+
+  function normalizeAnyTsToIstStr(rawTs) {
+    const s = String(rawTs || "").trim();
+    if (!s) return "";
+    if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s)) return s;
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      return new Date(d.getTime() + 19800000).toISOString().slice(0, 19).replace("T", " ");
+    }
+    return s;
   }
 
   function parseMsgTimeMs(createdAtStr, fallbackIdx) {
-    const s = String(createdAtStr || "").trim();
-    if (s) {
-      const iso = s.includes("T") ? s : (s.replace(" ", "T") + "+05:30");
-      const ms = Date.parse(iso);
+    const norm = normalizeAnyTsToIstStr(createdAtStr);
+    if (norm && /^\d{4}-\d{2}-\d{2}/.test(norm)) {
+      const ms = Date.parse(norm.replace(" ", "T") + "+05:30");
       if (!isNaN(ms)) return ms;
     }
+    const ms2 = Date.parse(String(createdAtStr || ""));
+    if (!isNaN(ms2)) return ms2;
     return 1700000000000 + (fallbackIdx || 0) * 1000;
   }
 
   function fmtShortClock(createdAtStr) {
-    const s = String(createdAtStr || "").trim();
+    const s = normalizeAnyTsToIstStr(createdAtStr);
     if (!s) return isHi() ? "अभी" : "Now";
-    const todayIso = new Date().toISOString().slice(0, 10);
-    if (s.slice(0, 10) === todayIso && s.length >= 16) return s.slice(11, 16);
-    if (s.length >= 10) return s.slice(5, 10);
-    return s;
+    const todayIst = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+    if (s.slice(0, 10) === todayIst && s.length >= 16) return s.slice(11, 16);
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(5, 10);
+    return s.slice(0, 10);
   }
 
   function loadHubState() {
@@ -6154,7 +6187,7 @@
       fromUid: me.uid,
       fromHandle: myH,
       fromName: me.name,
-      fromAvatar: String(me.avatar || "").startsWith("data:image/svg") ? "" : String(me.avatar || "").slice(0, 12000),
+      fromAvatar: (String(me.avatar || "").startsWith("http") || (String(me.avatar || "").startsWith("data:image/") && !String(me.avatar || "").startsWith("data:image/svg") && String(me.avatar || "").length <= 16000)) ? String(me.avatar) : "",
       toUid: targetPeer.uid || ("peer_" + toH),
       toHandle: toH,
       toName: targetPeer.name || ("@" + toH),
@@ -7694,7 +7727,13 @@
       const isMine = bub.classList.contains("mine");
       const metaRow = bub.querySelector(".fp-ph-bmeta");
       if (metaRow) {
-        const timeStr = String(msg.createdAt || "").slice(11, 16) || "Now";
+        const timeStr = (function(raw) {
+          const s = String(raw || "").trim();
+          if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s)) return s.slice(11, 16);
+          const d = new Date(s);
+          if (!isNaN(d.getTime())) return new Date(d.getTime() + 19800000).toISOString().slice(11, 16);
+          return s.slice(11, 16) || "Now";
+        })(msg.createdAt);
         const editHtml = editedAt ? `<span class="fp-dm-edited-tag">${hi ? "(संपादित)" : "(Edited)"}</span> ` : "";
         let rcptHtml = "";
         let actsHtml = "";
@@ -8187,4 +8226,1227 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV41, 130));
   else setTimeout(bootV41, 130);
+})();
+
+/* =======================================================================
+   FASAL PANNA v42.0 — SUPABASE STORAGE HD MEDIA ENGINE (DP / PHOTOS /
+   VIDEOS / FILES), OPTION-CHOSEN SPACIOUS FEED (OTHERS + OWN POSTS),
+   AND ANDROID BACK (<) + SAFE DOUBLE-TAP CLOSE/RETURN NAVIGATION
+   ======================================================================= */
+(function initFasalPannaV42SupabaseFeedAndNavEngine() {
+  const DEFAULT_SUPABASE_URL      = "";
+  const DEFAULT_SUPABASE_ANON_KEY = "";
+  const DEFAULT_SUPABASE_BUCKET   = "fasal-media";
+
+  const SB_CFG_KEY       = "fp_supabase_cfg_v42";
+  const CHOSEN_PREFS_KEY = "fp_chosen_content_v42";
+  const MY_OUTBOX_KEY    = "fp_vs_my_outbox_v42";
+  const VS_PROFILE_KEY   = "fp_vs_profile_v17";
+  const VS_POSTS_KEY     = "fp_vs_posts_v26";
+  const VS_DIR_KEY       = "fp_vs_directory_v26";
+  const DM_STORE_KEY     = "fp_vs_dms_v22";
+  const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
+
+  const SUPABASE_BUCKET_SQL = `-- Run once in Supabase -> SQL Editor -> New Query:
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('fasal-media', 'fasal-media', true, 52428800)
+on conflict (id) do update set public = true, file_size_limit = 52428800;
+
+drop policy if exists "fasal_media_public_read" on storage.objects;
+create policy "fasal_media_public_read" on storage.objects for select to public using (bucket_id = 'fasal-media');
+
+drop policy if exists "fasal_media_public_insert" on storage.objects;
+create policy "fasal_media_public_insert" on storage.objects for insert to public with check (bucket_id = 'fasal-media');`;
+
+  const HANDLE_ALIASES = {
+    "arvind.shekhawat": "arvind.agronomy",
+    "dr.arvind.shekhawat": "arvind.agronomy",
+    "kavita.rathore": "kavita.crops",
+    "vikramaditya.singh": "vikram.horti",
+    "priya.choudhary": "priya.agri"
+  };
+
+  const CONTENT_CROP_OPTS = [
+    { id: "wheat",    lblEn: "🌾 Wheat",     lblHi: "🌾 गेहूं" },
+    { id: "mustard",  lblEn: "🌼 Mustard",   lblHi: "🌼 सरसों" },
+    { id: "gram",     lblEn: "🟡 Gram",      lblHi: "🟡 चना" },
+    { id: "tomato",   lblEn: "🍅 Tomato",    lblHi: "🍅 टमाटर" },
+    { id: "onion",    lblEn: "🧅 Onion",     lblHi: "🧅 प्याज़" },
+    { id: "potato",   lblEn: "🥔 Potato",    lblHi: "🥔 आलू" },
+    { id: "paddy",    lblEn: "🍚 Paddy",     lblHi: "🍚 धान" },
+    { id: "cotton",   lblEn: "☁️ Cotton",    lblHi: "☁️ कपास" },
+    { id: "soybean",  lblEn: "🫘 Soybean",   lblHi: "🫘 सोयाबीन" },
+    { id: "chilli",   lblEn: "🌶️ Chilli",    lblHi: "🌶️ मिर्च" },
+    { id: "maize",    lblEn: "🌽 Maize",     lblHi: "🌽 मक्का" },
+    { id: "cumin",    lblEn: "🌿 Jeera",     lblHi: "🌿 जीरा" }
+  ];
+
+  const CONTENT_TOPIC_OPTS = [
+    { id: "yield",  lblEn: "🌱 Yield & Soil",   lblHi: "🌱 उपज व मिट्टी" },
+    { id: "pest",   lblEn: "🐛 Pest & IPM",     lblHi: "🐛 कीट व सुरक्षा" },
+    { id: "market", lblEn: "📈 Market & Mandi", lblHi: "📈 मंडी व बाज़ार" },
+    { id: "tech",   lblEn: "🚜 Agri Tech",      lblHi: "🚜 कृषि तकनीक" },
+    { id: "study",  lblEn: "🎓 Field Trials",   lblHi: "🎓 फील्ड ट्रायल" },
+    { id: "reels",  lblEn: "🎬 Video Reels",    lblHi: "🎬 वीडियो रील्स" },
+    { id: "qa",     lblEn: "❓ Q&A Advice",     lblHi: "❓ सवाल-जवाब" },
+    { id: "polls",  lblEn: "📊 Live Polls",     lblHi: "📊 लाइव पोल" }
+  ];
+
+  let sbConfig = { url: DEFAULT_SUPABASE_URL, anonKey: DEFAULT_SUPABASE_ANON_KEY, bucket: DEFAULT_SUPABASE_BUCKET };
+  let chosenPrefs = { crops: [], topics: [] };
+  let customFeedMode = "all"; // "all" | "chosen" | "mine"
+  let myOutbox = [];
+  let pendingPostRawBlob = null;
+  let pendingPostKind = "";
+  let pendingPostName = "";
+  let serverMajorVer = 0;
+  let attachMenuOpen = false;
+  let lastRootBackMs = 0;
+  let navGuardArmed = false;
+  let suppressPopHandler = false;
+  let v42Busy = false;
+
+  try {
+    const savedSb = JSON.parse(localStorage.getItem(SB_CFG_KEY) || "null");
+    if (savedSb && savedSb.url && savedSb.anonKey) sbConfig = Object.assign(sbConfig, savedSb);
+  } catch (e) {}
+  try { chosenPrefs = Object.assign({ crops: [], topics: [] }, JSON.parse(localStorage.getItem(CHOSEN_PREFS_KEY) || "{}") || {}); } catch (e) {}
+  try { myOutbox = JSON.parse(localStorage.getItem(MY_OUTBOX_KEY) || "[]") || []; } catch (e) { myOutbox = []; }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function isHi() { return (typeof lang !== "undefined" && lang === "hi"); }
+
+  function getMe() {
+    const p = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    if (!p || !p.name) return null;
+    const h = window.fpVadSambad.normalizeHandle ? window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid) : p.username;
+    return Object.assign({}, p, { username: h });
+  }
+
+  /* ---------------- 1. Supabase Storage HD REST & Live Progress Engine ---------------- */
+  function isSupabaseReady() {
+    return Boolean(sbConfig && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(sbConfig.url || "") && (sbConfig.anonKey || "").length > 15);
+  }
+
+  function saveSbConfigLocal(cfg) {
+    if (!cfg || !cfg.url || !cfg.anonKey) return;
+    sbConfig = {
+      url: String(cfg.url).replace(/\/+$/, ""),
+      anonKey: String(cfg.anonKey).trim(),
+      bucket: String(cfg.bucket || "fasal-media").trim() || "fasal-media"
+    };
+    try { localStorage.setItem(SB_CFG_KEY, JSON.stringify(sbConfig)); } catch (e) {}
+    const uqdLbl = document.querySelector("#uqdCloudMediaBtn span");
+    if (uqdLbl) uqdLbl.textContent = "Supabase HD Media Active ✓";
+  }
+
+  function uploadBlobToSupabase(blobOrFile, folder, origName, onProgress) {
+    return new Promise((resolve, reject) => {
+      if (!isSupabaseReady()) { reject(new Error("Supabase not configured")); return; }
+      const me = getMe();
+      const uidSafe = String((me && me.uid) || "anon").replace(/[^a-z0-9_-]/gi, "").slice(0, 24) || "user";
+      const cleanName = String(origName || "media.bin").replace(/[^a-z0-9._-]/gi, "_").slice(-42);
+      const ext = (cleanName.includes(".") ? cleanName.split(".").pop() : "bin").toLowerCase().slice(0, 6);
+      const objPath = `${folder}/${uidSafe}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
+      const bucket = encodeURIComponent(sbConfig.bucket || "fasal-media");
+      const encodedPath = objPath.split("/").map(encodeURIComponent).join("/");
+      const endpoint = `${sbConfig.url}/storage/v1/object/${bucket}/${encodedPath}`;
+      const publicUrl = `${sbConfig.url}/storage/v1/object/public/${bucket}/${encodedPath}`;
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", endpoint, true);
+      xhr.setRequestHeader("apikey", sbConfig.anonKey);
+      if (String(sbConfig.anonKey).startsWith("eyJ")) {
+        xhr.setRequestHeader("Authorization", "Bearer " + sbConfig.anonKey);
+      }
+      xhr.setRequestHeader("x-upsert", "false");
+      xhr.setRequestHeader("Cache-Control", "max-age=31536000");
+      xhr.setRequestHeader("Content-Type", blobOrFile.type || "application/octet-stream");
+
+      if (xhr.upload && typeof onProgress === "function") {
+        xhr.upload.onprogress = ev => {
+          if (ev.lengthComputable && ev.total > 0) {
+            onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
+          }
+        };
+      }
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          if (typeof onProgress === "function") onProgress(100);
+          resolve({ ok: true, url: publicUrl, path: objPath });
+        } else {
+          reject(new Error(`Supabase HTTP ${xhr.status}: ${String(xhr.responseText || "").slice(0, 140)}`));
+        }
+      };
+      xhr.onerror = () => reject(new Error("Network error reaching Supabase Storage"));
+      xhr.send(blobOrFile);
+    });
+  }
+
+  function resizeImageToBlob(file, maxSide, squareCrop, quality) {
+    return new Promise((resolve, reject) => {
+      const u = URL.createObjectURL(file);
+      const im = new Image();
+      im.onload = () => {
+        const cv = document.createElement("canvas");
+        let sx = 0, sy = 0, sw = im.naturalWidth, sh = im.naturalHeight, dw = sw, dh = sh;
+        if (squareCrop) {
+          const side = Math.min(sw, sh);
+          sx = Math.round((sw - side) / 2);
+          sy = Math.round((sh - side) / 2);
+          sw = sh = side;
+          dw = dh = maxSide;
+        } else {
+          const sc = Math.min(1, maxSide / Math.max(1, sw, sh));
+          dw = Math.max(1, Math.round(sw * sc));
+          dh = Math.max(1, Math.round(sh * sc));
+        }
+        cv.width = dw; cv.height = dh;
+        cv.getContext("2d").drawImage(im, sx, sy, sw, sh, 0, 0, dw, dh);
+        const dataUrl = cv.toDataURL("image/jpeg", quality || 0.9);
+        cv.toBlob(blob => {
+          URL.revokeObjectURL(u);
+          resolve({ blob: blob, dataUrl: dataUrl, w: dw, h: dh });
+        }, "image/jpeg", quality || 0.9);
+      };
+      im.onerror = err => { URL.revokeObjectURL(u); reject(err); };
+      im.src = u;
+    });
+  }
+
+  window.fpSupabaseMedia = {
+    isReady: isSupabaseReady,
+    getConfig: () => Object.assign({}, sbConfig),
+    syncRemoteConfig: saveSbConfigLocal,
+    uploadBlob: uploadBlobToSupabase,
+    openSetupModal: openSupabaseSetupModal
+  };
+
+  /* ---------------- 2. Self-Healing Initials Avatars & High-Quality 512px Profile DP ---------------- */
+  function makeInitialsAvatarSvg(nameStr) {
+    const clean = String(nameStr || "Member").replace(/^@+/, "").replace(/^(Dr\.|Mr\.|Mrs\.|Ms\.|Shri)\s+/i, "").trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    const initials = ((parts[0]?.[0] || "F") + (parts[1]?.[0] || parts[0]?.[1] || "P")).toUpperCase();
+    const pals = [["#1e3a8a","#2563eb"],["#065f46","#059669"],["#7c2d12","#ea580c"],["#4c1d95","#7c3aed"],["#155e75","#0891b2"]];
+    let h = 0;
+    for (let i = 0; i < clean.length; i++) h = (h * 31 + clean.charCodeAt(i)) >>> 0;
+    const [c1, c2] = pals[h % pals.length];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="128" height="128" rx="64" fill="url(#g)"/><text x="64" y="74" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="42" font-weight="800">${initials.replace(/[<>&"]/g, "")}</text></svg>`;
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+  }
+
+  function isHealthyAvatarUrl(url) {
+    const s = String(url || "").trim();
+    if (!s || s === window.location.href || s === window.location.origin + "/") return false;
+    if (s.startsWith("data:image/svg+xml")) return s.length > 60;
+    if (s.startsWith("data:image/")) {
+      return !(s.length === 12000 || s.length === 14000 || s.length === 18000 || s.length === 32000 || s.length < 180);
+    }
+    return /^https?:\/\//i.test(s) || s.startsWith("./");
+  }
+
+  window.addEventListener("error", e => {
+    const img = e.target;
+    if (!img || img.tagName !== "IMG" || img.getAttribute("data-v42-healed") === "1") return;
+    if (!img.closest(".fp-ph-av, .vs-av-ring, .uqd-me-card, .vs-ish-pleft, .vs-lmatch-row, .vs-spr-av, #topIdentityBtn, .fpd-peer-row, .s-item")) return;
+    img.setAttribute("data-v42-healed", "1");
+    const box = img.closest(".fp-ph-row, .vs-card, .vs-modern-pcard, .s-item, .fpd-peer-row, .uqd-me-card");
+    const nm = box?.querySelector("strong, .vs-author-name, .uqd-me-name span")?.textContent?.trim() || "FP";
+    img.src = makeInitialsAvatarSvg(nm);
+  }, true);
+
+  function wireHighQualityDpAndPostUploads() {
+    ["vsAvCamInp", "vsAvFileInp"].forEach(id => {
+      const inp = document.getElementById(id);
+      if (!inp || inp._v42DpWired) return;
+      inp._v42DpWired = true;
+      inp.addEventListener("change", async e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        e.stopImmediatePropagation();
+        const prev = document.getElementById("vsIdAvPrev");
+        const saveBtn = document.getElementById("vsSaveIdBtn");
+        try {
+          if (isSupabaseReady()) {
+            const hdDp = await resizeImageToBlob(f, 512, true, 0.90);
+            if (prev) prev.src = hdDp.dataUrl;
+            if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "☁️ Uploading HD DP..."; }
+            const up = await uploadBlobToSupabase(hdDp.blob, "avatars", f.name || "dp.jpg");
+            if (prev && up.url) prev.src = up.url;
+            if (typeof showToast === "function") showToast(isHi() ? "✓ HD प्रोफ़ाइल फ़ोटो तैयार!" : "✓ HD Profile Photo ready!");
+          } else {
+            let q = 0.78;
+            let crisp = await resizeImageToBlob(f, 180, true, q);
+            while (crisp.dataUrl.length > 13500 && q > 0.48) {
+              q -= 0.1;
+              crisp = await resizeImageToBlob(f, 180, true, q);
+            }
+            if (prev) prev.src = crisp.dataUrl;
+          }
+        } catch (err) {
+          const safeFb = await resizeImageToBlob(f, 160, true, 0.72).catch(() => null);
+          if (prev && safeFb) prev.src = safeFb.dataUrl;
+        } finally {
+          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = isHi() ? "✓ प्रोफ़ाइल सेव करें" : "✓ Save Profile"; }
+        }
+      }, true);
+    });
+
+    const picInp = document.getElementById("vsPicInp");
+    if (picInp && !picInp._v42SbWired) {
+      picInp._v42SbWired = true;
+      picInp.addEventListener("change", async e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const hd = await resizeImageToBlob(f, 1600, false, 0.92).catch(() => null);
+        if (hd && hd.blob) {
+          pendingPostRawBlob = hd.blob;
+          pendingPostKind = "image";
+          pendingPostName = f.name || "post_hd.jpg";
+        }
+      }, true);
+    }
+
+    const vidInp = document.getElementById("vsVidInp");
+    if (vidInp && !vidInp._v42SbWired) {
+      vidInp._v42SbWired = true;
+      vidInp.addEventListener("change", e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        if (f.size > 48 * 1024 * 1024) {
+          if (typeof showToast === "function") showToast(isHi() ? "⚠️ वीडियो 48 MB से छोटा चुनें" : "⚠️ Please choose a video under 48 MB");
+          e.target.value = "";
+          e.stopImmediatePropagation();
+          return;
+        }
+        pendingPostRawBlob = f;
+        pendingPostKind = "video";
+        pendingPostName = f.name || "reel_hd.mp4";
+      }, true);
+    }
+
+    const pubBtn = document.getElementById("vsPublishBtn");
+    if (pubBtn && !pubBtn._v42PubWired) {
+      pubBtn._v42PubWired = true;
+      pubBtn.addEventListener("click", async e => {
+        if (pubBtn._v42BypassOnce) {
+          pubBtn._v42BypassOnce = false;
+          setTimeout(captureLatestOwnPostIntoOutbox, 140);
+          return;
+        }
+        if (pendingPostRawBlob && isSupabaseReady()) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const origLbl = pubBtn.textContent;
+          pubBtn.disabled = true;
+          try {
+            const folder = pendingPostKind === "video" ? "reels" : "posts";
+            const up = await uploadBlobToSupabase(pendingPostRawBlob, folder, pendingPostName, pct => {
+              pubBtn.textContent = isHi() ? `☁️ HD अपलोड ${pct}%...` : `☁️ Uploading HD ${pct}%...`;
+            });
+            if (up && up.url) {
+              if (pendingPostKind === "video") {
+                const lnkInp = document.getElementById("vsVidLinkInp");
+                if (lnkInp) lnkInp.value = up.url;
+              } else {
+                window._fpNextPostCdnPhotoUrl = up.url;
+              }
+            }
+          } catch (err) {
+            if (typeof showToast === "function") showToast("⚠️ Cloud HD fallback active");
+          } finally {
+            pendingPostRawBlob = null;
+            pubBtn.disabled = false;
+            pubBtn.textContent = origLbl;
+            pubBtn._v42BypassOnce = true;
+            pubBtn.click();
+          }
+        } else {
+          pendingPostRawBlob = null;
+          setTimeout(captureLatestOwnPostIntoOutbox, 140);
+        }
+      }, true);
+    }
+
+    /* 1-Tap Field Prompt Starters Inside Post Composer */
+    const compTa = document.getElementById("vsCompText");
+    if (compTa && !document.getElementById("vsPromptStartersV42")) {
+      const hi = isHi();
+      const starters = hi
+        ? [
+            { lbl: "🌱 सर्वोत्तम किस्म व खाद?", txt: "इस सीज़न में आपके क्षेत्र में कौन-सी किस्म और खाद की मात्रा सबसे अच्छा परिणाम दे रही है? " },
+            { lbl: "🐛 फ़सल लक्षण सलाह", txt: "मेरी फ़सल में यह लक्षण दिख रहा है — इसके लिए सबसे प्रभावी स्प्रे और सही खुराक क्या रहेगी? " },
+            { lbl: "📊 आज का मंडी भाव", txt: "आज हमारी स्थानीय मंडी में ताज़ा भाव और आवक की स्थिति: " }
+          ]
+        : [
+            { lbl: "🌱 Best hybrid & dose?", txt: "Which variety and basal fertilizer dose is giving the strongest stand in your belt this season? " },
+            { lbl: "🐛 Identify crop symptom", txt: "Spotted this symptom in my field plot today — what spray molecule & dose worked best for you? " },
+            { lbl: "📊 Local Mandi update", txt: "Today's spot Mandi rate and arrival update from our market yard: " }
+          ];
+      const bar = document.createElement("div");
+      bar.id = "vsPromptStartersV42";
+      bar.className = "vs-prompt-starters";
+      bar.innerHTML = starters.map((s, idx) =>
+        `<button type="button" class="vs-pstart-chip" data-pstart="${idx}">${esc(s.lbl)}</button>`
+      ).join("");
+      compTa.insertAdjacentElement("beforebegin", bar);
+      bar.querySelectorAll("[data-pstart]").forEach(b => {
+        b.addEventListener("click", () => {
+          const item = starters[Number(b.getAttribute("data-pstart"))];
+          if (item) {
+            compTa.value = (compTa.value ? compTa.value + "\n" : "") + item.txt;
+            compTa.focus();
+          }
+        });
+      });
+    }
+  }
+
+  function wireInboxSupabaseUploads() {
+    const form = document.getElementById("phComposerForm");
+    if (!form || form._v42SbInboxWired) return;
+    form._v42SbInboxWired = true;
+
+    const interceptInboxInput = (inpId, kind, maxMB) => {
+      const inp = document.getElementById(inpId);
+      if (!inp || inp._v42Inb) return;
+      inp._v42Inb = true;
+      inp.addEventListener("change", async e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f || !isSupabaseReady()) return;
+        if (f.size > maxMB * 1024 * 1024) {
+          if (typeof showToast === "function") showToast(`⚠️ Max ${maxMB} MB supported`);
+          e.target.value = "";
+          e.stopImmediatePropagation();
+          return;
+        }
+        setTimeout(async () => {
+          const trayMeta = document.querySelector("#phStagedTrayV40 .fp-ph-st-meta small");
+          try {
+            let blobToSend = f;
+            if (kind === "image") {
+              const hd = await resizeImageToBlob(f, 1600, false, 0.92);
+              blobToSend = hd.blob || f;
+            }
+            const up = await uploadBlobToSupabase(blobToSend, "chat", f.name || (kind + ".bin"), pct => {
+              if (trayMeta) trayMeta.textContent = `☁️ Uploading HD ${pct}%...`;
+            });
+            if (up && up.url) {
+              window._fpStagedInboxCdnOverride = { url: up.url, kind: kind, name: f.name, mime: f.type, size: f.size };
+              if (trayMeta) trayMeta.textContent = `☁️ HD Cloud Ready ✓ — Send across Mobile & Desktop`;
+            }
+          } catch (err) {}
+        }, 60);
+      }, true);
+    };
+
+    interceptInboxInput("phInpPhoto", "image", 18);
+    interceptInboxInput("phInpVideo", "video", 48);
+    interceptInboxInput("phInpFile",  "file",  25);
+  }
+
+  /* Intercept `vs_post_create` & `vs_dm_send` in fetch: inject Supabase CDN photo URL + fallback multi-chunking if server < v41 */
+  function installMediaAndChunkTransportHook() {
+    if (!window.fetch || window.fetch._v42MediaHook) return;
+    const prevFetch = window.fetch.bind(window);
+
+    window.fetch = async function(input, init) {
+      const urlStr = typeof input === "string" ? input : (input && input.url ? input.url : "");
+      if (urlStr.includes("script.google.com") && init && init.method === "POST" && typeof init.body === "string") {
+        let bodyObj = null;
+        try { bodyObj = JSON.parse(init.body); } catch (e) {}
+
+        if (bodyObj && bodyObj.action === "vs_post_create" && window._fpPendingSheetCdnPhoto) {
+          bodyObj.mediaUrl = window._fpPendingSheetCdnPhoto;
+          bodyObj.mediaThumb = window._fpPendingSheetCdnPhoto;
+          window._fpPendingSheetCdnPhoto = "";
+          init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
+        }
+
+        if (bodyObj && bodyObj.action === "vs_dm_send") {
+          if (bodyObj.fromAvatar && !isHealthyAvatarUrl(bodyObj.fromAvatar)) bodyObj.fromAvatar = "";
+          const fh = HANDLE_ALIASES[String(bodyObj.fromHandle || "").toLowerCase()];
+          const th = HANDLE_ALIASES[String(bodyObj.toHandle || "").toLowerCase()];
+          if (fh) bodyObj.fromHandle = fh;
+          if (th) bodyObj.toHandle = th;
+
+          const txt = String(bodyObj.text || "");
+          if (txt.length > 950 && serverMajorVer > 0 && serverMajorVer < 41) {
+            const chunkSize = 820;
+            const total = Math.ceil(txt.length / chunkSize);
+            const gid = bodyObj.id || ("dm_" + Date.now().toString(36));
+            let lastRes = null;
+            for (let i = 0; i < total; i++) {
+              const part = txt.slice(i * chunkSize, (i + 1) * chunkSize);
+              const chunkBody = Object.assign({}, bodyObj, {
+                id: `${gid}_c${i}`,
+                fromAvatar: "",
+                text: `[[FP_MCHK:${JSON.stringify({ g: gid, i: i, n: total, d: part })}]]`
+              });
+              lastRes = await prevFetch(input, Object.assign({}, init, { body: JSON.stringify(chunkBody) }));
+            }
+            return lastRes;
+          }
+          init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
+        }
+      }
+      const res = await prevFetch(input, init);
+      if (urlStr.includes("script.google.com") && urlStr.includes("vs_dm_list")) {
+        setTimeout(sanitizeLocalDmsAndDirectory, 30);
+      }
+      return res;
+    };
+    window.fetch._v42MediaHook = true;
+  }
+
+  /* ---------------- 3. Option-Chosen Content & Persistent "My Outbox" (See Others' + Own Posts!) ---------------- */
+  function isPostMine(p, me) {
+    if (!p || !me) return false;
+    const pH = window.fpVadSambad?.normalizeHandle ? window.fpVadSambad.normalizeHandle(p.username, p.authorName, p.uid) : "";
+    return (me.uid && p.uid === me.uid) || (me.username && pH === me.username);
+  }
+
+  function captureLatestOwnPostIntoOutbox() {
+    if (!window.fpVadSambad || !window.fpVadSambad.getPosts) return;
+    const me = getMe();
+    if (!me) return;
+    const all = window.fpVadSambad.getPosts() || [];
+    if (all[0] && isPostMine(all[0], me)) {
+      if (window._fpNextPostCdnPhotoUrl && all[0].mediaType === "image") {
+        all[0].mediaUrl = window._fpNextPostCdnPhotoUrl;
+        all[0].mediaThumb = window._fpNextPostCdnPhotoUrl;
+        window._fpPendingSheetCdnPhoto = window._fpNextPostCdnPhotoUrl;
+        window._fpNextPostCdnPhotoUrl = "";
+      }
+      myOutbox = [all[0]].concat(myOutbox.filter(x => x && x.id !== all[0].id)).slice(0, 40);
+      try {
+        localStorage.setItem(MY_OUTBOX_KEY, JSON.stringify(myOutbox));
+        localStorage.setItem(VS_POSTS_KEY, JSON.stringify(all.slice(0, 90)));
+      } catch (e) {}
+    }
+  }
+
+  function ensureOwnOutboxMergedInFeed() {
+    if (!window.fpVadSambad || !window.fpVadSambad.getPosts || !myOutbox.length) return;
+    const liveArr = window.fpVadSambad.getPosts();
+    if (!Array.isArray(liveArr)) return;
+    let deletedIds = [];
+    try { deletedIds = JSON.parse(localStorage.getItem("fp_vs_deleted_v22") || "[]") || []; } catch (e) {}
+    let added = false;
+    myOutbox.forEach(mp => {
+      if (!mp || !mp.id || deletedIds.includes(mp.id)) return;
+      if (!liveArr.some(x => x && x.id === mp.id)) {
+        liveArr.unshift(mp);
+        added = true;
+      }
+    });
+    if (added) {
+      try { localStorage.setItem(VS_POSTS_KEY, JSON.stringify(liveArr.slice(0, 90))); } catch (e) {}
+    }
+  }
+
+  function postMatchesChosenContent(postObj, me) {
+    if (customFeedMode === "all") return true;
+    const mine = isPostMine(postObj, me);
+    if (customFeedMode === "mine") return mine;
+    if (customFeedMode === "chosen") {
+      if (mine) return true; // Always show your own posts alongside chosen community content!
+      const hasCropPrefs = Array.isArray(chosenPrefs.crops) && chosenPrefs.crops.length > 0;
+      const hasTopicPrefs = Array.isArray(chosenPrefs.topics) && chosenPrefs.topics.length > 0;
+      if (!hasCropPrefs && !hasTopicPrefs) return true;
+
+      const cTag = String(postObj.cropTag || "").toLowerCase();
+      const txt  = String(typeof postObj.text === "object" ? (postObj.text.en + " " + postObj.text.hi) : (postObj.text || "")).toLowerCase();
+      const cropHit = hasCropPrefs && chosenPrefs.crops.some(cid => cTag === cid || txt.includes(cid));
+      const topicHit = hasTopicPrefs && chosenPrefs.topics.some(tid => {
+        if (tid === "reels") return postObj.mediaType === "video";
+        if (tid === "polls") return Boolean(postObj.poll);
+        if (tid === "qa")    return postObj.intent === "advice" || /\?|सवाल|कैसे/.test(txt);
+        return String(postObj.topic || "").toLowerCase() === tid;
+      });
+      return cropHit || topicHit;
+    }
+    return true;
+  }
+
+  function enhanceOptionChosenFeedStrip() {
+    const strip = document.querySelector("#vadSambadStage .vs-subfilter-strip");
+    if (!strip || !window.fpVadSambad) return;
+    ensureOwnOutboxMergedInFeed();
+
+    const hi = isHi();
+    const me = getMe();
+    const allPosts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
+    const myCount = me ? allPosts.filter(p => isPostMine(p, me)).length : 0;
+    const prefCount = (chosenPrefs.crops?.length || 0) + (chosenPrefs.topics?.length || 0);
+
+    if (!strip.querySelector("[data-v42-fmode]")) {
+      const allChip = strip.querySelector('[data-vs-sf="all"]');
+      if (allChip) {
+        allChip.addEventListener("click", () => { customFeedMode = "all"; applyChosenFeedVisibility(); });
+      }
+      const chosenBtn = document.createElement("button");
+      chosenBtn.type = "button";
+      chosenBtn.className = "vs-sf-chip" + (customFeedMode === "chosen" ? " on" : "");
+      chosenBtn.setAttribute("data-v42-fmode", "chosen");
+      chosenBtn.textContent = hi ? `✨ मेरी पसंद${prefCount ? " (" + prefCount + ")" : ""}` : `✨ My Topics${prefCount ? " (" + prefCount + ")" : ""}`;
+      chosenBtn.addEventListener("click", () => {
+        if (!prefCount) { openContentPrefsModal(); return; }
+        customFeedMode = (customFeedMode === "chosen") ? "all" : "chosen";
+        syncCustomModeChipHighlights(strip);
+        applyChosenFeedVisibility();
+      });
+
+      const mineBtn = document.createElement("button");
+      mineBtn.type = "button";
+      mineBtn.className = "vs-sf-chip" + (customFeedMode === "mine" ? " on" : "");
+      mineBtn.setAttribute("data-v42-fmode", "mine");
+      mineBtn.textContent = hi ? `👤 मेरी पोस्ट (${myCount})` : `👤 My Posts (${myCount})`;
+      mineBtn.addEventListener("click", () => {
+        if (!me) { window.fpVadSambad.openIdentity("profile"); return; }
+        customFeedMode = (customFeedMode === "mine") ? "all" : "mine";
+        syncCustomModeChipHighlights(strip);
+        applyChosenFeedVisibility();
+      });
+
+      const tuneBtn = document.createElement("button");
+      tuneBtn.type = "button";
+      tuneBtn.className = "vs-sf-chip v42-tune-chip";
+      tuneBtn.setAttribute("data-v42-tune", "1");
+      tuneBtn.textContent = hi ? "⚙️ विषय चुनें" : "⚙️ Choose";
+      tuneBtn.addEventListener("click", openContentPrefsModal);
+
+      if (allChip && allChip.nextSibling) {
+        strip.insertBefore(chosenBtn, allChip.nextSibling);
+        strip.insertBefore(mineBtn, chosenBtn.nextSibling);
+      } else {
+        strip.appendChild(chosenBtn);
+        strip.appendChild(mineBtn);
+      }
+      strip.appendChild(tuneBtn);
+
+      strip.querySelectorAll("[data-vs-sf]").forEach(origChip => {
+        origChip.addEventListener("click", () => { customFeedMode = "all"; });
+      });
+    } else {
+      const mBtn = strip.querySelector('[data-v42-fmode="mine"]');
+      const cBtn = strip.querySelector('[data-v42-fmode="chosen"]');
+      if (mBtn) mBtn.textContent = hi ? `👤 मेरी पोस्ट (${myCount})` : `👤 My Posts (${myCount})`;
+      if (cBtn) cBtn.textContent = hi ? `✨ मेरी पसंद${prefCount ? " (" + prefCount + ")" : ""}` : `✨ My Topics${prefCount ? " (" + prefCount + ")" : ""}`;
+      syncCustomModeChipHighlights(strip);
+    }
+
+    applyChosenFeedVisibility();
+  }
+
+  function syncCustomModeChipHighlights(strip) {
+    if (!strip) return;
+    if (customFeedMode === "chosen" || customFeedMode === "mine") {
+      strip.querySelectorAll("[data-vs-sf]").forEach(c => c.classList.remove("on"));
+    }
+    strip.querySelectorAll("[data-v42-fmode]").forEach(c => {
+      c.classList.toggle("on", c.getAttribute("data-v42-fmode") === customFeedMode);
+    });
+  }
+
+  function applyChosenFeedVisibility() {
+    const stage = document.getElementById("vadSambadStage");
+    if (!stage || !window.fpVadSambad) return;
+    const me = getMe();
+    const posts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
+    const byId = {};
+    posts.forEach(p => { if (p && p.id) byId[p.id] = p; });
+
+    let visibleCount = 0;
+    stage.querySelectorAll(".vs-card[data-post-id]").forEach(card => {
+      const pid = card.getAttribute("data-post-id");
+      const pObj = byId[pid];
+      if (!pObj) return;
+      const show = postMatchesChosenContent(pObj, me);
+      card.style.display = show ? "" : "none";
+      if (show) visibleCount++;
+    });
+
+    let emptyBanner = document.getElementById("vsChosenEmptyV42");
+    if (visibleCount === 0 && (customFeedMode === "mine" || customFeedMode === "chosen")) {
+      if (!emptyBanner) {
+        emptyBanner = document.createElement("div");
+        emptyBanner.id = "vsChosenEmptyV42";
+        emptyBanner.className = "vs-card clean-card";
+        emptyBanner.style.cssText = "padding:22px 16px;text-align:center";
+        stage.querySelector(".vs-feed-col")?.appendChild(emptyBanner);
+      }
+      const hi = isHi();
+      emptyBanner.innerHTML = customFeedMode === "mine"
+        ? `<div style="font-size:1.5rem;margin-bottom:6px">✍️</div><strong style="display:block;font-size:.86rem;margin-bottom:4px">${hi ? "आपने अभी कोई पोस्ट नहीं लिखी है" : "You haven't published a post yet"}</strong><small style="display:block;color:#64748b;margin-bottom:10px">${hi ? "अपनी पहली फ़सल अपडेट, HD फ़ोटो या रील साझा करें — वह यहां और मुख्य फ़ीड दोनों में दिखेगी!" : "Share your first crop update, HD photo, or Reel — it appears both here and in the main Community feed!"}</small><button type="button" class="dbtn share" style="margin:0 auto;width:auto;padding:0 16px;height:35px" id="vsEmptyWriteNowBtn">＋ ${hi ? "पहली पोस्ट लिखें" : "Create First Post"}</button>`
+        : `<div style="font-size:1.5rem;margin-bottom:6px">✨</div><strong style="display:block;font-size:.86rem;margin-bottom:8px">${hi ? "चुने गए विषयों में अभी कोई पोस्ट नहीं है" : "No posts match your selected topics yet"}</strong><button type="button" class="dbtn" style="margin:0 auto;width:auto;padding:0 14px;height:34px" id="vsEmptyEditPrefsBtn">⚙️ ${hi ? "विषय बदलें" : "Edit Chosen Topics"}</button>`;
+      document.getElementById("vsEmptyWriteNowBtn")?.addEventListener("click", () => window.fpVadSambad.openComposer("text"));
+      document.getElementById("vsEmptyEditPrefsBtn")?.addEventListener("click", openContentPrefsModal);
+    } else if (emptyBanner) {
+      emptyBanner.remove();
+    }
+  }
+
+  /* ---------------- 4. Modals: Option-Chosen Content Picker & 1-Click Supabase HD Studio ---------------- */
+  function openContentPrefsModal() {
+    let modal = document.getElementById("fpContentPrefsSheet");
+    const hi = isHi();
+    if (!modal) {
+      const wrap = document.createElement("div");
+      wrap.style.display = "contents";
+      wrap.innerHTML = `
+        <div class="sheet-backdrop vs-pop-backdrop" id="fpContentPrefsSheet" onclick="if(event.target===this)this.classList.remove('open')">
+          <div class="sheet vs-pop-box" style="max-width:450px!important">
+            <div class="vs-pop-hdr" style="background:linear-gradient(135deg,#0f172a,#1d4ed8)">
+              <div>
+                <h3 style="font-size:.92rem;font-weight:900;color:#fff" id="fpCpTitle">✨ Choose Your Feed Content</h3>
+                <div style="font-size:.68rem;color:#bfdbfe;margin-top:2px" id="fpCpSub">Pick crops &amp; formats — your own posts stay visible too</div>
+              </div>
+              <button type="button" class="vs-pop-close" onclick="document.getElementById('fpContentPrefsSheet').classList.remove('open')">✕</button>
+            </div>
+            <div style="padding:13px 14px 15px" id="fpCpBody"></div>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      modal = document.getElementById("fpContentPrefsSheet");
+    }
+
+    const renderBody = () => {
+      document.getElementById("fpCpTitle").textContent = hi ? "✨ अपनी पसंद की फ़ीड चुनें" : "✨ Choose Your Feed Content";
+      document.getElementById("fpCpBody").innerHTML = `
+        <div style="font-size:.7rem;font-weight:900;color:#475569;text-transform:uppercase;margin-bottom:6px">${hi ? "1. मेरी पसंदीदा फ़सलें" : "1. Preferred Crops"}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+          ${CONTENT_CROP_OPTS.map(c => `<button type="button" class="v42-pchip ${chosenPrefs.crops.includes(c.id) ? "on" : ""}" data-cp-crop="${c.id}">${esc(hi ? c.lblHi : c.lblEn)}</button>`).join("")}
+        </div>
+        <div style="font-size:.7rem;font-weight:900;color:#475569;text-transform:uppercase;margin-bottom:6px">${hi ? "2. कंटेंट प्रकार व विषय" : "2. Content Formats & Topics"}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
+          ${CONTENT_TOPIC_OPTS.map(t => `<button type="button" class="v42-pchip ${chosenPrefs.topics.includes(t.id) ? "on" : ""}" data-cp-topic="${t.id}">${esc(hi ? t.lblHi : t.lblEn)}</button>`).join("")}
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px">
+          <button type="button" class="dbtn" style="height:39px" id="fpCpResetBtn">${hi ? "सभी दिखाएं (Reset)" : "Reset (Show All)"}</button>
+          <button type="button" class="dbtn share" style="height:39px" id="fpCpApplyBtn">✓ ${hi ? "मेरी फ़ीड लागू करें" : "Apply My Feed"}</button>
+        </div>
+      `;
+      modal.querySelectorAll("[data-cp-crop]").forEach(b => b.addEventListener("click", () => {
+        const id = b.getAttribute("data-cp-crop");
+        chosenPrefs.crops = chosenPrefs.crops.includes(id) ? chosenPrefs.crops.filter(x => x !== id) : chosenPrefs.crops.concat(id);
+        renderBody();
+      }));
+      modal.querySelectorAll("[data-cp-topic]").forEach(b => b.addEventListener("click", () => {
+        const id = b.getAttribute("data-cp-topic");
+        chosenPrefs.topics = chosenPrefs.topics.includes(id) ? chosenPrefs.topics.filter(x => x !== id) : chosenPrefs.topics.concat(id);
+        renderBody();
+      }));
+      document.getElementById("fpCpResetBtn")?.addEventListener("click", () => {
+        chosenPrefs = { crops: [], topics: [] };
+        customFeedMode = "all";
+        try { localStorage.setItem(CHOSEN_PREFS_KEY, JSON.stringify(chosenPrefs)); } catch (e) {}
+        modal.classList.remove("open");
+        enhanceOptionChosenFeedStrip();
+      });
+      document.getElementById("fpCpApplyBtn")?.addEventListener("click", () => {
+        try { localStorage.setItem(CHOSEN_PREFS_KEY, JSON.stringify(chosenPrefs)); } catch (e) {}
+        const total = chosenPrefs.crops.length + chosenPrefs.topics.length;
+        customFeedMode = total > 0 ? "chosen" : "all";
+        modal.classList.remove("open");
+        enhanceOptionChosenFeedStrip();
+        if (typeof showToast === "function") showToast(hi ? "✓ आपकी पसंद की फ़ीड सक्रिय!" : "✓ Custom feed preferences applied!");
+      });
+    };
+    renderBody();
+    modal.classList.add("open");
+    armNavigationHistoryGuard();
+  }
+
+  function openSupabaseSetupModal() {
+    let modal = document.getElementById("fpSupabaseMediaSheet");
+    if (!modal) {
+      const wrap = document.createElement("div");
+      wrap.style.display = "contents";
+      wrap.innerHTML = `
+        <div class="sheet-backdrop vs-pop-backdrop" id="fpSupabaseMediaSheet" onclick="if(event.target===this)this.classList.remove('open')">
+          <div class="sheet vs-pop-box" style="max-width:475px!important">
+            <div class="vs-pop-hdr" style="background:linear-gradient(135deg,#064e3b,#059669)">
+              <div>
+                <h3 style="font-size:.93rem;font-weight:900;color:#fff">☁️ Supabase HD Media Cloud</h3>
+                <div style="font-size:.68rem;color:#a7f3d0;margin-top:2px">512px HD DP • 1600px Photos • Full Video Reels • 25MB Files</div>
+              </div>
+              <button type="button" class="vs-pop-close" onclick="document.getElementById('fpSupabaseMediaSheet').classList.remove('open')">✕</button>
+            </div>
+            <div style="padding:13px 14px 15px;display:flex;flex-direction:column;gap:9px">
+              <div id="fpSbStatusBanner" style="padding:8px 10px;border-radius:11px;font-size:.73rem;font-weight:800"></div>
+              <button type="button" class="dbtn" style="height:33px;font-size:.72rem;background:#f8fafc;border-color:#cbd5e1" id="fpSbCopySqlBtn">📋 Copy 1-Time Supabase Bucket SQL</button>
+              <div>
+                <label style="font-size:.69rem;font-weight:850;color:#334155;display:block;margin-bottom:3px">Supabase Project URL</label>
+                <input type="url" id="fpSbUrlInp" placeholder="https://your-project-ref.supabase.co" style="width:100%;height:37px;border-radius:10px;border:1px solid #cbd5e1;padding:0 11px;font-size:.78rem">
+              </div>
+              <div>
+                <label style="font-size:.69rem;font-weight:850;color:#334155;display:block;margin-bottom:3px">Public Anon / Publishable Key (Never service_role)</label>
+                <input type="text" id="fpSbKeyInp" placeholder="sb_publishable_... or eyJhbGci..." style="width:100%;height:37px;border-radius:10px;border:1px solid #cbd5e1;padding:0 11px;font-size:.78rem">
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <div>
+                  <label style="font-size:.69rem;font-weight:850;color:#334155;display:block;margin-bottom:3px">Bucket ID</label>
+                  <input type="text" id="fpSbBucketInp" value="fasal-media" style="width:100%;height:37px;border-radius:10px;border:1px solid #cbd5e1;padding:0 11px;font-size:.78rem">
+                </div>
+                <div>
+                  <label style="font-size:.69rem;font-weight:850;color:#334155;display:block;margin-bottom:3px">Admin Passkey (Global Sync)</label>
+                  <input type="password" id="fpSbAdminKeyInp" placeholder="Admin Passkey" style="width:100%;height:37px;border-radius:10px;border:1px solid #cbd5e1;padding:0 11px;font-size:.78rem">
+                </div>
+              </div>
+              <button type="button" class="dbtn share" style="width:100%;height:41px;font-size:.81rem" id="fpSbSaveTestBtn">☁️ Test Upload &amp; Activate Globally</button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      modal = document.getElementById("fpSupabaseMediaSheet");
+
+      document.getElementById("fpSbCopySqlBtn")?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(SUPABASE_BUCKET_SQL);
+          if (typeof showToast === "function") showToast("✓ Copied SQL — Paste & Run in Supabase SQL Editor!");
+        } catch (e) {}
+      });
+
+      document.getElementById("fpSbSaveTestBtn")?.addEventListener("click", async () => {
+        const url = (document.getElementById("fpSbUrlInp")?.value || "").trim().replace(/\/+$/, "");
+        const key = (document.getElementById("fpSbKeyInp")?.value || "").trim();
+        const bkt = (document.getElementById("fpSbBucketInp")?.value || "fasal-media").trim() || "fasal-media";
+        const adm = (document.getElementById("fpSbAdminKeyInp")?.value || "").trim();
+        const banner = document.getElementById("fpSbStatusBanner");
+        const btn = document.getElementById("fpSbSaveTestBtn");
+
+        if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) || key.length < 15) {
+          banner.style.cssText = "padding:8px 10px;border-radius:11px;font-size:.73rem;font-weight:800;background:#fef2f2;color:#991b1b;border:1px solid #fecaca";
+          banner.textContent = "⚠️ Enter a valid https://<ref>.supabase.co URL and Public Anon/Publishable Key.";
+          return;
+        }
+        if (key.startsWith("sb_secret_") || /"role"\s*:\s*"service_role"/i.test(key)) {
+          banner.style.cssText = "padding:8px 10px;border-radius:11px;font-size:.73rem;font-weight:800;background:#fef2f2;color:#991b1b;border:1px solid #fecaca";
+          banner.textContent = "🛑 Blocked: That looks like a secret/service_role key. Use your Public Anon or Publishable key.";
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "⏳ Testing Supabase Bucket Upload...";
+        saveSbConfigLocal({ url: url, anonKey: key, bucket: bkt });
+        try {
+          const pingBlob = new Blob(["Fasal Panna HD Media OK " + new Date().toISOString()], { type: "text/plain" });
+          const testUp = await uploadBlobToSupabase(pingBlob, "_health", "ping.txt");
+          if (adm && window.fpVadSambad?.postGas) {
+            await window.fpVadSambad.postGas({ action: "media_config_save", key: adm, url: url, anonKey: key, bucket: bkt }, 12000);
+          }
+          banner.style.cssText = "padding:8px 10px;border-radius:11px;font-size:.73rem;font-weight:800;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0";
+          banner.textContent = `🟢 Active! Supabase CDN verified (${testUp.url.slice(0, 48)}…)`;
+          if (typeof showToast === "function") showToast("☁️ Supabase HD Media Cloud activated!");
+        } catch (err) {
+          banner.style.cssText = "padding:8px 10px;border-radius:11px;font-size:.73rem;font-weight:800;background:#fffbeb;color:#92400e;border:1px solid #fde68a";
+          banner.textContent = "⚠️ " + (err && err.message ? err.message : "Tap Copy SQL above and run it in Supabase SQL Editor first.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "☁️ Test Upload & Activate Globally";
+        }
+      });
+    }
+
+    document.getElementById("fpSbUrlInp").value = sbConfig.url || "";
+    document.getElementById("fpSbKeyInp").value = sbConfig.anonKey || "";
+    document.getElementById("fpSbBucketInp").value = sbConfig.bucket || "fasal-media";
+    const banner = document.getElementById("fpSbStatusBanner");
+    banner.style.cssText = isSupabaseReady()
+      ? "padding:8px 10px;border-radius:11px;font-size:.73rem;font-weight:800;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0"
+      : "padding:8px 10px;border-radius:11px;font-size:.73rem;font-weight:800;background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe";
+    banner.textContent = isSupabaseReady()
+      ? `🟢 Connected to ${sbConfig.url} (${sbConfig.bucket})`
+      : "ℹ️ Tap Copy SQL below -> Run in Supabase SQL Editor -> Paste Project URL & Public Key.";
+    modal.classList.add("open");
+    armNavigationHistoryGuard();
+  }
+
+  /* ---------------- 5. Navigation Option #2: Android Back (<) Stack + Safe Double-Tap Close/Return ---------------- */
+  function closeTopmostLayerOrStepBack(triggerSource) {
+    const imgModal = document.getElementById("imgModal");
+    if (imgModal && imgModal.classList.contains("open")) {
+      imgModal.classList.remove("open");
+      return true;
+    }
+    const camStudio = document.getElementById("fpFullCamStudio");
+    if (camStudio && camStudio.classList.contains("open")) {
+      document.getElementById("fpCamCloseBtn")?.click();
+      camStudio.classList.remove("open");
+      return true;
+    }
+    const peerHub = document.getElementById("fpPeerHubModal");
+    if (peerHub && peerHub.classList.contains("open")) {
+      const win = document.getElementById("fpPeerHubWindow");
+      if (window.innerWidth < 860 && win && win.getAttribute("data-mview") === "chat") {
+        document.getElementById("phBackToInboxBtn")?.click();
+        return true;
+      }
+      peerHub.classList.remove("open");
+      return true;
+    }
+    const openSheets = Array.from(document.querySelectorAll(".sheet-backdrop.open"));
+    if (openSheets.length > 0) {
+      openSheets[openSheets.length - 1].classList.remove("open");
+      return true;
+    }
+    const uqd = document.getElementById("upperQuickDrawer");
+    if (uqd && uqd.classList.contains("open")) {
+      uqd.classList.remove("open");
+      return true;
+    }
+    const catDd = document.getElementById("catDropdown");
+    if (catDd && catDd.classList.contains("open")) {
+      catDd.classList.remove("open");
+      return true;
+    }
+    const curVert = document.body.getAttribute("data-vertical") || "vad";
+    if (curVert === "vad" && window.fpVadSambad) {
+      const curF = window.fpVadSambad.getActiveFilter ? window.fpVadSambad.getActiveFilter() : "all";
+      if (curF !== "all") {
+        window.fpVadSambad.openFilter("all");
+        if (triggerSource === "doubletap" && typeof showToast === "function") {
+          showToast(isHi() ? "↩ मुख्य फ़ीड पर वापस" : "↩ Back to Community Feed");
+        }
+        return true;
+      }
+      if (customFeedMode !== "all") {
+        customFeedMode = "all";
+        enhanceOptionChosenFeedStrip();
+        return true;
+      }
+    }
+    if (curVert !== "vad") {
+      if (window.fpSwitchVertical) window.fpSwitchVertical("vad");
+      else if (window.fpVadSambad) window.fpVadSambad.open();
+      if (triggerSource === "doubletap" && typeof showToast === "function") {
+        showToast(isHi() ? "↩ समुदाय होम पर वापस" : "↩ Returned to Community Home");
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function armNavigationHistoryGuard() {
+    if (navGuardArmed) return;
+    try {
+      history.pushState({ fpNavSentinel: 1 }, "", window.location.href);
+      navGuardArmed = true;
+    } catch (e) {}
+  }
+
+  function wireBackAndDoubleTapNavigation() {
+    document.addEventListener("pointerdown", () => armNavigationHistoryGuard(), { passive: true });
+
+    window.addEventListener("popstate", () => {
+      if (suppressPopHandler) return;
+      navGuardArmed = false;
+
+      if (closeTopmostLayerOrStepBack("popstate")) {
+        armNavigationHistoryGuard();
+        return;
+      }
+
+      const now = Date.now();
+      if (now - lastRootBackMs > 2200) {
+        lastRootBackMs = now;
+        armNavigationHistoryGuard();
+        if (typeof showToast === "function") {
+          showToast(isHi() ? "बाहर निकलने के लिए फिर से Back दबाएं" : "Tap Back again to exit Fasal Panna");
+        }
+      } else {
+        suppressPopHandler = true;
+        history.back();
+      }
+    });
+
+    /* Safe Double-Tap to Close Active Popup / Page & Return to Original View */
+    let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
+    document.addEventListener("touchend", e => {
+      if (e.changedTouches && e.changedTouches.length !== 1) return;
+      const t = e.target;
+      if (!t || !t.closest) return;
+
+      if (t.closest("button, a, input, textarea, select, label, video, audio, canvas, [data-zoom-img], .vs-post-img, .fp-dm-img, [data-dbl-like], [data-rdbl], .fp-ph-emojipop, .fp-ph-attachpop, .cpill, .ntopic-pill, .vtopic-pill, .vs-sf-chip")) {
+        lastTapTime = 0;
+        return;
+      }
+
+      const touch = e.changedTouches[0];
+      const now = Date.now();
+      const dt = now - lastTapTime;
+      const dist = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
+
+      if (dt > 45 && dt < 305 && dist < 24) {
+        lastTapTime = 0;
+        if (closeTopmostLayerOrStepBack("doubletap")) {
+          if (e.cancelable) e.preventDefault();
+          try { if (navigator.vibrate) navigator.vibrate(10); } catch (err) {}
+        }
+      } else {
+        lastTapTime = now;
+        lastTapX = touch.clientX;
+        lastTapY = touch.clientY;
+      }
+    }, { passive: false });
+
+    document.addEventListener("dblclick", e => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest("button, a, input, textarea, select, label, video, img, [data-dbl-like], [data-rdbl]")) return;
+      if (t.classList.contains("sheet-backdrop") || t.closest(".sheet-hdr, .vs-pop-hdr, .fp-ph-lhdr, .fp-ph-rhdr")) {
+        closeTopmostLayerOrStepBack("doubletap");
+      }
+    });
+  }
+
+  /* ---------------- 6. Mobile Inbox Bar Upgrade, Chunk Reassembly & Cloud Profile Load ---------------- */
+  function upgradeMobileInboxAndQuickDrawer() {
+    const uqdFoot = document.querySelector("#upperQuickDrawer .uqd-foot");
+    if (uqdFoot && !document.getElementById("uqdCloudMediaBtn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "uqdCloudMediaBtn";
+      btn.className = "uqd-fbtn";
+      btn.style.cssText = "grid-column: 1 / -1; margin-top: 4px; background: #ecfdf5; border-color: #a7f3d0; color: #065f46; font-weight: 850";
+      btn.innerHTML = `☁️ <span>${isSupabaseReady() ? "Supabase HD Media Active ✓" : "Setup Supabase HD Media"}</span>`;
+      btn.addEventListener("click", () => {
+        window.closeUpperQuickDrawer && window.closeUpperQuickDrawer();
+        openSupabaseSetupModal();
+      });
+      uqdFoot.appendChild(btn);
+    }
+
+    const form = document.getElementById("phComposerForm");
+    const inp  = document.getElementById("phMsgInput");
+    if (form && inp) {
+      inp.setAttribute("enterkeyhint", "send");
+      const sendBtn = form.querySelector(".fp-ph-sendbtn");
+      if (sendBtn && window.innerWidth <= 480 && sendBtn.textContent.trim().length > 2) {
+        sendBtn.textContent = "➤";
+      }
+      if (!form.querySelector(".fp-ph-v42-left")) {
+        const hi = isHi();
+        const left = document.createElement("div");
+        left.className = "fp-ph-v42-left";
+        left.innerHTML = `
+          <button type="button" class="fp-ph-plusbtn" id="phV42PlusBtn" title="Attach Media & Cards">＋</button>
+          <button type="button" class="fp-ph-emobtn" id="phV42EmoBtn" title="Emoji">😊</button>
+        `;
+        form.insertBefore(left, inp);
+
+        const pop = document.createElement("div");
+        pop.id = "phV42AttachPop";
+        pop.className = "fp-ph-attachpop";
+        pop.innerHTML = `
+          <button type="button" class="fp-ph-apitem" data-ap-act="cam"><span>📷</span><span>${hi ? "HD कैमरा" : "Camera"}</span></button>
+          <button type="button" class="fp-ph-apitem" data-ap-act="photo"><span>🖼️</span><span>${hi ? "फ़ोटो" : "Photo"}</span></button>
+          <button type="button" class="fp-ph-apitem" data-ap-act="video"><span>🎬</span><span>${hi ? "वीडियो" : "Video"}</span></button>
+          <button type="button" class="fp-ph-apitem" data-ap-act="file"><span>📎</span><span>${hi ? "फ़ाइल/PDF" : "File"}</span></button>
+          <button type="button" class="fp-ph-apitem" data-ap-act="crop"><span>🌾</span><span>${hi ? "फ़सल सलाह" : "Crop Rx"}</span></button>
+          <button type="button" class="fp-ph-apitem" data-ap-act="mandi"><span>📊</span><span>${hi ? "मंडी भाव" : "Mandi"}</span></button>
+          <button type="button" class="fp-ph-apitem" data-ap-act="wave"><span>👋</span><span>${hi ? "नमस्ते" : "Wave"}</span></button>
+          <button type="button" class="fp-ph-apitem" data-ap-act="hi"><span>🤝</span><span>${hi ? "परिचय" : "Greet"}</span></button>
+        `;
+        form.appendChild(pop);
+
+        const closePop = () => {
+          attachMenuOpen = false;
+          pop.classList.remove("open");
+          document.getElementById("phV42PlusBtn")?.classList.remove("on");
+        };
+        document.getElementById("phV42PlusBtn")?.addEventListener("click", e => {
+          e.stopPropagation();
+          attachMenuOpen = !attachMenuOpen;
+          pop.classList.toggle("open", attachMenuOpen);
+          document.getElementById("phV42PlusBtn")?.classList.toggle("on", attachMenuOpen);
+        });
+        document.getElementById("phV42EmoBtn")?.addEventListener("click", e => {
+          e.stopPropagation();
+          closePop();
+          document.getElementById("phBtnEmoji")?.click();
+        });
+        pop.querySelectorAll("[data-ap-act]").forEach(b => b.addEventListener("click", e => {
+          e.stopPropagation();
+          const act = b.getAttribute("data-ap-act");
+          closePop();
+          if (act === "cam") window.fpOpenFullCameraStudio ? window.fpOpenFullCameraStudio({ target: "inbox", defaultMode: "photo" }) : document.getElementById("phInpPhoto")?.click();
+          else if (act === "photo") document.getElementById("phInpPhoto")?.click();
+          else if (act === "video") document.getElementById("phInpVideo")?.click();
+          else if (act === "file")  document.getElementById("phInpFile")?.click();
+          else if (act === "crop")  document.getElementById("phAttachCropBtn")?.click();
+          else if (act === "mandi") document.getElementById("phAttachMandiBtn")?.click();
+          else if (act === "wave")  document.getElementById("phAttachWaveBtn")?.click();
+          else if (act === "hi")    document.querySelector("#phRightPaneHost [data-ph-qr]")?.click();
+        }));
+
+        inp.addEventListener("focus", () => {
+          closePop();
+          setTimeout(() => {
+            const stream = document.getElementById("phMessagesStream");
+            if (stream) stream.scrollTop = stream.scrollHeight;
+          }, 220);
+        });
+
+        form.addEventListener("submit", e => {
+          if (!window._fpStagedInboxCdnOverride) return;
+          const ov = window._fpStagedInboxCdnOverride;
+          window._fpStagedInboxCdnOverride = null;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const caption = (inp.value || "").trim();
+          const activeRow = document.querySelector("#phLeftListHost .fp-ph-row.active");
+          const peerH = activeRow?.getAttribute("data-ph-open-h") || (document.querySelector(".fp-ph-rpsub")?.textContent || "").split("•")[0].replace("@", "").trim();
+          const peerN = document.querySelector(".fp-ph-rpname span")?.textContent?.trim() || peerH;
+          document.getElementById("phClearStagedBtn")?.click();
+          inp.value = "";
+          if (peerH && typeof window.fpSendDirectPayloadToPeer === "function") {
+            const payload = { id: "sbm_" + Date.now().toString(36), kind: ov.kind, name: ov.name.slice(0, 64), mime: ov.mime, size: ov.size, dur: 0, fullVid: ov.kind === "video", src: ov.url };
+            window.fpSendDirectPayloadToPeer({ uid: "", username: peerH, name: peerN }, `[[FP_MEDIA:${JSON.stringify(payload)}]]` + (caption ? `\n${caption}` : ""));
+          }
+        }, true);
+      }
+      wireInboxSupabaseUploads();
+    }
+
+    document.querySelectorAll("#fpPeerHubModal .fp-ph-bmeta span, #fpPeerHubModal .fp-ph-rtop time").forEach(el => {
+      const tx = (el.textContent || "").trim();
+      if (tx === "2026" || /^ec\s+\d+$/i.test(tx)) el.textContent = isHi() ? "आज" : "Today";
+    });
+  }
+
+  function sanitizeLocalDmsAndDirectory() {
+    try {
+      const dir = JSON.parse(localStorage.getItem(VS_DIR_KEY) || "[]") || [];
+      if (dir.length) {
+        const map = new Map();
+        dir.forEach(u => {
+          if (!u || !u.name) return;
+          const al = HANDLE_ALIASES[String(u.username || "").toLowerCase()];
+          if (al) u.username = al;
+          if (!isHealthyAvatarUrl(u.avatar)) u.avatar = makeInitialsAvatarSvg(u.name);
+          const k = u.uid || u.username;
+          if (!map.has(k) && !Array.from(map.values()).some(x => x.username === u.username)) map.set(k, u);
+        });
+        const cleanDir = Array.from(map.values());
+        window._vsRemoteDirectory = cleanDir;
+        localStorage.setItem(VS_DIR_KEY, JSON.stringify(cleanDir));
+      }
+    } catch (e) {}
+
+    try {
+      const dms = JSON.parse(localStorage.getItem(DM_STORE_KEY) || "null") || [];
+      if (!dms.length) return;
+      const chunkGroups = {};
+      const nonChunks = [];
+      let changed = false;
+
+      dms.forEach(m => {
+        if (!m) return;
+        const fh = HANDLE_ALIASES[String(m.fromHandle || "").toLowerCase()];
+        const th = HANDLE_ALIASES[String(m.toHandle || "").toLowerCase()];
+        if (fh) { m.fromHandle = fh; changed = true; }
+        if (th) { m.toHandle = th; changed = true; }
+        if (m.fromAvatar && !isHealthyAvatarUrl(m.fromAvatar)) { m.fromAvatar = ""; changed = true; }
+        const s = String(m.createdAt || "");
+        if (s && !/^\d{4}-\d{2}-\d{2}/.test(s)) {
+          const d = new Date(s);
+          if (!isNaN(d.getTime())) { m.createdAt = new Date(d.getTime() + 19800000).toISOString().slice(0, 19).replace("T", " "); changed = true; }
+        }
+        const cm = String(m.text || "").trim().match(CHUNK_RE);
+        if (cm) {
+          let meta = null; try { meta = JSON.parse(cm[1]); } catch (e) {}
+          if (meta && meta.g && typeof meta.i === "number" && meta.n > 0) {
+            if (!chunkGroups[meta.g]) chunkGroups[meta.g] = { sample: m, total: meta.n, parts: {} };
+            chunkGroups[meta.g].parts[meta.i] = meta.d || "";
+            changed = true;
+            return;
+          }
+        }
+        nonChunks.push(m);
+      });
+
+      Object.keys(chunkGroups).forEach(gid => {
+        const grp = chunkGroups[gid];
+        if (Object.keys(grp.parts).length === grp.total) {
+          let full = "";
+          for (let i = 0; i < grp.total; i++) full += (grp.parts[i] || "");
+          if (!nonChunks.some(x => x.id === gid)) nonChunks.push(Object.assign({}, grp.sample, { id: gid, text: full }));
+        }
+      });
+
+      if (changed) localStorage.setItem(DM_STORE_KEY, JSON.stringify(nonChunks.slice(-260)));
+    } catch (e) {}
+  }
+
+  async function pullCloudSupabaseConfigAndProfile() {
+    if (!navigator.onLine || !window.fpVadSambad?.postGas) return;
+    try {
+      const ep = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
+      const ping = await fetch(ep + "?_v=" + Date.now(), { method: "GET", credentials: "omit", cache: "no-store" }).then(r => r.json()).catch(() => null);
+      if (ping && ping.version) {
+        const m = String(ping.version).match(/v(\d+)/i);
+        if (m) serverMajorVer = Number(m[1]) || 0;
+      }
+    } catch (e) {}
+
+    try {
+      const cfgRes = await window.fpVadSambad.postGas({ action: "media_config_get" }, 8000);
+      if (cfgRes && cfgRes.ok && cfgRes.supabaseConfig) saveSbConfigLocal(cfgRes.supabaseConfig);
+    } catch (e) {}
+
+    const me = getMe();
+    if (!me) return;
+    if (!isHealthyAvatarUrl(me.avatar)) {
+      me.avatar = makeInitialsAvatarSvg(me.name);
+      try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(me)); } catch (e) {}
+    }
+    try {
+      const pr = await window.fpVadSambad.postGas({ action: "vs_profile_get", uid: me.uid, handle: me.username }, 9000);
+      if (pr && pr.ok && pr.profile && window.fpVadSambad.adoptProfileSession) {
+        const rp = pr.profile;
+        window.fpVadSambad.adoptProfileSession(Object.assign({}, me, rp, {
+          avatar: isHealthyAvatarUrl(rp.avatar) ? rp.avatar : me.avatar
+        }));
+      }
+    } catch (e) {}
+  }
+
+  function runV42Sync() {
+    if (v42Busy) return;
+    v42Busy = true;
+    try {
+      wireHighQualityDpAndPostUploads();
+      enhanceOptionChosenFeedStrip();
+      upgradeMobileInboxAndQuickDrawer();
+    } finally {
+      Promise.resolve().then(() => { v42Busy = false; });
+    }
+  }
+
+  function bootV42() {
+    installMediaAndChunkTransportHook();
+    sanitizeLocalDmsAndDirectory();
+    wireBackAndDoubleTapNavigation();
+    runV42Sync();
+    setTimeout(pullCloudSupabaseConfigAndProfile, 480);
+
+    document.addEventListener("click", e => {
+      if (attachMenuOpen && !e.target.closest("#phV42AttachPop") && !e.target.closest("#phV42PlusBtn")) {
+        attachMenuOpen = false;
+        document.getElementById("phV42AttachPop")?.classList.remove("open");
+        document.getElementById("phV42PlusBtn")?.classList.remove("on");
+      }
+    });
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => runV42Sync()).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV42, 145));
+  else setTimeout(bootV42, 145);
 })();

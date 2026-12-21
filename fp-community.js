@@ -534,6 +534,7 @@
       if (!res.ok) return false;
       const data = await res.json();
       if (data && data.ok && Array.isArray(data.posts)) {
+        if (data.supabaseConfig && window.fpSupabaseMedia && window.fpSupabaseMedia.syncRemoteConfig) window.fpSupabaseMedia.syncRemoteConfig(data.supabaseConfig);
         if (Array.isArray(data.directory)) { window._vsRemoteDirectory = data.directory; try { localStorage.setItem(VS_DIR_KEY, JSON.stringify(data.directory)); } catch (e) {} }
         if (Array.isArray(data.waves)) window._vsRemoteWaves = data.waves;
         const prevSig = posts.map(p => `${p.id}:${(p.comments || []).length}:${p.likes || 0}`).join("|");
@@ -569,6 +570,7 @@
       clearTimeout(tm);
       const data = await res.json();
       if (data && data.ok && Array.isArray(data.posts)) {
+        if (data.supabaseConfig && window.fpSupabaseMedia && window.fpSupabaseMedia.syncRemoteConfig) window.fpSupabaseMedia.syncRemoteConfig(data.supabaseConfig);
         if (Array.isArray(data.directory)) { window._vsRemoteDirectory = data.directory; try { localStorage.setItem(VS_DIR_KEY, JSON.stringify(data.directory)); } catch (e) {} }
         if (Array.isArray(data.waves)) window._vsRemoteWaves = data.waves;
         if (typeof window.onRealtimeFeedSnapshot === "function") {
@@ -1625,8 +1627,9 @@
           e.target.value = "";
           return;
         }
-        if (f.size > 22 * 1024 * 1024) {
-          /* Zero-crash guard: Keep local blob playback & guide user without ever crashing Apps Script! */
+        const sbActive = Boolean(window.fpSupabaseMedia && window.fpSupabaseMedia.isReady && window.fpSupabaseMedia.isReady());
+        const maxCloudBytes = sbActive ? (48 * 1024 * 1024) : (22 * 1024 * 1024);
+        if (f.size > maxCloudBytes) {
           compMedia = {
             type: "video", url: meta.blobUrl, thumb: "",
             base64: "", mime: f.type || "video/mp4",
@@ -1636,11 +1639,12 @@
           };
           renderCompMediaPreview();
           if (typeof showToast === "function") {
-            showToast(isHi ? "ℹ️ बड़ी HD फ़ाइल (22MB+): लोकल रील तैयार है (क्लाउड हेतु 720p या लिंक चुनें)" : "ℹ️ Large HD Reel (>22MB): Ready locally (use 720p or link for cloud sync)");
+            showToast(isHi ? "ℹ️ बड़ी HD फ़ाइल: लोकल रील तैयार है" : "ℹ️ Large HD Reel: Ready locally (choose <=48MB for cloud)");
           }
           return;
         }
-        const b64 = await fileToBase64Raw(f);
+        /* Skip expensive base64 conversion when Supabase Storage CDN handles binary upload directly */
+        const b64 = sbActive ? "" : await fileToBase64Raw(f);
         compMedia = {
           type: "video", url: meta.blobUrl, thumb: "",
           base64: b64, mime: f.type || "video/mp4",
@@ -2283,7 +2287,11 @@
       position: pos,
       crops: cropsVal,
       location: loc,
-      avatar: document.getElementById("vsIdAvPrev").src || PRESET_AVATARS[0],
+      avatar: (function() {
+        const rawAv = String(document.getElementById("vsIdAvPrev")?.getAttribute("src") || "").trim();
+        if (!rawAv || rawAv === window.location.href || (rawAv.startsWith("data:image/") && rawAv.length < 180)) return PRESET_AVATARS[0];
+        return rawAv;
+      })(),
       whatsapp: waInp,
       linkedin: document.getElementById("vsInpLi").value.trim(),
       youtube: document.getElementById("vsInpYt").value.trim(),
@@ -2313,20 +2321,12 @@
     });
     saveLocalPosts();
 
-    document.getElementById("vsIdentitySheet").classList.remove("open");
-    if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
-    renderFeed();
-    if (typeof showToast === "function") {
-      showToast(
-        alreadyClaimed
-          ? (isHi ? `✓ @${profile.username} प्रोफ़ाइल अपडेट हो गई!` : `✓ Profile updated for @${profile.username}!`)
-          : (isHi ? `⚡ @${profile.username} लॉक हो गया! अब आप पोस्ट व टिप्पणी कर सकते हैं।` : `⚡ Claimed & locked @${profile.username}! Ready to post.`)
-      );
-    }
+    const saveBtnEl = document.getElementById("vsSaveIdBtn");
+    const prevBtnTxt = saveBtnEl ? saveBtnEl.textContent : "";
+    if (saveBtnEl) { saveBtnEl.disabled = true; saveBtnEl.textContent = isHi ? "⏳ सेव हो रहा है..." : "⏳ Saving Profile..."; }
 
-    /* Background Cloud Sync to Google Sheets (Never blocks UI or throws raw server error!) */
     const parts = loc.split(",");
-    const resp = await postGas({
+    const upsertPromise = postGas({
       action: "vs_profile_upsert",
       uid: myUid,
       accountToken: profile.accountToken,
@@ -2345,6 +2345,34 @@
       social: profile.social,
       prefs: profile.prefs
     }, 16000);
+
+    const resp = await Promise.race([
+      upsertPromise,
+      new Promise(r => setTimeout(() => r(null), 2400))
+    ]);
+
+    if (saveBtnEl) { saveBtnEl.disabled = false; saveBtnEl.textContent = prevBtnTxt || "Save"; }
+    document.getElementById("vsIdentitySheet").classList.remove("open");
+    if (typeof window.syncGlobalTopIdentityChip === "function") window.syncGlobalTopIdentityChip();
+    renderFeed();
+    if (typeof showToast === "function") {
+      showToast(
+        alreadyClaimed
+          ? (isHi ? `✓ @${profile.username} प्रोफ़ाइल अपग्रेड व सिंक हो गई!` : `✓ @${profile.username} profile upgraded & synced!`)
+          : (isHi ? `⚡ @${profile.username} लॉक हो गया! अब आप पोस्ट व चैट कर सकते हैं।` : `⚡ Claimed @${profile.username}! Ready to engage.`)
+      );
+    }
+
+    if (!resp) {
+      upsertPromise.then(lateResp => {
+        if (lateResp && lateResp.ok) {
+          if (lateResp.uid) profile.uid = lateResp.uid;
+          if (lateResp.accountToken) profile.accountToken = lateResp.accountToken;
+          try { localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
+          if (typeof window.fpBroadcastUserToDirectory === "function") window.fpBroadcastUserToDirectory(profile, false);
+        }
+      }).catch(() => {});
+    }
 
     if (typeof window.fpBroadcastUserToDirectory === "function") {
       window.fpBroadcastUserToDirectory(profile, isLegacyUnknownAction(resp));
@@ -4338,8 +4366,11 @@
         ${engageTriggerStripHtml}
         <div class="vs-sleek-bar">
           <div class="vs-sb-left">
-            <button type="button" class="vs-sbtn ${liked ? "liked" : ""}" data-act-like="${esc(p.id)}" title="Like">
+            <button type="button" class="vs-sbtn ${liked ? "liked" : ""}" data-act-like="${esc(p.id)}" title="Helpful">
               ${ic(liked ? "heartFill" : "heart", 16)} <span>${fmtCount(p.likes)}</span>
+            </button>
+            <button type="button" class="vs-sbtn qreact ${engaged.reacts && engaged.reacts[p.id + '::crop'] ? 'on' : ''}" data-quick-emo="${esc(p.id)}::crop" title="${isHi ? 'शानदार फ़सल अनुभव' : 'Helpful Field Tip'}">
+              🌾 <span>${Number((p.reactions && p.reactions.crop) || 0) + (engaged.reacts && engaged.reacts[p.id + '::crop'] ? 1 : 0) || ""}</span>
             </button>
             <button type="button" class="vs-sbtn discuss" data-open-engage="${esc(p.id)}" title="Replies & Reactions">
               ${ic("comment", 16)} <span>${cmtTotal > 0 ? cmtTotal : (isHi ? "जवाब" : "Reply")}</span>
@@ -4784,6 +4815,17 @@
     });
 
     stage.querySelectorAll("[data-act-like]").forEach(b => b.addEventListener("click", () => toggleLike(b.getAttribute("data-act-like"), b, false)));
+    stage.querySelectorAll("[data-quick-emo]").forEach(b => b.addEventListener("click", e => {
+      e.stopPropagation();
+      const raw = b.getAttribute("data-quick-emo") || "";
+      const [pid, rKey] = raw.split("::");
+      if (!pid || !rKey) return;
+      if (!engaged.reacts) engaged.reacts = {};
+      engaged.reacts[raw] = !engaged.reacts[raw];
+      try { localStorage.setItem(VS_ENGAGE_KEY, JSON.stringify(engaged)); } catch (err) {}
+      if (engaged.reacts[raw] && !engaged.liked[pid]) toggleLike(pid, null, true);
+      renderFeed();
+    }));
     stage.querySelectorAll("[data-act-pin]").forEach(b => b.addEventListener("click", () => togglePin(b.getAttribute("data-act-pin"))));
     stage.querySelectorAll("[data-act-repost]").forEach(b => b.addEventListener("click", () => openRepostPrompt(b.getAttribute("data-act-repost"))));
     stage.querySelectorAll("[data-act-share]").forEach(b => b.addEventListener("click", () => sharePost(b.getAttribute("data-act-share"))));

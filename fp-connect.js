@@ -2250,8 +2250,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v34_1")) {
-          sessionStorage.setItem("fp_sw_reloaded_v34_1", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v35_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v35_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -3337,6 +3337,14 @@
       <div class="fpd-subnav-card" id="fpdContextSubnav"></div>
       <div class="fpd-spacer"></div>
       <div class="fpd-bottom-dock">
+        <button type="button" class="fpd-install-bar" id="fpdInstallAppBtn">
+          <span class="fpd-inst-ico">📲</span>
+          <div style="min-width:0;flex:1;text-align:left">
+            <strong id="fpdInstallTitle">Install Fasal Panna App</strong>
+            <small id="fpdInstallSub">1-Click Desktop &amp; Mobile PWA →</small>
+          </div>
+          <span class="fpd-inst-badge">↓</span>
+        </button>
         <button type="button" class="fpd-lang-bar" id="fpdOpenLangBtn"><span>🌐</span><div style="min-width:0;flex:1;text-align:left"><strong id="fpdActiveLangName">English (Default)</strong><small>22 Indian Languages • Switch ▾</small></div></button>
         <div class="fpd-me-card" id="fpdMeCardBtn"><img id="fpdMeAv" src="./icon-192.png" alt=""><div style="min-width:0;flex:1"><strong id="fpdMeName">Claim @username</strong><small id="fpdMeHandle">5-sec instant setup →</small></div><span class="fpd-me-gear">⚙️</span></div>
       </div>
@@ -3355,6 +3363,7 @@
     `;
 
     document.getElementById("fpdBrandHome")?.addEventListener("click", () => window.fpSwitchVertical && window.fpSwitchVertical("vad"));
+    document.getElementById("fpdInstallAppBtn")?.addEventListener("click", () => window.fpSmartInstallApp ? window.fpSmartInstallApp() : (typeof triggerInstall === "function" && triggerInstall()));
     document.getElementById("fpdOpenLangBtn")?.addEventListener("click", openLanguageStudioSheet);
     document.getElementById("fpdMeCardBtn")?.addEventListener("click", () => window.openGlobalIdentityHub && window.openGlobalIdentityHub());
     document.getElementById("fpdSeeAllPeersBtn")?.addEventListener("click", () => window.fpVadSambad && window.fpVadSambad.openFilter("peers"));
@@ -3572,24 +3581,87 @@
 })();
 
 /* =======================================================================
-   FASAL PANNA v34.0 — HIGH-FOOTFALL VERTICAL PIVOT & THUMB-DOCK ENGINE
-   Canonical Order: [1] 🌐 Community (Default Home) -> [2] ⚡ 60w News -> [3] 🌾 Crop Guide
+   FASAL PANNA v35.0 — HIGH-FOOTFALL PIVOT, SLIM PULSE BAR & SMART INSTALL UI
+   - Main-UI Smart Install Pill (#topInstallAppBtn + Desktop #fpdInstallAppBtn)
+   - Context-Aware 1-Tap PWA Prompt + Instagram/WhatsApp WebView Breakout + iOS Guide
+   - High-Density 2-Row Live Agri-Pulse Bar (+78px Above-the-Fold Feed Height!)
    ======================================================================= */
-(function initFasalPannaHighFootfallPivotV34() {
+(function initFasalPannaPivotAndSmartInstallV35() {
   const PIVOT_DICT = {
-    en: { comm: "Community", news: "60w News", crop: "Crop Rx", post: "Post", mandi: "Mandi", mandiPulse: "LIVE MANDI", sprayPulse: "SPRAY RADAR", reels: "🎬 Reels", askPeers: "💬 Ask Peers ↗", discuss: "💬 Discuss", read: "Read →" },
-    hi: { comm: "समुदाय", news: "60w ख़बरें", crop: "फ़सल गाइड", post: "पोस्ट", mandi: "मंडी", mandiPulse: "लाइव मंडी", sprayPulse: "स्प्रे मौसम", reels: "🎬 रील्स", askPeers: "💬 किसान चर्चा ↗", discuss: "💬 चर्चा करें", read: "पढ़ें →" },
-    mr: { comm: "समुदाय", news: "60w बातम्या", crop: "पीक गाइड", post: "पोस्ट", mandi: "बाजारभाव", mandiPulse: "थेट बाजारभाव", sprayPulse: "फवारणी हवामान", reels: "🎬 रील्स", askPeers: "💬 शेतकरी चर्चा ↗", discuss: "💬 चर्चा", read: "वाचा →" },
-    gu: { comm: "સમુદાય", news: "60w સમાચાર", crop: "પાક ગાઇડ", post: "પોસ્ટ", mandi: "મંડી", mandiPulse: "લાઇવ મંડી", sprayPulse: "સ્પ્રે હવામાન", reels: "🎬 રીલ્સ", askPeers: "💬 ખેડૂત ચર્ચા ↗", discuss: "💬 ચર્ચા", read: "વાંચો →" },
-    pa: { comm: "ਭਾਈਚਾਰਾ", news: "60w ਖ਼ਬਰਾਂ", crop: "ਫ਼ਸਲ ਗਾਈਡ", post: "ਪੋਸਟ", mandi: "ਮੰਡੀ", mandiPulse: "ਲਾਈਵ ਮੰਡੀ", sprayPulse: "ਸਪਰੇਅ ਮੌਸਮ", reels: "🎬 ਰੀਲਾਂ", askPeers: "💬 ਕਿਸਾਨ ਚਰਚਾ ↗", discuss: "💬 ਚਰਚਾ", read: "ਪੜ੍ਹੋ →" },
-    bn: { comm: "কমিউনিটি", news: "60w সংবাদ", crop: "ফসল গাইড", post: "পোস্ট", mandi: "মান্ডি", mandiPulse: "লাইভ মান্ডি", sprayPulse: "স্প্রে আবহাওয়া", reels: "🎬 রিলস", askPeers: "💬 কৃষি আলোচনা ↗", discuss: "💬 আলোচনা", read: "পড়ুন →" },
-    te: { comm: "కమ్యూనిటీ", news: "60w వార్తలు", crop: "పంట గైడ్", post: "పోస్ట్", mandi: "మండి", mandiPulse: "లైవ్ మండి", sprayPulse: "స్ప్రే వాతావరణం", reels: "🎬 రీల్స్", askPeers: "💬 రైతు చర్చ ↗", discuss: "💬 చర్చ", read: "చదవండి →" },
-    ta: { comm: "சமூகம்", news: "60w செய்தி", crop: "பயிர்", post: "பதிவு", mandi: "மண்டி", mandiPulse: "நேரடி மண்டி", sprayPulse: "தெளிப்பு வானிலை", reels: "🎬 ரீல்ஸ்", askPeers: "💬 விவசாயி விவாதம் ↗", discuss: "💬 விவாதி", read: "படிக்க →" },
-    kn: { comm: "ಸಮುದಾಯ", news: "60w ಸುದ್ದಿ", crop: "ಬೆಳೆ ಗೈಡ್", post: "ಪೋಸ್ಟ್", mandi: "ಮಂಡಿ", mandiPulse: "ಲೈವ್ ಮಂಡಿ", sprayPulse: "ಸ್ಪ್ರೇ ಹವಾಮಾನ", reels: "🎬 ರೀಲ್ಸ್", askPeers: "💬 ರೈತ ಚರ್ಚೆ ↗", discuss: "💬 ಚರ್ಚಿಸಿ", read: "ಓದಿ →" },
-    ml: { comm: "കമ്മ്യൂണിറ്റി", news: "60w വാർത്ത", crop: "വിള ഗൈഡ്", post: "പോസ്റ്റ്", mandi: "മണ്ഡി", mandiPulse: "ലൈവ് മണ്ഡി", sprayPulse: "സ്പ്രേ കാലാവസ്ഥ", reels: "🎬 റീൽസ്", askPeers: "💬 കർഷക ചർച്ച ↗", discuss: "💬 ചർച്ച", read: "വായിക്കുക →" },
-    or: { comm: "ସମ୍ପ୍ରଦାୟ", news: "60w ଖବର", crop: "ଫସଲ ଗାଇଡ୍", post: "ପୋଷ୍ଟ", mandi: "ମଣ୍ଡି", mandiPulse: "ଲାଇଭ୍ ମଣ୍ଡି", sprayPulse: "ସ୍ପ୍ରେ ପାଣିପାଗ", reels: "🎬 ରିଲ୍ସ", askPeers: "💬 ଚାଷୀ ଆଲୋଚନା ↗", discuss: "💬 ଆଲୋଚନା", read: "ପଢନ୍ତୁ →" },
-    as: { comm: "সমুদায়", news: "60w বাতৰি", crop: "শস্য গাইড", post: "পোষ্ট", mandi: "মাণ্ডি", mandiPulse: "লাইভ মাণ্ডি", sprayPulse: "স্প্ৰে বতৰ", reels: "🎬 ৰিলছ", askPeers: "💬 কৃষক আলোচনা ↗", discuss: "💬 আলোচনা", read: "পঢ়ক →" },
-    ur: { comm: "کمیونٹی", news: "60w خبریں", crop: "فصل گائیڈ", post: "پوسٹ", mandi: "منڈی", mandiPulse: "لائیو منڈی", sprayPulse: "اسپرے موسم", reels: "🎬 ریلز", askPeers: "💬 کسان گفتگو ↗", discuss: "💬 گفتگو", read: "پڑھیں →" }
+    en: {
+      comm: "Community", news: "60w News", crop: "Crop Rx", post: "Post", mandi: "Mandi",
+      appShort: "App", installApp: "Install Fasal Panna App", installSub: "1-Tap Home Screen • Fast & Offline Ready",
+      installNow: "⬇ Install App Now", openChrome: "🌐 Open in Chrome to Install",
+      askPeers: "💬 Ask Peers ↗", discuss: "💬 Discuss", read: "Read →", share: "Share"
+    },
+    hi: {
+      comm: "समुदाय", news: "60w ख़बरें", crop: "फ़सल गाइड", post: "पोस्ट", mandi: "मंडी",
+      appShort: "ऐप ↓", installApp: "फ़सल पन्ना ऐप इंस्टॉल करें", installSub: "1-टैप होम स्क्रीन • तेज़ व ऑफ़लाइन तैयार",
+      installNow: "⬇ अभी ऐप इंस्टॉल करें", openChrome: "🌐 इंस्टॉल हेतु Chrome में खोलें",
+      askPeers: "💬 किसान चर्चा ↗", discuss: "💬 चर्चा करें", read: "पढ़ें →", share: "शेयर"
+    },
+    mr: {
+      comm: "समुदाय", news: "60w बातम्या", crop: "पीक गाइड", post: "पोस्ट", mandi: "बाजारभाव",
+      appShort: "अ‍ॅप ↓", installApp: "फसल पन्ना अ‍ॅप इन्स्टॉल करा", installSub: "१-टॅप होम स्क्रीन • ऑफलाइन शेती अ‍ॅप",
+      installNow: "⬇ अ‍ॅप इन्स्टॉल करा", openChrome: "🌐 इन्स्टॉलसाठी Chrome मध्ये उघडा",
+      askPeers: "💬 शेतकरी चर्चा ↗", discuss: "💬 चर्चा", read: "वाचा →", share: "शेअर"
+    },
+    gu: {
+      comm: "સમુદાય", news: "60w સમાચાર", crop: "પાક ગાઇડ", post: "પોસ્ટ", mandi: "મંડી",
+      appShort: "એપ ↓", installApp: "ફસલ પન્ના એપ ઇન્સ્ટોલ કરો", installSub: "૧-ટેપ હોમ સ્ક્રીન • ઓફલાઇન તૈયાર",
+      installNow: "⬇ એપ ઇન્સ્ટોલ કરો", openChrome: "🌐 Chrome માં ખોલો",
+      askPeers: "💬 ખેડૂત ચર્ચા ↗", discuss: "💬 ચર્ચા", read: "વાંચો →", share: "શેર"
+    },
+    pa: {
+      comm: "ਭਾਈਚਾਰਾ", news: "60w ਖ਼ਬਰਾਂ", crop: "ਫ਼ਸਲ ਗਾਈਡ", post: "ਪੋਸਟ", mandi: "ਮੰਡੀ",
+      appShort: "ਐਪ ↓", installApp: "ਫ਼ਸਲ ਪੰਨਾ ਐਪ ਇੰਸਟਾਲ ਕਰੋ", installSub: "1-ਟੈਪ ਹੋਮ ਸਕ੍ਰੀਨ • ਤੇਜ਼ ਤੇ ਆਫਲਾਈਨ",
+      installNow: "⬇ ਐਪ ਇੰਸਟਾਲ ਕਰੋ", openChrome: "🌐 Chrome ਵਿੱਚ ਖੋਲ੍ਹੋ",
+      askPeers: "💬 ਕਿਸਾਨ ਚਰਚਾ ↗", discuss: "💬 ਚਰਚਾ", read: "ਪੜ੍ਹੋ →", share: "ਸ਼ੇਅਰ"
+    },
+    bn: {
+      comm: "কমিউনিটি", news: "60w সংবাদ", crop: "ফসল গাইড", post: "পোস্ট", mandi: "মান্ডি",
+      appShort: "অ্যাপ ↓", installApp: "ফসল পান্না অ্যাপ ইনস্টল করুন", installSub: "১-ট্যাপ হোম স্ক্রিন • অফলাইন রেডি",
+      installNow: "⬇ অ্যাপ ইনস্টল করুন", openChrome: "🌐 Chrome-এ খুলুন",
+      askPeers: "💬 কৃষি আলোচনা ↗", discuss: "💬 আলোচনা", read: "পড়ুন →", share: "শেয়ার"
+    },
+    te: {
+      comm: "కమ్యూనిటీ", news: "60w వార్తలు", crop: "పంట గైడ్", post: "పోస్ట్", mandi: "మండి",
+      appShort: "యాప్ ↓", installApp: "ఫసల్ పన్నా యాప్ ఇన్‌స్టాల్ చేయండి", installSub: "1-ట్యాప్ హోమ్ స్క్రీన్ • ఆఫ్‌లైన్ సిద్ధం",
+      installNow: "⬇ యాప్ ఇన్‌స్టాల్ చేయండి", openChrome: "🌐 Chrome లో తెరవండి",
+      askPeers: "💬 రైతు చర్చ ↗", discuss: "💬 చర్చ", read: "చదవండి →", share: "షేర్"
+    },
+    ta: {
+      comm: "சமூகம்", news: "60w செய்தி", crop: "பயிர்", post: "பதிவு", mandi: "மண்டி",
+      appShort: "செயலி ↓", installApp: "ஃபசல் பன்னா செயலி நிறுவவும்", installSub: "1-டேப் ஹோம் ஸ்கிரீன் • ஆஃப்லைன் தயார்",
+      installNow: "⬇ செயலியை நிறுவவும்", openChrome: "🌐 Chrome-இல் திறக்கவும்",
+      askPeers: "💬 விவசாயி விவாதம் ↗", discuss: "💬 விவாதி", read: "படிக்க →", share: "பகிர்"
+    },
+    kn: {
+      comm: "ಸಮುದಾಯ", news: "60w ಸುದ್ದಿ", crop: "ಬೆಳೆ ಗೈಡ್", post: "ಪೋಸ್ಟ್", mandi: "ಮಂಡಿ",
+      appShort: "ಆಪ್ ↓", installApp: "ಫಸಲ್ ಪನ್ನಾ ಆಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ", installSub: "1-ಟ್ಯಾಪ್ ಹೋಮ್ ಸ್ಕ್ರೀನ್ • ಆಫ್‌ಲೈನ್ ಸಿದ್ಧ",
+      installNow: "⬇ ಆಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ", openChrome: "🌐 Chrome ನಲ್ಲಿ ತೆರೆಯಿರಿ",
+      askPeers: "💬 ರೈತ ಚರ್ಚೆ ↗", discuss: "💬 ಚರ್ಚಿಸಿ", read: "ಓದಿ →", share: "ಹಂಚಿ"
+    },
+    ml: {
+      comm: "കമ്മ്യൂണിറ്റി", news: "60w വാർത്ത", crop: "വിള ഗൈഡ്", post: "പോസ്റ്റ്", mandi: "മണ്ഡി",
+      appShort: "ആപ്പ് ↓", installApp: "ഫസൽ പന്ന ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക", installSub: "1-ടാപ്പ് ഹോം സ്ക്രീൻ • ഓഫ്‌ലൈൻ റെഡി",
+      askPeers: "💬 കർഷക ചർച്ച ↗", discuss: "💬 ചർച്ച", read: "വായിക്കുക →", share: "ഷെയർ"
+    },
+    or: {
+      comm: "ସମ୍ପ୍ରଦାୟ", news: "60w ଖବର", crop: "ଫସଲ ଗାଇଡ୍", post: "ପୋଷ୍ଟ", mandi: "ମଣ୍ଡି",
+      appShort: "ଆପ୍ ↓", installApp: "ଫସଲ ପନ୍ନା ଆପ୍ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ", installSub: "1-ଟ୍ୟାପ୍ ହୋମ୍ ସ୍କ୍ରିନ୍ • ଅଫଲାଇନ୍ ପ୍ରସ୍ତୁତ",
+      askPeers: "💬 ଚାଷୀ ଆଲୋଚନା ↗", discuss: "💬 ଆଲୋଚନା", read: "ପଢନ୍ତୁ →", share: "ସେୟାର"
+    },
+    as: {
+      comm: "সমুদায়", news: "60w বাতৰি", crop: "শস্য গাইড", post: "পোষ্ট", mandi: "মাণ্ডি",
+      appShort: "এপ ↓", installApp: "ফচল পান্না এপ ইনষ্টল কৰক", installSub: "১-টেপ হোম স্ক্ৰীণ • অফলাইন সাজু",
+      askPeers: "💬 কৃষক আলোচনা ↗", discuss: "💬 আলোচনা", read: "পঢ়ক →", share: "শ্বেয়াৰ"
+    },
+    ur: {
+      comm: "کمیونٹی", news: "60w خبریں", crop: "فصل گائیڈ", post: "پوسٹ", mandi: "منڈی",
+      appShort: "ایپ ↓", installApp: "فصل پنہ ایپ انسٹال کریں", installSub: "1-ٹیپ ہوم اسکرین • آف لائن تیار",
+      askPeers: "💬 کسان گفتگو ↗", discuss: "💬 گفتگو", read: "پڑھیں →", share: "شیئر"
+    }
   };
 
   let syncBusy = false;
@@ -3610,7 +3682,211 @@
     return Object.assign({}, PIVOT_DICT.en, meta.base === "hi" ? PIVOT_DICT.hi : {}, PIVOT_DICT[code] || {});
   }
 
-  /* 1. Ensure Canonical Order Across Top Bar & Desktop Rail: [1] Community -> [2] 60w News -> [3] Crop Guide */
+  function isAppAlreadyInstalled() {
+    try {
+      if (document.body.classList.contains("fp-is-installed")) return true;
+      if (window.matchMedia && (
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.matchMedia("(display-mode: window-controls-overlay)").matches
+      )) return true;
+      if (window.navigator.standalone === true) return true;
+      if (String(document.referrer || "").indexOf("android-app://") === 0) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function detectClientEnvironment() {
+    const ua = String(navigator.userAgent || "");
+    const isInAppWebView = /Instagram|FBAN|FBAV|WhatsApp|Line\/|LinkedInApp|Snapchat|Twitter/i.test(ua);
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    const isDesktop = window.innerWidth >= 1024 && !isAndroid && !isIOS;
+    return { isInAppWebView, isIOS, isAndroid, isDesktop };
+  }
+
+  /* ---------------- 1. Smart Context-Aware 1-Tap Install & Guided Modal ---------------- */
+  function ensureSmartInstallModalDOM() {
+    if (document.getElementById("fpInstallAppSheet")) return;
+    const host = document.createElement("div");
+    host.style.display = "contents";
+    host.innerHTML = `
+      <div class="sheet-backdrop vs-pop-backdrop" id="fpInstallAppSheet" onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="sheet vs-pop-box fp-inst-modal">
+          <div class="vs-pop-hdr" style="background:linear-gradient(135deg,#064e3b,#059669)">
+            <div style="display:flex;align-items:center;gap:10px">
+              <img src="./icon-192.png" alt="Fasal Panna" style="width:38px;height:38px;border-radius:11px;border:1.5px solid rgba(255,255,255,.45);background:#fff">
+              <div>
+                <h3 style="font-size:.94rem;font-weight:900;color:#fff" id="fpInstModalTitle">📲 Install Fasal Panna App</h3>
+                <div style="font-size:.69rem;color:#a7f3d0;margin-top:1px" id="fpInstModalSub">Instant Home-Screen App • No Play Store Wait • Works Offline</div>
+              </div>
+            </div>
+            <button type="button" class="vs-pop-close" onclick="document.getElementById('fpInstallAppSheet').classList.remove('open')">✕</button>
+          </div>
+          <div style="padding:13px 14px 15px" id="fpInstModalBody"></div>
+        </div>
+      </div>
+
+      <div class="fp-install-toast" id="fpInstallToastBar">
+        <img src="./icon-192.png" alt="" style="width:32px;height:32px;border-radius:9px;flex-shrink:0">
+        <div style="min-width:0;flex:1">
+          <strong id="fpInstToastTitle">Fasal Panna App Ready</strong>
+          <small id="fpInstToastSub">Add to Home Screen in 1 tap</small>
+        </div>
+        <button type="button" class="fp-inst-tbtn" id="fpInstToastCta">⬇ Install</button>
+        <button type="button" class="fp-inst-tclose" id="fpInstToastClose" aria-label="Dismiss">✕</button>
+      </div>
+    `;
+    document.body.appendChild(host);
+
+    document.getElementById("fpInstToastCta")?.addEventListener("click", () => {
+      document.getElementById("fpInstallToastBar")?.classList.remove("show");
+      window.fpSmartInstallApp();
+    });
+    document.getElementById("fpInstToastClose")?.addEventListener("click", () => {
+      document.getElementById("fpInstallToastBar")?.classList.remove("show");
+    });
+  }
+
+  function renderSmartInstallModalBody() {
+    ensureSmartInstallModalDOM();
+    const bodyEl = document.getElementById("fpInstModalBody");
+    if (!bodyEl) return;
+
+    const L = getPivotLabels();
+    const isHi = (typeof lang !== "undefined" && lang === "hi");
+    const env = detectClientEnvironment();
+    const promptEvt = window._fpDeferredPrompt || (typeof deferredInstallPrompt !== "undefined" ? deferredInstallPrompt : null);
+
+    document.getElementById("fpInstModalTitle").textContent = "📲 " + L.installApp;
+    document.getElementById("fpInstModalSub").textContent = L.installSub;
+
+    const perksHtml = `
+      <div class="fp-inst-perks">
+        <span>⚡ ${isHi ? "तुरंत खुलता है" : "0.2s Instant Launch"}</span>
+        <span>📴 ${isHi ? "खेत में ऑफ़लाइन गाइड" : "Offline Crop Rx"}</span>
+        <span>🔔 ${isHi ? "मंडी व मौसम अलर्ट" : "Live Mandi & Spray"}</span>
+      </div>
+    `;
+
+    let actionHtml = "";
+    if (promptEvt) {
+      actionHtml = `
+        <button type="button" class="fp-inst-primary-btn" id="fpInstDirectExecBtn">${esc(L.installNow)}</button>
+      `;
+    } else if (env.isInAppWebView) {
+      const chromeIntent = "intent://fasalpanna.in/#install=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Ffasalpanna.in%2F%23install%3D1;end";
+      actionHtml = `
+        <div class="fp-inst-steps-box warn">
+          <div class="fp-inst-warn-hdr">⚠️ ${isHi ? "आप अभी इन-ऐप ब्राउज़र (Instagram / WhatsApp) में हैं" : "You are inside an In-App Browser (Instagram / WhatsApp)"}</div>
+          <div class="fp-inst-step"><b>1</b><span>${isHi ? "नीचे नीले बटन पर टैप कर Chrome में खोलें (या ऊपर ⋮ दबाकर 'Open in Chrome' चुनें)।" : "Tap the button below to open in Chrome (or tap ⋮ top-right → 'Open in external browser / Chrome')."}</span></div>
+          <div class="fp-inst-step"><b>2</b><span>${isHi ? "Chrome खुलते ही ऊपर '⬇ ऐप' दबाकर 1-टैप में इंस्टॉल करें।" : "Once in Chrome, tap '⬇ App' for 1-tap Home Screen installation."}</span></div>
+        </div>
+        ${env.isAndroid
+          ? `<a class="fp-inst-primary-btn" href="${chromeIntent}" style="text-decoration:none">${esc(L.openChrome)}</a>`
+          : `<button type="button" class="fp-inst-primary-btn" id="fpInstCopyUrlBtn">🔗 ${isHi ? "लिंक कॉपी करें व Safari/Chrome में खोलें" : "Copy fasalpanna.in Link for Safari/Chrome"}</button>`}
+      `;
+    } else if (env.isIOS) {
+      actionHtml = `
+        <div class="fp-inst-steps-box">
+          <div class="fp-inst-step"><b>1</b><span>${isHi ? "Safari के निचले बार में <b>Share (↑)</b> आइकन दबाएं।" : "Tap the <b>Share (↑)</b> icon in Safari's bottom toolbar."}</span></div>
+          <div class="fp-inst-step"><b>2</b><span>${isHi ? "नीचे स्क्रॉल कर <b>'Add to Home Screen ➕'</b> चुनें और <b>Add</b> दबाएं।" : "Scroll down, tap <b>'Add to Home Screen ➕'</b>, then tap <b>Add</b>."}</span></div>
+        </div>
+      `;
+    } else {
+      actionHtml = `
+        <div class="fp-inst-steps-box">
+          <div class="fp-inst-step"><b>1</b><span>${env.isDesktop
+            ? (isHi ? "अपने ब्राउज़र के एड्रेस बार (URL के दाईं ओर) में <b>⬇ Install</b> आइकन या <b>⋮ मेनू</b> पर क्लिक करें।" : "Click the <b>⬇ Install</b> icon on the right side of your browser's address bar (or open the <b>⋮</b> menu).")
+            : (isHi ? "ब्राउज़र के ऊपरी दाएं कोने में <b>⋮ मेनू</b> दबाएं।" : "Tap the <b>⋮ browser menu</b> in the top-right corner.")}</span></div>
+          <div class="fp-inst-step"><b>2</b><span>${isHi ? "<b>'Install app'</b> या <b>'Add to Home screen'</b> चुनें — ऐप तुरंत होम स्क्रीन पर आ जाएगा!" : "Select <b>'Install app'</b> or <b>'Add to Home screen'</b> — Fasal Panna launches full-screen like a native app!"}</span></div>
+        </div>
+      `;
+    }
+
+    const desktopQrHtml = env.isDesktop ? `
+      <div class="fp-inst-qr-row">
+        <canvas id="fpInstQrCanvas" width="68" height="68"></canvas>
+        <div style="min-width:0;flex:1">
+          <strong>📱 ${isHi ? "अपने मोबाइल फ़ोन पर इंस्टॉल करें" : "Also Install on Your Mobile Phone"}</strong>
+          <small>${isHi ? "फ़ोन कैमरे से QR स्कैन करें → https://fasalpanna.in" : "Scan with your phone camera to open & install fasalpanna.in on Android or iPhone."}</small>
+        </div>
+      </div>
+    ` : "";
+
+    bodyEl.innerHTML = perksHtml + actionHtml + desktopQrHtml;
+
+    document.getElementById("fpInstDirectExecBtn")?.addEventListener("click", async () => {
+      const p = window._fpDeferredPrompt || (typeof deferredInstallPrompt !== "undefined" ? deferredInstallPrompt : null);
+      if (!p) return;
+      document.getElementById("fpInstallAppSheet")?.classList.remove("open");
+      p.prompt();
+      try {
+        const choice = await p.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          document.body.classList.add("fp-is-installed");
+        }
+      } catch (e) {}
+      window._fpDeferredPrompt = null;
+      if (typeof deferredInstallPrompt !== "undefined") deferredInstallPrompt = null;
+    });
+
+    document.getElementById("fpInstCopyUrlBtn")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText("https://fasalpanna.in/#install=1");
+        if (typeof showToast === "function") showToast("✓ Copied https://fasalpanna.in — Paste in Safari or Chrome!");
+      } catch (e) {}
+    });
+
+    if (env.isDesktop) {
+      setTimeout(() => {
+        const cv = document.getElementById("fpInstQrCanvas");
+        if (cv && typeof drawQrToCanvas === "function") {
+          drawQrToCanvas(cv, "https://fasalpanna.in/#install=1", 68, "#064e3b");
+        }
+      }, 40);
+    }
+  }
+
+  window.fpSmartInstallApp = async function() {
+    if (isAppAlreadyInstalled()) {
+      if (typeof showToast === "function") {
+        showToast((typeof lang !== "undefined" && lang === "hi") ? "✓ फ़सल पन्ना ऐप पहले से इंस्टॉल है!" : "✓ Fasal Panna App is already installed!");
+      }
+      return;
+    }
+
+    const promptEvt = window._fpDeferredPrompt || (typeof deferredInstallPrompt !== "undefined" ? deferredInstallPrompt : null);
+    if (promptEvt) {
+      /* 1-Tap Native OS Install Dialog! */
+      try {
+        promptEvt.prompt();
+        const choice = await promptEvt.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          document.body.classList.add("fp-is-installed");
+        }
+      } catch (e) {}
+      window._fpDeferredPrompt = null;
+      if (typeof deferredInstallPrompt !== "undefined") deferredInstallPrompt = null;
+      document.body.classList.remove("fp-install-ready");
+      return;
+    }
+
+    /* Otherwise open the Context-Aware Guided Install & Breakout Modal */
+    renderSmartInstallModalBody();
+    document.getElementById("fpInstallAppSheet")?.classList.add("open");
+  };
+
+  window._fpOnInstallPromptReady = function() {
+    if (isAppAlreadyInstalled()) return;
+    ensureSmartInstallModalDOM();
+    const h = (window.location.hash || "") + "&" + (window._fpEntryHash || "");
+    if (/install=1/i.test(h)) {
+      document.getElementById("fpInstallToastBar")?.classList.add("show");
+    }
+  };
+
+  /* ---------------- 2. Canonical Order & Mobile Thumb-Zone Bottom Dock ---------------- */
   function enforceCanonicalVerticalOrder() {
     const modeBar = document.querySelector(".fp-mode-bar");
     const glider  = modeBar?.querySelector(".fp-mode-glider");
@@ -3628,7 +3904,6 @@
     }
   }
 
-  /* 2. Mount Mobile Ergonomic Thumb-Zone Bottom Dock (< 1024px) */
   function mountMobileBottomDock() {
     const appEl = document.querySelector(".app");
     if (!appEl || document.getElementById("fpBottomDock")) return;
@@ -3678,7 +3953,7 @@
     });
   }
 
-  /* 3. Build & Sync Today's Live Agri-Pulse Bento at Top of Tab #1 (Community Feed) */
+  /* ---------------- 3. Slim High-Density 2-Row Live Agri-Pulse Bar (Saves ~78px Above Fold!) ---------------- */
   function getTopBreakingHeadline() {
     const isHiBase = (typeof lang !== "undefined" && lang === "hi");
     try {
@@ -3706,8 +3981,7 @@
     const mandiDelta = document.getElementById("mandiTickerDelta")?.textContent?.trim() || "+₹115";
     const wxQuote    = document.getElementById("wxStripTxt")?.textContent?.replace("›", "").trim() || "22°C • Spray OK";
     const headline   = getTopBreakingHeadline();
-    const topCrops   = (typeof CROPS !== "undefined" && Array.isArray(CROPS) ? CROPS : []).slice(0, 4);
-    const sig        = `${code}|${mandiQuote}|${mandiDelta}|${wxQuote}|${headline}|${topCrops.map(c => c.id).join(",")}`;
+    const sig        = `${code}|${mandiQuote}|${mandiDelta}|${wxQuote}|${headline}`;
 
     let hub = document.getElementById("vsDailyPulseHub");
     if (hub && lastBentoSignature === sig) return;
@@ -3716,58 +3990,40 @@
     if (!hub) {
       hub = document.createElement("section");
       hub.id = "vsDailyPulseHub";
-      hub.className = "vs-pulse-hub";
+      hub.className = "vs-pulse-hub slim-v35";
       hub.setAttribute("data-no-3dswipe", "1");
       streamTop.insertAdjacentElement("beforebegin", hub);
     }
 
-    const isHiBase = (typeof lang !== "undefined" && lang === "hi");
-    const cropChipsHtml = topCrops.map(c => {
-      const cName = (c.name && (isHiBase ? c.name.hi : c.name.en)) || c.id;
-      return `<button type="button" class="vs-rx-jump crop vs-inline-crop" data-jump-crop="${esc(c.id)}">${c.icon || "🌱"} ${esc(cName)} ↗</button>`;
-    }).join("");
-
     hub.innerHTML = `
-      <div class="vs-pulse-grid">
-        <button type="button" class="vs-ptile mandi" id="vsPulseMandiBtn">
-          <span class="vs-pt-eyebrow"><i class="vs-pt-dot"></i> <span>${esc(L.mandiPulse)}</span></span>
-          <span class="vs-pt-main">${esc(mandiQuote)}</span>
-          <span class="vs-pt-delta">${esc(mandiDelta)} • APMC →</span>
+      <div class="vs-slim-pulse-row">
+        <button type="button" class="vs-sp-pill mandi" id="vsPulseMandiBtn">
+          <i class="vs-pt-dot"></i>
+          <span class="vs-sp-txt">${esc(mandiQuote)}</span>
+          <b class="vs-sp-delta">${esc(mandiDelta)}</b>
         </button>
-        <button type="button" class="vs-ptile wx" id="vsPulseWxBtn">
-          <span class="vs-pt-eyebrow">🌦️ <span>${esc(L.sprayPulse)}</span></span>
-          <span class="vs-pt-main">${esc(wxQuote)}</span>
-          <span class="vs-pt-delta">7d Radar →</span>
+        <button type="button" class="vs-sp-pill wx" id="vsPulseWxBtn">
+          <span>🌦️</span>
+          <span class="vs-sp-txt vs-pt-main">${esc(wxQuote)}</span>
         </button>
       </div>
-      <button type="button" class="vs-pulse-wire" id="vsPulseNewsBtn">
+      <button type="button" class="vs-pulse-wire slim" id="vsPulseNewsBtn">
         <span class="vs-pw-tag">⚡ 60W</span>
         <span class="vs-pw-txt">${esc(headline)}</span>
         <span class="vs-pw-go">${esc(L.read)}</span>
       </button>
-      <div class="vs-pulse-rxrail">
-        <button type="button" class="vs-rx-jump reels" id="vsPulseReelsBtn">${esc(L.reels)}</button>
-        ${cropChipsHtml}
-      </div>
     `;
 
     document.getElementById("vsPulseMandiBtn")?.addEventListener("click", () => typeof openSheet === "function" && openSheet("mandiSheet"));
     document.getElementById("vsPulseWxBtn")?.addEventListener("click", () => typeof openSheet === "function" && openSheet("weatherSheet"));
     document.getElementById("vsPulseNewsBtn")?.addEventListener("click", () => window.fpSwitchVertical && window.fpSwitchVertical("news"));
-    document.getElementById("vsPulseReelsBtn")?.addEventListener("click", () => window.fpVadSambad && window.fpVadSambad.openFilter("videos"));
-    hub.querySelectorAll("[data-jump-crop]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const cid = btn.getAttribute("data-jump-crop");
-        if (cid && typeof selectCrop === "function") selectCrop(cid);
-      });
-    });
 
     if (window.fpIndicLang && window.fpIndicLang.isRegionalActive && window.fpIndicLang.isRegionalActive()) {
       window.fpIndicLang.refreshNow(20);
     }
   }
 
-  /* 4. Bidirectional Cross-Vertical Bridges (60w News -> Community & Crop Guide -> Community) */
+  /* ---------------- 4. Cross-Vertical Bridges & Multilingual UI Sync ---------------- */
   window.fpOpenCropInCommunity = function(targetCropId) {
     if (targetCropId && typeof cropId !== "undefined") cropId = targetCropId;
     if (window.fpVadSambad) {
@@ -3781,7 +4037,6 @@
   function injectCrossVerticalBridges() {
     const L = getPivotLabels();
 
-    /* Crop Guide Cards -> Ask Peers in Community */
     document.querySelectorAll("#stageWrap .meta-pills").forEach(box => {
       let btn = box.querySelector(".fp-crop-comm-bridge");
       if (!btn) {
@@ -3797,7 +4052,6 @@
       if (btn.textContent !== L.askPeers) btn.textContent = L.askPeers;
     });
 
-    /* 60w News Cards -> Discuss Story in Community */
     document.querySelectorAll("#newsSlidesHost .slide").forEach(slide => {
       const takeBox = slide.querySelector(".ntake-box");
       if (!takeBox) return;
@@ -3822,11 +4076,11 @@
     });
   }
 
-  /* 5. Sync Bottom Dock Active State, Badges & Multilingual Labels */
   function syncPivotUI() {
     if (syncBusy) return;
     syncBusy = true;
     try {
+      if (isAppAlreadyInstalled()) document.body.classList.add("fp-is-installed");
       enforceCanonicalVerticalOrder();
       mountMobileBottomDock();
 
@@ -3839,6 +4093,14 @@
       setTxt("fpBnavLblPost", L.post);
       setTxt("fpBnavLblCrop", L.crop);
       setTxt("fpBnavLblMandi", L.mandi);
+
+      /* Sync Main-UI Top Install Pill, Quick Drawer Install Card & Desktop Left-Rail Install Card */
+      setTxt("topInstallLbl", L.appShort);
+      setTxt("uqdInstallTitle", L.installApp);
+      setTxt("uqdInstallSub", L.installSub);
+      setTxt("uqdShareLbl", L.share);
+      setTxt("fpdInstallTitle", L.installApp);
+      setTxt("fpdInstallSub", L.installSub);
 
       const vCnt = document.getElementById("fpVadCntBadge")?.textContent?.trim() || "";
       const nCnt = document.getElementById("fpNewsCntBadge")?.textContent?.trim() || "";
@@ -3862,10 +4124,24 @@
     }
   }
 
-  function bootHighFootfallPivotV34() {
+  function bootPivotAndSmartInstallV35() {
+    ensureSmartInstallModalDOM();
     enforceCanonicalVerticalOrder();
     mountMobileBottomDock();
     syncPivotUI();
+
+    /* If user arrived via #install=1 breakout link in Chrome, show 1-tap install bar or modal */
+    const initH = (window.location.hash || "") + "&" + (window._fpEntryHash || "");
+    if (/install=1/i.test(initH) && !isAppAlreadyInstalled()) {
+      setTimeout(() => {
+        if (window._fpDeferredPrompt || (typeof deferredInstallPrompt !== "undefined" && deferredInstallPrompt)) {
+          document.getElementById("fpInstallToastBar")?.classList.add("show");
+        } else {
+          renderSmartInstallModalBody();
+          document.getElementById("fpInstallAppSheet")?.classList.add("open");
+        }
+      }, 450);
+    }
 
     if (typeof MutationObserver !== "undefined") {
       let tmr = null;
@@ -3876,7 +4152,7 @@
           const m = mutations[i];
           const t = m.target && m.target.nodeType === 1 ? m.target : (m.target ? m.target.parentElement : null);
           if (!t) continue;
-          if (t.closest && t.closest(".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, #toast, #vsDailyPulseHub, #fpBottomDock")) continue;
+          if (t.closest && t.closest(".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, #toast, #vsDailyPulseHub, #fpBottomDock, #fpInstallAppSheet, #fpInstallToastBar")) continue;
           relevant = true;
           break;
         }
@@ -3887,6 +4163,6 @@
     }
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootHighFootfallPivotV34);
-  else bootHighFootfallPivotV34();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPivotAndSmartInstallV35);
+  else bootPivotAndSmartInstallV35();
 })();

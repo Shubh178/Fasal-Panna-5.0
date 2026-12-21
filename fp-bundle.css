@@ -4216,3 +4216,254 @@ body[data-vertical="crop"] .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
     margin-left: 2px;
   }
 }
+
+/* =====================================================================
+   FASAL PANNA v35.0 — MAIN-UI SMART INSTALL CTA, ANTI-TRUNCATION HEADER
+   & HIGH-DENSITY ABOVE-THE-FOLD UI OPTIMIZATION
+   ===================================================================== */
+
+/* 1. Auto-Hide Install Buttons Once Running as Installed Standalone App */
+body.fp-is-installed #topInstallAppBtn,
+body.fp-is-installed #uqdInstallBanner,
+body.fp-is-installed #fpdInstallAppBtn,
+body.fp-is-installed #installMiniBtn,
+body.fp-is-installed #fpInstallToastBar{
+  display: none!important;
+}
+
+/* 2. Main-UI Top Header Smart Install Pill (#topInstallAppBtn) */
+.top-install-pill{
+  height: 30px;
+  padding: 0 9.5px;
+  border-radius: 999px;
+  border: 1px solid rgba(110, 231, 183, 0.55);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28) 0%, rgba(5, 150, 105, 0.44) 100%);
+  color: #ecfdf5;
+  font-size: .71rem;
+  font-weight: 850;
+  letter-spacing: -.1px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform .13s ease, background .16s ease, border-color .16s ease;
+}
+.top-install-pill:hover{
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border-color: #a7f3d0;
+  color: #ffffff;
+}
+.top-install-pill:active{transform: scale(.94)}
+.top-install-pill svg{
+  width: 13.5px; height: 13.5px;
+  stroke: #6ee7b7; stroke-width: 2.35;
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+  flex-shrink: 0;
+}
+body.fp-install-ready .top-install-pill{
+  border-color: #fde68a;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.22), 0 3px 12px rgba(16, 185, 129, 0.32);
+}
+
+/* 3. Anti-Truncation Top App Bar Tuning on Compact Mobile Phones (< 400px) */
+@media (max-width: 410px) {
+  .appbar-v11{padding: 0 10px!important; gap: 6px!important}
+  .brand-v11{gap: 8px!important}
+  .brand-mark{width: 32px!important; height: 32px!important}
+  .actions-v11{gap: 4px!important}
+  .actions-v11 .ic-btn{width: 30px!important; height: 30px!important; border-radius: 8.5px!important}
+  .lang-chip-v11{max-width: 74px!important; padding: 0 7px!important; height: 30px!important; font-size: .7rem!important}
+  .top-install-pill{height: 30px!important; padding: 0 8px!important; font-size: .68rem!important}
+}
+
+/* 4. Quick-Control Drawer Install Banner & 3-Button Footer */
+.uqd-install-cta{
+  width: 100%;
+  margin: 0 0 9px;
+  padding: 8.5px 10px;
+  border-radius: 13px;
+  border: 1px solid #a7f3d0;
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  transition: transform .12s ease;
+}
+.uqd-install-cta:active{transform: scale(.98)}
+.uqd-inst-ico{font-size: 1.15rem; line-height: 1; flex-shrink: 0}
+.uqd-install-cta strong{display: block; font-size: .77rem; font-weight: 900; color: #064e3b}
+.uqd-install-cta small{display: block; font-size: .64rem; font-weight: 700; color: #047857; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.uqd-inst-pill{
+  background: #059669; color: #ffffff;
+  font-size: .66rem; font-weight: 900;
+  padding: 4px 9px; border-radius: 999px; flex-shrink: 0;
+}
+.uqd-foot.uqd-foot-3{
+  display: grid!important;
+  grid-template-columns: repeat(3, 1fr)!important;
+  gap: 5px!important;
+}
+
+/* 5. Desktop Left-Rail Install App Card (#fpdInstallAppBtn) */
+.fpd-install-bar{
+  width: 100%;
+  border: 1.5px solid #6ee7b7;
+  background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);
+  border-radius: 14px;
+  padding: 8.5px 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.1);
+  transition: transform .13s ease, border-color .15s ease;
+}
+.fpd-install-bar:hover{
+  border-color: #059669;
+  transform: translateY(-1px);
+}
+.fpd-inst-ico{font-size: 1.1rem; flex-shrink: 0}
+.fpd-install-bar strong{display: block; font-size: .75rem; font-weight: 900; color: #064e3b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.fpd-install-bar small{display: block; font-size: .62rem; font-weight: 750; color: #059669; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.fpd-inst-badge{
+  width: 24px; height: 24px; border-radius: 8px;
+  background: #059669; color: #ffffff;
+  font-size: .76rem; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+/* 6. High-Density 2-Row Slim Live Pulse Bar (Frees ~78px Above Fold on Mobile!) */
+.vs-pulse-hub.slim-v35{
+  padding: 7px 8px;
+  gap: 5.5px;
+  border-radius: 14px;
+}
+.vs-slim-pulse-row{
+  display: grid;
+  grid-template-columns: 1.22fr 0.78fr;
+  gap: 5.5px;
+}
+.vs-sp-pill{
+  height: 33px;
+  padding: 0 8.5px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.vs-sp-pill.mandi{background: linear-gradient(90deg, #f0fdf4, #ffffff); border-color: #bbf7d0}
+.vs-sp-pill.wx{background: linear-gradient(90deg, #eff6ff, #ffffff); border-color: #bfdbfe}
+.vs-sp-txt{
+  font-size: .71rem; font-weight: 850; color: #0f172a;
+  flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vs-sp-delta{
+  font-size: .64rem; font-weight: 900; color: #059669;
+  background: #dcfce7; padding: 1.5px 5.5px; border-radius: 6px; flex-shrink: 0;
+}
+.vs-pulse-wire.slim{
+  padding: 5px 8.5px;
+  border-radius: 10px;
+}
+@media (min-width: 1024px) {
+  body.fp-desk-ready #vsDailyPulseHub.slim-v35{
+    display: none!important;
+  }
+}
+
+/* 7. Cleaner Community Stream Hierarchy & Focus Accessibility Polish */
+.vs-card.clean-card{
+  border-radius: 17px!important;
+  border: 1px solid rgba(15, 23, 42, 0.075)!important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045)!important;
+}
+.vs-slim-comp.clean-comp{
+  padding: 7px 9px!important;
+  border-radius: 14px!important;
+}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible{
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* 8. Smart Guided Install Modal & #install=1 Floating Banner */
+.fp-inst-modal{max-width: 440px!important}
+.fp-inst-perks{
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 11px;
+}
+.fp-inst-perks span{
+  font-size: .67rem; font-weight: 850; color: #065f46;
+  background: #ecfdf5; border: 1px solid #a7f3d0;
+  padding: 3.5px 8.5px; border-radius: 999px;
+}
+.fp-inst-primary-btn{
+  width: 100%; height: 43px; border: none; border-radius: 13px;
+  background: linear-gradient(135deg, #059669, #047857);
+  color: #ffffff; font-size: .84rem; font-weight: 900;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.28);
+  margin-top: 6px;
+}
+.fp-inst-primary-btn:active{transform: scale(.98)}
+.fp-inst-steps-box{
+  background: #f8fafc; border: 1px solid #cbd5e1;
+  border-radius: 14px; padding: 10px 11px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.fp-inst-steps-box.warn{background: #fffbeb; border-color: #fde68a}
+.fp-inst-warn-hdr{font-size: .73rem; font-weight: 900; color: #92400e; margin-bottom: 2px}
+.fp-inst-step{
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: .75rem; color: #1e293b; line-height: 1.42;
+}
+.fp-inst-step > b{
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #059669; color: #ffffff;
+  font-size: .67rem; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  margin-top: 1px;
+}
+.fp-inst-qr-row{
+  margin-top: 11px; padding: 9px 11px;
+  border-radius: 13px; border: 1px solid #e2e8f0; background: #ffffff;
+  display: flex; align-items: center; gap: 11px;
+}
+.fp-inst-qr-row canvas{border-radius: 8px; border: 1px solid #cbd5e1; flex-shrink: 0}
+.fp-inst-qr-row strong{display: block; font-size: .76rem; color: #0f172a}
+.fp-inst-qr-row small{display: block; font-size: .65rem; color: #64748b; margin-top: 2px; line-height: 1.35}
+
+.fp-install-toast{
+  position: fixed;
+  left: 50%; bottom: 70px;
+  transform: translate3d(-50%, 24px, 0);
+  width: min(92vw, 390px);
+  background: #064e3b; color: #ffffff;
+  border: 1px solid rgba(167, 243, 208, 0.4);
+  border-radius: 15px; padding: 9px 11px;
+  display: flex; align-items: center; gap: 9px;
+  box-shadow: 0 14px 34px rgba(2, 8, 23, 0.35);
+  opacity: 0; pointer-events: none; z-index: 95;
+  transition: opacity .2s ease, transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+.fp-install-toast.show{
+  opacity: 1; pointer-events: auto;
+  transform: translate3d(-50%, 0, 0);
+}
+.fp-install-toast strong{display: block; font-size: .77rem; font-weight: 900; color: #ffffff}
+.fp-install-toast small{display: block; font-size: .65rem; color: #a7f3d0}
+.fp-inst-tbtn{
+  height: 32px; padding: 0 11px; border: none; border-radius: 999px;
+  background: #10b981; color: #ffffff; font-size: .71rem; font-weight: 900; cursor: pointer; flex-shrink: 0;
+}
+.fp-inst-tclose{
+  border: none; background: transparent; color: #a7f3d0; font-size: .85rem; cursor: pointer; padding: 2px 4px;
+}

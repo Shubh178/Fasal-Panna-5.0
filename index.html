@@ -14,8 +14,8 @@
 <meta property="og:url" content="https://fasalpanna.in/">
 <meta property="og:title" content="Fasal Panna (फ़सल पन्ना) — Smart Farming, 60w News &amp; Community">
 <meta property="og:description" content="40-Crop Visual IPM &amp; Spray Dose Guide, Live Spray Weather &amp; Mandi Bhav, 60-Word Agri Briefs &amp; Community Peer Community • fasalpanna.in">
-<meta property="og:image" content="https://fasalpanna.in/og-banner.png?v=34.1">
-<meta property="og:image:secure_url" content="https://fasalpanna.in/og-banner.png?v=34.1">
+<meta property="og:image" content="https://fasalpanna.in/og-banner.png?v=35.0">
+<meta property="og:image:secure_url" content="https://fasalpanna.in/og-banner.png?v=35.0">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,7 +25,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Fasal Panna (फ़सल पन्ना) — Smart Farming, 60w News &amp; Community">
 <meta name="twitter:description" content="40-Crop Visual IPM &amp; Spray Calculator, Live Weather &amp; Mandi Bhav, 60w Agri News &amp; Community Community.">
-<meta name="twitter:image" content="https://fasalpanna.in/og-banner.png?v=34.1">
+<meta name="twitter:image" content="https://fasalpanna.in/og-banner.png?v=35.0">
 
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -33,7 +33,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./fp-bundle.css?v=34.1">
+<link rel="stylesheet" href="./fp-bundle.css?v=35.0">
 <script>
 window._fpEntryHash = location.hash || "";
 window._fpEntrySearch = location.search || "";
@@ -47,7 +47,18 @@ window.fpGoHome = function() {
 </script>
 </head>
 <body data-vertical="vad">
-<script>document.body.setAttribute("data-vertical", window._fpEntryVertical || "vad");</script>
+<script>
+document.body.setAttribute("data-vertical", window._fpEntryVertical || "vad");
+try {
+  if (
+    (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches || window.matchMedia("(display-mode: window-controls-overlay)").matches)) ||
+    window.navigator.standalone === true ||
+    String(document.referrer || "").indexOf("android-app://") === 0
+  ) {
+    document.body.classList.add("fp-is-installed");
+  }
+} catch (e) {}
+</script>
 
 <div class="fp-workspace" id="fpWorkspace">
 <aside id="fpDeskLeftRail" class="fp-desk-rail left" aria-label="Desktop Navigation"></aside>
@@ -80,8 +91,9 @@ window.fpGoHome = function() {
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         </button>
 
-        <button class="ic-btn" id="topQuickShareBtn" onclick="openContextualQuickShare()" title="Share Current View or App QR" aria-label="Share">
-          <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98"/><path d="M15.41 6.51l-6.82 3.98"/></svg>
+        <button type="button" class="top-install-pill" id="topInstallAppBtn" onclick="window.fpSmartInstallApp ? window.fpSmartInstallApp() : triggerInstall()" title="Install Fasal Panna App (Offline Ready)" aria-label="Install App">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span id="topInstallLbl">App</span>
         </button>
 
         <button class="ic-btn" id="notifBellBtn" onclick="openUnifiedNotificationHub()" title="Live Community Activity &amp; Weather Alerts" aria-label="Notifications">
@@ -102,9 +114,17 @@ window.fpGoHome = function() {
     <!-- Interactive Upper Quick-Control Popover (1-Tap Saved, Agri-ID, Region, Farm Setup & Contrast) -->
     <div class="upper-qdrawer" id="upperQuickDrawer" role="menu" aria-label="Quick Platform Controls">
       <div class="uqd-top">
-        <div class="uqd-vtag" id="uqdVerticalBadge">🌾 Crop &amp; IPM Vertical</div>
+        <div class="uqd-vtag" id="uqdVerticalBadge">🌐 Community &amp; Live Hub</div>
         <button type="button" class="uqd-close" onclick="closeUpperQuickDrawer()">✕</button>
       </div>
+      <button type="button" class="uqd-install-cta" id="uqdInstallBanner" onclick="closeUpperQuickDrawer();window.fpSmartInstallApp ? window.fpSmartInstallApp() : triggerInstall()">
+        <span class="uqd-inst-ico">📲</span>
+        <div style="min-width:0;flex:1;text-align:left">
+          <strong id="uqdInstallTitle">Install Fasal Panna App</strong>
+          <small id="uqdInstallSub">1-Tap Home Screen • Fast &amp; Offline Ready</small>
+        </div>
+        <span class="uqd-inst-pill" id="uqdInstallPill">Install ↓</span>
+      </button>
       <div class="uqd-grid">
         <button type="button" class="uqd-tile" onclick="closeUpperQuickDrawer();openGlobalIdentityHub()">
           <span class="uqd-ico">🪪</span>
@@ -123,9 +143,10 @@ window.fpGoHome = function() {
           <div><b id="uqdFarmTitle">Farm &amp; Tank</b><small id="uqdFarmSub">Bigha / Acre / Pump</small></div>
         </button>
       </div>
-      <div class="uqd-foot">
-        <button type="button" class="uqd-fbtn" onclick="closeUpperQuickDrawer();window.fpOpenDmInbox&&window.fpOpenDmInbox()">✉️ <span id="uqdQrLbl">Direct Messages</span></button>
-        <button type="button" class="uqd-fbtn" onclick="toggleSun();closeUpperQuickDrawer()">☀️ <span id="uqdSunLbl">Field Contrast</span></button>
+      <div class="uqd-foot uqd-foot-3">
+        <button type="button" class="uqd-fbtn" onclick="closeUpperQuickDrawer();window.fpOpenDmInbox&&window.fpOpenDmInbox()">✉️ <span id="uqdQrLbl">Messages</span></button>
+        <button type="button" class="uqd-fbtn" id="topQuickShareBtn" onclick="closeUpperQuickDrawer();openContextualQuickShare()">📤 <span id="uqdShareLbl">Share</span></button>
+        <button type="button" class="uqd-fbtn" onclick="toggleSun();closeUpperQuickDrawer()">☀️ <span id="uqdSunLbl">Contrast</span></button>
       </div>
     </div>
 
@@ -633,10 +654,10 @@ window.fpGoHome = function() {
 </div>
 
 <!-- v24.0 Detachable Flat-Root Component Architecture (Fast Upload • Independent Updates) -->
-<script defer src="./fp-icons.js?v=34.1"></script>
-<script defer src="./fp-core.js?v=34.1"></script>
-<script defer src="./fp-reels.js?v=34.1"></script>
-<script defer src="./fp-community.js?v=34.1"></script>
-<script defer src="./fp-connect.js?v=34.1"></script>
+<script defer src="./fp-icons.js?v=35.0"></script>
+<script defer src="./fp-core.js?v=35.0"></script>
+<script defer src="./fp-reels.js?v=35.0"></script>
+<script defer src="./fp-community.js?v=35.0"></script>
+<script defer src="./fp-connect.js?v=35.0"></script>
 </body>
 </html>

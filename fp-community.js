@@ -32,7 +32,7 @@
   /* 1:1 Globally Correlated Filters (No Meta-trademarked terms or stiff transliterations) */
   const FILTERS = [
     { id: "all",     icKey: "feed",  icon: "🔥", en: "Feed",       hi: "फ़ीड" },
-    { id: "deck3d",  icKey: "flip",  icon: "🃏", en: "3D Cards",   hi: "3D कार्ड" },
+    { id: "deck3d",  icKey: "flip",  icon: "🃏", en: "Cards",      hi: "कार्ड्स" },
     { id: "videos",  icKey: "reel",  icon: "🎬", en: "Reels",      hi: "रील्स" },
     { id: "peers",   icKey: "users", icon: "👥", en: "Find Peers", hi: "साथी खोजें" },
     { id: "inbox",   icKey: "mail",  icon: "✉️", en: "Messages",   hi: "संदेश" },
@@ -281,8 +281,7 @@
         artist: "Amit Trivedi & Mame Khan",
         query: "Chaudhary Amit Trivedi Mame Khan",
         previewUrl: "",
-        artUrl: "",
-        spotifyUrl: "https://open.spotify.com/search/Chaudhary%20Amit%20Trivedi"
+        artUrl: ""
       };
     } else if (p.id === "vs_seed_farmer_mustard" && !p.musicTrack) {
       p.musicTrack = {
@@ -292,8 +291,7 @@
         artist: "Pritam & Arijit Singh",
         query: "Kesariya Arijit Singh",
         previewUrl: "",
-        artUrl: "",
-        spotifyUrl: "https://open.spotify.com/search/Kesariya%20Arijit%20Singh"
+        artUrl: ""
       };
     }
     const fixedSeed = FIXED_SEED_HANDLES[p.uid];
@@ -408,8 +406,7 @@
           kind: "catalog",
           title: "Kesariya",
           artist: "Pritam & Arijit Singh",
-          query: "Kesariya Arijit Singh",
-          spotifyUrl: "https://open.spotify.com/search/Kesariya%20Arijit%20Singh"
+          query: "Kesariya Arijit Singh"
         },
         reactions: { heart: 142, field: 54, fire: 63, clap: 38 },
         impressions: 1940, likes: 142, reposts: 31, commentsCount: 1, pins: 49, shares: 28,
@@ -737,7 +734,7 @@
         const pid = postCard?.getAttribute("data-post-id") || "";
         const postObj = pid ? posts.find(x => x.id === pid) : null;
         /* If Reel has an attached Song track, toggle the attached Song audio in sync! */
-        if (postObj && postObj.musicTrack && !postObj.musicTrack.spotifyId && window.fpMusicStudio) {
+        if (postObj && postObj.musicTrack && window.fpMusicStudio) {
           await window.fpMusicStudio.toggleTrackFromPost(postObj.musicTrack, pid, up => {
             Object.assign(postObj.musicTrack, up);
             saveLocalPosts();
@@ -1366,215 +1363,93 @@
   }
 
   function initFocusDeckSwipe(stage) {
-    const SWIPE_FILTERS = ["all", "deck3d", "videos", "peers", "inbox", "pinned"];
+    /* SMOOTH GLIDE ENGINE (Zero 3D Tilt Hijack in Reels / Feed / Peers / Messages!)
+       Only attaches gentle horizontal card-glide inside 'deck3d' (Cards mode). */
     let sx = 0, sy = 0, t0 = 0;
     let pointerActive = false;
-    let lockedAxis = null; // "x" | "y"
-    let lastDx = 0, lastDy = 0;
+    let lockedAxis = null;
+    let lastDx = 0;
     let animLock = false;
-    let scrollEl = null;
-
-    function getNeighborFilterObj(dir) {
-      const curI = Math.max(0, SWIPE_FILTERS.indexOf(activeFilter));
-      const nxtId = SWIPE_FILTERS[(curI + dir + SWIPE_FILTERS.length) % SWIPE_FILTERS.length];
-      return FILTERS.find(f => f.id === nxtId) || FILTERS[0];
-    }
 
     stage.addEventListener("touchstart", e => {
-      if (!isVadActive || animLock || e.touches.length !== 1) return;
-      if (e.target.closest("input, textarea, select, button, a, .vs-stories-rail, .vs-quick-chips, [data-no-3dswipe]")) return;
+      if (!isVadActive || activeFilter !== "deck3d" || animLock || e.touches.length !== 1) return;
+      if (e.target.closest("input, textarea, select, button, a, [data-no-3dswipe]")) return;
       sx = e.touches[0].clientX;
       sy = e.touches[0].clientY;
       t0 = Date.now();
-      lastDx = 0; lastDy = 0;
+      lastDx = 0;
       lockedAxis = null;
-      scrollEl = e.target.closest(".vs-deck-body-scroll");
       pointerActive = true;
     }, { passive: true });
 
     stage.addEventListener("touchmove", e => {
-      if (!pointerActive || !isVadActive || animLock || e.touches.length !== 1) return;
+      if (!pointerActive || !isVadActive || activeFilter !== "deck3d" || animLock || e.touches.length !== 1) return;
       const dx = e.touches[0].clientX - sx;
       const dy = e.touches[0].clientY - sy;
 
       if (!lockedAxis) {
-        if (Math.hypot(dx, dy) < 11) return;
-        lockedAxis = (Math.abs(dx) >= Math.abs(dy) * 1.08) ? "x" : "y";
+        if (Math.hypot(dx, dy) < 12) return;
+        lockedAxis = (Math.abs(dx) > Math.abs(dy) * 1.25) ? "x" : "y";
       }
+      if (lockedAxis !== "x") return;
 
-      const is3DDeck = (activeFilter === "deck3d");
-
-      /* Vertical 3D Flip inside 3D Cards mode (when card body isn't internally scrolling) */
-      if (lockedAxis === "y") {
-        if (!is3DDeck) return;
-        if (scrollEl && scrollEl.scrollHeight > scrollEl.clientHeight + 6) {
-          const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 3;
-          const atTop = scrollEl.scrollTop <= 3;
-          if ((dy < 0 && !atBottom) || (dy > 0 && !atTop)) {
-            pointerActive = false;
-            return;
-          }
-        }
-        if (e.cancelable) e.preventDefault();
-        lastDy = dy;
-        const frontCard = stage.querySelector(".vs-3d-front");
-        const back1 = stage.querySelector(".vs-3d-back-1");
-        const stamp = stage.querySelector(".vs-3d-stamp");
-        const cDy = Math.max(-160, Math.min(160, dy));
-        const rotX = (-cDy / 160) * 26;
-        if (frontCard) {
-          frontCard.style.transition = "none";
-          frontCard.style.transform = `perspective(1200px) translate3d(0, ${(dy * 0.42).toFixed(1)}px, -${(Math.abs(cDy) * 0.3).toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg)`;
-        }
-        if (back1) {
-          const p = Math.min(1, Math.abs(cDy) / 140);
-          back1.style.transition = "none";
-          back1.style.transform = `translate3d(0, ${(14 - p * 8).toFixed(1)}px, ${(-46 + p * 28).toFixed(1)}px) scale(${(0.945 + p * 0.04).toFixed(3)})`;
-        }
-        if (stamp && Math.abs(dy) > 26) {
-          stamp.textContent = dy < 0 ? "NEXT 3D ↑" : "PREV 3D ↓";
-          stamp.className = "vs-3d-stamp show " + (dy < 0 ? "next" : "prev");
-        }
-        return;
-      }
-
-      /* Horizontal 3D Gesture (Deals 3D Cards in deck3d, or glides Community tabs in Feed/Peers/Inbox) */
       if (e.cancelable) e.preventDefault();
       lastDx = dx;
-
-      if (is3DDeck) {
-        const frontCard = stage.querySelector(".vs-3d-front");
-        const back1 = stage.querySelector(".vs-3d-back-1");
-        const shine = stage.querySelector(".vs-3d-shine");
-        const stamp = stage.querySelector(".vs-3d-stamp");
-        const cDx = Math.max(-190, Math.min(190, dx));
-        const rotY = (cDx / 190) * 28;
-        const rotZ = (cDx / 190) * 4.5;
-        if (frontCard) {
-          frontCard.style.transition = "none";
-          frontCard.style.transform = `perspective(1200px) translate3d(${(dx * 0.72).toFixed(1)}px, ${(-Math.abs(cDx) * 0.06).toFixed(1)}px, -${(Math.abs(cDx) * 0.25).toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg)`;
-        }
-        if (shine) {
-          const pct = 50 - (cDx / 190) * 42;
-          shine.style.opacity = Math.min(0.85, Math.abs(cDx) / 170).toFixed(2);
-          shine.style.background = `radial-gradient(circle at ${pct.toFixed(0)}% 32%, rgba(255,255,255,0.45), transparent 62%)`;
-        }
-        if (back1) {
-          const p = Math.min(1, Math.abs(cDx) / 145);
-          back1.style.transition = "none";
-          back1.style.transform = `translate3d(0, ${(14 - p * 9).toFixed(1)}px, ${(-46 + p * 32).toFixed(1)}px) scale(${(0.945 + p * 0.042).toFixed(3)})`;
-        }
-        if (stamp && Math.abs(dx) > 26) {
-          stamp.textContent = dx < 0 ? "NEXT CARD →" : "← PREV CARD";
-          stamp.className = "vs-3d-stamp show " + (dx < 0 ? "next" : "prev");
-        }
-        return;
+      const frontCard = stage.querySelector(".vs-3d-front");
+      const back1 = stage.querySelector(".vs-3d-back-1");
+      if (frontCard) {
+        const rotZ = Math.max(-4, Math.min(4, (dx / 180) * 3.2));
+        frontCard.style.transition = "none";
+        frontCard.style.transform = `translate3d(${(dx * 0.78).toFixed(1)}px, 0, 0) rotate(${rotZ.toFixed(2)}deg)`;
       }
-
-      const target = stage.firstElementChild;
-      const pill = document.getElementById("vs3DSwipePill");
-      const dir = dx < 0 ? 1 : -1;
-      const clampedDx = Math.max(-175, Math.min(175, dx));
-      const rotY = (clampedDx / 175) * 20;
-      if (target) {
-        target.style.transition = "none";
-        target.style.transformOrigin = dx < 0 ? "left center" : "right center";
-        target.style.transform = `perspective(1350px) translate3d(${(dx * 0.52).toFixed(1)}px, 0, -${(Math.abs(clampedDx) * 0.3).toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg)`;
-      }
-      if (pill && Math.abs(dx) > 26) {
-        const isHi = getLang() === "hi";
-        const nf = getNeighborFilterObj(dir);
-        pill.className = `vs-3d-pill ${dir === 1 ? "right" : "left"} show`;
-        pill.innerHTML = dir === 1
-          ? `${ic(nf.icKey, 14)} <span>${esc(isHi ? nf.hi : nf.en)}</span> ${ic("arrowRight", 13)}`
-          : `${ic("arrowLeft", 13)} ${ic(nf.icKey, 14)} <span>${esc(isHi ? nf.hi : nf.en)}</span>`;
+      if (back1) {
+        const p = Math.min(1, Math.abs(dx) / 140);
+        back1.style.transition = "none";
+        back1.style.transform = `translate3d(0, ${(10 - p * 6).toFixed(1)}px, 0) scale(${(0.96 + p * 0.03).toFixed(3)})`;
       }
     }, { passive: false });
 
-    function finish3DGesture() {
+    function finishCardGlide() {
       if (!pointerActive) return;
       pointerActive = false;
-      const pill = document.getElementById("vs3DSwipePill");
-      if (pill) pill.classList.remove("show");
-      const stamp = stage.querySelector(".vs-3d-stamp");
-      if (stamp) stamp.classList.remove("show");
-      const shine = stage.querySelector(".vs-3d-shine");
-      if (shine) shine.style.opacity = "0";
-
-      if (!lockedAxis) return;
-      const axis = lockedAxis;
+      if (lockedAxis !== "x") { lockedAxis = null; return; }
       lockedAxis = null;
-      const is3DDeck = (activeFilter === "deck3d");
+
       const elapsed = Math.max(1, Date.now() - t0);
+      const commit = Math.abs(lastDx) > 52 || (elapsed < 240 && Math.abs(lastDx) > 26);
+      const frontCard = stage.querySelector(".vs-3d-front");
+      const back1 = stage.querySelector(".vs-3d-back-1");
 
-      if (is3DDeck) {
-        const delta = axis === "x" ? lastDx : lastDy;
-        const commit = Math.abs(delta) > 48 || (elapsed < 250 && Math.abs(delta) > 24);
-        const frontCard = stage.querySelector(".vs-3d-front");
-        const back1 = stage.querySelector(".vs-3d-back-1");
-        if (!commit) {
-          if (frontCard) {
-            frontCard.style.transition = "transform 0.26s cubic-bezier(0.22,1,0.36,1)";
-            frontCard.style.transform = "none";
-          }
-          if (back1) {
-            back1.style.transition = "transform 0.26s cubic-bezier(0.22,1,0.36,1)";
-            back1.style.transform = "";
-          }
-          return;
-        }
-        const dir = delta < 0 ? 1 : -1;
-        animLock = true;
+      if (!commit) {
         if (frontCard) {
-          frontCard.style.transition = "transform 0.19s ease-in, opacity 0.17s ease";
-          frontCard.style.transform = axis === "x"
-            ? `perspective(1200px) translate3d(${dir === 1 ? "-112%" : "112%"}, -14px, -80px) rotateY(${dir === 1 ? "-38deg" : "38deg"}) rotateZ(${dir === 1 ? "-8deg" : "8deg"})`
-            : `perspective(1200px) translate3d(0, ${dir === 1 ? "-95%" : "95%"}, -80px) rotateX(${dir === 1 ? "42deg" : "-42deg"})`;
-          frontCard.style.opacity = "0.15";
+          frontCard.style.transition = "transform 0.22s cubic-bezier(0.22,1,0.36,1)";
+          frontCard.style.transform = "none";
         }
-        setTimeout(() => {
-          stepDeckCard(dir, axis);
-          try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
-          animLock = false;
-        }, 175);
+        if (back1) {
+          back1.style.transition = "transform 0.22s cubic-bezier(0.22,1,0.36,1)";
+          back1.style.transform = "";
+        }
         return;
       }
 
-      if (axis !== "x") return;
-      const commitTab = Math.abs(lastDx) > 58 || (elapsed < 250 && Math.abs(lastDx) > 28);
-      const target = stage.firstElementChild;
       const dir = lastDx < 0 ? 1 : -1;
-      if (!commitTab) {
-        if (target) {
-          target.style.transition = "transform 0.24s cubic-bezier(0.22,1,0.36,1)";
-          target.style.transform = "none";
-          setTimeout(() => { if (target) { target.style.transition = ""; target.style.transform = ""; } }, 250);
-        }
-        return;
-      }
       animLock = true;
-      if (target) {
-        target.style.transition = "transform 0.17s ease-in, opacity 0.15s ease";
-        target.style.transform = `perspective(1350px) translate3d(${dir === 1 ? "-72%" : "72%"}, 0, -80px) rotateY(${dir === 1 ? "-30deg" : "30deg"})`;
-        target.style.opacity = "0.28";
+      if (frontCard) {
+        frontCard.style.transition = "transform 0.18s ease-out, opacity 0.16s ease";
+        frontCard.style.transform = `translate3d(${dir === 1 ? "-105%" : "105%"}, 0, 0)`;
+        frontCard.style.opacity = "0.2";
       }
       setTimeout(() => {
-        const nf = getNeighborFilterObj(dir);
-        activeFilter = nf.id;
-        filterMemberUid = "";
-        syncStageDeckClass();
-        renderFilterRail();
-        renderFeed();
-        try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
+        stepDeckCard(dir);
         animLock = false;
-      }, 165);
+      }, 170);
     }
 
-    stage.addEventListener("touchend", finish3DGesture, { passive: true });
-    stage.addEventListener("touchcancel", finish3DGesture, { passive: true });
+    stage.addEventListener("touchend", finishCardGlide, { passive: true });
+    stage.addEventListener("touchcancel", finishCardGlide, { passive: true });
   }
 
-  function stepDeckCard(dir, axisHint) {
+  function stepDeckCard(dir) {
     const list = getVisiblePosts();
     if (!list.length) return;
     deckIdx = (deckIdx + dir + list.length) % list.length;
@@ -1582,12 +1457,10 @@
     const front = document.querySelector(".vs-3d-front");
     if (front) {
       front.style.transition = "none";
-      front.style.transform = axisHint === "y"
-        ? `perspective(1200px) translate3d(0, ${dir === 1 ? "32px" : "-32px"}, -55px) rotateX(${dir === 1 ? "-18deg" : "18deg"}) scale(0.95)`
-        : `perspective(1200px) translate3d(0, 14px, -50px) scale(0.945)`;
-      front.style.opacity = "0.65";
+      front.style.transform = `translate3d(${dir === 1 ? "26px" : "-26px"}, 0, 0) scale(0.985)`;
+      front.style.opacity = "0.6";
       void front.offsetWidth;
-      front.style.transition = "transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease";
+      front.style.transition = "transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease";
       front.style.transform = "none";
       front.style.opacity = "1";
     }
@@ -1940,33 +1813,23 @@
     if (!box) return;
     if (!compMusicTrack) { box.style.display = "none"; box.innerHTML = ""; return; }
     box.style.display = "block";
-    if (compMusicTrack.spotifyId) {
-      box.innerHTML = `
-        <div style="position:relative">
-          <div class="vs-spotify-embed-wrap" style="margin:0">
-            <iframe src="https://open.spotify.com/embed/track/${esc(compMusicTrack.spotifyId)}?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+    const art = compMusicTrack.artUrl || "./icon-192.png";
+    const isCompPlaying = Boolean(window.fpMusicStudio && window.fpMusicStudio.isPlayingTrack && window.fpMusicStudio.isPlayingTrack(compMusicTrack.id, "composer"));
+    box.innerHTML = `
+      <div class="vs-song-card ${isCompPlaying ? "playing" : ""}" style="margin:0;cursor:pointer" id="vsCompSongCard">
+        <div class="vs-song-art-wrap">
+          <img src="${esc(art)}" alt="">
+          <span class="vs-song-play-ov">${isCompPlaying ? "⏸" : "▶"}</span>
+        </div>
+        <div class="vs-song-meta">
+          <div class="vs-song-title">
+            ${isCompPlaying ? '<span class="vs-eq-bars"><i></i><i></i><i></i></span>' : ic("music", 13)}
+            <span>${esc(compMusicTrack.title)}</span>
           </div>
-          <button type="button" class="dbtn" style="position:absolute;top:6px;right:6px;height:24px;padding:0 8px;width:auto;background:#000;color:#fff" id="vsClrMusicBtn">✕</button>
-        </div>`;
-    } else {
-      const art = compMusicTrack.artUrl || "./icon-192.png";
-      const isCompPlaying = Boolean(window.fpMusicStudio && window.fpMusicStudio.isPlayingTrack && window.fpMusicStudio.isPlayingTrack(compMusicTrack.id, "composer"));
-      box.innerHTML = `
-        <div class="vs-song-card ${isCompPlaying ? "playing" : ""}" style="margin:0;cursor:pointer" id="vsCompSongCard">
-          <div class="vs-song-art-wrap">
-            <img src="${esc(art)}" alt="">
-            <span class="vs-song-play-ov">${isCompPlaying ? "⏸" : "▶"}</span>
-          </div>
-          <div class="vs-song-meta">
-            <div class="vs-song-title">
-              ${isCompPlaying ? '<span class="vs-eq-bars"><i></i><i></i><i></i></span>' : "<span>🎵</span>"}
-              <span>${esc(compMusicTrack.title)}</span>
-            </div>
-            <div class="vs-song-artist">${esc(compMusicTrack.artist || compMusicTrack.sub || "Tap to preview sound")} • <b>${isCompPlaying ? "Playing 🔊" : "Tap to Play"}</b></div>
-          </div>
-          <button type="button" class="vs-spotify-open" style="background:#334155;color:#fff" id="vsClrMusicBtn">✕</button>
-        </div>`;
-    }
+          <div class="vs-song-artist">${esc(compMusicTrack.artist || compMusicTrack.sub || "Tap to preview")} • <b>${isCompPlaying ? "Playing 🔊" : "Tap to Play"}</b></div>
+        </div>
+        <button type="button" class="vs-song-act-pill" style="background:#334155;color:#fff" id="vsClrMusicBtn">✕</button>
+      </div>`;
     document.getElementById("vsCompSongCard")?.addEventListener("click", async e => {
       if (e.target.closest("#vsClrMusicBtn")) return;
       if (window.fpMusicStudio && compMusicTrack) {
@@ -2217,9 +2080,8 @@
       title: compMusicTrack.title || "Song",
       artist: compMusicTrack.artist || compMusicTrack.sub || "",
       previewUrl: compMusicTrack.previewUrl || "",
+      altPreviewUrl: compMusicTrack.altPreviewUrl || "",
       artUrl: compMusicTrack.artUrl || "",
-      spotifyId: compMusicTrack.spotifyId || "",
-      spotifyUrl: compMusicTrack.spotifyUrl || `https://open.spotify.com/search/${encodeURIComponent((compMusicTrack.title || "") + " " + (compMusicTrack.artist || ""))}`,
       query: compMusicTrack.query || ""
     } : null;
 
@@ -2388,13 +2250,13 @@
     }
   }
 
-  function toggleFollowMember(uid) {
+  function toggleFollowMember(uid, silentRedraw) {
     if (!uid) return;
     const isHi = getLang() === "hi";
     const wasOn = Boolean(engaged.followed[uid]);
     engaged.followed[uid] = !wasOn;
     saveEngaged();
-    renderFeed();
+    if (!silentRedraw) renderFeed();
     if (typeof showToast === "function") {
       showToast(wasOn ? (isHi ? "अनफॉलो किया गया" : "Unfollowed") : (isHi ? "✓ साथी से जुड़ गए!" : "✓ Following peer!"));
     }
@@ -2715,7 +2577,7 @@
       if (fid === "peers" || fid === "inbox" || fid === "all" || fid === "latest") return true;
       if (fid === "music") return Boolean(p.musicTrack);
       if (fid === "polls")  return Boolean(p.poll);
-      if (fid === "videos") return p.mediaType === "video";
+      if (fid === "videos") return (p.mediaType === "video" && Boolean(p.mediaUrl)) || Boolean(p.musicTrack && p.mediaUrl);
       if (fid === "pinned") return Boolean(engaged.pinned[p.id] || p.globalPinned);
       if (fid === "advice") return p.intent === "advice";
       if (["expert", "farmer", "dealer", "student"].includes(fid)) return p.role === fid;
@@ -3052,33 +2914,25 @@
     }
 
     let musicStripHtml = "";
-    if (p.musicTrack && (p.musicTrack.id || p.musicTrack.spotifyId)) {
-      if (p.musicTrack.spotifyId) {
-        musicStripHtml = `
-          <div class="vs-spotify-embed-wrap">
-            <iframe src="https://open.spotify.com/embed/track/${esc(p.musicTrack.spotifyId)}?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
-          </div>`;
-      } else {
-        const isPlayingThis = Boolean(window.fpMusicStudio && window.fpMusicStudio.isPlayingTrack && window.fpMusicStudio.isPlayingTrack(p.musicTrack.id, p.id));
-        const art = p.musicTrack.artUrl || "./icon-192.png";
-        const spUrl = p.musicTrack.spotifyUrl || `https://open.spotify.com/search/${encodeURIComponent((p.musicTrack.title || "") + " " + (p.musicTrack.artist || ""))}`;
-        musicStripHtml = `
-          <div class="vs-song-card ${isPlayingThis ? "playing" : ""}" data-play-post-track="${esc(p.id)}">
-            <div class="vs-song-art-wrap">
-              <img src="${esc(art)}" alt="" loading="lazy">
-              <span class="vs-song-play-ov">${isPlayingThis ? "⏸" : "▶"}</span>
+    if (p.musicTrack && (p.musicTrack.id || p.musicTrack.title)) {
+      const isPlayingThis = Boolean(window.fpMusicStudio && window.fpMusicStudio.isPlayingTrack && window.fpMusicStudio.isPlayingTrack(p.musicTrack.id, p.id));
+      const art = p.musicTrack.artUrl || p.authorAvatar || "./icon-192.png";
+      musicStripHtml = `
+        <div class="vs-song-card ${isPlayingThis ? "playing" : ""}" data-play-post-track="${esc(p.id)}">
+          <div class="vs-song-art-wrap">
+            <img src="${esc(art)}" alt="" loading="lazy">
+            <span class="vs-song-play-ov">${isPlayingThis ? "⏸" : "▶"}</span>
+          </div>
+          <div class="vs-song-meta">
+            <div class="vs-song-title">
+              ${isPlayingThis ? '<span class="vs-eq-bars"><i></i><i></i><i></i></span>' : ic("music", 13)}
+              <span>${esc(p.musicTrack.title)}</span>
             </div>
-            <div class="vs-song-meta">
-              <div class="vs-song-title">
-                ${isPlayingThis ? '<span class="vs-eq-bars"><i></i><i></i><i></i></span>' : ic("music", 13)}
-                <span>${esc(p.musicTrack.title)}</span>
-              </div>
-              <div class="vs-song-artist">${esc(p.musicTrack.artist || p.musicTrack.sub || "Tap to play preview")}</div>
-              <div class="vs-song-prog"><i data-song-prog="${esc(p.id)}" style="width:${isPlayingThis ? "45%" : "0%"}"></i></div>
-            </div>
-            <a class="vs-spotify-open" href="${esc(spUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Spotify ↗</a>
-          </div>`;
-      }
+            <div class="vs-song-artist">${esc(p.musicTrack.artist || p.musicTrack.sub || (isHi ? "सुनने के लिए टैप करें" : "Tap to listen"))}</div>
+            <div class="vs-song-prog"><i data-song-prog="${esc(p.id)}" style="width:${isPlayingThis ? "45%" : "0%"}"></i></div>
+          </div>
+          <span class="vs-song-act-pill">${isPlayingThis ? (isHi ? "⏸ रोकें" : "⏸ Pause") : (isHi ? "▶ सुनें" : "▶ Play")}</span>
+        </div>`;
     }
 
     let pollHtml = "";

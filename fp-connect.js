@@ -1962,7 +1962,7 @@
 
   window.fpOpenDirectChatWith = function(peer) {
     if (!peer) return;
-    const me = getMyIdentityOrPrompt(true);
+    const me = getMyIdentityOrPrompt(false);
     if (!me) return;
     activeChatPeer = peer;
     const hi = isHi();
@@ -2083,12 +2083,10 @@
     const myUid = (me && me.uid) || "me";
     const q = inboxSearchQ.trim().toLowerCase().replace(/^@+/, "");
 
-    const otherPeers = allPeers.filter(p => {
-      if (me && p.uid === me.uid) return false;
-      if (!q) return true;
-      const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
-      return `${h} ${p.name || ""} ${p.role || ""} ${p.position || ""} ${p.location || ""} ${p.crops || ""}`.toLowerCase().includes(q);
-    });
+    const baseMatched = (window.fpVadSambad && window.fpVadSambad.searchPeersLocal)
+      ? window.fpVadSambad.searchPeersLocal(q, "all")
+      : allPeers;
+    const otherPeers = baseMatched.filter(p => !me || p.uid !== me.uid);
 
     const activeHeadsHtml = allPeers.filter(p => !me || p.uid !== me.uid).slice(0, 8).map(p => {
       const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
@@ -2109,9 +2107,17 @@
         (m.fromUid === myUid && m.toUid === p.uid) ||
         (m.id === "dm_welcome_1" && p.uid === "vsu_expert_arvind")
       );
-      const subText = lastMsg
-        ? lastMsg.text
-        : `${p.position || p.role || "Member"}${p.crops ? " • 🌱 " + p.crops : ""}`;
+      let subText = `${p.position || p.role || "Member"}${p.crops ? " • 🌱 " + p.crops : ""}`;
+      if (lastMsg && lastMsg.text) {
+        const shM = String(lastMsg.text).match(/\[\[FP_SHARE:(\{[\s\S]*?\})\]\]\s*([\s\S]*)/);
+        if (shM) {
+          let sm = null; try { sm = JSON.parse(shM[1]); } catch (e) {}
+          const extraNote = (shM[2] || "").trim();
+          subText = (sm && sm.kind === "reel" ? "🎬 Shared Reel " : "📝 Shared Post ") + ((sm && sm.author) || "") + (extraNote ? (" • " + extraNote) : "");
+        } else {
+          subText = lastMsg.text;
+        }
+      }
       return `
         <div class="dm-inbox-row modern-dm-row ${lastMsg ? "has-msg" : ""}" data-open-dm="${esc(p.uid)}">
           <div style="position:relative;flex-shrink:0">
@@ -2154,6 +2160,18 @@
       window.fpRenderInlineInbox(stage, hi);
       const nf = document.getElementById("dmInboxSearchInp");
       if (nf) { nf.focus(); nf.setSelectionRange(nf.value.length, nf.value.length); }
+      clearTimeout(window._fpDmRemSearchTmr);
+      if (window.fpVadSambad && window.fpVadSambad.fetchRemoteUsersLive) {
+        window._fpDmRemSearchTmr = setTimeout(() => {
+          window.fpVadSambad.fetchRemoteUsersLive(inboxSearchQ.trim(), () => {
+            if (window.fpVadSambad.getActiveFilter && window.fpVadSambad.getActiveFilter() === "inbox") {
+              window.fpRenderInlineInbox(stage, hi);
+              const nf2 = document.getElementById("dmInboxSearchInp");
+              if (nf2) { nf2.focus(); nf2.setSelectionRange(nf2.value.length, nf2.value.length); }
+            }
+          });
+        }, 280);
+      }
     });
 
     document.getElementById("dmRefreshInboxBtn")?.addEventListener("click", async () => {
@@ -2250,8 +2268,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v35_0")) {
-          sessionStorage.setItem("fp_sw_reloaded_v35_0", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v37_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v37_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -4165,4 +4183,1016 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPivotAndSmartInstallV35);
   else bootPivotAndSmartInstallV35();
+})();
+
+/* =======================================================================
+   FASAL PANNA v36.0 — INTERNAL REEL SHARING, LOGGED-IN IDENTITY DETAILS
+   & VERIFICATION-FREE GLOBAL USERBASE DISCOVERY
+   ======================================================================= */
+(function initFasalPannaInternalShareAndOpenDiscoveryV36() {
+  const STATE_EXPAND = {
+    RJ: "rajasthan राजस्थान", PB: "punjab पंजाब", HR: "haryana हरियाणा", UP: "uttar pradesh उत्तर प्रदेश",
+    MP: "madhya pradesh मध्य प्रदेश", MH: "maharashtra महाराष्ट्र", GJ: "gujarat गुजरात", BR: "bihar बिहार",
+    WB: "west bengal पश्चिम बंगाल", TN: "tamil nadu तमिलनाडु", TG: "telangana तेलंगाना", TE: "telangana तेलंगाना",
+    AP: "andhra pradesh आंध्र प्रदेश", KA: "karnataka कर्नाटक", KL: "kerala केरल", OR: "odisha ओडिशा",
+    OD: "odisha ओडिशा", AS: "assam असम", JH: "jharkhand झारखंड", CG: "chhattisgarh छत्तीसगढ़",
+    CT: "chhattisgarh छत्तीसगढ़", UK: "uttarakhand उत्तराखंड", UT: "uttarakhand उत्तराखंड",
+    HP: "himachal pradesh हिमाचल", JK: "jammu kashmir जम्मू कश्मीर", DL: "delhi नई दिल्ली",
+    GA: "goa गोवा", CH: "chandigarh चंडीगढ़", PY: "puducherry पुडुचेरी", TR: "tripura त्रिपुरा",
+    MN: "manipur मणिपुर", ML: "meghalaya मेघालय", MZ: "mizoram मिजोरम", NL: "nagaland नागालैंड",
+    AR: "arunachal अरुणाचल", SK: "sikkim सिक्किम", LA: "ladakh लद्दाख"
+  };
+
+  const SHARE_TAG_RE = /\[\[FP_SHARE:(\{[\s\S]*?\})\]\]\s*/;
+  let activeSharePostId = "";
+  let ishSearchQuery = "";
+  let ishRemoteTimer = null;
+  let sentPeersInSession = {};
+  let cloudProfileSynced = false;
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  /* ---------------- 1. Verification-Free User Search & Legacy Profile Bridge ---------------- */
+  window.fpAdoptLegacyFarmerProfile = function(profObj) {
+    if (!profObj || !profObj.name || !window.fpVadSambad) return;
+    const cur = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+    if (cur && cur.name) return;
+    cloudProfileSynced = false;
+    setTimeout(ensureMyProfileSyncedToGlobalDirectory, 120);
+  };
+
+  function unlockVerificationFreeDiscoveryAndDm() {
+    if (!window.fpVadSambad) return;
+
+    if (typeof window.fpVadSambad.isVerified === "function" && !window.fpVadSambad._v36Unlocked) {
+      window.fpVadSambad.isOtpVerified = window.fpVadSambad.isVerified;
+      window.fpVadSambad.isVerified = function() {
+        const me = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+        return Boolean(me && me.name);
+      };
+      window.fpVadSambad._v36Unlocked = true;
+    }
+
+    /* Search ALL unverified & verified profiles with 36-State code expansion (RJ -> Rajasthan) */
+    window.fpVadSambad.searchPeersLocal = function(rawQ, roleFilt) {
+      const q = String(rawQ || "").trim().toLowerCase().replace(/^@+/, "");
+      const rf = String(roleFilt || "all").toLowerCase();
+      const me = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+      const peers = (window.fpVadSambad.getPeers ? window.fpVadSambad.getPeers() : []).slice();
+
+      try {
+        const p14 = JSON.parse(localStorage.getItem("fp_user_profile_v14") || "null");
+        if (p14 && p14.name && !peers.some(x => x.uid === p14.uid || x.name === p14.name)) {
+          peers.unshift({
+            uid: p14.uid || "local_me",
+            username: window.fpVadSambad.normalizeHandle("", p14.name, p14.uid || "me"),
+            name: p14.name,
+            role: String(p14.role || "farmer").toLowerCase(),
+            position: [p14.crops, p14.village || p14.district].filter(Boolean).join(" • "),
+            location: [p14.district, p14.state].filter(Boolean).join(", "),
+            crops: p14.crops || "",
+            avatar: "./icon-192.png",
+            verified: false
+          });
+        }
+      } catch (e) {}
+
+      const filtered = peers.filter(m => {
+        if (!m || !m.name) return false;
+        if (rf && rf !== "all" && String(m.role || "").toLowerCase() !== rf) return false;
+        if (!q) return true;
+        const h = window.fpVadSambad.normalizeHandle(m.username, m.name, m.uid);
+        const loc = String(m.location || "");
+        const stCode = (loc.split(",")[1] || "").trim().toUpperCase();
+        const stFull = STATE_EXPAND[stCode] || "";
+        const hay = `${h} ${m.name || ""} ${m.role || ""} ${m.position || ""} ${loc} ${stFull} ${m.crops || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      filtered.sort((a, b) => {
+        const aMe = Boolean(me && a.uid === me.uid);
+        const bMe = Boolean(me && b.uid === me.uid);
+        if (aMe !== bMe) return aMe ? -1 : 1;
+        if (q) {
+          const ah = window.fpVadSambad.normalizeHandle(a.username, a.name, a.uid);
+          const bh = window.fpVadSambad.normalizeHandle(b.username, b.name, b.uid);
+          const aPre = ah.startsWith(q) || String(a.name || "").toLowerCase().startsWith(q);
+          const bPre = bh.startsWith(q) || String(b.name || "").toLowerCase().startsWith(q);
+          if (aPre !== bPre) return aPre ? -1 : 1;
+        }
+        return 0;
+      });
+      return filtered;
+    };
+
+    window.fpVadSambad.fetchRemoteUsersLive = async function(queryStr, onDone) {
+      if (!navigator.onLine || !window.fpVadSambad.postGas) return;
+      try {
+        const res = await window.fpVadSambad.postGas({ action: "vs_user_search", q: String(queryStr || "").trim() }, 9000);
+        if (res && res.ok && Array.isArray(res.users)) {
+          const curDir = Array.isArray(window._vsRemoteDirectory) ? window._vsRemoteDirectory : [];
+          const byUid = {};
+          curDir.concat(res.users).forEach(u => { if (u && u.uid && u.name) byUid[u.uid] = u; });
+          window._vsRemoteDirectory = Object.values(byUid);
+          try { localStorage.setItem("fp_vs_directory_v26", JSON.stringify(window._vsRemoteDirectory)); } catch (e) {}
+          if (typeof onDone === "function") onDone(res.users);
+        }
+      } catch (e) {}
+    };
+  }
+
+  async function ensureMyProfileSyncedToGlobalDirectory() {
+    if (cloudProfileSynced || !window.fpVadSambad || !navigator.onLine) return;
+    const me = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+    if (me && me.name) {
+      cloudProfileSynced = true;
+      const handle = window.fpVadSambad.normalizeHandle(me.username, me.name, me.uid);
+      const curDir = Array.isArray(window._vsRemoteDirectory) ? window._vsRemoteDirectory : [];
+      if (!curDir.some(u => u && u.uid === me.uid)) {
+        curDir.unshift(Object.assign({}, me, { username: handle }));
+        window._vsRemoteDirectory = curDir;
+      }
+      const parts = String(me.location || "Jaipur, RJ").split(",");
+      await window.fpVadSambad.postGas({
+        action: "vs_profile_upsert",
+        uid: me.uid,
+        accountToken: me.accountToken || "",
+        pinHash: me.pinHash || "",
+        username: handle,
+        name: me.name,
+        role: me.role || "farmer",
+        position: me.position || "Community Member",
+        crops: me.crops || "",
+        district: (parts[0] || "").trim(),
+        state: (parts[1] || "RJ").trim(),
+        avatar: me.avatar || "",
+        whatsapp: me.whatsapp || "",
+        linkedin: me.linkedin || "",
+        youtube: me.youtube || "",
+        social: me.social || "",
+        prefs: me.prefs || { locked: true, hidePhone: false, allowDm: true }
+      }, 14000);
+    }
+    if (window.fpVadSambad.fetchRemoteUsersLive) {
+      window.fpVadSambad.fetchRemoteUsersLive("", () => {
+        if (document.getElementById("searchSheet")?.classList.contains("open") && typeof window.renderSearchList === "function") {
+          window.renderSearchList._fromRemote = true;
+          window.renderSearchList();
+          window.renderSearchList._fromRemote = false;
+        }
+      });
+    }
+  }
+
+  /* ---------------- 2. Surface Logged-In Person Details Across Main UI ---------------- */
+  function syncLoggedInPersonDetailsUI() {
+    if (!window.fpVadSambad) return;
+    const hi = isHi();
+    const me = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+
+    /* A. Top-Right Avatar Drawer (#upperQuickDrawer) Live Logged-In Person Card */
+    const drawer = document.getElementById("upperQuickDrawer");
+    const grid   = drawer?.querySelector(".uqd-grid");
+    if (drawer && grid) {
+      let card = document.getElementById("uqdLoggedPersonCard");
+      if (!card) {
+        card = document.createElement("div");
+        card.id = "uqdLoggedPersonCard";
+        card.className = "uqd-me-card";
+        grid.insertAdjacentElement("beforebegin", card);
+      }
+      if (me && me.name) {
+        const h = window.fpVadSambad.normalizeHandle(me.username, me.name, me.uid);
+        const sig = `${me.uid}|${me.name}|${h}|${me.location}|${me.verified}|${hi}`;
+        if (card.getAttribute("data-sig") !== sig) {
+          card.setAttribute("data-sig", sig);
+          card.innerHTML = `
+            <div class="uqd-me-top">
+              <img class="uqd-me-av" src="${esc(me.avatar || "./icon-192.png")}" alt="">
+              <div style="min-width:0;flex:1">
+                <div class="uqd-me-name">
+                  <span>${esc(me.name)}</span>
+                  <span class="uqd-me-status">${me.verified ? "✓ Verified" : (hi ? "🟢 लॉग-इन" : "🟢 Logged In")}</span>
+                </div>
+                <div class="uqd-me-handle">@${esc(h)}</div>
+                <div class="uqd-me-meta">${esc(me.position || me.role || "Member")} • 📍 ${esc(me.location || "India")}</div>
+              </div>
+            </div>
+            <div class="uqd-me-acts">
+              <button type="button" class="uqd-me-btn pri" id="uqdViewMyCardBtn">🪪 ${hi ? "मेरी प्रोफ़ाइल देखें" : "View My Profile"}</button>
+              <button type="button" class="uqd-me-btn" id="uqdEditMyProfBtn">✏️ ${hi ? "विवरण बदलें" : "Edit Details"}</button>
+            </div>
+          `;
+          document.getElementById("uqdViewMyCardBtn")?.addEventListener("click", () => {
+            window.closeUpperQuickDrawer && window.closeUpperQuickDrawer();
+            window.fpVadSambad.openMember(me.uid);
+          });
+          document.getElementById("uqdEditMyProfBtn")?.addEventListener("click", () => {
+            window.closeUpperQuickDrawer && window.closeUpperQuickDrawer();
+            window.fpVadSambad.openIdentity("profile");
+          });
+        }
+        const tEl = document.getElementById("uqdIdTitle");
+        const sEl = document.getElementById("uqdIdSub");
+        if (tEl) tEl.textContent = `@${h}`;
+        if (sEl) sEl.textContent = me.name;
+      } else if (card.getAttribute("data-sig") !== "guest") {
+        card.setAttribute("data-sig", "guest");
+        card.innerHTML = `
+          <div style="font-size:.77rem;font-weight:850;color:#0f172a">${hi ? "👤 अभी कोई प्रोफ़ाइल लॉग-इन नहीं है" : "👤 Not Signed In Yet"}</div>
+          <div class="uqd-me-acts">
+            <button type="button" class="uqd-me-btn pri" id="uqdClaimNowBtn">⚡ ${hi ? "@username बनाएं" : "Claim @username"}</button>
+            <button type="button" class="uqd-me-btn" id="uqdSignInNowBtn">🔑 ${hi ? "साइन-इन" : "Sign In"}</button>
+          </div>
+        `;
+        document.getElementById("uqdClaimNowBtn")?.addEventListener("click", () => {
+          window.closeUpperQuickDrawer && window.closeUpperQuickDrawer();
+          window.fpVadSambad.openIdentity("profile");
+        });
+        document.getElementById("uqdSignInNowBtn")?.addEventListener("click", () => {
+          window.closeUpperQuickDrawer && window.closeUpperQuickDrawer();
+          window.fpVadSambad.openIdentity("login");
+        });
+      }
+    }
+
+    /* B. Community Top Stream Bar "Logged In As" Identity Strip */
+    const compTop = document.querySelector("#vadSambadStage .vs-top-stream-bar");
+    if (compTop) {
+      let bar = document.getElementById("vsWhoAmIBar");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "vsWhoAmIBar";
+        bar.className = "vs-whoami-bar";
+        bar.setAttribute("data-no-3dswipe", "1");
+        compTop.insertAdjacentElement("afterbegin", bar);
+      }
+      if (me && me.name) {
+        const h = window.fpVadSambad.normalizeHandle(me.username, me.name, me.uid);
+        const wSig = `${me.uid}|${me.name}|${h}|${me.location}|${hi}`;
+        if (bar.getAttribute("data-sig") !== wSig) {
+          bar.setAttribute("data-sig", wSig);
+          bar.innerHTML = `
+            <div class="vs-whoami-left">
+              <span>🟢</span>
+              <b>${esc(me.name)}</b>
+              <span>(@${esc(h)}) • ${esc((me.location || "India").split(",")[0])}</span>
+            </div>
+            <div class="vs-whoami-btns">
+              <button type="button" class="vs-whoami-pill" id="vsWhoViewBtn">${hi ? "मेरी प्रोफ़ाइल" : "My Profile"}</button>
+              <button type="button" class="vs-whoami-pill" id="vsWhoEditBtn">✏️</button>
+            </div>
+          `;
+          document.getElementById("vsWhoViewBtn")?.addEventListener("click", () => window.fpVadSambad.openMember(me.uid));
+          document.getElementById("vsWhoEditBtn")?.addEventListener("click", () => window.fpVadSambad.openIdentity("profile"));
+        }
+      } else if (bar.getAttribute("data-sig") !== "guest") {
+        bar.setAttribute("data-sig", "guest");
+        bar.innerHTML = `
+          <div class="vs-whoami-left"><span>🪪</span><span>${hi ? "अपनी @username पहचान 5 सेकंड में बनाएं" : "Create your @username profile in 5 sec (no OTP needed)"}</span></div>
+          <button type="button" class="vs-whoami-pill" id="vsWhoClaimBtn">⚡ ${hi ? "शुरू करें" : "Set @Profile"}</button>
+        `;
+        document.getElementById("vsWhoClaimBtn")?.addEventListener("click", () => window.fpVadSambad.openIdentity("profile"));
+      }
+    }
+
+    /* C. Enrich Own Member Profile Sheet (#vsMemberCardHost) with Full Saved Details Table */
+    const memHost = document.getElementById("vsMemberCardHost");
+    const editMeBtn = document.getElementById("vsEditMeFromCardBtn");
+    if (memHost && editMeBtn && me && me.name && !memHost.querySelector(".vs-my-details-box")) {
+      const h = window.fpVadSambad.normalizeHandle(me.username, me.name, me.uid);
+      const dBox = document.createElement("div");
+      dBox.className = "vs-my-details-box";
+      dBox.innerHTML = `
+        <div style="font-size:.67rem;font-weight:900;color:#2563eb;text-transform:uppercase;margin-bottom:4px">🪪 ${hi ? "आपका लॉग-इन खाता विवरण" : "Your Logged-In Profile Details"}</div>
+        <div class="vs-mdb-row"><span>${hi ? "नाम" : "Display Name"}</span><strong>${esc(me.name)}</strong></div>
+        <div class="vs-mdb-row"><span>@username</span><strong>@${esc(h)}</strong></div>
+        <div class="vs-mdb-row"><span>${hi ? "भूमिका व परिचय" : "Role & Bio"}</span><strong>${esc(me.position || me.role || "Member")}</strong></div>
+        <div class="vs-mdb-row"><span>${hi ? "क्षेत्र / शहर" : "Region / City"}</span><strong>${esc(me.location || "India")}</strong></div>
+        <div class="vs-mdb-row"><span>${hi ? "प्रमुख फ़सलें" : "Primary Crops"}</span><strong>${esc(me.crops || (hi ? "जोड़ें →" : "Add crops →"))}</strong></div>
+        <div class="vs-mdb-row"><span>${hi ? "खोज दृश्यता" : "Search Visibility"}</span><strong>${esc(me.email || me.mobile || me.whatsapp || (hi ? "सभी सदस्यों को दृश्यमान (Open)" : "Visible in User Search (No OTP Needed)"))}</strong></div>
+      `;
+      editMeBtn.parentElement?.insertAdjacentElement("beforebegin", dBox);
+    }
+  }
+
+  /* ---------------- 3. Internal Reel & Post Sharing Drawer + Playable DM Cards ---------------- */
+  function ensureInternalShareModalDOM() {
+    if (document.getElementById("vsInternalShareSheet")) return;
+    const host = document.createElement("div");
+    host.style.display = "contents";
+    host.innerHTML = `
+      <div class="sheet-backdrop vs-pop-backdrop" id="vsInternalShareSheet" onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="sheet vs-pop-box vs-ish-modal">
+          <div class="vs-pop-hdr">
+            <div>
+              <h3 style="font-size:.93rem;font-weight:900;color:#fff" id="vsIshTitle">✈️ Send Internally on Fasal Panna</h3>
+              <div style="font-size:.68rem;color:#bfdbfe;margin-top:1px" id="vsIshSub">Send directly to any community peer or share to Feed</div>
+            </div>
+            <button type="button" class="vs-pop-close" onclick="document.getElementById('vsInternalShareSheet').classList.remove('open')">✕</button>
+          </div>
+          <div style="padding:11px 12px 13px">
+            <div class="vs-ish-preview" id="vsIshPreviewBox"></div>
+            <input type="text" class="vs-ish-note" id="vsIshNoteInp" placeholder="Add a personal message (optional)..." maxlength="220">
+            <div class="vs-ps-inp-wrap" style="margin-bottom:8px">
+              <span>🔍</span>
+              <input type="search" id="vsIshSearchInp" placeholder="Search @username, name, district, state, or crop...">
+            </div>
+            <div class="vs-ish-peers" id="vsIshPeersList"></div>
+            <div class="vs-ish-extbar">
+              <button type="button" class="vs-ish-ebtn" id="vsIshRepostFeedBtn">🔁 <span>To Feed</span></button>
+              <button type="button" class="vs-ish-ebtn" id="vsIshCopyLinkBtn">🔗 <span>Copy Link</span></button>
+              <button type="button" class="vs-ish-ebtn" id="vsIshWhatsAppBtn">💬 <span>WhatsApp</span></button>
+              <button type="button" class="vs-ish-ebtn" id="vsIshNativeBtn">📲 <span>More</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(host);
+
+    document.getElementById("vsIshSearchInp")?.addEventListener("input", e => {
+      ishSearchQuery = e.target.value || "";
+      renderInternalSharePeerList();
+      clearTimeout(ishRemoteTimer);
+      const qClean = ishSearchQuery.trim();
+      if (qClean.length >= 1 && window.fpVadSambad?.fetchRemoteUsersLive) {
+        ishRemoteTimer = setTimeout(() => {
+          window.fpVadSambad.fetchRemoteUsersLive(qClean, () => renderInternalSharePeerList());
+        }, 240);
+      }
+    });
+  }
+
+  function findPostById(postId) {
+    const all = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+    return all.find(x => x && x.id === postId) || null;
+  }
+
+  function getPostTextPlain(p) {
+    if (!p) return "";
+    if (p.text && typeof p.text === "object") return (isHi() ? p.text.hi : p.text.en) || p.text.en || p.text.hi || "";
+    return String(p.text || "");
+  }
+
+  function sendPostInternallyToPeer(postObj, targetPeer) {
+    if (!postObj || !targetPeer || !window.fpVadSambad) return false;
+    const me = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+    if (!me || !me.name) {
+      document.getElementById("vsInternalShareSheet")?.classList.remove("open");
+      window.fpVadSambad.openIdentity("profile");
+      if (typeof showToast === "function") {
+        showToast(isHi() ? "रील भेजने हेतु 5 सेकंड में अपना @username चुनें" : "Set your @username in 5 seconds to send Reels internally");
+      }
+      return false;
+    }
+
+    const isReel = Boolean(window.fpCommunityReels && window.fpCommunityReels.isReelPost && window.fpCommunityReels.isReelPost(postObj));
+    const authorH = window.fpVadSambad.normalizeHandle(postObj.username, postObj.authorName, postObj.uid);
+    const note = (document.getElementById("vsIshNoteInp")?.value || "").trim();
+    const shareMeta = {
+      id: postObj.id,
+      kind: isReel ? "reel" : "post",
+      author: "@" + authorH,
+      cap: getPostTextPlain(postObj).slice(0, 110)
+    };
+    const payloadText = `[[FP_SHARE:${JSON.stringify(shareMeta)}]]` + (note ? `\n${note}` : "");
+
+    const dmSheet = document.getElementById("vsDmSheet");
+    const wasOpen = dmSheet?.classList.contains("open");
+    if (typeof window.fpOpenDirectChatWith === "function") {
+      window.fpOpenDirectChatWith(targetPeer);
+      if (!wasOpen) dmSheet?.classList.remove("open");
+      const dmInp = document.getElementById("dmMsgInput");
+      const dmBtn = document.getElementById("dmSendBtn");
+      if (dmInp && dmBtn) {
+        dmInp.value = payloadText;
+        dmBtn.click();
+      }
+      if (!wasOpen) dmSheet?.classList.remove("open");
+    }
+
+    postObj.shares = Number(postObj.shares || 0) + 1;
+    if (window.fpVadSambad.postGas) {
+      window.fpVadSambad.postGas({ action: "vs_engage", kind: "share", postId: postObj.id });
+    }
+    if (typeof showToast === "function") {
+      const toH = window.fpVadSambad.normalizeHandle(targetPeer.username, targetPeer.name, targetPeer.uid);
+      showToast(isHi() ? `✈️ @${toH} को इन-ऐप संदेश में भेजा गया!` : `✈️ Sent internally to @${toH}!`);
+    }
+    return true;
+  }
+
+  function renderInternalSharePeerList() {
+    const listEl = document.getElementById("vsIshPeersList");
+    if (!listEl || !window.fpVadSambad) return;
+    const hi = isHi();
+    const me = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+    const postObj = findPostById(activeSharePostId);
+    const peers = window.fpVadSambad.searchPeersLocal(ishSearchQuery, "all")
+      .filter(p => !me || p.uid !== me.uid)
+      .slice(0, 25);
+
+    if (!peers.length) {
+      listEl.innerHTML = `<div style="padding:18px;text-align:center;color:#64748b;font-size:.77rem">${hi ? "कोई सदस्य नहीं मिला — दूसरा नाम या @username लिखें।" : "No members matched — try another @username, name, or district."}</div>`;
+      return;
+    }
+
+    listEl.innerHTML = peers.map(p => {
+      const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
+      const sentKey = `${activeSharePostId}::${p.uid}`;
+      const isSent = Boolean(sentPeersInSession[sentKey]);
+      return `
+        <div class="vs-ish-peer">
+          <div class="vs-ish-pleft" data-ish-open-prof="${esc(p.uid)}">
+            <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
+            <div style="min-width:0">
+              <div class="vs-ish-pname">${esc(p.name)} ${p.verified ? "✓" : ""}</div>
+              <div class="vs-ish-psub">@${esc(h)} • 📍 ${esc(p.location || "India")}</div>
+            </div>
+          </div>
+          <button type="button" class="vs-ish-send ${isSent ? "sent" : ""}" data-ish-send-uid="${esc(p.uid)}">
+            ${isSent ? (hi ? "✓ भेजा • चैट →" : "✓ Sent • Chat →") : (hi ? "✈️ भेजें" : "✈️ Send")}
+          </button>
+        </div>`;
+    }).join("");
+
+    listEl.querySelectorAll("[data-ish-send-uid]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const uid = btn.getAttribute("data-ish-send-uid");
+        const peer = peers.find(x => x.uid === uid);
+        if (!peer || !postObj) return;
+        const sentKey = `${activeSharePostId}::${uid}`;
+        if (sentPeersInSession[sentKey]) {
+          document.getElementById("vsInternalShareSheet")?.classList.remove("open");
+          window.fpOpenDirectChatWith && window.fpOpenDirectChatWith(peer);
+          return;
+        }
+        if (sendPostInternallyToPeer(postObj, peer)) {
+          sentPeersInSession[sentKey] = true;
+          renderInternalSharePeerList();
+        }
+      });
+    });
+
+    listEl.querySelectorAll("[data-ish-open-prof]").forEach(el => {
+      el.addEventListener("click", () => {
+        document.getElementById("vsInternalShareSheet")?.classList.remove("open");
+        window.fpVadSambad.openMember(el.getAttribute("data-ish-open-prof"));
+      });
+    });
+  }
+
+  window.fpOpenInternalShareStudio = function(postId) {
+    const p = findPostById(postId);
+    if (!p || !window.fpVadSambad) return;
+    ensureInternalShareModalDOM();
+    activeSharePostId = postId;
+    ishSearchQuery = "";
+
+    const hi = isHi();
+    const isReel = Boolean(window.fpCommunityReels && window.fpCommunityReels.isReelPost && window.fpCommunityReels.isReelPost(p));
+    const authorH = window.fpVadSambad.normalizeHandle(p.username, p.authorName, p.uid);
+    const plainTxt = getPostTextPlain(p);
+    const directUrl = `https://fasalpanna.in/#tab=community&post=${encodeURIComponent(p.id)}`;
+
+    document.getElementById("vsIshTitle").textContent = isReel
+      ? (hi ? "🎬 रील को इन-ऐप साथियों को भेजें" : "🎬 Send Reel to Fasal Panna Peers")
+      : (hi ? "✈️ पोस्ट को इन-ऐप साथियों को भेजें" : "✈️ Send Post to Fasal Panna Peers");
+
+    document.getElementById("vsIshPreviewBox").innerHTML = `
+      <span class="vs-ish-badge">${isReel ? "🎬 REEL" : "📝 POST"}</span>
+      <div style="min-width:0;flex:1">
+        <div style="font-size:.73rem;font-weight:850;color:#0f172a">@${esc(authorH)} • ${esc(p.authorName || "Member")}</div>
+        <div style="font-size:.69rem;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(plainTxt || "Field Reel on Fasal Panna")}</div>
+      </div>
+    `;
+
+    const sInp = document.getElementById("vsIshSearchInp");
+    const nInp = document.getElementById("vsIshNoteInp");
+    if (sInp) sInp.value = "";
+    if (nInp) nInp.value = "";
+
+    renderInternalSharePeerList();
+    if (window.fpVadSambad.fetchRemoteUsersLive) {
+      window.fpVadSambad.fetchRemoteUsersLive("", () => renderInternalSharePeerList());
+    }
+
+    document.getElementById("vsIshRepostFeedBtn").onclick = () => {
+      document.getElementById("vsInternalShareSheet")?.classList.remove("open");
+      window.fpVadSambad.openComposerWithPreset("text", {
+        text: `${isReel ? "🎬" : "🔁"} Via @${authorH}: "${plainTxt.slice(0, 140)}"\n\n`
+      });
+    };
+    document.getElementById("vsIshCopyLinkBtn").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(directUrl);
+        if (typeof showToast === "function") showToast(hi ? "✓ लिंक कॉपी हो गया!" : "✓ Direct Reel/Post link copied!");
+      } catch (e) {}
+    };
+    document.getElementById("vsIshWhatsAppBtn").onclick = () => {
+      const msg = `*${p.authorName}* (@${authorH})\n${plainTxt}\n\n🌐 ${directUrl}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    };
+    document.getElementById("vsIshNativeBtn").onclick = () => {
+      if (navigator.share) {
+        navigator.share({ title: `${p.authorName} (@${authorH}) — Fasal Panna`, text: plainTxt, url: directUrl }).catch(() => {});
+      } else {
+        document.getElementById("vsIshCopyLinkBtn").click();
+      }
+    };
+
+    document.getElementById("vsInternalShareSheet")?.classList.add("open");
+  };
+
+  function hydrateSharedReelCardsInDmThread() {
+    const box = document.getElementById("dmThreadBox");
+    if (!box) return;
+    box.querySelectorAll(".dm-bubble").forEach(bub => {
+      if (bub.getAttribute("data-v36-hydrated") === "1") return;
+      const bodyDiv = bub.firstElementChild;
+      if (!bodyDiv) return;
+      const raw = bodyDiv.textContent || "";
+      const m = raw.match(SHARE_TAG_RE);
+      if (!m) return;
+      bub.setAttribute("data-v36-hydrated", "1");
+      let meta = null;
+      try { meta = JSON.parse(m[1]); } catch (e) {}
+      if (!meta || !meta.id) return;
+      const noteTxt = raw.replace(SHARE_TAG_RE, "").trim();
+      const isReel = meta.kind === "reel";
+      bodyDiv.innerHTML = `
+        <div class="dm-reel-card" data-dm-open-shared="${esc(meta.id)}" data-dm-shared-kind="${esc(meta.kind)}">
+          <div class="dm-rc-top">
+            <span class="dm-rc-tag">${isReel ? "🎬 REEL" : "📝 POST"}</span>
+            <span class="dm-rc-auth">${esc(meta.author || "@member")}</span>
+          </div>
+          <div class="dm-rc-cap">${esc(meta.cap || "Shared on Fasal Panna")}</div>
+          <span class="dm-rc-play">${isReel ? (isHi() ? "▶ रील चलाएं" : "▶ Watch Reel") : (isHi() ? "↗ पोस्ट खोलें" : "↗ Open Post")}</span>
+        </div>
+        ${noteTxt ? `<div style="margin-top:4px">${esc(noteTxt)}</div>` : ""}
+      `;
+      bodyDiv.querySelector("[data-dm-open-shared]")?.addEventListener("click", () => {
+        document.getElementById("vsDmSheet")?.classList.remove("open");
+        if (isReel && window.fpCommunityReels && window.fpCommunityReels.openPostInReels) {
+          window.fpCommunityReels.openPostInReels(meta.id);
+        } else if (window.fpVadSambad && window.fpVadSambad.focusPost) {
+          window.fpVadSambad.focusPost(meta.id, false);
+        }
+      });
+    });
+  }
+
+  function bootV36() {
+    unlockVerificationFreeDiscoveryAndDm();
+    syncLoggedInPersonDetailsUI();
+    setTimeout(ensureMyProfileSyncedToGlobalDirectory, 400);
+
+    document.addEventListener("click", e => {
+      const shareBtn = e.target.closest("[data-rshare], [data-act-share]");
+      if (!shareBtn) return;
+      const pid = shareBtn.getAttribute("data-rshare") || shareBtn.getAttribute("data-act-share");
+      if (!pid) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      window.fpOpenInternalShareStudio(pid);
+    }, true);
+
+    if (typeof MutationObserver !== "undefined") {
+      let uiTmr = null;
+      new MutationObserver(mutations => {
+        hydrateSharedReelCardsInDmThread();
+        let relevant = false;
+        for (let i = 0; i < mutations.length; i++) {
+          const t = mutations[i].target;
+          const el = t && t.nodeType === 1 ? t : (t ? t.parentElement : null);
+          if (!el) continue;
+          if (el.closest && el.closest(".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, #toast, #uqdLoggedPersonCard, #vsWhoAmIBar")) continue;
+          relevant = true;
+          break;
+        }
+        if (!relevant) return;
+        clearTimeout(uiTmr);
+        uiTmr = setTimeout(syncLoggedInPersonDetailsUI, 65);
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV36, 70));
+  else setTimeout(bootV36, 70);
+})();
+
+/* =======================================================================
+   FASAL PANNA v37.0 — STANDARD SOCIAL MEDIA RATIOS (4:5 / 1:1 / 16:9 / 9:16)
+   & HIGH-EFFICIENCY USER VISIBILITY ACROSS FEED, POSTS & REELS
+   ======================================================================= */
+(function initFasalPannaMediaStandardsAndUserVisibilityV37() {
+  const ROLE_META = {
+    farmer:  { icon: "🌾", en: "Farmer",        hi: "किसान" },
+    expert:  { icon: "🔬", en: "Agronomist",    hi: "कृषि विशेषज्ञ" },
+    student: { icon: "🎓", en: "Agri Student",  hi: "कृषि छात्र" },
+    dealer:  { icon: "🏪", en: "Agri Supplier", hi: "कृषि विक्रेता" },
+    user:    { icon: "🌱", en: "Member",        hi: "सदस्य" }
+  };
+
+  let v37Busy = false;
+  let selectedComposerRatio = "auto"; // "auto" | "portrait" | "square" | "landscape" | "diagram"
+  let postRatioOverrides = {};
+  let lastPeopleRailSig = "";
+
+  try {
+    postRatioOverrides = JSON.parse(localStorage.getItem("fp_vs_media_ratios_v37") || "{}") || {};
+  } catch (e) { postRatioOverrides = {}; }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function roleInfo(roleId) {
+    return ROLE_META[String(roleId || "user").toLowerCase()] || ROLE_META.user;
+  }
+
+  /* ---------------- 1. Classify & Standardize Feed Pictures & Reels ---------------- */
+  function classifyImageAspect(imgEl, wrapEl, postId) {
+    if (!imgEl || !wrapEl) return;
+    const override = postId && postRatioOverrides[postId];
+    if (override && override !== "auto") {
+      wrapEl.setAttribute("data-media-shape", override);
+      return;
+    }
+    const src = String(imgEl.getAttribute("src") || "");
+    if (src.startsWith("data:image/svg+xml")) {
+      wrapEl.setAttribute("data-media-shape", "diagram");
+      return;
+    }
+    const w = imgEl.naturalWidth || 0;
+    const h = imgEl.naturalHeight || 0;
+    if (!w || !h) return;
+    const r = w / h;
+    let shape = "landscape";
+    if (r > 1.92) shape = "diagram";
+    else if (r < 0.88) shape = "portrait";
+    else if (r <= 1.18) shape = "square";
+    else shape = "landscape";
+    wrapEl.setAttribute("data-media-shape", shape);
+  }
+
+  function standardizeFeedMediaBlocks() {
+    document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(card => {
+      const pid = card.getAttribute("data-post-id") || "";
+      const wrap = card.querySelector(".vs-media-wrap");
+      if (!wrap) return;
+
+      const img = wrap.querySelector(".vs-post-img");
+      if (img) {
+        if (!wrap.getAttribute("data-media-shape")) {
+          if (img.complete && img.naturalWidth > 0) {
+            classifyImageAspect(img, wrap, pid);
+          } else if (!img._v37LoadWired) {
+            img._v37LoadWired = true;
+            img.addEventListener("load", () => classifyImageAspect(img, wrap, pid), { once: true });
+          }
+        }
+        if (!wrap.querySelector(".vs-img-expand-v37")) {
+          const zPill = document.createElement("span");
+          zPill.className = "vs-img-expand-v37";
+          zPill.textContent = "⤢";
+          wrap.appendChild(zPill);
+        }
+      }
+
+      const reelBox = wrap.querySelector(".vs-reel-box");
+      if (reelBox) {
+        const hasIframe = Boolean(reelBox.querySelector("iframe"));
+        const iframeSrc = reelBox.querySelector("iframe")?.getAttribute("src") || "";
+        const isWideEmbed = hasIframe && !/shorts/i.test(iframeSrc);
+        wrap.classList.toggle("is-reel-frame", !isWideEmbed);
+        wrap.classList.toggle("is-wide-embed", isWideEmbed);
+
+        if (!reelBox.querySelector(".vs-media-badge-v37")) {
+          const fullBtn = document.createElement("button");
+          fullBtn.type = "button";
+          fullBtn.className = "vs-media-badge-v37";
+          fullBtn.innerHTML = `🎬 <span>${isHi() ? "फुल रील 9:16 ⤢" : "Full Reel 9:16 ⤢"}</span>`;
+          fullBtn.addEventListener("click", e => {
+            e.stopPropagation();
+            if (window.fpCommunityReels && window.fpCommunityReels.openPostInReels) {
+              window.fpCommunityReels.openPostInReels(pid);
+            }
+          });
+          reelBox.appendChild(fullBtn);
+        }
+      }
+    });
+
+    /* Composer Photo Aspect-Ratio Selector */
+    const prevBox = document.getElementById("vsMediaPrevBox");
+    const prevImg = prevBox?.querySelector("img");
+    if (prevBox && prevImg && prevBox.style.display !== "none" && !prevBox.querySelector(".vs-ratio-bar")) {
+      const hi = isHi();
+      const opts = [
+        { id: "auto",      lbl: hi ? "ऑटो फिट" : "Auto Standard" },
+        { id: "portrait",  lbl: "4:5 Portrait" },
+        { id: "square",    lbl: "1:1 Square" },
+        { id: "landscape", lbl: "16:9 Wide" },
+        { id: "diagram",   lbl: hi ? "पूरा चार्ट" : "Full Chart" }
+      ];
+      const bar = document.createElement("div");
+      bar.className = "vs-ratio-bar";
+      bar.innerHTML = opts.map(o =>
+        `<button type="button" class="vs-ratio-chip ${selectedComposerRatio === o.id ? "on" : ""}" data-comp-ratio="${o.id}">${esc(o.lbl)}</button>`
+      ).join("");
+      prevBox.appendChild(bar);
+
+      const applyPrevRatio = r => {
+        selectedComposerRatio = r;
+        bar.querySelectorAll("[data-comp-ratio]").forEach(b => b.classList.toggle("on", b.getAttribute("data-comp-ratio") === r));
+        prevImg.style.maxHeight = r === "portrait" ? "220px" : "180px";
+        prevImg.style.aspectRatio = r === "portrait" ? "4 / 5" : (r === "square" ? "1 / 1" : (r === "landscape" ? "16 / 9" : "auto"));
+        prevImg.style.objectFit = r === "diagram" ? "contain" : "cover";
+      };
+      bar.querySelectorAll("[data-comp-ratio]").forEach(b => {
+        b.addEventListener("click", () => applyPrevRatio(b.getAttribute("data-comp-ratio")));
+      });
+    }
+  }
+
+  function hookPublishRatioMemory() {
+    const pubBtn = document.getElementById("vsPublishBtn");
+    if (!pubBtn || pubBtn._v37Wired) return;
+    pubBtn._v37Wired = true;
+    pubBtn.addEventListener("click", () => {
+      const chosen = selectedComposerRatio;
+      if (chosen && chosen !== "auto") {
+        setTimeout(() => {
+          const all = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+          if (all[0] && all[0].mediaType === "image") {
+            postRatioOverrides[all[0].id] = chosen;
+            try { localStorage.setItem("fp_vs_media_ratios_v37", JSON.stringify(postRatioOverrides)); } catch (e) {}
+            standardizeFeedMediaBlocks();
+          }
+          selectedComposerRatio = "auto";
+        }, 120);
+      }
+    }, true);
+  }
+
+  /* ---------------- 2. Active Members Discovery Strip & Author Header Polish ---------------- */
+  function renderQuickPeopleDiscoveryStrip() {
+    const streamTop = document.querySelector("#vadSambadStage .vs-top-stream-bar");
+    if (!streamTop || !window.fpVadSambad) {
+      lastPeopleRailSig = "";
+      return;
+    }
+
+    const hi = isHi();
+    const me = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+    const peers = (window.fpVadSambad.searchPeersLocal
+      ? window.fpVadSambad.searchPeersLocal("", "all")
+      : (window.fpVadSambad.getPeers ? window.fpVadSambad.getPeers() : [])
+    ).slice(0, 12);
+
+    const sig = `${hi}|${me ? me.uid + ":" + me.name : "guest"}|${peers.map(p => p.uid + ":" + (p.name || "")).join(",")}`;
+    let strip = document.getElementById("vsQuickPeopleRail");
+    if (strip && lastPeopleRailSig === sig) return;
+    lastPeopleRailSig = sig;
+
+    if (!strip) {
+      strip = document.createElement("section");
+      strip.id = "vsQuickPeopleRail";
+      strip.className = "vs-people-strip";
+      strip.setAttribute("data-no-3dswipe", "1");
+      streamTop.insertAdjacentElement("afterend", strip);
+    }
+
+    const cardsHtml = peers.map(p => {
+      const isMe = Boolean(me && p.uid === me.uid);
+      const h = window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid);
+      const rm = roleInfo(p.role);
+      const city = String(p.location || "India").split(",")[0].trim() || "India";
+      return `
+        <div class="vs-pchip ${isMe ? "is-me" : ""}" data-pchip-uid="${esc(p.uid)}">
+          <div class="vs-pchip-av">
+            <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
+            <span class="vs-pchip-dot"></span>
+          </div>
+          <div class="vs-pchip-meta">
+            <div class="vs-pchip-name">
+              <span>${esc(isMe ? (hi ? "आप" : "You") : p.name)}</span>
+              ${p.verified ? '<span class="vs-ver-tick">✓</span>' : `<span>${rm.icon}</span>`}
+            </div>
+            <div class="vs-pchip-sub">@${esc(h)}</div>
+            <div class="vs-pchip-loc">📍 ${esc(city)}</div>
+          </div>
+          ${!isMe ? `<button type="button" class="vs-pchip-dm" data-pchip-dm="${esc(p.uid)}" title="Message">✉️</button>` : ""}
+        </div>`;
+    }).join("");
+
+    const guestJoinChip = (!me || !me.name) ? `
+      <div class="vs-pchip is-me" id="vsPchipClaimMe">
+        <div class="vs-pchip-av"><img src="./icon-192.png" alt=""><span class="vs-pchip-dot"></span></div>
+        <div class="vs-pchip-meta">
+          <div class="vs-pchip-name"><span>⚡ ${hi ? "जुड़ें" : "Join"}</span></div>
+          <div class="vs-pchip-sub">${hi ? "@प्रोफ़ाइल बनाएं" : "Set @username"}</div>
+          <div class="vs-pchip-loc">${hi ? "बिना OTP दिखें" : "Instant visibility"}</div>
+        </div>
+      </div>` : "";
+
+    strip.innerHTML = `
+      <div class="vs-ps-hdr">
+        <strong>👥 ${hi ? `सक्रिय समुदाय सदस्य (${peers.length})` : `Active Community Members (${peers.length})`}</strong>
+        <button type="button" id="vsSeeAllPeersInlineBtn">${hi ? "सभी खोजें →" : "Find & Search All →"}</button>
+      </div>
+      <div class="vs-ps-track">
+        ${guestJoinChip}
+        ${cardsHtml}
+      </div>
+    `;
+
+    document.getElementById("vsSeeAllPeersInlineBtn")?.addEventListener("click", () => {
+      window.fpVadSambad.openFilter("peers");
+    });
+    document.getElementById("vsPchipClaimMe")?.addEventListener("click", () => {
+      window.fpVadSambad.openIdentity("profile");
+    });
+    strip.querySelectorAll("[data-pchip-uid]").forEach(el => {
+      el.addEventListener("click", e => {
+        if (e.target.closest("[data-pchip-dm]")) return;
+        window.fpVadSambad.openMember(el.getAttribute("data-pchip-uid"));
+      });
+    });
+    strip.querySelectorAll("[data-pchip-dm]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        const uid = btn.getAttribute("data-pchip-dm");
+        const peer = peers.find(x => x.uid === uid);
+        if (peer && window.fpOpenDirectChatWith) window.fpOpenDirectChatWith(peer);
+      });
+    });
+
+    /* Enable horizontal mouse-wheel scroll on desktop */
+    const trackEl = strip.querySelector(".vs-ps-track");
+    if (trackEl && !trackEl._v37Wheel) {
+      trackEl._v37Wheel = true;
+      trackEl.addEventListener("wheel", ev => {
+        if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+          ev.preventDefault();
+          trackEl.scrollLeft += ev.deltaY;
+        }
+      }, { passive: false });
+    }
+  }
+
+  function enhancePostAndReelAuthorVisibility() {
+    if (!window.fpVadSambad) return;
+    const hi = isHi();
+    const me = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+    const allPosts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
+    const allPeers = window.fpVadSambad.getPeers ? window.fpVadSambad.getPeers() : [];
+
+    /* A. Clean Feed Card Author Headers + 1-Tap Header DM Button */
+    document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(card => {
+      if (card.getAttribute("data-v37-hdr") === "1") return;
+      card.setAttribute("data-v37-hdr", "1");
+
+      const pid = card.getAttribute("data-post-id");
+      const post = allPosts.find(x => x && x.id === pid);
+      if (!post) return;
+      const isMe = Boolean(me && post.uid === me.uid);
+
+      const subRow = card.querySelector(".vs-author-sub");
+      if (subRow) {
+        Array.from(subRow.children).forEach((sp, idx, arr) => {
+          if (sp.textContent.trim() === "" && arr[idx + 1]?.textContent.trim() === "•") {
+            arr[idx + 1].remove();
+            sp.remove();
+          }
+        });
+      }
+
+      const nameRow = card.querySelector(".vs-clean-name-row");
+      if (isMe && nameRow && !nameRow.querySelector(".vs-you-tag-v37")) {
+        const y = document.createElement("span");
+        y.className = "vs-you-tag-v37";
+        y.textContent = hi ? "आप" : "YOU";
+        nameRow.appendChild(y);
+      }
+
+      const hdrRight = card.querySelector(".vs-hdr-right");
+      if (!isMe && hdrRight && !hdrRight.querySelector(".vs-hdr-dm-btn")) {
+        const dmBtn = document.createElement("button");
+        dmBtn.type = "button";
+        dmBtn.className = "vs-hdr-dm-btn";
+        dmBtn.title = hi ? "सीधा संदेश भेजें" : "Direct Message";
+        dmBtn.textContent = "✉️";
+        dmBtn.addEventListener("click", e => {
+          e.stopPropagation();
+          const peer = allPeers.find(x => x.uid === post.uid) || {
+            uid: post.uid,
+            username: window.fpVadSambad.normalizeHandle(post.username, post.authorName, post.uid),
+            name: post.authorName,
+            role: post.role,
+            location: post.location,
+            avatar: post.authorAvatar
+          };
+          if (window.fpOpenDirectChatWith) window.fpOpenDirectChatWith(peer);
+        });
+        hdrRight.insertBefore(dmBtn, hdrRight.querySelector(".vs-dots-btn"));
+      }
+    });
+
+    /* B. Upgrade Reels Bottom Author Row with Full Name, Avatar, Role, District & 1-Tap DM */
+    document.querySelectorAll("#vadSambadStage.reels-mode .vr-slide[data-rpost-id]").forEach(slide => {
+      const aRow = slide.querySelector(".vr-author-row");
+      if (!aRow || aRow.getAttribute("data-v37-author") === "1") return;
+      const pid = slide.getAttribute("data-rpost-id");
+      const post = allPosts.find(x => x && x.id === pid);
+      if (!post) return;
+
+      aRow.setAttribute("data-v37-author", "1");
+      const isMe = Boolean(me && post.uid === me.uid);
+      const handle = window.fpVadSambad.normalizeHandle(post.username, post.authorName, post.uid);
+      const rm = roleInfo(post.role);
+      const city = String(post.location || "India").split(",")[0].trim() || "India";
+
+      aRow.className = "vr-author-card-v37";
+      aRow.innerHTML = `
+        <div class="vr-ac-left" data-v37-ropen="${esc(post.uid)}">
+          <img class="vr-ac-av" src="${esc(post.authorAvatar || "./icon-192.png")}" alt="">
+          <div style="min-width:0;flex:1">
+            <div class="vr-ac-name">
+              <span>${esc(post.authorName || handle)}</span>
+              ${post.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
+              <span style="font-size:.62rem;font-weight:800;background:rgba(255,255,255,.16);padding:1px 6px;border-radius:99px">${rm.icon} ${esc(hi ? rm.hi : rm.en)}</span>
+            </div>
+            <div class="vr-ac-sub">@${esc(handle)} • 📍 ${esc(city)}</div>
+          </div>
+        </div>
+        ${!isMe ? `<div class="vr-ac-acts"><button type="button" class="vr-ac-btn" data-v37-rdm="${esc(post.uid)}">✉️ ${hi ? "चैट" : "Chat"}</button></div>` : ""}
+      `;
+
+      aRow.querySelector("[data-v37-rdm]")?.addEventListener("click", e => {
+        e.stopPropagation();
+        const peer = allPeers.find(x => x.uid === post.uid) || {
+          uid: post.uid, username: handle, name: post.authorName,
+          role: post.role, location: post.location, avatar: post.authorAvatar
+        };
+        if (window.fpOpenDirectChatWith) window.fpOpenDirectChatWith(peer);
+      });
+    });
+  }
+
+  function runV37Pass() {
+    if (v37Busy) return;
+    v37Busy = true;
+    try {
+      standardizeFeedMediaBlocks();
+      hookPublishRatioMemory();
+      renderQuickPeopleDiscoveryStrip();
+      enhancePostAndReelAuthorVisibility();
+    } finally {
+      Promise.resolve().then(() => { v37Busy = false; });
+    }
+  }
+
+  function bootV37() {
+    runV37Pass();
+
+    if (typeof MutationObserver !== "undefined") {
+      let tmr = null;
+      new MutationObserver(mutations => {
+        if (v37Busy) return;
+        let relevant = false;
+        for (let i = 0; i < mutations.length; i++) {
+          const t = mutations[i].target;
+          const el = t && t.nodeType === 1 ? t : (t ? t.parentElement : null);
+          if (!el) continue;
+          if (el.closest && el.closest(".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, #toast, #vsQuickPeopleRail, .vs-ratio-bar")) continue;
+          relevant = true;
+          break;
+        }
+        if (!relevant) return;
+        clearTimeout(tmr);
+        tmr = setTimeout(runV37Pass, 60);
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV37, 90));
+  else setTimeout(bootV37, 90);
 })();

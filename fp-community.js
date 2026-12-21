@@ -657,41 +657,74 @@
         const W = cv.width, H = cv.height;
         const grd = ctx.createLinearGradient(0, 0, 0, H);
         if (kind.includes("tomato")) {
-          grd.addColorStop(0, "#052e16"); grd.addColorStop(1, "#064e3b");
+          grd.addColorStop(0, "#042217"); grd.addColorStop(0.55, "#073b27"); grd.addColorStop(1, "#1c140d");
           ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
-          ctx.strokeStyle = "#34d399"; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(30, H - 36); ctx.lineTo(W - 30, H - 36); ctx.stroke();
-          for (let i = 0; i < 6; i++) {
-            const x = 75 + i * 95;
-            ctx.strokeStyle = "#a3e635"; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(x, H - 36); ctx.lineTo(x, 82); ctx.stroke();
-            ctx.fillStyle = "#16a34a";
-            ctx.beginPath(); ctx.arc(x, 122 + Math.sin(t * 2.4 + i) * 3, 22, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#ef4444";
-            ctx.beginPath(); ctx.arc(x - 8, 126, 6, 0, Math.PI * 2); ctx.arc(x + 9, 118, 5.5, 0, Math.PI * 2); ctx.fill();
-            const dropY = (H - 34) + ((t * 36 + i * 7) % 24);
-            ctx.fillStyle = "#38bdf8";
-            ctx.beginPath(); ctx.arc(x, dropY, 3.5, 0, Math.PI * 2); ctx.fill();
+          const bedY = Math.round(H * 0.80);
+          ctx.fillStyle = "#291d14"; ctx.fillRect(0, bedY, W, H - bedY);
+          ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(28, bedY + 6); ctx.lineTo(W - 28, bedY + 6); ctx.stroke();
+
+          const cols = 4;
+          for (let i = 0; i < cols; i++) {
+            const x = Math.round((W / (cols + 1)) * (i + 1));
+            const sway = Math.sin(t * 1.9 + i * 0.9) * 4;
+            const topY = Math.round(H * 0.23);
+
+            ctx.strokeStyle = "#a16207"; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(x, bedY + 4); ctx.lineTo(x, topY); ctx.stroke();
+
+            ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(x, bedY + 4);
+            ctx.bezierCurveTo(x - 15 + sway, H * 0.62, x + 15 + sway, H * 0.40, x + sway, topY + 18);
+            ctx.stroke();
+
+            for (let lv = 0; lv < 5; lv++) {
+              const ly = topY + 34 + lv * Math.round((bedY - topY - 60) / 4.6);
+              ctx.fillStyle = lv % 2 === 0 ? "#15803d" : "#16a34a";
+              ctx.beginPath(); ctx.ellipse(x - 17 + sway, ly, 18, 8, -0.38, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.ellipse(x + 17 + sway, ly + 11, 18, 8, 0.38, 0, Math.PI * 2); ctx.fill();
+            }
+
+            [[x - 10 + sway, H * 0.43, "#ef4444"], [x + 11 + sway, H * 0.46, "#dc2626"], [x - 9 + sway, H * 0.60, "#f97316"], [x + 10 + sway, H * 0.63, "#ef4444"]].forEach(([tx, ty, col]) => {
+              ctx.fillStyle = col;
+              ctx.beginPath(); ctx.arc(tx, ty, 9, 0, Math.PI * 2); ctx.fill();
+            });
+
+            const trapY = Math.round(H * 0.14 + Math.sin(t * 2.1 + i) * 2.5);
             ctx.fillStyle = i % 2 === 0 ? "#facc15" : "#38bdf8";
-            ctx.fillRect(x - 11, 52 + Math.sin(t * 2 + i) * 2, 22, 16);
+            ctx.fillRect(x - 14, trapY, 28, 20);
+
+            const phase = (t * 1.5 + i * 0.33) % 1;
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath(); ctx.arc(x, bedY + 10 + phase * 28, 3.6, 0, Math.PI * 2); ctx.fill();
           }
         } else {
-          grd.addColorStop(0, "#0f172a"); grd.addColorStop(0.62, "#134e4a"); grd.addColorStop(1, "#052e16");
+          grd.addColorStop(0, "#071126"); grd.addColorStop(0.58, "#0f2942"); grd.addColorStop(1, "#052415");
           ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
-          for (let r = 0; r < 11; r++) {
-            ctx.fillStyle = "#15803d";
-            ctx.beginPath(); ctx.arc(40 + r * 56, H - 28, 18, 0, Math.PI * 2); ctx.fill();
+          const horizonY = Math.round(H * 0.62);
+          ctx.fillStyle = "#042012"; ctx.fillRect(0, horizonY, W, H - horizonY);
+          for (let r = -3; r <= 7; r++) {
+            ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 9;
+            ctx.beginPath();
+            ctx.moveTo(W / 2 + (r - 2) * 24, horizonY + 4);
+            ctx.lineTo(W / 2 + (r - 2) * 98, H);
+            ctx.stroke();
           }
-          const dx = 90 + ((Math.sin(t * 0.75) + 1) / 2) * (W - 180);
-          const dy = 74 + Math.sin(t * 3.2) * 4;
-          const cone = ctx.createLinearGradient(dx, dy + 12, dx, H - 24);
-          cone.addColorStop(0, "rgba(110,231,183,0.48)"); cone.addColorStop(1, "rgba(56,189,248,0.05)");
-          ctx.fillStyle = cone;
-          ctx.beginPath(); ctx.moveTo(dx - 18, dy + 12); ctx.lineTo(dx - 78, H - 24); ctx.lineTo(dx + 78, H - 24); ctx.lineTo(dx + 18, dy + 12); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(dx - 46, dy); ctx.lineTo(dx + 46, dy); ctx.stroke();
-          ctx.fillStyle = "#f8fafc"; ctx.fillRect(dx - 18, dy - 8, 36, 15);
-          ctx.fillStyle = "#10b981"; ctx.fillRect(dx - 9, dy - 4, 18, 7);
+          const dx = W / 2 + Math.sin(t * 0.9) * (W * 0.28);
+          const dy = Math.round(H * 0.27 + Math.sin(t * 3.1) * 6);
+          [-34, 34].forEach(nx => {
+            const cone = ctx.createLinearGradient(dx + nx, dy + 14, dx + nx, horizonY + 40);
+            cone.addColorStop(0, "rgba(110,231,183,0.52)"); cone.addColorStop(1, "rgba(56,189,248,0)");
+            ctx.fillStyle = cone;
+            ctx.beginPath();
+            ctx.moveTo(dx + nx - 6, dy + 14); ctx.lineTo(dx + nx - 52, horizonY + 40);
+            ctx.lineTo(dx + nx + 52, horizonY + 40); ctx.lineTo(dx + nx + 6, dy + 14);
+            ctx.closePath(); ctx.fill();
+          });
+          ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.moveTo(dx - 58, dy); ctx.lineTo(dx + 58, dy); ctx.stroke();
+          ctx.fillStyle = "#f8fafc"; ctx.fillRect(dx - 22, dy - 10, 44, 20);
+          ctx.fillStyle = "#10b981"; ctx.beginPath(); ctx.arc(dx, dy, 5, 0, Math.PI * 2); ctx.fill();
         }
         state.raf = requestAnimationFrame(drawFrame);
       }
@@ -1512,7 +1545,7 @@
       if (!f) return;
       stopLiveCam();
       const hd = await compressImageFile(f, 1024, false, 0.8);
-      const th = await compressImageFile(f, 460, false, 0.74);
+      const th = await compressImageFile(f, 720, false, 0.80);
       compMedia = {
         type: "image", url: th, thumb: th,
         base64: hd.split(",")[1] || "", mime: "image/jpeg",
@@ -3618,7 +3651,7 @@
   }
 
   async function triggerRemoteUserSearchQuiet(queryStr) {
-    if (!navigator.onLine || !queryStr || queryStr.length < 2) return;
+    if (!navigator.onLine) return;
     try {
       const res = await postGas({ action: "vs_user_search", q: queryStr }, 9000);
       if (res && res.ok && Array.isArray(res.users) && res.users.length) {
@@ -4090,36 +4123,37 @@
       if (String(p.mediaUrl).startsWith("canvas_reel://")) {
         const rKind = p.mediaUrl.replace("canvas_reel://", "");
         mediaHtml = `
-          <div class="vs-media-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
-            <div class="vs-reel-box" style="height:210px">
-              <canvas width="640" height="320" data-reel="${esc(rKind)}" data-sec="${vSec}"></canvas>
+          <div class="vs-media-wrap is-reel-frame vs-dbl-zone" data-dbl-like="${esc(p.id)}">
+            <div class="vs-reel-box">
+              <canvas width="540" height="675" data-reel="${esc(rKind)}" data-sec="${vSec}"></canvas>
               <div class="vs-reel-top">
-                <span class="vs-reel-pill">REEL • ${durClock}</span>
+                <span class="vs-reel-pill">🎬 REEL • ${durClock}</span>
                 <span class="vs-reel-timer">0:00</span>
               </div>
               <div class="vs-reel-cap">${esc(cap)}</div>
-              <div class="vs-reel-ctrls"><button type="button" class="vs-reel-cbtn" data-open-in-reels="${esc(p.id)}" title="Full Screen">${ic("expand", 14)}</button><button type="button" class="vs-reel-cbtn" data-reel-toggle>${ic("pause", 14)}</button></div>
+              <div class="vs-reel-ctrls"><button type="button" class="vs-reel-cbtn" data-open-in-reels="${esc(p.id)}" title="Open 9:16 Full Reel">${ic("expand", 14)}</button><button type="button" class="vs-reel-cbtn" data-reel-toggle>${ic("pause", 14)}</button></div>
               <div class="vs-reel-prog"><div class="vs-reel-prog-fill"></div></div>
             </div>
           </div>`;
       } else if (extEmb) {
+        const isShorts = /shorts/i.test(String(p.mediaUrl || p.embedUrl || ""));
         mediaHtml = `
-          <div class="vs-media-wrap">
-            <div class="vs-reel-box" style="height:216px">
+          <div class="vs-media-wrap ${isShorts ? "is-reel-frame" : "is-wide-embed"}">
+            <div class="vs-reel-box">
               <iframe src="${esc(extEmb)}" allow="autoplay; encrypted-media" allowfullscreen></iframe>
             </div>
           </div>`;
       } else {
         mediaHtml = `
-          <div class="vs-media-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
-            <div class="vs-reel-box" style="height:216px">
+          <div class="vs-media-wrap is-reel-frame vs-dbl-zone" data-dbl-like="${esc(p.id)}">
+            <div class="vs-reel-box">
               <video src="${esc(p.mediaUrl)}" data-vs-vid="1" data-max-sec="${vSec}" data-embed-fallback="${esc(p.embedUrl || "")}" muted loop autoplay playsinline></video>
               <div class="vs-reel-top">
-                <span class="vs-reel-pill">REEL • ${durClock}</span>
+                <span class="vs-reel-pill">🎬 REEL • ${durClock}</span>
                 <span class="vs-reel-timer">0:00</span>
               </div>
               <div class="vs-reel-ctrls">
-                <button type="button" class="vs-reel-cbtn" data-open-in-reels="${esc(p.id)}" title="Full Screen">${ic("expand", 14)}</button>
+                <button type="button" class="vs-reel-cbtn" data-open-in-reels="${esc(p.id)}" title="Open 9:16 Full Reel">${ic("expand", 14)}</button>
                 <button type="button" class="vs-reel-cbtn" data-vid-mute>${ic("volumeOff", 14)}</button>
                 <button type="button" class="vs-reel-cbtn" data-vid-play>${ic("pause", 14)}</button>
               </div>
@@ -4360,6 +4394,7 @@
               <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
                 <strong style="font-size:.9rem;color:#0f172a">${esc(m.name)}</strong>
                 ${m.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
+                ${isMe ? `<span style="background:#2563eb;color:#fff;font-size:.6rem;font-weight:900;padding:1.5px 7px;border-radius:99px">${isHi ? "आप (Logged In)" : "YOU"}</span>` : ""}
                 <span class="vs-role-chip role-${esc(m.role)}">${rm.icon} ${isHi ? rm.hi : rm.en}</span>
               </div>
               <div style="display:flex;align-items:center;gap:6px;margin-top:2px;flex-wrap:wrap">
@@ -4473,6 +4508,7 @@
       `;
 
       renderPeersDirectoryOnly();
+      triggerRemoteUserSearchQuiet(peerSearchQuery.trim());
 
       document.getElementById("vsPeersSetMyIdBtn")?.addEventListener("click", () => {
         if (profile && profile.name) openMemberCard(profile.uid);
@@ -4485,9 +4521,7 @@
         renderPeersDirectoryOnly();
         clearTimeout(remoteSearchTimer);
         const qClean = peerSearchQuery.trim();
-        if (qClean.length >= 2) {
-          remoteSearchTimer = setTimeout(() => triggerRemoteUserSearchQuiet(qClean), 340);
-        }
+        remoteSearchTimer = setTimeout(() => triggerRemoteUserSearchQuiet(qClean), 260);
       });
 
       stage.querySelectorAll("[data-prf]").forEach(btn => {

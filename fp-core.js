@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-21-v35.0";
+const ASSET_VERSION = "2026-12-21-v37.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -3785,28 +3785,45 @@ function renderSearchList(){
     });
   }
 
-  /* Search Verified & Community User Profiles (@username, Name, Role, District, Crop) */
+  /* Open Userbase Discovery: Search ALL Unverified & Verified Profiles (0, 1, or 2+ chars) */
   let peopleHtml = "";
   if (window.fpVadSambad && typeof window.fpVadSambad.searchPeersLocal === "function") {
     const cleanQ = q.replace(/^@+/, "");
-    const matchedPeers = (q.startsWith("@") || cleanQ.length >= 2)
-      ? window.fpVadSambad.searchPeersLocal(cleanQ).slice(0, 6)
-      : [];
+    const meProf = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
+    const limitN = cleanQ.length >= 1 ? 10 : 5;
+    const matchedPeers = window.fpVadSambad.searchPeersLocal(cleanQ).slice(0, limitN);
     if (matchedPeers.length) {
-      peopleHtml = `<div style="padding:4px 4px 6px;font-size:.68rem;font-weight:850;color:#2563eb;text-transform:uppercase;letter-spacing:.4px">${lang==="en"?"Community Members (@Profiles)":"समुदाय सदस्य (@प्रोफ़ाइल)"}</div>` +
-        matchedPeers.map(m => `
-          <div class="s-item" style="border-color:#bfdbfe;background:linear-gradient(90deg,#eff6ff,#ffffff)" onclick="closeSheets();window.fpVadSambad.open();setTimeout(()=>window.fpVadSambad.openMember('${m.uid.replace(/'/g,"")}'),90)">
+      peopleHtml = `<div style="padding:4px 4px 6px;font-size:.68rem;font-weight:850;color:#2563eb;text-transform:uppercase;letter-spacing:.4px">${lang==="en"?"Community Members (@Profiles — All Users)":"समुदाय सदस्य (@प्रोफ़ाइल — सभी सदस्य)"}</div>` +
+        matchedPeers.map(m => {
+          const isMe = Boolean(meProf && m.uid === meProf.uid);
+          const hnd = window.fpVadSambad.normalizeHandle ? window.fpVadSambad.normalizeHandle(m.username, m.name, m.uid) : (m.username || "member");
+          const youTag = isMe ? ` <span style="background:#2563eb;color:#fff;font-size:.59rem;padding:1.5px 6px;border-radius:99px;vertical-align:middle">${lang==="en"?"YOU":"आप"}</span>` : "";
+          const subLine = [m.position || m.role || "Member", m.location ? ("📍 " + m.location) : ""].filter(Boolean).join(" • ");
+          return `
+          <div class="s-item" style="border-color:${isMe ? "#60a5fa" : "#bfdbfe"};background:linear-gradient(90deg,${isMe ? "#dbeafe" : "#eff6ff"},#ffffff)" onclick="closeSheets();window.fpVadSambad.open();setTimeout(()=>window.fpVadSambad.openMember('${String(m.uid).replace(/'/g,"")}'),90)">
             <div style="display:flex;align-items:center;gap:10px;min-width:0">
-              <img src="${(m.avatar||'./icon-192.png').replace(/"/g,'&quot;')}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #2563eb;flex-shrink:0">
+              <img src="${String(m.avatar||'./icon-192.png').replace(/"/g,'&quot;')}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #2563eb;flex-shrink:0">
               <div style="min-width:0">
-                <strong style="display:block;color:#0f172a">${m.name.replace(/</g,"&lt;")} <span style="color:#2563eb;font-size:.74rem">@${m.username.replace(/</g,"&lt;")}</span>${m.verified?" ✓":""}</strong>
-                <small style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(m.position || m.location || "Member").replace(/</g,"&lt;")}</small>
+                <strong style="display:block;color:#0f172a">${String(m.name||"Member").replace(/</g,"&lt;")} <span style="color:#2563eb;font-size:.74rem">@${String(hnd).replace(/</g,"&lt;")}</span>${m.verified?" ✓":""}${youTag}</strong>
+                <small style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${String(subLine).replace(/</g,"&lt;")}</small>
               </div>
             </div>
-            <span class="seam-tag blue" style="flex-shrink:0">${lang==="en"?"PROFILE →":"प्रोफ़ाइल →"}</span>
-          </div>
-        `).join("") +
+            <span class="seam-tag blue" style="flex-shrink:0">${isMe ? (lang==="en"?"MY PROFILE →":"मेरी प्रोफ़ाइल →") : (lang==="en"?"PROFILE →":"प्रोफ़ाइल →")}</span>
+          </div>`;
+        }).join("") +
         (hits.length ? `<div style="padding:8px 4px 4px;font-size:.68rem;font-weight:850;color:var(--mut);text-transform:uppercase;letter-spacing:.4px">${lang==="en"?"Crops, Hybrids & Pest Guides":"फ़सल, किस्में व कीट गाइड"}</div>` : "");
+    }
+    if (!renderSearchList._fromRemote && window.fpVadSambad.fetchRemoteUsersLive) {
+      clearTimeout(renderSearchList._remTmr);
+      renderSearchList._remTmr = setTimeout(() => {
+        window.fpVadSambad.fetchRemoteUsersLive(cleanQ, () => {
+          if (document.getElementById("searchSheet")?.classList.contains("open")) {
+            renderSearchList._fromRemote = true;
+            renderSearchList();
+            renderSearchList._fromRemote = false;
+          }
+        });
+      }, cleanQ.length >= 1 ? 240 : 60);
     }
   }
 
@@ -4291,6 +4308,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     };
 
     safeSetRaw("local", PROF_KEY, JSON.stringify(profObj));
+    if (typeof window.fpAdoptLegacyFarmerProfile === "function") window.fpAdoptLegacyFarmerProfile(profObj);
     document.getElementById("profileSheet")?.classList.remove("open");
     syncProfileLanguageUI();
 

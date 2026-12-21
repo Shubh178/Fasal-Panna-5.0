@@ -750,7 +750,7 @@ async function autoDetectConfiguredEndpoint(){
 
   if(!savedUrl){
     try {
-      const res = await fetch("./fp-core.js?v=24.0", { cache: "no-store" });
+      const res = await fetch("./fp-core.js?v=25.0", { cache: "no-store" });
       if(res.ok){
         const txt = await res.text();
         const m = txt.match(/analyticsEndpoint\s*:\s*["'](https:\/\/script\.google\.com\/[^"']+)["']/);
@@ -1216,13 +1216,13 @@ function loadDemoMode(){
       { uid:"fp_m4x82c", firstSeen:"2026-12-15 10:22:00", lastActive:"2026-12-19 13:25:10", sessions:5, actions:31, platform:"APK / TWA", state:"RJ", district:"Jaipur", lang:"hi", farmSize:"1 Acre", lastCrop:"tomato", name:"Balaji Krishi Seva Kendra", mobile:"9414056789", role:"Agri-Dealer" }
     ],
     vadSambad: {
-      stats: { totalUsers: 5, activePosts: 5, totalImpressions: 7800, totalLikes: 551, totalComments: 5, openReports: 0 },
+      stats: { totalUsers: 5, activePosts: 6, totalImpressions: 9740, totalLikes: 693, totalComments: 6, totalDms: 14, openReports: 0 },
       users: [
-        { uid: "vsu_expert_arvind", name: "Dr. Arvind Shekhawat", role: "expert", position: "Senior Agronomist • Wheat & Soil", location: "Jaipur, RJ", verified: true, status: "ACTIVE" },
-        { uid: "vsu_user_vikram", name: "Vikramaditya Singh", role: "user", position: "Founder • Marudhar Drip Farm", location: "Chomu, RJ", verified: true, status: "ACTIVE" },
-        { uid: "vsu_dealer_mahaveer", name: "Mahaveer Krishi Seva Kendra", role: "dealer", position: "Licensed Seed & IPM Counter", location: "Kota, RJ", verified: true, status: "ACTIVE" },
-        { uid: "vsu_farmer_rameshwar", name: "Rameshwar Meena", role: "farmer", position: "Mustard & Wheat Grower • 14 Bigha", location: "Dausa, RJ", verified: false, status: "ACTIVE" },
-        { uid: "vsu_student_priya", name: "Priya Choudhary", role: "student", position: "Final Year B.Sc. Agri • SKNAU", location: "Jobner, RJ", verified: false, status: "ACTIVE" }
+        { uid: "vsu_expert_arvind", username: "arvind.agronomy", name: "Dr. Arvind Shekhawat", role: "expert", position: "Senior Agronomist • Wheat & Soil", location: "Jaipur, RJ", verified: true, status: "ACTIVE" },
+        { uid: "vsu_user_vikram", username: "vikram.horti", name: "Vikramaditya Singh", role: "user", position: "Founder • Marudhar Drip Farm", location: "Chomu, RJ", verified: true, status: "ACTIVE" },
+        { uid: "vsu_dealer_mahaveer", username: "mahaveer.inputs", name: "Mahaveer Krishi Seva Kendra", role: "dealer", position: "Licensed Seed & IPM Counter", location: "Kota, RJ", verified: true, status: "ACTIVE" },
+        { uid: "vsu_farmer_rameshwar", username: "rameshwar.dausa", name: "Rameshwar Meena", role: "farmer", position: "Mustard & Wheat Grower • 14 Bigha", location: "Dausa, RJ", verified: false, status: "ACTIVE" },
+        { uid: "vsu_student_priya", username: "priya.agri", name: "Priya Choudhary", role: "student", position: "Final Year B.Sc. Agri • SKNAU", location: "Jobner, RJ", verified: false, status: "ACTIVE" }
       ],
       posts: [
         { id: "vs_seed_expert_cri", createdAt: "2026-12-20 07:40", authorName: "Dr. Arvind Shekhawat", role: "expert", text: "Wheat 21-Day CRI rule: Avoid mixing Zinc Sulphate directly with DAP...", mediaType: "image", impressions: 2480, likes: 164, comments: 2, globalPinned: true, status: "ACTIVE" },
@@ -1580,8 +1580,8 @@ function renderVadSambadAdmin(){
   if(kpiBox){
     kpiBox.innerHTML = `
       <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#a7f3d0">Members</small><b style="color:#fff">${st.totalUsers || 0}</b><span style="color:#cbd5e1">5 Roles Active</span></div>
-      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#a7f3d0">Active Posts</small><b style="color:#fff">${st.activePosts || 0}</b><span style="color:#cbd5e1">Text • Photo • 10s Video</span></div>
-      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#a7f3d0">Total Impressions</small><b style="color:#6ee7b7">${(st.totalImpressions || 0).toLocaleString("en-IN")}</b><span style="color:#cbd5e1">${st.totalLikes || 0} Likes • ${st.totalComments || 0} Replies</span></div>
+      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#a7f3d0">Active Posts</small><b style="color:#fff">${st.activePosts || 0}</b><span style="color:#cbd5e1">Posts • 2–3m Reels • Songs</span></div>
+      <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#a7f3d0">Total Impressions</small><b style="color:#6ee7b7">${(st.totalImpressions || 0).toLocaleString("en-IN")}</b><span style="color:#cbd5e1">${st.totalLikes || 0} Likes • ${st.totalComments || 0} Replies • ${st.totalDms || 0} DMs</span></div>
       <div class="kpi" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff"><small style="color:#a7f3d0">Open UGC Reports</small><b style="color:${(st.openReports||0)>0?'#fca5a5':'#6ee7b7'}">${st.openReports || 0}</b><span style="color:#cbd5e1">Play Policy Guard</span></div>
     `;
   }
@@ -1590,7 +1590,7 @@ function renderVadSambadAdmin(){
   if(uTb){
     const uList = vs.users || [];
     uTb.innerHTML = uList.length ? uList.map(u => `<tr>
-      <td><strong>${esc(u.name)}</strong> ${u.verified ? '<span class="pill pwa">✓ Verified</span>' : ''}<small style="display:block;color:var(--mut)">${esc(u.position || "")}</small></td>
+      <td><strong>${esc(u.name)}</strong> ${u.username ? `<span style="color:#2563eb;font-size:.73rem;font-weight:800">@${esc(u.username)}</span>` : ""} ${u.verified ? '<span class="pill pwa">✓ Verified</span>' : ''}<small style="display:block;color:var(--mut)">${esc(u.position || "")}</small></td>
       <td style="text-transform:uppercase;font-size:.72rem;font-weight:800">${esc(u.role)}</td>
       <td>${esc(u.location || "—")}</td>
       <td><span class="pill ${u.status==='BLOCKED'?'web':'apk'}">${esc(u.status || "ACTIVE")}</span></td>

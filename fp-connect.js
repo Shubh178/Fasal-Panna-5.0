@@ -960,15 +960,40 @@
 
   function startBackgroundRealtimePulse() {
     let consecutiveMiss = 0;
-    async function tick() {
-      if (document.visibilityState === "visible" && navigator.onLine && window.fpVadSambad && typeof window.fpVadSambad.refreshQuiet === "function") {
-        const ok = await window.fpVadSambad.refreshQuiet();
-        consecutiveMiss = ok ? 0 : Math.min(3, consecutiveMiss + 1);
+    let pulseBusy = false;
+
+    async function runQuietSync() {
+      if (pulseBusy || document.visibilityState !== "visible" || !navigator.onLine) return;
+      pulseBusy = true;
+      try {
+        if (window.fpVadSambad && typeof window.fpVadSambad.refreshQuiet === "function") {
+          const ok = await window.fpVadSambad.refreshQuiet();
+          consecutiveMiss = ok ? 0 : Math.min(3, consecutiveMiss + 1);
+        }
+        if (typeof window._fpSyncDmsHeartbeat === "function") {
+          window._fpSyncDmsHeartbeat();
+        }
+      } catch (e) {
+        consecutiveMiss = Math.min(3, consecutiveMiss + 1);
+      } finally {
+        pulseBusy = false;
       }
-      const nextDelay = 45000 * Math.pow(1.7, consecutiveMiss);
+    }
+
+    async function tick() {
+      await runQuietSync();
+      const nextDelay = 15000 * Math.pow(1.8, consecutiveMiss);
       setTimeout(tick, Math.round(nextDelay));
     }
-    setTimeout(tick, 45000);
+
+    setTimeout(tick, 15000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && navigator.onLine) runQuietSync();
+    });
+    window.addEventListener("online", () => {
+      consecutiveMiss = 0;
+      runQuietSync();
+    });
   }
 
   function bootV19() {
@@ -2115,6 +2140,7 @@
     });
   };
 
+  window._fpSyncDmsHeartbeat = syncRemoteDmsQuiet;
   window.fpOpenDmInbox = function() {
     if (window.fpVadSambad && typeof window.fpVadSambad.openFilter === "function") {
       window.fpVadSambad.openFilter("inbox");

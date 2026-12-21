@@ -2842,3 +2842,105 @@ body[data-vertical="vad"]  .fp-mode-glider{transform: translate3d(200%, 0, 0)!im
 
 .vr-prog-track{position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.18); z-index: 22}
 .vr-prog-fill{height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #818cf8)}
+
+/* =====================================================================
+   FASAL PANNA v25.0 — ULTRA-CLEAN ZERO-BULK COMMUNITY FEED & 3D CARD UI
+   ===================================================================== */
+.vs-feed-col{gap: 10px!important}
+
+.vs-slim-comp.clean-comp{
+  padding: 6px 8px!important; border-radius: 16px!important;
+  background: #ffffff!important; border: 1px solid rgba(15,23,42,.08)!important;
+  box-shadow: 0 3px 12px rgba(15,23,42,.05)!important;
+}
+.vs-comp-pill-cta{
+  height: 32px; padding: 0 12px; border-radius: 999px; border: none;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff;
+  font-size: .72rem; font-weight: 850; cursor: pointer; flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 4px;
+  box-shadow: 0 2px 8px rgba(37,99,235,.25);
+}
+
+.vs-card.clean-card{
+  border-radius: 18px!important;
+  border: 1px solid rgba(15,23,42,.075)!important;
+  box-shadow: 0 4px 16px rgba(15,23,42,.055)!important;
+  background: #ffffff!important;
+}
+.vs-card-hdr.clean-hdr{
+  padding: 12px 13px 6px!important;
+  align-items: flex-start!important;
+}
+.vs-clean-name-row{
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap; line-height: 1.25;
+}
+.vs-author-name.full-fit{
+  max-width: none!important; white-space: normal!important;
+  font-size: .87rem!important; font-weight: 850!important; color: #0f172a;
+}
+.vs-role-subtle{
+  font-size: .65rem; font-weight: 750; color: #475569;
+  background: #f1f5f9; padding: 1px 7px; border-radius: 999px;
+}
+.vs-pin-mini{font-size: .68rem}
+
+.vs-author-sub.clean-sub{
+  margin-top: 2px!important; font-size: .68rem!important; color: #64748b!important;
+  display: flex; align-items: center; gap: 4.5px; flex-wrap: nowrap; overflow: hidden;
+}
+.vs-handle-plain{
+  color: #2563eb; font-weight: 750; cursor: pointer; flex-shrink: 0;
+}
+.vs-handle-plain:hover{text-decoration: underline}
+.vs-inline-crop{
+  color: #059669; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+
+.vs-follow-clean{
+  border: none; background: #eff6ff; color: #2563eb;
+  font-size: .7rem; font-weight: 850; padding: 4px 10px;
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.vs-follow-clean:hover{background: #dbeafe}
+
+.vs-text-wrap{padding: 2px 13px 9px!important}
+.vs-text{font-size: .84rem!important; line-height: 1.5!important; color: #1e293b!important}
+
+.vs-poll-box.clean-poll{
+  margin: 0 13px 9px!important; padding: 10px 11px!important;
+  background: #f8fafc!important; border: 1px solid #e2e8f0!important;
+  border-radius: 14px!important; gap: 6px!important;
+}
+.vs-poll-foot{font-size: .66rem; color: #64748b; font-weight: 700; margin-top: 1px}
+
+.vs-clean-footer{
+  padding: 6px 13px 8px;
+  border-top: 1px solid #f1f5f9;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.vs-cf-left{display: flex; align-items: center; gap: 16px}
+.vs-cact{
+  border: none; background: transparent; color: #475569;
+  font-size: .76rem; font-weight: 750; cursor: pointer; padding: 4px 2px;
+  display: inline-flex; align-items: center; gap: 5px;
+  transition: color .14s, transform .12s;
+}
+.vs-cact:hover{color: #0f172a}
+.vs-cact:active{transform: scale(.91)}
+.vs-cact.liked{color: #e11d48; font-weight: 850}
+.vs-cact.reposted{color: #059669; font-weight: 850}
+.vs-cact.on{color: #2563eb; font-weight: 850}
+.vs-cf-views{font-size: .68rem; color: #94a3b8; font-weight: 700; white-space: nowrap}
+
+.vs-clean-preview{
+  padding: 0 13px 9px; font-size: .74rem; color: #475569; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vs-clean-preview b{color: #0f172a}
+
+.vs-deck-shell.clean-deck{gap: 8px!important}
+.vs-deck-idx-pill{
+  font-size: .65rem; font-weight: 850; color: #1e3a8a;
+  background: rgba(255,255,255,.75); padding: 2px 8px; border-radius: 999px;
+  white-space: nowrap;
+}

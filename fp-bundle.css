@@ -4812,3 +4812,86 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: rgba(37, 99, 235, 0.85); color: #ffffff;
   font-size: .65rem; font-weight: 850; cursor: pointer;
 }
+
+/* =====================================================================
+   FASAL PANNA v38.0 — AUTOMATIC SIGN-IN ACCOUNT FINDER, HD FORMAT
+   UPLOAD STUDIO & REELS-SAFE INTERNAL CONNECTION SHARE Z-INDEX
+   ===================================================================== */
+#vsInternalShareSheet.open,
+#vsDmSheet.open{
+  z-index: 120!important;
+  display: flex!important;
+}
+.vr-side-rail{z-index: 24!important}
+.vr-rail-btn{touch-action: manipulation; pointer-events: auto!important}
+
+.vs-ish-conn-tag{
+  background: #dbeafe; color: #1d4ed8; font-size: .58rem; font-weight: 900;
+  padding: 1.5px 6px; border-radius: 999px; margin-left: 4px; vertical-align: middle;
+}
+
+/* Live Sign-In Account Finder Cards (#vsLoginLiveMatches) */
+.vs-login-matches{
+  display: flex; flex-direction: column; gap: 5.5px;
+  max-height: 176px; overflow-y: auto;
+}
+.vs-lmatch-row{
+  display: flex; align-items: center; gap: 8.5px;
+  background: #ffffff; border: 1px solid #bfdbfe;
+  border-radius: 11px; padding: 6px 8.5px; cursor: pointer;
+  transition: background .13s ease, border-color .13s ease;
+}
+.vs-lmatch-row:hover{background: #eff6ff; border-color: #3b82f6}
+.vs-lmatch-row img{
+  width: 32px; height: 32px; border-radius: 50%; object-fit: cover;
+  border: 1.5px solid #2563eb; flex-shrink: 0; background: #fff;
+}
+.vs-lmatch-name{font-size: .77rem; font-weight: 850; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.vs-lmatch-sub{font-size: .65rem; font-weight: 750; color: #2563eb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.vs-lmatch-btn{
+  height: 26px; padding: 0 9px; border-radius: 999px; border: none;
+  background: #2563eb; color: #ffffff; font-size: .65rem; font-weight: 850;
+  cursor: pointer; flex-shrink: 0;
+}
+
+/* Upfront Standard Format & 1440px HD Quality Studio in #vsComposeSheet */
+.vs-fmt-studio{
+  background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 13px;
+  padding: 8px 10px; margin-bottom: 8px;
+}
+.vs-fmt-hdr{
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  font-size: .68rem; font-weight: 900; color: #0f172a; margin-bottom: 6px; flex-wrap: wrap;
+}
+.vs-fmt-hdr small{font-weight: 750; color: #059669; font-size: .64rem}
+.vs-fmt-pills{
+  display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+}
+.vs-fmt-pills::-webkit-scrollbar{display: none}
+.vs-fmt-pill{
+  height: 27px; padding: 0 9.5px; border-radius: 999px;
+  border: 1px solid #cbd5e1; background: #ffffff; color: #334155;
+  font-size: .66rem; font-weight: 850; white-space: nowrap; cursor: pointer; flex-shrink: 0;
+}
+.vs-fmt-pill.on{background: #0f172a; border-color: #0f172a; color: #ffffff}
+
+.vs-hd-stage{
+  position: relative; width: 100%; max-width: 320px; margin: 0 auto;
+  background: #07111e; border-radius: 13px; overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+}
+.vs-hd-stage img, .vs-hd-stage video{
+  width: 100%!important; height: 100%!important; max-height: none!important;
+  display: block!important; border-radius: 0!important;
+}
+.vs-qmeter-bar{
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  margin-top: 7px; padding: 5px 9px; border-radius: 9px;
+  font-size: .67rem; font-weight: 850;
+}
+.vs-qmeter-bar.hd{background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0}
+.vs-qmeter-bar.sd{background: #fffbeb; color: #92400e; border: 1px solid #fde68a}
+.vs-qloupe-btn{
+  border: 1px solid currentColor; background: #ffffff; color: inherit;
+  border-radius: 999px; padding: 2px 8px; font-size: .63rem; font-weight: 900; cursor: pointer; flex-shrink: 0;
+}

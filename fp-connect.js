@@ -5846,7 +5846,12 @@
   }
 
   function summarizePlainPreview(rawText) {
-    const s = String(rawText || "").trim();
+    let s = String(rawText || "").trim();
+    const repM = s.match(/^\[\[FP_REPLY:(\{[\s\S]*?\})\]\]\s*([\s\S]*)$/);
+    if (repM) s = (repM[2] || "").trim();
+
+    if (/^\[\[FP_MCHK:\{/.test(s)) return "⏳ Syncing attachment...";
+
     let m = s.match(SHARE_TAG_RE);
     if (m) {
       let o = {}; try { o = JSON.parse(m[1]); } catch (e) {}
@@ -5872,14 +5877,22 @@
     if (m) {
       let o = {}; try { o = JSON.parse(m[1]); } catch (e) {}
       const rest = (m[2] || "").trim();
-      const lbl = o.kind === "image" ? "🖼️ Photo" : (o.kind === "video" ? `🎬 Video` : `📎 ${o.name || "File"}`);
+      const lbl = o.kind === "image"
+        ? "🖼️ Photo"
+        : (o.kind === "video"
+          ? "🎬 Video"
+          : (o.kind === "audio" ? "🎙️ Voice Note" : `📎 ${o.name || "File"}`));
       return lbl + (rest ? " • " + rest : "");
     }
-    if (s.startsWith("[[FP_MEDIA:{")) {
-      const nm = (s.match(/"name":"([^"]+)"/) || [])[1] || "Photo";
-      return `🖼️ ${nm}`;
+    if (s.includes("[[FP_MEDIA:{")) {
+      const nm = (s.match(/"name"\s*:\s*"([^"]+)"/) || [])[1] || "Photo";
+      const kd = (s.match(/"kind"\s*:\s*"([^"]+)"/) || [])[1] || "image";
+      return `${kd === "video" ? "🎬" : (kd === "audio" ? "🎙️" : "🖼️")} ${nm}`;
     }
-    return s;
+    if (s.length > 240 && !/\s/.test(s.slice(0, 200)) && /^[A-Za-z0-9+/=\r\n]+$/.test(s.slice(0, 240))) {
+      return "🖼️ Shared Photo";
+    }
+    return repM ? ("↩ " + s) : s;
   }
 
   /* Synthesize COMPLETE Peer Map from Known Directory + All Sent/Received DMs + Remote Waves! */
@@ -6588,65 +6601,307 @@
     return out;
   }
 
-  function renderRichBubbleBodyHtml(rawText) {
-    const s = String(rawText || "").trim();
+  function salvageTruncatedDataImageV47(rawText) {
+    const srcMatch = String(rawText || "").match(/"src"\s*:\s*"(data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+)/);
+    if (!srcMatch) return "";
+    const full = srcMatch[1];
+    const commaIdx = full.indexOf(",");
+    if (commaIdx < 0) return "";
+    const header = full.slice(0, commaIdx + 1);
+    const b64 = full.slice(commaIdx + 1);
+    const validLen = b64.length - (b64.length % 4);
+    return validLen > 200 ? (header + b64.slice(0, validLen)) : "";
+  }
 
+  function renderRichBubbleBodyHtml(rawText) {
+    let s = String(rawText || "").trim();
+    const hi = isHi();
+    let quoteHtml = "";
+
+    /* 1. Optional Leading [[FP_REPLY:{...}]] Quoted Reply Block */
+    const repM = s.match(/^\[\[FP_REPLY:(\{[\s\S]*?\})\]\]\s*([\s\S]*)$/);
+    if (repM) {
+      let rMeta = {}; try { rMeta = JSON.parse(repM[1]); } catch (e) {}
+      s = (repM[2] || "").trim();
+      quoteHtml = `
+        <div class="fp-v47-reply-quote" data-ph-jump-reply="${esc(rMeta.id || "")}">
+          <strong>↩ ${esc(rMeta.author || "Peer")}</strong>
+          <div>${esc(rMeta.preview || "")}</div>
+        </div>`;
+    }
+
+    /* 2. Multi-Chunk In-Flight Guard */
+    if (/^\[\[FP_MCHK:\{/.test(s)) {
+      return `${quoteHtml}<div class="fp-v47-salvage-card"><span class="fp-v47-salvage-badge">⏳ ${hi ? "मीडिया सिंक हो रहा है..." : "Syncing media attachment..."}</span></div>`;
+    }
+
+    /* 3. Shared Reel / Post Card */
     let m = s.match(SHARE_TAG_RE);
     if (m) {
       let meta = {}; try { meta = JSON.parse(m[1]); } catch (e) {}
       const note = s.replace(SHARE_TAG_RE, "").trim();
       const isReel = meta.kind === "reel";
-      return `
+      return `${quoteHtml}<div>
         <div class="dm-reel-card" data-ph-jump-post="${esc(meta.id || "")}" data-ph-jump-kind="${esc(meta.kind || "post")}">
           <div class="dm-rc-top">
             <span class="dm-rc-tag">${isReel ? "🎬 SHARED REEL" : "📝 SHARED POST"}</span>
             <span class="dm-rc-auth">${esc(meta.author || "@member")}</span>
           </div>
           <div class="dm-rc-cap">${esc(meta.cap || "View on Fasal Panna Community")}</div>${meta.song ? `<div class="dm-rc-song-pill">🎵 ${esc(meta.song)}</div>` : ""}
-          <span class="dm-rc-play">${isReel ? (isHi() ? "▶ रील चलाएं" : "▶ Watch Reel") : (isHi() ? "↗ पोस्ट खोलें" : "↗ Open Post")}</span>
+          <span class="dm-rc-play">${isReel ? (hi ? "▶ रील चलाएं" : "▶ Watch Reel") : (hi ? "↗ पोस्ट खोलें" : "↗ Open Post")}</span>
         </div>
-        ${note ? `<div style="margin-top:5px">${esc(note)}</div>` : ""}`;
+        ${note ? `<div style="margin-top:5px">${esc(note)}</div>` : ""}</div>`;
     }
 
+    /* 4. Crop Advisory Card */
     m = s.match(CROP_TAG_RE);
     if (m) {
       let meta = {}; try { meta = JSON.parse(m[1]); } catch (e) {}
       const note = s.replace(CROP_TAG_RE, "").trim();
-      return `
+      return `${quoteHtml}<div>
         <div class="fp-ph-agcard crop" data-ph-jump-crop="${esc(meta.cropId || "")}">
-          <div class="fp-ph-agtop">🌾 <span>${isHi() ? "फ़सल सलाह कार्ड" : "CROP ADVISORY CARD"}</span></div>
+          <div class="fp-ph-agtop">🌾 <span>${hi ? "फ़सल सलाह कार्ड" : "CROP ADVISORY CARD"}</span></div>
           <strong>${esc(meta.icon || "🌱")} ${esc(meta.crop || "Crop")} — ${esc(meta.title || "Field Guide")}</strong>
           <small>📍 ${esc(meta.dist || "India")}</small>
-          <span class="fp-ph-agcta">${isHi() ? "🌾 फ़सल गाइड खोलें →" : "🌾 Open Crop Rx →"}</span>
+          <span class="fp-ph-agcta">${hi ? "🌾 फ़सल गाइड खोलें →" : "🌾 Open Crop Rx →"}</span>
         </div>
-        ${note ? `<div style="margin-top:5px">${esc(note)}</div>` : ""}`;
+        ${note ? `<div style="margin-top:5px">${esc(note)}</div>` : ""}</div>`;
     }
 
+    /* 5. Live Mandi Card */
     m = s.match(MANDI_TAG_RE);
     if (m) {
       let meta = {}; try { meta = JSON.parse(m[1]); } catch (e) {}
       const note = s.replace(MANDI_TAG_RE, "").trim();
-      return `
+      return `${quoteHtml}<div>
         <div class="fp-ph-agcard mandi" data-ph-open-mandi="1">
-          <div class="fp-ph-agtop">📊 <span>${isHi() ? "लाइव मंडी भाव" : "LIVE APMC MANDI"}</span></div>
+          <div class="fp-ph-agtop">📊 <span>${hi ? "लाइव मंडी भाव" : "LIVE APMC MANDI"}</span></div>
           <strong>${esc(meta.quote || "Regional Mandi Rate")}</strong>
           <small>${esc(meta.delta || "")} • Agmarknet / MSP Ref</small>
-          <span class="fp-ph-agcta">${isHi() ? "📊 मंडी बोर्ड देखें →" : "📊 Open Mandi Board →"}</span>
+          <span class="fp-ph-agcta">${hi ? "📊 मंडी बोर्ड देखें →" : "📊 Open Mandi Board →"}</span>
         </div>
-        ${note ? `<div style="margin-top:5px">${esc(note)}</div>` : ""}`;
+        ${note ? `<div style="margin-top:5px">${esc(note)}</div>` : ""}</div>`;
     }
 
+    /* 6. Peer Wave Card */
     m = s.match(WAVE_TAG_RE);
     if (m) {
       const note = s.replace(WAVE_TAG_RE, "").trim();
-      return `
+      return `${quoteHtml}<div>
         <div class="fp-ph-agcard wave">
-          <div class="fp-ph-agtop">👋 <span>${isHi() ? "नमस्ते संवाद" : "PEER HANDSHAKE"}</span></div>
-          <strong>${esc(note || (isHi() ? "नमस्ते! आइए फ़सल पन्ना पर जुड़ें।" : "Namaste! Let's connect & collaborate on Fasal Panna."))}</strong>
-        </div>`;
+          <div class="fp-ph-agtop">👋 <span>${hi ? "नमस्ते संवाद" : "PEER HANDSHAKE"}</span></div>
+          <strong>${esc(note || (hi ? "नमस्ते! आइए फ़सल पन्ना पर जुड़ें।" : "Namaste! Let's connect & collaborate on Fasal Panna."))}</strong>
+        </div></div>`;
     }
 
-    return `<div style="white-space:pre-wrap;word-break:break-word">${esc(s)}</div>`;
+    /* 7. First-Paint Complete [[FP_MEDIA:{...}]] Renderer (Zero Raw Base64/JSON Flash!) */
+    m = s.match(/^\[\[FP_MEDIA:(\{[\s\S]*?\})\]\]\s*([\s\S]*)$/);
+    if (m) {
+      let meta = {}; try { meta = JSON.parse(m[1]); } catch (e) {}
+      const caption = (m[2] || "").trim();
+      const src = String(meta.src || "");
+      const nm = meta.name || "Attachment";
+      const ext = ((nm.split(".").pop() || "FILE").toUpperCase()).slice(0, 4);
+      const isPdf = ext === "PDF" || String(meta.mime || "").includes("pdf");
+      if (meta.kind === "audio" && src) {
+        return `${quoteHtml}<div class="fp-v47-voice-card">
+          <div class="fp-v47-voice-hdr">🎙️ <span>${hi ? "फील्ड वॉइस नोट" : "Field Voice Note"}</span>${meta.dur ? `<small>0:${String(meta.dur).padStart(2, "0")}</small>` : ""}</div>
+          <audio class="fp-v47-audio-player" controls preload="metadata" src="${esc(src)}"></audio>
+          ${caption ? `<div style="margin-top:5px;white-space:pre-wrap">${esc(caption)}</div>` : ""}
+        </div>`;
+      }
+      if (meta.kind === "image" && src) {
+        return `${quoteHtml}<div>
+          <div class="fp-v45-imgwrap">
+            <img src="${esc(src)}" alt="${esc(nm)}" loading="lazy">
+            <div class="fp-v45-imgbar">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nm)}</span>
+            </div>
+          </div>
+          ${caption ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(caption)}</div>` : ""}
+        </div>`;
+      }
+      if (meta.kind === "video" && src) {
+        return `${quoteHtml}<div>
+          <div class="fp-v45-imgwrap">
+            <video src="${esc(src)}" controls playsinline preload="metadata" style="width:100%;max-height:240px;display:block;background:#000"></video>
+            <div class="fp-v45-imgbar"><span>🎬 ${esc(nm)}</span></div>
+          </div>
+          ${caption ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(caption)}</div>` : ""}
+        </div>`;
+      }
+      return `${quoteHtml}<div>
+        <div class="fp-v45-filecard">
+          <div class="fp-v45-ftop">
+            <span class="fp-v45-fbadge ${isPdf ? "pdf" : ""}">${esc(ext)}</span>
+            <div class="fp-v45-finfo">
+              <div class="fp-v45-fname">${esc(nm)}</div>
+              <div class="fp-v45-fsub">${src ? (hi ? "☁️ तैयार" : "☁️ Ready") : (hi ? "⏳ लोड हो रहा है..." : "⏳ Loading...")}</div>
+            </div>
+          </div>
+        </div>
+        ${caption ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(caption)}</div>` : ""}
+      </div>`;
+    }
+
+    /* 8. First-Paint Truncated [[FP_MEDIA:{... OR Unwrapped Raw Base64 Wall Firewall & Salvager */
+    const isTruncMedia = s.includes("[[FP_MEDIA:{");
+    const isRawB64 = !isTruncMedia && s.length > 240 && !/\s/.test(s.slice(0, 200)) && /^[A-Za-z0-9+/=\r\n]+$/.test(s.slice(0, 240));
+    if (isTruncMedia || isRawB64) {
+      const fileName = (s.match(/"name"\s*:\s*"([^"]+)"/) || [])[1] || "Shared_Photo.jpg";
+      const kind = (s.match(/"kind"\s*:\s*"([^"]+)"/) || [])[1] || "image";
+      const salvagedSrc = isTruncMedia ? salvageTruncatedDataImageV47(s) : "";
+      return `${quoteHtml}<div class="fp-v47-salvage-card">
+        ${salvagedSrc
+          ? `<img class="fp-v47-salvage-img" src="${esc(salvagedSrc)}" alt="${esc(fileName)}">`
+          : `<div class="fp-v47-salvage-fallback">${kind === "video" ? "🎬" : "🖼️"} <strong>${esc(fileName)}</strong></div>`}
+        <div class="fp-v47-salvage-badge">
+          <span>🖼️ ${esc(fileName)}</span>
+          <small>${salvagedSrc ? (hi ? "प्रीव्यू रिकवर किया गया" : "Preview recovered") : (hi ? "बड़ी फ़ाइल क्लिप हुई" : "Clipped in legacy sync")}</small>
+        </div>
+      </div>`;
+    }
+
+    return `${quoteHtml}<div style="white-space:pre-wrap;word-break:break-word">${esc(s)}</div>`;
+  }
+
+  function getMsgDayKeyIst(createdAtStr) {
+    const norm = normalizeAnyTsToIstStr(createdAtStr);
+    if (norm && /^\d{4}-\d{2}-\d{2}/.test(norm)) return norm.slice(0, 10);
+    return new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+  }
+
+  function formatDaySepLabel(dayKey, hi) {
+    const todayIst = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+    const yestIst  = new Date(Date.now() + 19800000 - 86400000).toISOString().slice(0, 10);
+    if (dayKey === todayIst) return hi ? "आज" : "Today";
+    if (dayKey === yestIst)  return hi ? "कल" : "Yesterday";
+    const monthsEn = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const parts = String(dayKey || "").split("-");
+    if (parts.length === 3) {
+      const mIdx = Math.max(0, Math.min(11, parseInt(parts[1], 10) - 1));
+      return `${parseInt(parts[2], 10)} ${monthsEn[mIdx]} ${parts[0]}`;
+    }
+    return dayKey;
+  }
+
+  function buildSingleMsgRowHtml(msg, p, me, hi) {
+    const mine = isMsgFromMe(msg, me);
+    const textSig = `${String(msg.text || "").length}:${String(msg.text || "").slice(0, 48)}:${msg.editedAt || ""}`;
+    return `
+      <div class="fp-ph-msgrow ${mine ? "mine" : "theirs"} fp-msg-enter" data-row-id="${esc(msg.id)}" data-text-sig="${esc(textSig)}">
+        ${!mine ? `<img class="fp-ph-msgav" src="${esc(p.avatar || "./icon-192.png")}" alt="">` : ""}
+        <div class="fp-ph-bubble ${mine ? "mine" : "theirs"}" data-dm-id="${esc(msg.id)}">
+          ${renderRichBubbleBodyHtml(msg.text)}
+          <div class="fp-ph-bmeta">
+            <span>${esc(fmtShortClock(msg.createdAt))}</span>
+            ${mine ? `<span>• ${hi ? "भेजा गया ✓" : "Sent ✓"}</span>` : ""}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function patchMessagesStreamKeyed(streamEl, thread, p, me, hi) {
+    if (!streamEl) return;
+    if (!thread.length) {
+      if (!streamEl.querySelector(".fp-ph-thread-start")) {
+        const rm = ROLE_LABELS[String(p.role || "user").toLowerCase()] || ROLE_LABELS.user;
+        streamEl.innerHTML = `
+          <div class="fp-ph-thread-start">
+            <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
+            <strong>${esc(p.name)} (@${esc(p.username)})</strong>
+            <small>${rm.icon} ${esc(hi ? rm.hi : rm.en)} • 📍 ${esc(p.location || "India")}${p.crops ? " • 🌱 " + esc(p.crops) : ""}</small>
+            <p>${hi ? "नीचे 1-टैप कार्ड या संदेश भेजकर सीधा संवाद शुरू करें!" : "Start engaging directly — send a quick greeting, Crop Rx card, or Mandi rate below!"}</p>
+          </div>`;
+      }
+      return;
+    }
+
+    streamEl.querySelector(".fp-ph-thread-start")?.remove();
+
+    const wasNearBottom = (streamEl.scrollHeight - streamEl.scrollTop - streamEl.clientHeight) < 130;
+    const validMsgIds = new Set(thread.map(t => t.msg.id));
+    const validDays = new Set();
+    thread.forEach(t => validDays.add(getMsgDayKeyIst(t.msg.createdAt)));
+
+    /* Remove deleted message rows & obsolete day dividers cleanly */
+    streamEl.querySelectorAll(".fp-ph-msgrow[data-row-id]").forEach(row => {
+      if (!validMsgIds.has(row.getAttribute("data-row-id"))) row.remove();
+    });
+    streamEl.querySelectorAll(".fp-ph-daysep[data-day-key]").forEach(sep => {
+      if (!validDays.has(sep.getAttribute("data-day-key"))) sep.remove();
+    });
+
+    const existingRows = new Map();
+    streamEl.querySelectorAll(".fp-ph-msgrow[data-row-id]").forEach(r => existingRows.set(r.getAttribute("data-row-id"), r));
+    const existingDays = new Map();
+    streamEl.querySelectorAll(".fp-ph-daysep[data-day-key]").forEach(d => existingDays.set(d.getAttribute("data-day-key"), d));
+
+    let lastDay = "";
+    let appendedNew = false;
+    let latestAddedMine = false;
+    let cursorNode = streamEl.firstElementChild;
+
+    const placeInOrder = node => {
+      if (node === cursorNode) {
+        cursorNode = cursorNode.nextElementSibling;
+      } else {
+        streamEl.insertBefore(node, cursorNode || null);
+      }
+    };
+
+    thread.forEach(({ msg }) => {
+      const dKey = getMsgDayKeyIst(msg.createdAt);
+      if (dKey !== lastDay) {
+        lastDay = dKey;
+        let sepEl = existingDays.get(dKey);
+        if (!sepEl) {
+          sepEl = document.createElement("div");
+          sepEl.className = "fp-ph-daysep";
+          sepEl.setAttribute("data-day-key", dKey);
+          sepEl.innerHTML = `<span>${esc(formatDaySepLabel(dKey, hi))}</span>`;
+          existingDays.set(dKey, sepEl);
+        }
+        placeInOrder(sepEl);
+      }
+
+      const mine = isMsgFromMe(msg, me);
+      const textSig = `${String(msg.text || "").length}:${String(msg.text || "").slice(0, 48)}:${msg.editedAt || ""}`;
+      let rowEl = existingRows.get(msg.id);
+
+      if (!rowEl) {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = buildSingleMsgRowHtml(msg, p, me, hi).trim();
+        rowEl = tmp.firstElementChild;
+        existingRows.set(msg.id, rowEl);
+        appendedNew = true;
+        latestAddedMine = mine;
+      } else if (rowEl.getAttribute("data-text-sig") !== textSig) {
+        rowEl.setAttribute("data-text-sig", textSig);
+        const bub = rowEl.querySelector(".fp-ph-bubble");
+        if (bub) {
+          bub.removeAttribute("data-v40-media");
+          bub.removeAttribute("data-v45-media");
+          bub.removeAttribute("data-v41-st");
+          bub.removeAttribute("data-v47-healed");
+          const metaEl = bub.querySelector(".fp-ph-bmeta");
+          const senderEl = bub.querySelector(".fp-v45-sender-lbl");
+          bub.innerHTML = `${senderEl ? senderEl.outerHTML : ""}${renderRichBubbleBodyHtml(msg.text)}${metaEl ? metaEl.outerHTML : ""}`;
+        }
+      }
+      placeInOrder(rowEl);
+    });
+
+    if (appendedNew) {
+      if (wasNearBottom || latestAddedMine) {
+        requestAnimationFrame(() => {
+          streamEl.scrollTop = streamEl.scrollHeight;
+          document.getElementById("phJumpLatestBtn")?.classList.remove("show");
+        });
+      } else {
+        document.getElementById("phJumpLatestBtn")?.classList.add("show");
+      }
+    }
   }
 
   function renderPeerHubRightThread() {
@@ -6660,6 +6915,7 @@
       if (summaries[0] && window.innerWidth >= 860) {
         activePeer = summaries[0].peer;
       } else {
+        host.removeAttribute("data-mounted-peer");
         host.innerHTML = `
           <div class="fp-ph-placeholder">
             <button type="button" class="fp-ph-close-desk" onclick="document.getElementById('fpPeerHubModal').classList.remove('open')">✕</button>
@@ -6672,6 +6928,8 @@
     }
 
     const p = activePeer;
+    const pk = peerKey(p);
+    const langKey = hi ? "hi" : "en";
     const rm = ROLE_LABELS[String(p.role || "user").toLowerCase()] || ROLE_LABELS.user;
     const phone = String(p.whatsapp || "").replace(/\D+/g, "").slice(-10);
     const isFol = window._fpIsFollowedConn && window._fpIsFollowedConn(p.uid);
@@ -6683,26 +6941,26 @@
     });
     thread.sort((a, b) => a.tsMs - b.tsMs);
 
-    const bubblesHtml = thread.length ? thread.map(({ msg }) => {
-      const mine = isMsgFromMe(msg, me);
-      return `
-        <div class="fp-ph-msgrow ${mine ? "mine" : "theirs"}">
-          ${!mine ? `<img class="fp-ph-msgav" src="${esc(p.avatar || "./icon-192.png")}" alt="">` : ""}
-          <div class="fp-ph-bubble ${mine ? "mine" : "theirs"}" data-dm-id="${esc(msg.id)}">
-            ${renderRichBubbleBodyHtml(msg.text)}
-            <div class="fp-ph-bmeta">
-              <span>${esc(fmtShortClock(msg.createdAt))}</span>
-              ${mine ? `<span>• ${hi ? "भेजा गया ✓" : "Sent ✓"}</span>` : ""}
-            </div>
-          </div>
-        </div>`;
-    }).join("") : `
-      <div class="fp-ph-thread-start">
-        <img src="${esc(p.avatar || "./icon-192.png")}" alt="">
-        <strong>${esc(p.name)} (@${esc(p.username)})</strong>
-        <small>${rm.icon} ${esc(hi ? rm.hi : rm.en)} • 📍 ${esc(p.location || "India")}${p.crops ? " • 🌱 " + esc(p.crops) : ""}</small>
-        <p>${hi ? "नीचे 1-टैप कार्ड या संदेश भेजकर सीधा संवाद शुरू करें!" : "Start engaging directly — send a quick greeting, Crop Rx card, or Mandi rate below!"}</p>
-      </div>`;
+    /* FAST PATH: Persistent Shell + Keyed Bubble Diffing (Zero Composer Re-Render or Scroll Reset!) */
+    const existingStream = document.getElementById("phMessagesStream");
+    const existingForm = document.getElementById("phComposerForm");
+    if (
+      existingStream &&
+      existingForm &&
+      host.getAttribute("data-mounted-peer") === pk &&
+      host.getAttribute("data-mounted-lang") === langKey
+    ) {
+      const mobUnreadEl = document.getElementById("phMobBackUnread");
+      if (mobUnreadEl) {
+        mobUnreadEl.textContent = String(unreadRem);
+        mobUnreadEl.style.display = unreadRem > 0 ? "inline-flex" : "none";
+      }
+      patchMessagesStreamKeyed(existingStream, thread, p, me, hi);
+      return;
+    }
+
+    host.setAttribute("data-mounted-peer", pk);
+    host.setAttribute("data-mounted-lang", langKey);
 
     const quickReplies = hi
       ? ["👋 नमस्ते! आइए जुड़ें।", "🌱 आप अभी कौन-सी फ़सल/किस्म लगा रहे हैं?", "🌦️ आपके क्षेत्र में मौसम व स्प्रे स्थिति कैसी है?"]
@@ -6725,7 +6983,7 @@
               ${p.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
               <span class="fp-ph-rolepill">${rm.icon} ${esc(hi ? rm.hi : rm.en)}</span>
             </div>
-            <div class="fp-ph-rpsub">@${esc(p.username)} • 📍 ${esc(p.location || "India")}</div>
+            <div class="fp-ph-rpsub" id="phPeerSubLine">@${esc(p.username)} • 📍 ${esc(p.location || "India")}</div>
           </div>
         </div>
         <div class="fp-ph-racts">
@@ -6737,10 +6995,11 @@
 
       <div class="fp-ph-ctxstrip">
         <span>${rm.icon} ${esc(p.position || (hi ? rm.hi : rm.en))}${p.crops ? " • 🌱 " + esc(p.crops) : ""}</span>
-        <span style="font-size:.63rem;color:#059669;font-weight:850">${isFol ? (hi ? "✓ जुड़े हुए" : "✓ Connected") : (hi ? "🟢 सीधा संवाद खुला" : "🟢 Direct Chat Open")}</span>
+        <span id="phLiveConnBadge" style="font-size:.63rem;color:#059669;font-weight:850">${isFol ? (hi ? "✓ जुड़े हुए" : "✓ Connected") : (hi ? "🟢 सीधा संवाद खुला" : "🟢 Direct Chat Open")}</span>
       </div>
 
-      <div class="fp-ph-stream" id="phMessagesStream">${bubblesHtml}</div>
+      <div class="fp-ph-stream" id="phMessagesStream"></div>
+      <button type="button" class="fp-ph-jumplatest" id="phJumpLatestBtn">${hi ? "↓ नया संदेश देखें" : "↓ New message"}</button>
 
       <div class="fp-ph-attachbar">
         <button type="button" class="fp-ph-attchip" id="phAttachCropBtn">🌾 ${hi ? "फ़सल सलाह भेजें" : "Send Crop Rx"}</button>
@@ -6756,7 +7015,20 @@
     `;
 
     const streamEl = document.getElementById("phMessagesStream");
-    if (streamEl) streamEl.scrollTop = streamEl.scrollHeight;
+    patchMessagesStreamKeyed(streamEl, thread, p, me, hi);
+    if (streamEl) {
+      streamEl.scrollTop = streamEl.scrollHeight;
+      streamEl.addEventListener("scroll", () => {
+        if ((streamEl.scrollHeight - streamEl.scrollTop - streamEl.clientHeight) < 80) {
+          document.getElementById("phJumpLatestBtn")?.classList.remove("show");
+        }
+      }, { passive: true });
+    }
+
+    document.getElementById("phJumpLatestBtn")?.addEventListener("click", () => {
+      if (streamEl) streamEl.scrollTo({ top: streamEl.scrollHeight, behavior: "smooth" });
+      document.getElementById("phJumpLatestBtn")?.classList.remove("show");
+    });
 
     document.getElementById("phBackToInboxBtn")?.addEventListener("click", () => {
       mobilePane = "list";
@@ -6772,62 +7044,81 @@
     document.getElementById("phOpenPeerProfTxt")?.addEventListener("click", openProfFn);
     document.getElementById("phViewProfBtn")?.addEventListener("click", openProfFn);
 
-    /* Wire Interactive In-Chat Cards (Reels, Posts, Crop Rx, Mandi) */
-    host.querySelectorAll("[data-ph-jump-post]").forEach(card => {
-      card.addEventListener("click", () => {
-        const pid = card.getAttribute("data-ph-jump-post");
-        const kind = card.getAttribute("data-ph-jump-kind");
-        document.getElementById("fpPeerHubModal")?.classList.remove("open");
-        if (kind === "reel" && window.fpCommunityReels && window.fpCommunityReels.openPostInReels) {
-          window.fpCommunityReels.openPostInReels(pid);
-        } else if (window.fpVadSambad && window.fpVadSambad.focusPost) {
-          window.fpVadSambad.focusPost(pid, false);
+    /* Delegated Interactive In-Chat Cards (Reels, Posts, Crop Rx, Mandi, Quoted Replies) */
+    if (!host._v47DelegatedClicks) {
+      host._v47DelegatedClicks = true;
+      host.addEventListener("click", e => {
+        const postCard = e.target.closest("[data-ph-jump-post]");
+        if (postCard) {
+          const pid = postCard.getAttribute("data-ph-jump-post");
+          const kind = postCard.getAttribute("data-ph-jump-kind");
+          document.getElementById("fpPeerHubModal")?.classList.remove("open");
+          if (kind === "reel" && window.fpCommunityReels && window.fpCommunityReels.openPostInReels) {
+            window.fpCommunityReels.openPostInReels(pid);
+          } else if (window.fpVadSambad && window.fpVadSambad.focusPost) {
+            window.fpVadSambad.focusPost(pid, false);
+          }
+          return;
+        }
+        const cropCard = e.target.closest("[data-ph-jump-crop]");
+        if (cropCard) {
+          const cid = cropCard.getAttribute("data-ph-jump-crop");
+          document.getElementById("fpPeerHubModal")?.classList.remove("open");
+          if (cid && typeof selectCrop === "function") selectCrop(cid);
+          return;
+        }
+        const mandiCard = e.target.closest("[data-ph-open-mandi]");
+        if (mandiCard) {
+          document.getElementById("fpPeerHubModal")?.classList.remove("open");
+          if (typeof openSheet === "function") openSheet("mandiSheet");
+          return;
+        }
+        const replyQuote = e.target.closest("[data-ph-jump-reply]");
+        if (replyQuote) {
+          const targetId = replyQuote.getAttribute("data-ph-jump-reply");
+          if (targetId) {
+            const targetBub = document.querySelector(`#phMessagesStream .fp-ph-bubble[data-dm-id="${CSS.escape(targetId)}"]`);
+            if (targetBub) {
+              targetBub.scrollIntoView({ behavior: "smooth", block: "center" });
+              targetBub.classList.remove("fp-v47-flash");
+              void targetBub.offsetWidth;
+              targetBub.classList.add("fp-v47-flash");
+            }
+          }
         }
       });
-    });
+    }
 
-    host.querySelectorAll("[data-ph-jump-crop]").forEach(card => {
-      card.addEventListener("click", () => {
-        const cid = card.getAttribute("data-ph-jump-crop");
-        document.getElementById("fpPeerHubModal")?.classList.remove("open");
-        if (cid && typeof selectCrop === "function") selectCrop(cid);
-      });
-    });
-
-    host.querySelectorAll("[data-ph-open-mandi]").forEach(card => {
-      card.addEventListener("click", () => {
-        document.getElementById("fpPeerHubModal")?.classList.remove("open");
-        if (typeof openSheet === "function") openSheet("mandiSheet");
-      });
-    });
-
-    /* Wire 1-Tap Agri Engagement Toolbar Buttons */
+    /* Wire 1-Tap Agri Engagement Toolbar Buttons (Always uses current activePeer) */
     document.getElementById("phAttachCropBtn")?.addEventListener("click", () => {
+      const curP = activePeer || p;
       const cId = (typeof cropId !== "undefined" && cropId) ? cropId : "wheat";
       const crObj = (typeof CROPS !== "undefined" && Array.isArray(CROPS)) ? (CROPS.find(x => x.id === cId) || CROPS[0]) : null;
-      const cName = crObj ? (hi ? crObj.name.hi : crObj.name.en) : cId;
+      const cName = crObj ? (isHi() ? crObj.name.hi : crObj.name.en) : cId;
       const cIcon = (crObj && crObj.icon) || "🌾";
       const activeHead = document.querySelector("#stageWrap .slide.active h2.headline")?.textContent?.trim() || "Seed & Spray Guide";
       const distLbl = document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "India";
       const payload = `[[FP_CROP:${JSON.stringify({ cropId: cId, icon: cIcon, crop: cName, title: activeHead.slice(0, 72), dist: distLbl })}]]`;
-      dispatchDirectMessageToPeer(p, payload);
+      dispatchDirectMessageToPeer(curP, payload);
     });
 
     document.getElementById("phAttachMandiBtn")?.addEventListener("click", () => {
+      const curP = activePeer || p;
       const quote = document.getElementById("mandiTickerTxt")?.textContent?.trim() || "Regional APMC Mandi Rate";
       const delta = document.getElementById("mandiTickerDelta")?.textContent?.trim() || "+₹0";
       const payload = `[[FP_MANDI:${JSON.stringify({ quote: quote, delta: delta })}]]`;
-      dispatchDirectMessageToPeer(p, payload);
+      dispatchDirectMessageToPeer(curP, payload);
     });
 
     document.getElementById("phAttachWaveBtn")?.addEventListener("click", () => {
-      const msg = hi ? `👋 नमस्ते ${p.name}! आइए फ़सल पन्ना पर कृषि अनुभव साझा करें।` : `👋 Namaste ${p.name}! Let's connect & collaborate on Fasal Panna.`;
-      dispatchDirectMessageToPeer(p, `[[FP_WAVE:{"v":1}]] ${msg}`);
+      const curP = activePeer || p;
+      const msg = isHi() ? `👋 नमस्ते ${curP.name}! आइए फ़सल पन्ना पर कृषि अनुभव साझा करें।` : `👋 Namaste ${curP.name}! Let's connect & collaborate on Fasal Panna.`;
+      dispatchDirectMessageToPeer(curP, `[[FP_WAVE:{"v":1}]] ${msg}`);
     });
 
     host.querySelectorAll("[data-ph-qr]").forEach(b => {
       b.addEventListener("click", () => {
-        dispatchDirectMessageToPeer(p, b.getAttribute("data-ph-qr"));
+        dispatchDirectMessageToPeer(activePeer || p, b.getAttribute("data-ph-qr"));
       });
     });
 
@@ -6836,7 +7127,7 @@
       const inp = document.getElementById("phMsgInput");
       const val = (inp?.value || "").trim();
       if (!val) return;
-      if (dispatchDirectMessageToPeer(p, val)) {
+      if (dispatchDirectMessageToPeer(activePeer || p, val)) {
         inp.value = "";
         inp.focus();
       }
@@ -6975,13 +7266,14 @@
       };
     }
 
-    /* Fast 10-Second Real-Time Receiver & Sender Sync Heartbeat */
+    /* Smart Background Sync Heartbeat (defers to v47 Realtime WebSocket & v45 Open-Modal Poller) */
     setTimeout(() => syncPeerInboxRemote(false), 900);
     setInterval(() => {
-      if (document.visibilityState === "visible" && navigator.onLine) {
-        syncPeerInboxRemote(false);
-      }
-    }, 10000);
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
+      if (window._fpV47RealtimeConnected) return;
+      if (document.getElementById("fpPeerHubModal")?.classList.contains("open")) return;
+      syncPeerInboxRemote(false);
+    }, 20000);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && navigator.onLine) syncPeerInboxRemote(false);
     });
@@ -7570,7 +7862,11 @@
     });
 
     if (typeof MutationObserver !== "undefined") {
-      new MutationObserver(() => runV40Pass()).observe(document.body, {
+      let v40Raf = 0;
+      new MutationObserver(() => {
+        if (v40Raf) return;
+        v40Raf = requestAnimationFrame(() => { v40Raf = 0; runV40Pass(); });
+      }).observe(document.body, {
         childList: true, subtree: true, attributes: true, attributeFilter: ["data-vertical", "class"]
       });
     }
@@ -7752,7 +8048,7 @@
       if (!msg) return;
 
       /* A. Clean Any Pre-v41 1000-Char Truncated [[FP_MEDIA:{... Bubble on Desktop */
-      const firstDiv = bub.firstElementChild;
+      const firstDiv = Array.from(bub.children).find(el => !el.classList.contains("fp-v45-sender-lbl") && !el.classList.contains("fp-v47-reply-quote") && !el.classList.contains("fp-ph-bmeta"));
       if (firstDiv && (firstDiv.textContent || "").startsWith("[[FP_MEDIA:{") && !(firstDiv.textContent || "").includes("]]")) {
         const rawT = firstDiv.textContent || "";
         const nm = (rawT.match(/"name":"([^"]+)"/) || [])[1] || "Photo.jpg";
@@ -8266,7 +8562,11 @@
     runV41Sync();
 
     if (typeof MutationObserver !== "undefined") {
-      new MutationObserver(() => runV41Sync()).observe(document.body, {
+      let v41Raf = 0;
+      new MutationObserver(() => {
+        if (v41Raf) return;
+        v41Raf = requestAnimationFrame(() => { v41Raf = 0; runV41Sync(); });
+      }).observe(document.body, {
         childList: true, subtree: true, attributes: true, attributeFilter: ["class"]
       });
     }
@@ -8295,7 +8595,7 @@
   const DM_STORE_KEY     = "fp_vs_dms_v22";
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
-  const SUPABASE_BUCKET_SQL = `-- Run once in Supabase -> SQL Editor -> New Query:
+  const SUPABASE_BUCKET_SQL = `-- Run once in Supabase -> SQL Editor -> New Query (HD Media Bucket + Realtime Messenger):
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('fasal-media', 'fasal-media', true, 52428800)
 on conflict (id) do update set public = true, file_size_limit = 52428800;
@@ -8304,7 +8604,38 @@ drop policy if exists "fasal_media_public_read" on storage.objects;
 create policy "fasal_media_public_read" on storage.objects for select to public using (bucket_id = 'fasal-media');
 
 drop policy if exists "fasal_media_public_insert" on storage.objects;
-create policy "fasal_media_public_insert" on storage.objects for insert to public with check (bucket_id = 'fasal-media');`;
+create policy "fasal_media_public_insert" on storage.objects for insert to public with check (bucket_id = 'fasal-media');
+
+create table if not exists public.fp_direct_messages (
+  id text primary key,
+  created_at timestamptz default now(),
+  from_uid text,
+  from_handle text not null,
+  from_name text,
+  from_avatar text,
+  to_uid text,
+  to_handle text not null,
+  to_name text,
+  body text not null,
+  reply_to jsonb,
+  seen_at timestamptz,
+  edited_at timestamptz,
+  deleted boolean default false
+);
+
+create index if not exists idx_fp_dm_participants
+  on public.fp_direct_messages (from_handle, to_handle, created_at desc);
+
+alter table public.fp_direct_messages enable row level security;
+
+drop policy if exists "fp_dm_public_rw" on public.fp_direct_messages;
+create policy "fp_dm_public_rw" on public.fp_direct_messages for all to public using (true) with check (true);
+
+do $$
+begin
+  alter publication supabase_realtime add table public.fp_direct_messages;
+exception when duplicate_object then null;
+end $$;`;
 
   const HANDLE_ALIASES = {
     "arvind.shekhawat": "arvind.agronomy",
@@ -9459,7 +9790,12 @@ create policy "fasal_media_public_insert" on storage.objects for insert to publi
     });
 
     if (typeof MutationObserver !== "undefined") {
-      new MutationObserver(() => runV42Sync()).observe(document.body, { childList: true, subtree: true });
+      let v42Raf = 0;
+      new MutationObserver(muts => {
+        if (v42Raf) return;
+        if (muts.every(m => m.target && m.target.closest && m.target.closest("#phMessagesStream"))) return;
+        v42Raf = requestAnimationFrame(() => { v42Raf = 0; runV42Sync(); });
+      }).observe(document.body, { childList: true, subtree: true });
     }
   }
 
@@ -10459,14 +10795,32 @@ create policy "fasal_media_public_insert" on storage.objects for insert to publi
     setInterval(() => {
       if (!navigator.onLine || document.visibilityState !== "visible") return;
       if (document.getElementById("fpPeerHubModal")?.classList.contains("open")) {
+        /* When v47 Supabase Realtime WebSocket is live, slow Sheets fallback mirror to 16s */
+        if (window._fpV47RealtimeConnected) {
+          window._fpV45Tick = ((window._fpV45Tick || 0) + 1) % 4;
+          if (window._fpV45Tick !== 0) return;
+        }
         pollIncomingMessagesFast();
       }
-    }, 4000);
+    }, 4500);
 
     document.getElementById("phSyncNowBtn")?.addEventListener("click", () => pollIncomingMessagesFast());
 
     if (typeof MutationObserver !== "undefined") {
-      new MutationObserver(() => runV45Sync()).observe(document.body, { childList: true, subtree: true });
+      let v45Raf = 0;
+      const scheduleV45 = () => {
+        if (v45Raf) return;
+        v45Raf = requestAnimationFrame(() => { v45Raf = 0; runV45Sync(); });
+      };
+      const attachV45Scoped = () => {
+        const phModal = document.getElementById("fpPeerHubModal");
+        if (phModal && !phModal._v45ScopedObs) {
+          phModal._v45ScopedObs = true;
+          new MutationObserver(scheduleV45).observe(phModal, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+        }
+      };
+      attachV45Scoped();
+      setTimeout(attachV45Scoped, 350);
     }
   }
 
@@ -10584,6 +10938,1189 @@ create policy "fasal_media_public_insert" on storage.objects for insert to publi
   else setTimeout(healFeedCardsV46, 45);
 
   if (typeof MutationObserver !== "undefined") {
-    new MutationObserver(() => healFeedCardsV46()).observe(document.body, { childList: true, subtree: true });
+    let v46Raf = 0;
+    new MutationObserver(muts => {
+      if (v46Raf) return;
+      if (muts.every(m => m.target && m.target.closest && m.target.closest("#fpPeerHubModal"))) return;
+      v46Raf = requestAnimationFrame(() => { v46Raf = 0; healFeedCardsV46(); });
+    }).observe(document.body, { childList: true, subtree: true });
   }
+})();
+
+/* =======================================================================
+   FASAL PANNA v47.0 — WORLD-CLASS COMMUNITY MESSENGER ENGINE:
+   SUPABASE REALTIME WEBSOCKET + REST SYNC, BASE64 FIREWALL & SALVAGER,
+   KEYED DOM DIFFING, LIVE TYPING, REACTIONS, QUOTED REPLIES & VOICE NOTES
+   ======================================================================= */
+(function initFasalPannaV47WorldClassMessenger() {
+  const DM_STORE_KEY     = "fp_vs_dms_v22";
+  const REACT_STORE_KEY  = "fp_dm_reactions_v47";
+  const SB_CFG_KEY       = "fp_supabase_cfg_v42";
+  const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
+  const COMPLETE_MEDIA_RE = /\[\[FP_MEDIA:(\{[\s\S]*?\})\]\]\s*([\s\S]*)$/;
+  const CTL_RE           = /^\[\[FP_CTL:(\{[\s\S]*?\})\]\]$/;
+  const RAW_B64_RE       = /^[A-Za-z0-9+/=\r\n]{240,}$/;
+  const QUICK_REACTIONS  = ["🌾", "👍", "❤️", "🙏", "🔥", "✅"];
+
+  let reactionsMap       = {}; // msgId -> { emoji: [handle1, ...] }
+  let replyDraft         = null; // { id, author, preview }
+  let openReactPickerFor = "";
+  let voiceRecorder      = null;
+  let voiceStream        = null;
+  let voiceChunks        = [];
+  let voiceStartMs       = 0;
+  let voiceTimerInt      = null;
+  let voiceCancelled     = false;
+
+  /* Supabase Realtime Phoenix WebSocket & REST Table State */
+  let rtSocket           = null;
+  let rtHeartbeatInt     = null;
+  let rtReconnectTmr     = null;
+  let rtRefCounter       = 1;
+  let rtJoined           = false;
+  let rtActiveUrl        = "";
+  let sbTableState       = "unknown"; // "unknown" | "ready" | "missing"
+  let typingClearTmr     = null;
+  let lastTypingSentMs   = 0;
+  let modalObserver      = null;
+
+  try {
+    reactionsMap = JSON.parse(localStorage.getItem(REACT_STORE_KEY) || "{}") || {};
+  } catch (e) { reactionsMap = {}; }
+
+  function saveReactionsLocal() {
+    try { localStorage.setItem(REACT_STORE_KEY, JSON.stringify(reactionsMap)); } catch (e) {}
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    if (window.fpIndicLang && window.fpIndicLang.getMeta) {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function cleanH(raw) {
+    return String(raw || "")
+      .replace(/^['@]+/, "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9._]+/g, ".")
+      .replace(/\.{2,}/g, ".")
+      .replace(/^[._]+|[._]+$/g, "");
+  }
+
+  function getMeClean() {
+    const p = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    if (!p || !p.name) return null;
+    const h = cleanH(p.username) || (window.fpVadSambad.normalizeHandle ? window.fpVadSambad.normalizeHandle("", p.name, p.uid) : "");
+    return Object.assign({}, p, { username: h });
+  }
+
+  function getSupabaseConfig() {
+    if (window.fpSupabaseMedia && typeof window.fpSupabaseMedia.getConfig === "function") {
+      const c = window.fpSupabaseMedia.getConfig();
+      if (c && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(c.url || "") && String(c.anonKey || "").length > 15) {
+        return c;
+      }
+    }
+    try {
+      const s = JSON.parse(localStorage.getItem(SB_CFG_KEY) || "null");
+      if (s && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(s.url || "") && String(s.anonKey || "").length > 15) {
+        return s;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  /* ---------------- 1. In-Memory Multi-Chunk Reassembler & Reaction Control Parser ---------------- */
+  function mergeChunksAndControlsInMemory() {
+    if (!window._fpPeerHubApi || !window._fpPeerHubApi.getDms) return false;
+    const hubDms = window._fpPeerHubApi.getDms();
+    if (!Array.isArray(hubDms) || !hubDms.length) return false;
+
+    const chunkGroups = {};
+    const keep = [];
+    let mutated = false;
+
+    for (let i = 0; i < hubDms.length; i++) {
+      const m = hubDms[i];
+      if (!m) continue;
+      const txt = String(m.text || "").trim();
+
+      /* Absorb [[FP_CTL:{"op":"react",...}]] packets cleanly */
+      const ctlM = txt.match(CTL_RE);
+      if (ctlM) {
+        let ctl = null;
+        try { ctl = JSON.parse(ctlM[1]); } catch (e) {}
+        if (ctl && ctl.op === "react" && ctl.id && ctl.em) {
+          applyReactionState(ctl.id, ctl.em, cleanH(ctl.by || m.fromHandle), ctl.on !== false);
+          mutated = true;
+          continue;
+        }
+      }
+
+      /* Collect [[FP_MCHK:{"g":...}]] multi-part attachments */
+      const chkM = txt.match(CHUNK_RE);
+      if (chkM) {
+        let meta = null;
+        try { meta = JSON.parse(chkM[1]); } catch (e) {}
+        if (meta && meta.g && typeof meta.i === "number" && meta.n > 0) {
+          if (!chunkGroups[meta.g]) chunkGroups[meta.g] = { sample: m, total: meta.n, parts: {} };
+          chunkGroups[meta.g].parts[meta.i] = meta.d || "";
+          mutated = true;
+          continue;
+        }
+      }
+      keep.push(m);
+    }
+
+    if (!mutated) return false;
+
+    Object.keys(chunkGroups).forEach(gid => {
+      const grp = chunkGroups[gid];
+      const got = Object.keys(grp.parts).length;
+      if (got === grp.total) {
+        let full = "";
+        for (let k = 0; k < grp.total; k++) full += (grp.parts[k] || "");
+        if (!keep.some(x => x.id === gid)) {
+          keep.push(Object.assign({}, grp.sample, { id: gid, text: full }));
+        }
+      } else {
+        /* Keep received partial chunks in memory until siblings arrive so nothing is lost */
+        Object.keys(grp.parts).forEach(idxStr => {
+          const idx = Number(idxStr);
+          keep.push(Object.assign({}, grp.sample, {
+            id: `${gid}_c${idx}`,
+            text: `[[FP_MCHK:${JSON.stringify({ g: gid, i: idx, n: grp.total, d: grp.parts[idx] })}]]`
+          }));
+        });
+      }
+    });
+
+    hubDms.length = 0;
+    keep.forEach(x => hubDms.push(x));
+    try { localStorage.setItem(DM_STORE_KEY, JSON.stringify(hubDms.slice(-260))); } catch (e) {}
+    return true;
+  }
+
+  function applyReactionState(msgId, emoji, actorHandle, addFlag) {
+    if (!msgId || !emoji || !actorHandle) return;
+    if (!reactionsMap[msgId]) reactionsMap[msgId] = {};
+    const arr = Array.isArray(reactionsMap[msgId][emoji]) ? reactionsMap[msgId][emoji] : [];
+    const exists = arr.includes(actorHandle);
+    if (addFlag && !exists) arr.push(actorHandle);
+    else if (!addFlag && exists) arr.splice(arr.indexOf(actorHandle), 1);
+
+    if (arr.length > 0) reactionsMap[msgId][emoji] = arr;
+    else delete reactionsMap[msgId][emoji];
+    saveReactionsLocal();
+  }
+
+  /* ---------------- 2. Direct Supabase Realtime WebSocket + REST Persistence ---------------- */
+  function sbHeaders(cfg, extra) {
+    const h = Object.assign({
+      "apikey": cfg.anonKey,
+      "Content-Type": "application/json"
+    }, extra || {});
+    if (String(cfg.anonKey).startsWith("eyJ")) {
+      h["Authorization"] = "Bearer " + cfg.anonKey;
+    }
+    return h;
+  }
+
+  async function ensureSbTableProbe(cfg) {
+    if (!cfg || sbTableState !== "unknown") return sbTableState === "ready";
+    try {
+      const res = await fetch(`${cfg.url}/rest/v1/fp_direct_messages?select=id&limit=1`, {
+        method: "GET",
+        headers: sbHeaders(cfg)
+      });
+      sbTableState = res.ok ? "ready" : "missing";
+    } catch (e) {
+      sbTableState = "missing";
+    }
+    return sbTableState === "ready";
+  }
+
+  async function upsertDmToSupabaseRest(msgObj) {
+    const cfg = getSupabaseConfig();
+    if (!cfg || !msgObj || !msgObj.id) return;
+    if (!(await ensureSbTableProbe(cfg))) return;
+    try {
+      await fetch(`${cfg.url}/rest/v1/fp_direct_messages`, {
+        method: "POST",
+        headers: sbHeaders(cfg, { "Prefer": "resolution=merge-duplicates,return=minimal" }),
+        body: JSON.stringify({
+          id: msgObj.id,
+          from_uid: msgObj.fromUid || "",
+          from_handle: cleanH(msgObj.fromHandle),
+          from_name: msgObj.fromName || "",
+          from_avatar: (msgObj.fromAvatar && msgObj.fromAvatar.length < 24000) ? msgObj.fromAvatar : "",
+          to_uid: msgObj.toUid || "",
+          to_handle: cleanH(msgObj.toHandle),
+          to_name: msgObj.toName || "",
+          body: String(msgObj.text || ""),
+          seen_at: msgObj.seenAt ? new Date().toISOString() : null,
+          edited_at: msgObj.editedAt ? new Date().toISOString() : null,
+          deleted: false
+        })
+      });
+    } catch (e) {}
+  }
+
+  async function patchDmInSupabaseRest(msgId, patchFields) {
+    const cfg = getSupabaseConfig();
+    if (!cfg || !msgId || !(await ensureSbTableProbe(cfg))) return;
+    try {
+      await fetch(`${cfg.url}/rest/v1/fp_direct_messages?id=eq.${encodeURIComponent(msgId)}`, {
+        method: "PATCH",
+        headers: sbHeaders(cfg, { "Prefer": "return=minimal" }),
+        body: JSON.stringify(patchFields)
+      });
+    } catch (e) {}
+  }
+
+  async function pullSupabaseRestHistory() {
+    const cfg = getSupabaseConfig();
+    const me = getMeClean();
+    if (!cfg || !me || !me.username || !window._fpPeerHubApi) return;
+    if (!(await ensureSbTableProbe(cfg))) return;
+
+    try {
+      const myH = encodeURIComponent(me.username);
+      const url = `${cfg.url}/rest/v1/fp_direct_messages?or=(from_handle.eq.${myH},to_handle.eq.${myH})&order=created_at.desc&limit=180`;
+      const res = await fetch(url, { method: "GET", headers: sbHeaders(cfg) });
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (!Array.isArray(rows) || !rows.length) return;
+
+      const hubDms = window._fpPeerHubApi.getDms();
+      const byId = new Map();
+      hubDms.forEach(m => { if (m && m.id) byId.set(m.id, m); });
+      let changed = false;
+
+      rows.slice().reverse().forEach(r => {
+        if (!r || !r.id) return;
+        if (r.deleted) {
+          const idx = hubDms.findIndex(x => x && x.id === r.id);
+          if (idx >= 0) { hubDms.splice(idx, 1); byId.delete(r.id); changed = true; }
+          return;
+        }
+        const istStr = r.created_at
+          ? new Date(new Date(r.created_at).getTime() + 19800000).toISOString().slice(0, 19).replace("T", " ")
+          : "";
+        const seenStr = r.seen_at
+          ? new Date(new Date(r.seen_at).getTime() + 19800000).toISOString().slice(0, 19).replace("T", " ")
+          : "";
+        const editStr = r.edited_at
+          ? new Date(new Date(r.edited_at).getTime() + 19800000).toISOString().slice(0, 19).replace("T", " ")
+          : "";
+
+        const cur = byId.get(r.id);
+        if (!cur) {
+          const msg = {
+            id: r.id,
+            createdAt: istStr,
+            fromUid: r.from_uid || "",
+            fromHandle: cleanH(r.from_handle),
+            fromName: r.from_name || r.from_handle || "Peer",
+            fromAvatar: r.from_avatar || "",
+            toUid: r.to_uid || "",
+            toHandle: cleanH(r.to_handle),
+            toName: r.to_name || r.to_handle || "Peer",
+            text: String(r.body || ""),
+            trackId: "",
+            seenAt: seenStr,
+            editedAt: editStr
+          };
+          hubDms.push(msg);
+          byId.set(msg.id, msg);
+          changed = true;
+        } else {
+          if (seenStr && !cur.seenAt) { cur.seenAt = seenStr; changed = true; }
+          if (editStr && cur.editedAt !== editStr) { cur.text = String(r.body || cur.text); cur.editedAt = editStr; changed = true; }
+        }
+      });
+
+      if (changed && window._fpPeerHubApi.refreshUI) {
+        window._fpPeerHubApi.refreshUI();
+      }
+    } catch (e) {}
+  }
+
+  function updateRealtimeBadgeUI() {
+    const badge = document.getElementById("phLiveConnBadge");
+    if (!badge) return;
+    if (window._fpV47RealtimeConnected) {
+      badge.innerHTML = isHi() ? "⚡ रियल-टाइम लाइव" : "⚡ Realtime Live";
+      badge.style.color = "#059669";
+    }
+  }
+
+  function sendRealtimeBroadcast(eventName, payload) {
+    if (!rtSocket || rtSocket.readyState !== 1 || !rtJoined) return false;
+    try {
+      rtSocket.send(JSON.stringify({
+        topic: "realtime:fp_community_dm_v47",
+        event: "broadcast",
+        payload: { type: "broadcast", event: eventName, payload: payload },
+        ref: String(++rtRefCounter)
+      }));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function ingestRealtimeIncomingDm(msg) {
+    if (!msg || !msg.id || !window._fpPeerHubApi) return;
+    const me = getMeClean();
+    if (!me) return;
+    const fH = cleanH(msg.fromHandle);
+    const tH = cleanH(msg.toHandle);
+    if (fH !== me.username && tH !== me.username && msg.toUid !== me.uid && msg.fromUid !== me.uid) return;
+
+    const hubDms = window._fpPeerHubApi.getDms();
+    const existing = hubDms.find(x => x && x.id === msg.id);
+    if (!existing) {
+      hubDms.push(Object.assign({}, msg, { fromHandle: fH, toHandle: tH }));
+      window._fpPeerHubApi.refreshUI();
+      /* Clear typing indicator immediately upon message arrival */
+      clearPeerTypingUI();
+    }
+  }
+
+  function showPeerTypingUI(peerName, peerHandle) {
+    const activePeer = window._fpPeerHubApi && window._fpPeerHubApi.getActivePeer ? window._fpPeerHubApi.getActivePeer() : null;
+    if (!activePeer || cleanH(activePeer.username) !== cleanH(peerHandle)) return;
+    const subEl = document.getElementById("phPeerSubLine");
+    if (!subEl) return;
+    if (!subEl.getAttribute("data-orig-sub")) {
+      subEl.setAttribute("data-orig-sub", subEl.textContent || "");
+    }
+    subEl.innerHTML = `<span class="fp-v47-typing-line">✍️ ${esc(peerName || "@" + peerHandle)} ${isHi() ? "लिख रहे हैं" : "is typing"}<i class="fp-v47-dots"><span>.</span><span>.</span><span>.</span></i></span>`;
+    clearTimeout(typingClearTmr);
+    typingClearTmr = setTimeout(clearPeerTypingUI, 2900);
+  }
+
+  function clearPeerTypingUI() {
+    const subEl = document.getElementById("phPeerSubLine");
+    if (!subEl) return;
+    const orig = subEl.getAttribute("data-orig-sub");
+    if (orig) {
+      subEl.textContent = orig;
+      subEl.removeAttribute("data-orig-sub");
+    }
+  }
+
+  function handleRealtimeBroadcastEvent(evName, data) {
+    if (!data || !window._fpPeerHubApi) return;
+    const me = getMeClean();
+    if (!me) return;
+
+    if (evName === "dm_new" && data.msg) {
+      ingestRealtimeIncomingDm(data.msg);
+    } else if (evName === "dm_typing") {
+      if (cleanH(data.toHandle) === me.username && cleanH(data.fromHandle) !== me.username) {
+        showPeerTypingUI(data.fromName, data.fromHandle);
+      }
+    } else if (evName === "dm_seen") {
+      if (cleanH(data.peerHandle) === me.username && data.viewerHandle) {
+        const hubDms = window._fpPeerHubApi.getDms();
+        let touched = false;
+        hubDms.forEach(m => {
+          if (m && cleanH(m.fromHandle) === me.username && cleanH(m.toHandle) === cleanH(data.viewerHandle) && !m.seenAt) {
+            m.seenAt = data.seenAt || "Seen";
+            touched = true;
+          }
+        });
+        if (touched) window._fpPeerHubApi.refreshUI();
+      }
+    } else if (evName === "dm_mutate" && data.id) {
+      window._fpPeerHubApi.updateLocalDm(data.id, data.mode, data.newText || "", data.ts || "Edited");
+    } else if (evName === "dm_react" && data.id && data.em && data.by) {
+      applyReactionState(data.id, data.em, cleanH(data.by), Boolean(data.on));
+      renderAllBubbleReactions();
+    }
+  }
+
+  function connectSupabaseRealtimeWs() {
+    const cfg = getSupabaseConfig();
+    if (!cfg || typeof WebSocket === "undefined" || !navigator.onLine) return;
+
+    const wsBase = cfg.url.replace(/^http/i, "ws");
+    const wsUrl = `${wsBase}/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.anonKey)}&vsn=1.0.0`;
+    if (rtSocket && (rtSocket.readyState === 0 || rtSocket.readyState === 1) && rtActiveUrl === wsUrl) return;
+
+    try { if (rtSocket) rtSocket.close(); } catch (e) {}
+    clearInterval(rtHeartbeatInt);
+    rtJoined = false;
+    window._fpV47RealtimeConnected = false;
+    rtActiveUrl = wsUrl;
+
+    try {
+      rtSocket = new WebSocket(wsUrl);
+    } catch (e) {
+      return;
+    }
+
+    rtSocket.onopen = () => {
+      const joinPayload = {
+        config: {
+          broadcast: { ack: false, self: false },
+          presence: { key: "" },
+          postgres_changes: [{ event: "*", schema: "public", table: "fp_direct_messages" }]
+        }
+      };
+      if (String(cfg.anonKey).startsWith("eyJ")) {
+        joinPayload.access_token = cfg.anonKey;
+      }
+      rtSocket.send(JSON.stringify({
+        topic: "realtime:fp_community_dm_v47",
+        event: "phx_join",
+        payload: joinPayload,
+        ref: String(++rtRefCounter)
+      }));
+
+      rtHeartbeatInt = setInterval(() => {
+        if (rtSocket && rtSocket.readyState === 1) {
+          rtSocket.send(JSON.stringify({
+            topic: "phoenix",
+            event: "heartbeat",
+            payload: {},
+            ref: String(++rtRefCounter)
+          }));
+        }
+      }, 25000);
+
+      pullSupabaseRestHistory();
+    };
+
+    rtSocket.onmessage = ev => {
+      let pkt = null;
+      try { pkt = JSON.parse(ev.data); } catch (e) {}
+      if (!pkt) return;
+
+      if (pkt.event === "phx_reply" && pkt.topic === "realtime:fp_community_dm_v47" && pkt.payload?.status === "ok") {
+        rtJoined = true;
+        window._fpV47RealtimeConnected = true;
+        updateRealtimeBadgeUI();
+        return;
+      }
+
+      if (pkt.event === "broadcast" && pkt.payload) {
+        handleRealtimeBroadcastEvent(pkt.payload.event, pkt.payload.payload);
+        return;
+      }
+
+      if (pkt.event === "postgres_changes" && pkt.payload?.data) {
+        const chg = pkt.payload.data;
+        const r = chg.record || chg.old_record;
+        if (!r || !r.id) return;
+        if (chg.type === "DELETE" || r.deleted) {
+          window._fpPeerHubApi?.updateLocalDm(r.id, "delete", "", "");
+        } else if (chg.type === "INSERT") {
+          const istStr = r.created_at
+            ? new Date(new Date(r.created_at).getTime() + 19800000).toISOString().slice(0, 19).replace("T", " ")
+            : "";
+          ingestRealtimeIncomingDm({
+            id: r.id,
+            createdAt: istStr,
+            fromUid: r.from_uid || "",
+            fromHandle: cleanH(r.from_handle),
+            fromName: r.from_name || r.from_handle || "Peer",
+            fromAvatar: r.from_avatar || "",
+            toUid: r.to_uid || "",
+            toHandle: cleanH(r.to_handle),
+            toName: r.to_name || r.to_handle || "Peer",
+            text: String(r.body || ""),
+            trackId: ""
+          });
+        } else if (chg.type === "UPDATE") {
+          if (r.edited_at && window._fpPeerHubApi) {
+            const editStr = new Date(new Date(r.edited_at).getTime() + 19800000).toISOString().slice(0, 19).replace("T", " ");
+            window._fpPeerHubApi.updateLocalDm(r.id, "edit", String(r.body || ""), editStr);
+          }
+          if (r.seen_at && window._fpPeerHubApi) {
+            const hubDms = window._fpPeerHubApi.getDms();
+            const hit = hubDms.find(x => x && x.id === r.id);
+            if (hit && !hit.seenAt) {
+              hit.seenAt = new Date(new Date(r.seen_at).getTime() + 19800000).toISOString().slice(0, 19).replace("T", " ");
+              window._fpPeerHubApi.refreshUI();
+            }
+          }
+        }
+      }
+    };
+
+    const scheduleReconnect = () => {
+      rtJoined = false;
+      window._fpV47RealtimeConnected = false;
+      clearInterval(rtHeartbeatInt);
+      clearTimeout(rtReconnectTmr);
+      rtReconnectTmr = setTimeout(() => {
+        if (document.visibilityState === "visible" && navigator.onLine) connectSupabaseRealtimeWs();
+      }, 4500);
+    };
+    rtSocket.onclose = scheduleReconnect;
+    rtSocket.onerror = () => { try { rtSocket.close(); } catch (e) {} };
+  }
+
+  /* Hook outgoing sends, edits, deletes & seen acknowledgements into Realtime WebSocket + Supabase REST */
+  function hookOutgoingDmLifecycle() {
+    if (typeof window.fpSendDirectPayloadToPeer === "function" && !window.fpSendDirectPayloadToPeer._v47Hooked) {
+      const origSend = window.fpSendDirectPayloadToPeer;
+      window.fpSendDirectPayloadToPeer = function(targetPeer, payloadText) {
+        let finalTxt = String(payloadText || "");
+        if (replyDraft && finalTxt && !finalTxt.startsWith("[[FP_REPLY:") && !finalTxt.startsWith("[[FP_CTL:")) {
+          finalTxt = `[[FP_REPLY:${JSON.stringify(replyDraft)}]] ${finalTxt}`;
+          replyDraft = null;
+          syncReplyBannerUI();
+        }
+        const msgObj = origSend(targetPeer, finalTxt);
+        if (msgObj) {
+          sendRealtimeBroadcast("dm_new", { msg: msgObj });
+          upsertDmToSupabaseRest(msgObj);
+        }
+        return msgObj;
+      };
+      window.fpSendDirectPayloadToPeer._v47Hooked = true;
+    }
+
+    if (window._fpPeerHubApi && !window._fpPeerHubApi._v47Hooked) {
+      window._fpPeerHubApi._v47Hooked = true;
+      const origUpdate = window._fpPeerHubApi.updateLocalDm;
+      window._fpPeerHubApi.updateLocalDm = function(msgId, mode, newText, tsStr) {
+        const res = origUpdate(msgId, mode, newText, tsStr);
+        if (res && !window._v47ApplyingRemoteMutate) {
+          sendRealtimeBroadcast("dm_mutate", { id: msgId, mode: mode, newText: newText, ts: tsStr });
+          if (mode === "delete") patchDmInSupabaseRest(msgId, { deleted: true });
+          else patchDmInSupabaseRest(msgId, { body: newText, edited_at: new Date().toISOString() });
+        }
+        return res;
+      };
+
+      const origSeen = window._fpPeerHubApi.markIncomingSeenLocal;
+      window._fpPeerHubApi.markIncomingSeenLocal = function(peerH, tsStr) {
+        const touched = origSeen(peerH, tsStr);
+        if (touched) {
+          const me = getMeClean();
+          if (me) {
+            sendRealtimeBroadcast("dm_seen", {
+              viewerHandle: me.username,
+              peerHandle: cleanH(peerH),
+              seenAt: tsStr
+            });
+          }
+        }
+        return touched;
+      };
+    }
+
+    /* Hook Supabase config save so WebSocket connects immediately when user activates Supabase */
+    if (window.fpSupabaseMedia && typeof window.fpSupabaseMedia.syncRemoteConfig === "function" && !window.fpSupabaseMedia._v47Hooked) {
+      window.fpSupabaseMedia._v47Hooked = true;
+      const origSyncCfg = window.fpSupabaseMedia.syncRemoteConfig;
+      window.fpSupabaseMedia.syncRemoteConfig = function(cfg) {
+        const r = origSyncCfg(cfg);
+        sbTableState = "unknown";
+        setTimeout(connectSupabaseRealtimeWs, 120);
+        return r;
+      };
+    }
+  }
+
+  /* ---------------- 3. Salvager, Quoted Reply, Emoji Reactions & Swipe-to-Reply ---------------- */
+  function extractTruncatedDataImage(rawText) {
+    const srcMatch = String(rawText || "").match(/"src"\s*:\s*"(data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+)/);
+    if (!srcMatch) return "";
+    const full = srcMatch[1];
+    const commaIdx = full.indexOf(",");
+    if (commaIdx < 0) return "";
+    const header = full.slice(0, commaIdx + 1);
+    const b64 = full.slice(commaIdx + 1);
+    const validLen = b64.length - (b64.length % 4);
+    return validLen > 200 ? (header + b64.slice(0, validLen)) : "";
+  }
+
+  function getBubbleContentNode(bub) {
+    return Array.from(bub.children).find(el =>
+      !el.classList.contains("fp-v45-sender-lbl") &&
+      !el.classList.contains("fp-v47-reply-quote") &&
+      !el.classList.contains("fp-v47-react-strip") &&
+      !el.classList.contains("fp-v47-react-picker") &&
+      !el.classList.contains("fp-ph-bmeta")
+    ) || null;
+  }
+
+  function syncReplyBannerUI() {
+    const bar = document.getElementById("fpV47ReplyBar");
+    if (!bar) return;
+    if (!replyDraft) {
+      bar.classList.remove("show");
+      bar.innerHTML = "";
+      return;
+    }
+    bar.classList.add("show");
+    bar.innerHTML = `
+      <div class="fp-v47-rbar-txt">
+        <strong>↩ ${esc(replyDraft.author)}</strong>
+        <span>${esc(replyDraft.preview)}</span>
+      </div>
+      <button type="button" class="fp-v47-rbar-close" id="fpV47CancelReplyBtn" aria-label="Cancel reply">✕</button>
+    `;
+    document.getElementById("fpV47CancelReplyBtn")?.addEventListener("click", () => {
+      replyDraft = null;
+      syncReplyBannerUI();
+    });
+  }
+
+  function startReplyToMessage(msg) {
+    if (!msg) return;
+    const raw = String(msg.text || "").replace(/^\[\[FP_REPLY:\{[\s\S]*?\}\]\]\s*/, "").trim();
+    let preview = "";
+    if (raw.includes("[[FP_MEDIA:{")) {
+      const nm = (raw.match(/"name"\s*:\s*"([^"]+)"/) || [])[1] || "Attachment";
+      const kd = (raw.match(/"kind"\s*:\s*"([^"]+)"/) || [])[1] || "image";
+      preview = `${kd === "audio" ? "🎙️" : (kd === "video" ? "🎬" : "🖼️")} ${nm}`;
+    } else if (/^\[\[FP_CROP:/.test(raw)) {
+      preview = "🌾 Crop Advisory Card";
+    } else if (/^\[\[FP_MANDI:/.test(raw)) {
+      preview = "📊 Live Mandi Card";
+    } else if (/^\[\[FP_SHARE:/.test(raw)) {
+      preview = "🎬 Shared Community Post";
+    } else {
+      preview = raw.slice(0, 78) || "Message";
+    }
+    replyDraft = {
+      id: msg.id,
+      author: msg.fromName || ("@" + (cleanH(msg.fromHandle) || "peer")),
+      preview: preview
+    };
+    syncReplyBannerUI();
+    document.getElementById("phMsgInput")?.focus();
+  }
+
+  function toggleReactionOnMessage(msg, emoji) {
+    const me = getMeClean();
+    if (!me || !msg || !msg.id) return;
+    const myH = me.username;
+    const curArr = (reactionsMap[msg.id] && reactionsMap[msg.id][emoji]) || [];
+    const willAdd = !curArr.includes(myH);
+
+    applyReactionState(msg.id, emoji, myH, willAdd);
+    openReactPickerFor = "";
+    renderAllBubbleReactions();
+
+    const sentWs = sendRealtimeBroadcast("dm_react", {
+      id: msg.id,
+      em: emoji,
+      by: myH,
+      on: willAdd
+    });
+
+    /* Lightweight Google Sheets control packet fallback if WebSocket is not active */
+    if (!sentWs && window.fpVadSambad && window.fpVadSambad.postGas) {
+      const activePeer = window._fpPeerHubApi?.getActivePeer();
+      if (activePeer) {
+        window.fpVadSambad.postGas({
+          action: "vs_dm_send",
+          id: "dm_ctl_" + Date.now().toString(36),
+          fromUid: me.uid,
+          fromHandle: myH,
+          fromName: me.name,
+          toUid: activePeer.uid || "",
+          toHandle: cleanH(activePeer.username),
+          toName: activePeer.name || activePeer.username,
+          text: `[[FP_CTL:${JSON.stringify({ op: "react", id: msg.id, em: emoji, by: myH, on: willAdd })}]]`
+        }, 9000);
+      }
+    }
+  }
+
+  function renderBubbleReactionStrip(bub, msg) {
+    const mid = msg.id;
+    const me = getMeClean();
+    const myH = me ? me.username : "";
+    const mapForMsg = reactionsMap[mid] || {};
+    const keys = Object.keys(mapForMsg).filter(k => Array.isArray(mapForMsg[k]) && mapForMsg[k].length > 0);
+
+    let strip = bub.querySelector(".fp-v47-react-strip");
+    if (!keys.length) {
+      if (strip) strip.remove();
+    } else {
+      if (!strip) {
+        strip = document.createElement("div");
+        strip.className = "fp-v47-react-strip";
+        const metaRow = bub.querySelector(".fp-ph-bmeta");
+        bub.insertBefore(strip, metaRow || null);
+      }
+      strip.innerHTML = keys.map(em => {
+        const list = mapForMsg[em];
+        const mineOn = myH && list.includes(myH);
+        return `<button type="button" class="fp-v47-rchip ${mineOn ? "on" : ""}" data-v47-rchip="${esc(em)}" title="${esc(list.map(h => "@" + h).join(", "))}">${em} <span>${list.length}</span></button>`;
+      }).join("");
+      strip.querySelectorAll("[data-v47-rchip]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          toggleReactionOnMessage(msg, btn.getAttribute("data-v47-rchip"));
+        });
+      });
+    }
+
+    let picker = bub.querySelector(".fp-v47-react-picker");
+    if (openReactPickerFor === mid) {
+      if (!picker) {
+        picker = document.createElement("div");
+        picker.className = "fp-v47-react-picker";
+        picker.innerHTML = QUICK_REACTIONS.map(em =>
+          `<button type="button" data-v47-pick="${em}">${em}</button>`
+        ).join("");
+        bub.appendChild(picker);
+        picker.querySelectorAll("[data-v47-pick]").forEach(b => {
+          b.addEventListener("click", e => {
+            e.stopPropagation();
+            toggleReactionOnMessage(msg, b.getAttribute("data-v47-pick"));
+          });
+        });
+      }
+    } else if (picker) {
+      picker.remove();
+    }
+  }
+
+  function renderAllBubbleReactions() {
+    const stream = document.getElementById("phMessagesStream");
+    if (!stream || !window._fpPeerHubApi) return;
+    const dms = window._fpPeerHubApi.getDms() || [];
+    const byId = {};
+    dms.forEach(m => { if (m && m.id) byId[m.id] = m; });
+    stream.querySelectorAll(".fp-ph-bubble[data-dm-id]").forEach(bub => {
+      const msg = byId[bub.getAttribute("data-dm-id")];
+      if (msg) renderBubbleReactionStrip(bub, msg);
+    });
+  }
+
+  function wireMobileSwipeToReply(bub, msg) {
+    if (bub._v47SwipeWired) return;
+    bub._v47SwipeWired = true;
+    let sx = 0, sy = 0, activeDrag = false;
+
+    bub.addEventListener("touchstart", e => {
+      if (!e.touches || e.touches.length !== 1) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      activeDrag = true;
+    }, { passive: true });
+
+    bub.addEventListener("touchmove", e => {
+      if (!activeDrag || !e.touches || !e.touches[0]) return;
+      const dx = e.touches[0].clientX - sx;
+      const dy = Math.abs(e.touches[0].clientY - sy);
+      if (dy > 26) {
+        activeDrag = false;
+        bub.style.transform = "";
+        return;
+      }
+      if (dx > 8 && dx < 72) {
+        bub.style.transform = `translateX(${Math.round(dx * 0.65)}px)`;
+      }
+    }, { passive: true });
+
+    const endTouch = e => {
+      if (!activeDrag) { bub.style.transform = ""; return; }
+      activeDrag = false;
+      const ex = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : sx;
+      const dx = ex - sx;
+      bub.style.transform = "";
+      if (dx >= 52) {
+        startReplyToMessage(msg);
+      }
+    };
+    bub.addEventListener("touchend", endTouch, { passive: true });
+    bub.addEventListener("touchcancel", () => { activeDrag = false; bub.style.transform = ""; }, { passive: true });
+  }
+
+  function healAndDecorateStreamBubbles() {
+    const stream = document.getElementById("phMessagesStream");
+    if (!stream || !window._fpPeerHubApi) return;
+
+    if (mergeChunksAndControlsInMemory() && window._fpPeerHubApi.refreshUI) {
+      window._fpPeerHubApi.refreshUI();
+      return;
+    }
+
+    const dms = window._fpPeerHubApi.getDms() || [];
+    const byId = {};
+    dms.forEach(m => { if (m && m.id) byId[m.id] = m; });
+    const hi = isHi();
+
+    stream.querySelectorAll(".fp-ph-bubble[data-dm-id]").forEach(bub => {
+      const mid = bub.getAttribute("data-dm-id");
+      const msg = byId[mid];
+      if (!msg) return;
+
+      const bodyNode = getBubbleContentNode(bub);
+      const raw = String(msg.text || "").trim();
+
+      /* A. Ensure Voice Notes & Salvaged Truncated/Base64 Cards Stay Intact Even After v45 Pass */
+      if (bodyNode) {
+        const mediaM = raw.match(COMPLETE_MEDIA_RE);
+        if (mediaM) {
+          let mMeta = {};
+          try { mMeta = JSON.parse(mediaM[1]); } catch (e) {}
+          if (mMeta.kind === "audio" && mMeta.src && !bodyNode.querySelector("audio")) {
+            const cap = (mediaM[2] || "").trim();
+            bodyNode.innerHTML = `
+              <div class="fp-v47-voice-card">
+                <div class="fp-v47-voice-hdr">🎙️ <span>${hi ? "फील्ड वॉइस नोट" : "Field Voice Note"}</span>${mMeta.dur ? `<small>0:${String(mMeta.dur).padStart(2, "0")}</small>` : ""}</div>
+                <audio class="fp-v47-audio-player" controls preload="metadata" src="${esc(mMeta.src)}"></audio>
+                ${cap ? `<div style="margin-top:5px;white-space:pre-wrap">${esc(cap)}</div>` : ""}
+              </div>`;
+          }
+        }
+
+        const isTruncMedia = raw.includes("[[FP_MEDIA:{") && !COMPLETE_MEDIA_RE.test(raw);
+        const visTxt = (bodyNode.textContent || "").trim();
+        const hasRichChild = Boolean(bodyNode.querySelector("img,video,audio,.fp-v45-filecard,.fp-v47-salvage-card,.dm-reel-card,.fp-ph-agcard"));
+        const isRawWall = !hasRichChild && (isTruncMedia || (visTxt.length > 240 && !/\s/.test(visTxt.slice(0, 200)) && RAW_B64_RE.test(visTxt.slice(0, 260))));
+
+        if (isRawWall) {
+          const fileName = (raw.match(/"name"\s*:\s*"([^"]+)"/) || [])[1] || "Shared_Photo.jpg";
+          const kind = (raw.match(/"kind"\s*:\s*"([^"]+)"/) || [])[1] || "image";
+          const salvagedSrc = isTruncMedia ? extractTruncatedDataImage(raw) : "";
+          bodyNode.innerHTML = `
+            <div class="fp-v47-salvage-card">
+              ${salvagedSrc
+                ? `<img class="fp-v47-salvage-img" src="${esc(salvagedSrc)}" alt="${esc(fileName)}">`
+                : `<div class="fp-v47-salvage-fallback">${kind === "video" ? "🎬" : "🖼️"} <strong>${esc(fileName)}</strong></div>`}
+              <div class="fp-v47-salvage-badge">
+                <span>🖼️ ${esc(fileName)}</span>
+                <small>${salvagedSrc ? (hi ? "प्रीव्यू रिकवर किया गया" : "Preview recovered") : (hi ? "बड़ी फ़ाइल क्लिप हुई" : "Clipped in legacy sync")}</small>
+              </div>
+            </div>`;
+        }
+      }
+
+      /* B. Add Reply (↩) & Reaction (😊+) Triggers Into .fp-ph-bmeta */
+      const metaRow = bub.querySelector(".fp-ph-bmeta");
+      if (metaRow && !metaRow.querySelector(".fp-v47-qacts")) {
+        const qActs = document.createElement("span");
+        qActs.className = "fp-v47-qacts";
+        qActs.innerHTML = `
+          <button type="button" class="fp-v47-qbtn" data-v47-react-open="1" title="${hi ? "प्रतिक्रिया दें" : "React"}">😊+</button>
+          <button type="button" class="fp-v47-qbtn" data-v47-reply-btn="1" title="${hi ? "जवाब दें" : "Reply"}">↩</button>
+        `;
+        qActs.querySelector("[data-v47-react-open]")?.addEventListener("click", e => {
+          e.stopPropagation();
+          openReactPickerFor = (openReactPickerFor === mid) ? "" : mid;
+          renderAllBubbleReactions();
+        });
+        qActs.querySelector("[data-v47-reply-btn]")?.addEventListener("click", e => {
+          e.stopPropagation();
+          startReplyToMessage(msg);
+        });
+        metaRow.appendChild(qActs);
+      }
+
+      renderBubbleReactionStrip(bub, msg);
+      wireMobileSwipeToReply(bub, msg);
+    });
+  }
+
+  /* ---------------- 4. 1-Tap Field Voice Notes, Typing Broadcast & Desktop Drag-Drop ---------------- */
+  async function toggleFieldVoiceRecording() {
+    const hi = isHi();
+    const vBtn = document.getElementById("fpV47VoiceBtn");
+    const cBtn = document.getElementById("fpV47VoiceCancelBtn");
+    if (!vBtn) return;
+
+    if (voiceRecorder && voiceRecorder.state === "recording") {
+      voiceCancelled = false;
+      voiceRecorder.stop();
+      return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+      if (typeof showToast === "function") showToast(hi ? "इस ब्राउज़र में वॉइस रिकॉर्डिंग उपलब्ध नहीं है" : "Voice recording not supported in this browser");
+      return;
+    }
+
+    try {
+      voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      voiceChunks = [];
+      voiceCancelled = false;
+      const mimePref = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+      voiceRecorder = mimePref ? new MediaRecorder(voiceStream, { mimeType: mimePref }) : new MediaRecorder(voiceStream);
+      voiceStartMs = Date.now();
+
+      vBtn.classList.add("rec");
+      vBtn.textContent = "0:00";
+      if (cBtn) cBtn.style.display = "inline-flex";
+
+      voiceRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) voiceChunks.push(e.data); };
+      voiceRecorder.onstop = async () => {
+        clearInterval(voiceTimerInt);
+        vBtn.classList.remove("rec");
+        vBtn.textContent = "🎙️";
+        if (cBtn) cBtn.style.display = "none";
+        if (voiceStream) {
+          voiceStream.getTracks().forEach(t => t.stop());
+          voiceStream = null;
+        }
+        if (voiceCancelled) return;
+
+        const durSec = Math.max(1, Math.round((Date.now() - voiceStartMs) / 1000));
+        const actualMime = (voiceRecorder && voiceRecorder.mimeType) || "audio/webm";
+        const ext = actualMime.includes("mp4") ? "m4a" : "webm";
+        const blob = new Blob(voiceChunks, { type: actualMime });
+        if (blob.size < 350) return;
+
+        let audioUrl = "";
+        if (window.fpSupabaseMedia && window.fpSupabaseMedia.isReady && window.fpSupabaseMedia.isReady()) {
+          try {
+            if (typeof showToast === "function") showToast(hi ? "🎙️ वॉइस नोट अपलोड हो रहा है..." : "🎙️ Sending voice note...");
+            const up = await window.fpSupabaseMedia.uploadBlob(blob, "chat", `voice_${Date.now()}.${ext}`);
+            if (up && up.url) audioUrl = up.url;
+          } catch (e) {}
+        }
+        if (!audioUrl && blob.size <= 32000) {
+          audioUrl = await new Promise(res => {
+            const r = new FileReader();
+            r.onload = () => res(String(r.result || ""));
+            r.onerror = () => res("");
+            r.readAsDataURL(blob);
+          });
+        }
+
+        const peer = window._fpPeerHubApi && window._fpPeerHubApi.getActivePeer ? window._fpPeerHubApi.getActivePeer() : null;
+        if (peer && audioUrl && typeof window.fpSendDirectPayloadToPeer === "function") {
+          const meta = {
+            id: "v47a_" + Date.now().toString(36),
+            kind: "audio",
+            name: `VoiceNote_${durSec}s.${ext}`,
+            mime: actualMime,
+            size: blob.size,
+            dur: durSec,
+            src: audioUrl
+          };
+          window.fpSendDirectPayloadToPeer(peer, `[[FP_MEDIA:${JSON.stringify(meta)}]]`);
+        } else if (typeof showToast === "function") {
+          showToast(hi ? "लंबे वॉइस नोट के लिए Supabase HD क्लाउड सक्रिय करें (या 15s से छोटा क्लिप भेजें)" : "Keep voice note under 15s or enable Supabase HD Cloud");
+        }
+      };
+
+      voiceRecorder.start();
+      voiceTimerInt = setInterval(() => {
+        const sec = Math.max(0, Math.round((Date.now() - voiceStartMs) / 1000));
+        vBtn.textContent = `0:${String(sec).padStart(2, "0")}`;
+        if (sec >= 60 && voiceRecorder && voiceRecorder.state === "recording") {
+          voiceRecorder.stop();
+        }
+      }, 400);
+    } catch (err) {
+      if (typeof showToast === "function") showToast(hi ? "माइक्रोफ़ोन अनुमति दें" : "Please allow microphone access");
+    }
+  }
+
+  function enhanceComposerAndDropzoneV47() {
+    const form = document.getElementById("phComposerForm");
+    if (form && !form._v47ComposerWired) {
+      form._v47ComposerWired = true;
+      const hi = isHi();
+
+      /* Quoted Reply Bar */
+      if (!document.getElementById("fpV47ReplyBar")) {
+        const rBar = document.createElement("div");
+        rBar.id = "fpV47ReplyBar";
+        rBar.className = "fp-v47-reply-bar";
+        form.insertAdjacentElement("beforebegin", rBar);
+      }
+      syncReplyBannerUI();
+
+      /* Voice Note Recorder + Cancel Pill */
+      const sendBtn = form.querySelector(".fp-ph-sendbtn");
+      if (sendBtn && !form.querySelector("#fpV47VoiceBtn")) {
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.id = "fpV47VoiceCancelBtn";
+        cancelBtn.className = "fp-v47-vcancel";
+        cancelBtn.style.display = "none";
+        cancelBtn.title = hi ? "रिकॉर्डिंग रद्द करें" : "Cancel recording";
+        cancelBtn.textContent = "✕";
+        cancelBtn.addEventListener("click", () => {
+          if (voiceRecorder && voiceRecorder.state === "recording") {
+            voiceCancelled = true;
+            voiceRecorder.stop();
+          }
+        });
+
+        const vBtn = document.createElement("button");
+        vBtn.type = "button";
+        vBtn.id = "fpV47VoiceBtn";
+        vBtn.className = "fp-v47-voice-btn";
+        vBtn.title = hi ? "वॉइस नोट रिकॉर्ड करें" : "Record Field Voice Note";
+        vBtn.textContent = "🎙️";
+        vBtn.addEventListener("click", toggleFieldVoiceRecording);
+
+        form.insertBefore(cancelBtn, sendBtn);
+        form.insertBefore(vBtn, sendBtn);
+      }
+
+      /* Live Typing Indicator Emitter (throttled every 2s) */
+      const inp = document.getElementById("phMsgInput");
+      inp?.addEventListener("input", () => {
+        const now = Date.now();
+        if (now - lastTypingSentMs < 1900) return;
+        const me = getMeClean();
+        const peer = window._fpPeerHubApi?.getActivePeer();
+        if (!me || !peer || !inp.value.trim()) return;
+        lastTypingSentMs = now;
+        sendRealtimeBroadcast("dm_typing", {
+          fromHandle: me.username,
+          fromName: me.name,
+          toHandle: cleanH(peer.username)
+        });
+      });
+    }
+
+    /* Desktop Drag-and-Drop File & Photo Support on #phRightPaneHost */
+    const rHost = document.getElementById("phRightPaneHost");
+    if (rHost && !rHost._v47DropWired) {
+      rHost._v47DropWired = true;
+      rHost.addEventListener("dragover", e => {
+        e.preventDefault();
+        rHost.classList.add("fp-v47-dragover");
+      });
+      rHost.addEventListener("dragleave", e => {
+        if (!rHost.contains(e.relatedTarget)) rHost.classList.remove("fp-v47-dragover");
+      });
+      rHost.addEventListener("drop", e => {
+        e.preventDefault();
+        rHost.classList.remove("fp-v47-dragover");
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!f) return;
+        const isImg = String(f.type || "").startsWith("image/");
+        const isVid = String(f.type || "").startsWith("video/");
+        const targetId = isImg ? "phInpPhoto" : (isVid ? "phInpVideo" : "phInpFile");
+        const fileInp = document.getElementById(targetId);
+        if (fileInp && typeof DataTransfer !== "undefined") {
+          try {
+            const dt = new DataTransfer();
+            dt.items.add(f);
+            fileInp.files = dt.files;
+            fileInp.dispatchEvent(new Event("change", { bubbles: true }));
+          } catch (err) {}
+        }
+      });
+    }
+
+    updateRealtimeBadgeUI();
+  }
+
+  /* ---------------- 5. Adaptive Safe Fallback Photo Compressor (Never Slices at 45KB!) ---------------- */
+  function installSafeOfflinePhotoCompressor() {
+    document.addEventListener("change", e => {
+      const inp = e.target;
+      if (!inp || inp.id !== "phInpPhoto") return;
+      const sbReady = window.fpSupabaseMedia && window.fpSupabaseMedia.isReady && window.fpSupabaseMedia.isReady();
+      if (sbReady) return; // Full-HD Supabase CDN path active
+
+      const f = inp.files && inp.files[0];
+      if (!f || f.size <= 26000) return;
+
+      e.stopImmediatePropagation();
+      inp.value = "";
+
+      const u = URL.createObjectURL(f);
+      const im = new Image();
+      im.onload = () => {
+        URL.revokeObjectURL(u);
+        let maxSide = 680, q = 0.72, dataUrl = "";
+        const cv = document.createElement("canvas");
+        for (let step = 0; step < 6; step++) {
+          const sc = Math.min(1, maxSide / Math.max(1, im.naturalWidth, im.naturalHeight));
+          cv.width = Math.max(1, Math.round(im.naturalWidth * sc));
+          cv.height = Math.max(1, Math.round(im.naturalHeight * sc));
+          cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+          dataUrl = cv.toDataURL("image/jpeg", q);
+          if (dataUrl.length <= 30000) break; // Guaranteed < 45,000 char Apps Script limit!
+          maxSide = Math.round(maxSide * 0.78);
+          q = Math.max(0.38, q - 0.08);
+        }
+        const peer = window._fpPeerHubApi?.getActivePeer();
+        if (peer && dataUrl && typeof window.fpSendDirectPayloadToPeer === "function") {
+          const meta = {
+            id: "v47p_" + Date.now().toString(36),
+            kind: "image",
+            name: String(f.name || "photo.jpg").slice(0, 64),
+            mime: "image/jpeg",
+            size: f.size,
+            src: dataUrl
+          };
+          window.fpSendDirectPayloadToPeer(peer, `[[FP_MEDIA:${JSON.stringify(meta)}]]`);
+        }
+      };
+      im.src = u;
+    }, true);
+  }
+
+  /* ---------------- 6. Scoped rAF Modal Observer (Zero Feed/Crop Scroll Lag) ---------------- */
+  function attachScopedMessengerObserver() {
+    const modal = document.getElementById("fpPeerHubModal");
+    if (!modal || modalObserver) return;
+
+    let rafId = 0;
+    const schedulePass = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        hookOutgoingDmLifecycle();
+        if (!modal.classList.contains("open")) return;
+        enhanceComposerAndDropzoneV47();
+        healAndDecorateStreamBubbles();
+      });
+    };
+
+    modalObserver = new MutationObserver(schedulePass);
+    modalObserver.observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    schedulePass();
+  }
+
+  function bootV47() {
+    installSafeOfflinePhotoCompressor();
+    mergeChunksAndControlsInMemory();
+    hookOutgoingDmLifecycle();
+    attachScopedMessengerObserver();
+    setTimeout(connectSupabaseRealtimeWs, 650);
+
+    document.addEventListener("click", e => {
+      if (openReactPickerFor && !e.target.closest(".fp-v47-react-picker") && !e.target.closest("[data-v47-react-open]")) {
+        openReactPickerFor = "";
+        renderAllBubbleReactions();
+      }
+      if (e.target.closest("#topInboxBtn, #fpdInboxCard, [data-vf='inbox'], [data-open-dm]")) {
+        setTimeout(() => {
+          attachScopedMessengerObserver();
+          connectSupabaseRealtimeWs();
+          pullSupabaseRestHistory();
+        }, 40);
+      }
+    }, true);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        connectSupabaseRealtimeWs();
+      }
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV47, 175));
+  else setTimeout(bootV47, 175);
 })();

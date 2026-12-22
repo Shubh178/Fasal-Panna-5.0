@@ -971,6 +971,9 @@
     pendingImpressions = {};
     postGas({ action: "vs_engage", kind: "impressions_batch", impressions: batch });
   }
+  setInterval(() => {
+    if (document.visibilityState === "visible" && navigator.onLine) flushImpressionsBatch();
+  }, 18000);
 
   function buildSocialChipsHtml(socials, lightTheme) {
     if (!socials) return "";
@@ -3933,6 +3936,10 @@
   }
 
   function openMemberCard(uidOrHandle) {
+    if (typeof window._fpRenderRealtimeProfileV50 === "function") {
+      window._fpRenderRealtimeProfileV50(uidOrHandle);
+      return;
+    }
     const isHi = getLang() === "hi";
     const sample = findPeerByHandleOrUid(uidOrHandle);
     if (!sample) { openIdentityModal(); return; }
@@ -4136,9 +4143,16 @@
 
   function getVisiblePosts() {
     const curActiveCrop = (typeof cropId !== "undefined" && cropId) ? String(cropId).toLowerCase() : "";
+    const filterPeerObj = filterMemberUid ? findPeerByHandleOrUid(filterMemberUid) : null;
+    const filterHandle = filterPeerObj
+      ? normalizeHandle(filterPeerObj.username, filterPeerObj.name, filterPeerObj.uid)
+      : String(filterMemberUid || "").trim().toLowerCase().replace(/^@+/, "");
     const filtered = posts.filter(p => {
       if (!p || blockedUids.includes(p.uid)) return false;
-      if (filterMemberUid && p.uid !== filterMemberUid) return false;
+      if (filterMemberUid) {
+        const pH = normalizeHandle(p.username, p.authorName, p.uid);
+        if (p.uid !== filterMemberUid && (!filterHandle || pH !== filterHandle)) return false;
+      }
       if (activeFilter === "videos") return p.mediaType === "video";
       if (activeFilter === "pinned") return Boolean(engaged.pinned[p.id] || p.globalPinned);
       if (activeFilter === "all" && streamSubFilter !== "all") {
@@ -5218,6 +5232,31 @@
     openStepUpVerify: reason => openIdentityModal('security', reason),
     isVerified: () => isStage3Verified(profile),
     openMember: openMemberCard,
+    filterByMember: uidOrHandle => {
+      if (!isVadActive) activateVadSambad(true);
+      const peer = findPeerByHandleOrUid(uidOrHandle);
+      activeFilter = "all";
+      streamSubFilter = "all";
+      filterMemberUid = peer ? peer.uid : String(uidOrHandle || "");
+      deckIdx = 0;
+      renderFilterRail();
+      renderFeed();
+    },
+    setFollowState: (uid, isOn, redraw) => {
+      if (!uid) return;
+      engaged.followed[uid] = Boolean(isOn);
+      saveEngaged();
+      if (redraw && isVadActive) {
+        if (activeFilter === "peers") renderPeersDirectoryOnly();
+        else renderFeed();
+      }
+    },
+    blockMember: uid => {
+      if (!uid) return;
+      if (!blockedUids.includes(uid)) blockedUids.push(uid);
+      try { localStorage.setItem(VS_BLOCKED_KEY, JSON.stringify(blockedUids)); } catch (e) {}
+      if (isVadActive) renderFeed();
+    },
     openComposerWithPreset: (mode, preset) => {
       if (!isVadActive) activateVadSambad(true);
       setTimeout(() => openComposeModal(mode || "text", preset || {}), 60);

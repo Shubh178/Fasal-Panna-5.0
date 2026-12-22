@@ -179,6 +179,7 @@
       renderRealtimeHubList();
     }
   }
+  window.fpPushLiveNotification = pushRealtimeNotification;
 
   if (bc) {
     bc.onmessage = ev => {
@@ -8661,6 +8662,35 @@ do $$
 begin
   alter publication supabase_realtime add table public.fp_direct_messages;
 exception when duplicate_object then null;
+end $$;
+
+create table if not exists public.fp_social_follows (
+  follower_handle text not null,
+  follower_uid text,
+  follower_name text,
+  follower_avatar text,
+  follower_role text,
+  target_handle text not null,
+  target_uid text,
+  created_at timestamptz default now(),
+  primary key (follower_handle, target_handle)
+);
+
+create index if not exists idx_fp_follows_target
+  on public.fp_social_follows (target_handle, created_at desc);
+
+create index if not exists idx_fp_follows_follower
+  on public.fp_social_follows (follower_handle, created_at desc);
+
+alter table public.fp_social_follows enable row level security;
+
+drop policy if exists "fp_follows_public_rw" on public.fp_social_follows;
+create policy "fp_follows_public_rw" on public.fp_social_follows for all to public using (true) with check (true);
+
+do $$
+begin
+  alter publication supabase_realtime add table public.fp_social_follows;
+exception when duplicate_object then null;
 end $$;`;
 
   const HANDLE_ALIASES = {
@@ -13597,4 +13627,1326 @@ end $$;`;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV49, 190));
   else setTimeout(bootV49, 190);
+})();
+
+/* =======================================================================
+   FASAL PANNA v50.0 — REAL-TIME MEMBER PROFILE, TRUE WEBSOCKET PRESENCE,
+   2-WAY CLOUD FOLLOWERS GRAPH & INLINE LIVE ACTIVITY STREAM
+   ======================================================================= */
+(function initFasalPannaV50RealtimeProfileAndSocialGraph() {
+  const GRAPH_CACHE_KEY = "fp_social_graph_v50";
+  const PRESENCE_KEY    = "fp_presence_map_v50";
+  const ENGAGE_KEY      = "fp_vs_engaged_v18";
+  const SB_CFG_KEY      = "fp_supabase_cfg_v42";
+
+  const ROLE_META = {
+    farmer:  { icon: "🌾", en: "Farmer",        hi: "किसान" },
+    expert:  { icon: "🔬", en: "Agronomist",    hi: "कृषि विशेषज्ञ" },
+    student: { icon: "🎓", en: "Agri Student",  hi: "कृषि छात्र" },
+    dealer:  { icon: "🏪", en: "Agri Supplier", hi: "कृषि विक्रेता" },
+    user:    { icon: "🌱", en: "Member",        hi: "सदस्य" }
+  };
+
+  /* edgesMap key: "followerHandle->targetHandle" */
+  let edgesMap         = {};
+  let presenceByHandle = {}; // handle -> { ts, vertical, uid, name }
+  let activeProfHandle = "";
+  let activeProfTab    = "posts"; // "posts" | "answers" | "pulse" | "network"
+  let activeNetSub     = "followers"; // "followers" | "following"
+  let showBreakdown    = false;
+
+  let socSocket        = null;
+  let socJoined        = false;
+  let socRef           = 1;
+  let socHbTimer       = null;
+  let socPresenceTimer = null;
+  let sbFollowsReady   = "unknown"; // "unknown" | "ready" | "missing"
+  let renderingV50Card = false;
+
+  const socBc = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("fp_social_v50") : null;
+
+  try { edgesMap = JSON.parse(localStorage.getItem(GRAPH_CACHE_KEY) || "{}") || {}; } catch (e) { edgesMap = {}; }
+  try { presenceByHandle = JSON.parse(localStorage.getItem(PRESENCE_KEY) || "{}") || {}; } catch (e) { presenceByHandle = {}; }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    if (window.fpIndicLang && window.fpIndicLang.getMeta) {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function cleanH(raw, fallbackName, uidHint) {
+    let h = String(raw || "").replace(/^['@]+/, "").trim().toLowerCase();
+    if (!h && window.fpVadSambad && window.fpVadSambad.normalizeHandle) {
+      h = window.fpVadSambad.normalizeHandle("", fallbackName || "", uidHint || "");
+    }
+    return String(h || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9._]+/g, ".")
+      .replace(/\.{2,}/g, ".")
+      .replace(/^[._]+|[._]+$/g, "");
+  }
+
+  function getMe() {
+    const p = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    if (!p || !p.name) return null;
+    return Object.assign({}, p, { username: cleanH(p.username, p.name, p.uid) });
+  }
+
+  function parseAnyTsMs(raw) {
+    if (typeof raw === "number" && raw > 1000000000000) return raw;
+    const s = String(raw || "").trim();
+    if (!s) return 0;
+    const iso = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s) ? (s.replace(" ", "T") + "+05:30") : s;
+    const t = Date.parse(iso);
+    return isNaN(t) ? 0 : t;
+  }
+
+  function fmtRelAgo(tsMs, hi) {
+    if (!tsMs || tsMs <= 0) return "";
+    const sec = Math.max(1, Math.round((Date.now() - tsMs) / 1000));
+    if (sec < 60) return hi ? "अभी" : "Just now";
+    const m = Math.floor(sec / 60);
+    if (m < 60) return hi ? `${m} मि॰ पहले` : `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return hi ? `${h} घं॰ पहले` : `${h}h ago`;
+    const d = Math.floor(h / 24);
+    if (d < 30) return hi ? `${d} दिन पहले` : `${d}d ago`;
+    const dt = new Date(tsMs);
+    const mos = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return `${dt.getDate()} ${mos[dt.getMonth()]}`;
+  }
+
+  function fmtNum(n) {
+    const v = Number(n || 0);
+    if (v >= 100000) return (v / 100000).toFixed(1).replace(/\.0$/, "") + "L";
+    if (v >= 1000) return (v / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+    return String(v);
+  }
+
+  function getSbCfg() {
+    if (window.fpSupabaseMedia && typeof window.fpSupabaseMedia.getConfig === "function") {
+      const c = window.fpSupabaseMedia.getConfig();
+      if (c && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(c.url || "") && String(c.anonKey || "").length > 15) return c;
+    }
+    try {
+      const s = JSON.parse(localStorage.getItem(SB_CFG_KEY) || "null");
+      if (s && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(s.url || "") && String(s.anonKey || "").length > 15) return s;
+    } catch (e) {}
+    return null;
+  }
+
+  function sbHeaders(cfg, extra) {
+    const h = Object.assign({ "apikey": cfg.anonKey, "Content-Type": "application/json" }, extra || {});
+    if (String(cfg.anonKey).startsWith("eyJ")) h["Authorization"] = "Bearer " + cfg.anonKey;
+    return h;
+  }
+
+  function saveGraphCache() {
+    try { localStorage.setItem(GRAPH_CACHE_KEY, JSON.stringify(edgesMap)); } catch (e) {}
+  }
+
+  /* ---------------- 1. Bidirectional Follow Graph & In-Memory Sync ---------------- */
+  function migrateLocalEngagedFollows() {
+    const me = getMe();
+    if (!me || !me.username) return;
+    const peers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
+    let eng = {};
+    try { eng = JSON.parse(localStorage.getItem(ENGAGE_KEY) || "{}") || {}; } catch (e) {}
+    const folMap = eng.followed || {};
+    let changed = false;
+
+    Object.keys(folMap).forEach(uid => {
+      if (!folMap[uid]) return;
+      const target = peers.find(p => p && p.uid === uid);
+      if (!target) return;
+      const tH = cleanH(target.username, target.name, target.uid);
+      if (!tH || tH === me.username) return;
+      const k = `${me.username}->${tH}`;
+      if (!edgesMap[k]) {
+        edgesMap[k] = {
+          followerHandle: me.username,
+          followerUid: me.uid || "",
+          followerName: me.name,
+          followerAvatar: me.avatar || "./icon-192.png",
+          followerRole: me.role || "farmer",
+          targetHandle: tH,
+          targetUid: target.uid || "",
+          ts: Date.now()
+        };
+        changed = true;
+      }
+    });
+    if (changed) saveGraphCache();
+  }
+
+  function syncLegacyEngagedStorageForMe(redrawFeed) {
+    const me = getMe();
+    if (!me || !me.username) return;
+    const peers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
+    let eng = {};
+    try { eng = JSON.parse(localStorage.getItem(ENGAGE_KEY) || "{}") || {}; } catch (e) {}
+    if (!eng.followed) eng.followed = {};
+
+    const myFollowingHandles = new Set(
+      Object.values(edgesMap)
+        .filter(e => e && e.followerHandle === me.username)
+        .map(e => e.targetHandle)
+    );
+    let lastUid = "";
+    peers.forEach(p => {
+      if (!p || !p.uid) return;
+      const h = cleanH(p.username, p.name, p.uid);
+      if (h) {
+        const isOn = myFollowingHandles.has(h);
+        eng.followed[p.uid] = isOn;
+        lastUid = p.uid;
+        if (window.fpVadSambad && typeof window.fpVadSambad.setFollowState === "function") {
+          window.fpVadSambad.setFollowState(p.uid, isOn, false);
+        }
+      }
+    });
+    try { localStorage.setItem(ENGAGE_KEY, JSON.stringify(eng)); } catch (e) {}
+    if (redrawFeed && lastUid && window.fpVadSambad && typeof window.fpVadSambad.setFollowState === "function") {
+      window.fpVadSambad.setFollowState(lastUid, Boolean(eng.followed[lastUid]), true);
+    }
+  }
+
+  function getFollowersOf(handle) {
+    const h = cleanH(handle);
+    return Object.values(edgesMap)
+      .filter(e => e && e.targetHandle === h && e.followerHandle !== h)
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  }
+
+  function getFollowingOf(handle) {
+    const h = cleanH(handle);
+    return Object.values(edgesMap)
+      .filter(e => e && e.followerHandle === h && e.targetHandle !== h)
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  }
+
+  function isFollowingHandle(followerH, targetH) {
+    const f = cleanH(followerH), t = cleanH(targetH);
+    if (!f || !t) return false;
+    return Boolean(edgesMap[`${f}->${t}`]);
+  }
+
+  window._fpIsFollowedConn = function(uidOrHandle) {
+    const me = getMe();
+    if (!me) return false;
+    const peers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
+    const hit = peers.find(p => p && (p.uid === uidOrHandle || cleanH(p.username, p.name, p.uid) === cleanH(uidOrHandle)));
+    const tH = hit ? cleanH(hit.username, hit.name, hit.uid) : cleanH(uidOrHandle);
+    return isFollowingHandle(me.username, tH);
+  };
+
+  window.fpSocialGraphV50 = {
+    getFollowersCount: h => getFollowersOf(h).length,
+    getFollowingCount: h => getFollowingOf(h).length,
+    isLiveHandle: h => {
+      const clean = cleanH(h);
+      const me = getMe();
+      if (me && me.username === clean) return true;
+      const rec = presenceByHandle[clean];
+      return Boolean(rec && (Date.now() - rec.ts) < 75000);
+    }
+  };
+
+  async function ensureSbFollowsTable(cfg) {
+    if (!cfg || sbFollowsReady !== "unknown") return sbFollowsReady === "ready";
+    try {
+      const r = await fetch(`${cfg.url}/rest/v1/fp_social_follows?select=follower_handle&limit=1`, {
+        method: "GET", headers: sbHeaders(cfg)
+      });
+      sbFollowsReady = r.ok ? "ready" : "missing";
+    } catch (e) { sbFollowsReady = "missing"; }
+    return sbFollowsReady === "ready";
+  }
+
+  async function pullCloudFollowGraph() {
+    const cfg = getSbCfg();
+    if (!cfg || !(await ensureSbFollowsTable(cfg))) return;
+    try {
+      const r = await fetch(`${cfg.url}/rest/v1/fp_social_follows?select=*&order=created_at.desc&limit=1500`, {
+        method: "GET", headers: sbHeaders(cfg)
+      });
+      if (!r.ok) return;
+      const rows = await r.json();
+      if (!Array.isArray(rows)) return;
+      const next = {};
+      rows.forEach(row => {
+        const fH = cleanH(row.follower_handle);
+        const tH = cleanH(row.target_handle);
+        if (!fH || !tH || fH === tH) return;
+        next[`${fH}->${tH}`] = {
+          followerHandle: fH,
+          followerUid: row.follower_uid || "",
+          followerName: row.follower_name || ("@" + fH),
+          followerAvatar: row.follower_avatar || "./icon-192.png",
+          followerRole: row.follower_role || "farmer",
+          targetHandle: tH,
+          targetUid: row.target_uid || "",
+          ts: parseAnyTsMs(row.created_at) || Date.now()
+        };
+      });
+      edgesMap = next;
+      saveGraphCache();
+      syncLegacyEngagedStorageForMe(false);
+      decorateDirectoryAndRailPresence();
+      refreshOpenProfileIfNeeded();
+    } catch (e) {}
+  }
+
+  async function setFollowRelationship(targetPeer, shouldFollow, redrawFeed) {
+    const me = getMe();
+    if (!me || !me.username) {
+      document.getElementById("vsMemberSheet")?.classList.remove("open");
+      window.fpVadSambad?.openIdentity("profile");
+      if (typeof showToast === "function") showToast(isHi() ? "जुड़ने हेतु पहले अपना @username चुनें" : "Claim your @username first to follow peers");
+      return;
+    }
+    const tH = cleanH(targetPeer.username, targetPeer.name, targetPeer.uid);
+    if (!tH || tH === me.username) return;
+    const key = `${me.username}->${tH}`;
+
+    if (shouldFollow) {
+      edgesMap[key] = {
+        followerHandle: me.username,
+        followerUid: me.uid || "",
+        followerName: me.name,
+        followerAvatar: (me.avatar && me.avatar.length < 24000) ? me.avatar : "./icon-192.png",
+        followerRole: me.role || "farmer",
+        targetHandle: tH,
+        targetUid: targetPeer.uid || "",
+        ts: Date.now()
+      };
+    } else {
+      delete edgesMap[key];
+    }
+    saveGraphCache();
+    syncLegacyEngagedStorageForMe(Boolean(redrawFeed));
+    decorateDirectoryAndRailPresence();
+
+    const pkt = {
+      op: shouldFollow ? "follow" : "unfollow",
+      edge: edgesMap[key] || { followerHandle: me.username, followerUid: me.uid || "", followerName: me.name, targetHandle: tH, targetUid: targetPeer.uid || "" }
+    };
+    sendSocialWsBroadcast("social_follow", pkt);
+    if (socBc) { try { socBc.postMessage(pkt); } catch (e) {} }
+
+    refreshOpenProfileIfNeeded();
+
+    /* Persist permanently to Supabase REST */
+    const cfg = getSbCfg();
+    if (cfg && (await ensureSbFollowsTable(cfg))) {
+      try {
+        if (shouldFollow) {
+          const e = edgesMap[key];
+          await fetch(`${cfg.url}/rest/v1/fp_social_follows`, {
+            method: "POST",
+            headers: sbHeaders(cfg, { "Prefer": "resolution=merge-duplicates,return=minimal" }),
+            body: JSON.stringify({
+              follower_handle: e.followerHandle,
+              follower_uid: e.followerUid,
+              follower_name: e.followerName,
+              follower_avatar: e.followerAvatar,
+              follower_role: e.followerRole,
+              target_handle: e.targetHandle,
+              target_uid: e.targetUid
+            })
+          });
+        } else {
+          await fetch(`${cfg.url}/rest/v1/fp_social_follows?follower_handle=eq.${encodeURIComponent(me.username)}&target_handle=eq.${encodeURIComponent(tH)}`, {
+            method: "DELETE",
+            headers: sbHeaders(cfg)
+          });
+        }
+      } catch (e) {}
+    }
+
+    /* Backup Analytics Event Beacon to Google Sheets */
+    if (window.fpVadSambad && window.fpVadSambad.postGas) {
+      window.fpVadSambad.postGas({
+        action: "track",
+        deviceId: me.uid || "web",
+        sessionId: "soc_v50",
+        events: [{ e: shouldFollow ? "vs_follow" : "vs_unfollow", card: `${me.username}->${tH}`, q: me.name }]
+      }, 7000);
+    }
+  }
+
+  /* ---------------- 2. True Live WebSocket Presence & Real-Time Follower Bell ---------------- */
+  function sendSocialWsBroadcast(eventName, payload) {
+    if (!socSocket || socSocket.readyState !== 1 || !socJoined) return false;
+    try {
+      socSocket.send(JSON.stringify({
+        topic: "realtime:fp_community_social_v50",
+        event: "broadcast",
+        payload: { type: "broadcast", event: eventName, payload: payload },
+        ref: String(++socRef)
+      }));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function broadcastMyPresenceNow() {
+    if (document.visibilityState !== "visible") return;
+    const me = getMe();
+    if (!me || !me.username) return;
+    const vert = document.body.getAttribute("data-vertical") || "vad";
+    const info = { handle: me.username, uid: me.uid || "", name: me.name, vertical: vert, ts: Date.now() };
+    presenceByHandle[me.username] = info;
+    sendSocialWsBroadcast("social_presence", info);
+  }
+
+  function recordPeerPresence(info) {
+    if (!info || !info.handle) return;
+    const h = cleanH(info.handle);
+    if (!h) return;
+    presenceByHandle[h] = {
+      handle: h,
+      uid: info.uid || "",
+      name: info.name || "",
+      vertical: info.vertical || "vad",
+      ts: Date.now()
+    };
+    try { localStorage.setItem(PRESENCE_KEY, JSON.stringify(presenceByHandle)); } catch (e) {}
+    decorateDirectoryAndRailPresence();
+    if (activeProfHandle === h) refreshOpenProfileIfNeeded();
+  }
+
+  function notifyIncomingFollowLive(edge) {
+    const me = getMe();
+    if (!me || !edge || cleanH(edge.targetHandle) !== me.username || cleanH(edge.followerHandle) === me.username) return;
+    const fH = cleanH(edge.followerHandle);
+    const fName = edge.followerName || ("@" + fH);
+
+    if (typeof window.fpPushLiveNotification === "function") {
+      window.fpPushLiveNotification({
+        id: `rtn_fol_${fH}_${Math.floor(Date.now() / 60000)}`,
+        kind: "follow",
+        icon: "🤝",
+        actorUid: edge.followerUid || fH,
+        actorName: `${fName} (@${fH})`,
+        actorRole: edge.followerRole || "Community",
+        actorAvatar: edge.followerAvatar || "./icon-192.png",
+        en: "started following you on Fasal Panna Community.",
+        hi: "फ़सल पन्ना समुदाय पर आपसे जुड़ गए हैं।"
+      }, true, true);
+      return;
+    }
+
+    const bar = document.getElementById("fpRtToast");
+    const hi = isHi();
+    if (bar) {
+      document.getElementById("fpRtToastImg").src = edge.followerAvatar || "./icon-192.png";
+      document.getElementById("fpRtToastMsg").innerHTML = `🤝 <b>${esc(fName)} (@${esc(fH)})</b> ${hi ? "अब आपसे जुड़ गए हैं!" : "started following you!"}`;
+      const btn = document.getElementById("fpRtToastBtn");
+      btn.textContent = hi ? "प्रोफ़ाइल देखें →" : "View Profile →";
+      btn.onclick = () => {
+        bar.classList.remove("show");
+        renderRealtimeProfileModal(fH);
+      };
+      bar.classList.add("show");
+      setTimeout(() => bar.classList.remove("show"), 5800);
+    }
+  }
+
+  async function connectSocialRealtimeSocket() {
+    const cfg = getSbCfg();
+    if (!cfg || typeof WebSocket === "undefined" || !navigator.onLine) return;
+    if (socSocket && (socSocket.readyState === 0 || socSocket.readyState === 1)) return;
+
+    const tableReady = await ensureSbFollowsTable(cfg);
+    if (socSocket && (socSocket.readyState === 0 || socSocket.readyState === 1)) return;
+
+    const wsUrl = `${cfg.url.replace(/^http/i, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.anonKey)}&vsn=1.0.0`;
+    try { socSocket = new WebSocket(wsUrl); } catch (e) { return; }
+
+    socSocket.onopen = () => {
+      const joinConfig = {
+        broadcast: { ack: false, self: false },
+        presence: { key: "" }
+      };
+      if (tableReady) {
+        joinConfig.postgres_changes = [{ event: "*", schema: "public", table: "fp_social_follows" }];
+      }
+      const joinPayload = { config: joinConfig };
+      if (String(cfg.anonKey).startsWith("eyJ")) joinPayload.access_token = cfg.anonKey;
+      socSocket.send(JSON.stringify({
+        topic: "realtime:fp_community_social_v50",
+        event: "phx_join",
+        payload: joinPayload,
+        ref: String(++socRef)
+      }));
+
+      clearInterval(socHbTimer);
+      socHbTimer = setInterval(() => {
+        if (socSocket && socSocket.readyState === 1) {
+          socSocket.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++socRef) }));
+        }
+      }, 25000);
+
+      clearInterval(socPresenceTimer);
+      socPresenceTimer = setInterval(broadcastMyPresenceNow, 25000);
+    };
+
+    socSocket.onmessage = ev => {
+      let pkt = null;
+      try { pkt = JSON.parse(ev.data); } catch (e) {}
+      if (!pkt) return;
+
+      if (pkt.event === "phx_reply" && pkt.topic === "realtime:fp_community_social_v50" && pkt.payload?.status === "ok") {
+        socJoined = true;
+        broadcastMyPresenceNow();
+        sendSocialWsBroadcast("presence_who", { targetHandle: "" });
+        if (tableReady) pullCloudFollowGraph();
+        return;
+      }
+
+      if (pkt.event === "broadcast" && pkt.payload) {
+        const bEv = pkt.payload.event;
+        const data = pkt.payload.payload;
+        if (bEv === "social_presence" && data) {
+          recordPeerPresence(data);
+        } else if (bEv === "presence_who" && data) {
+          const me = getMe();
+          if (me && (!data.targetHandle || cleanH(data.targetHandle) === me.username)) {
+            broadcastMyPresenceNow();
+          }
+        } else if (bEv === "social_follow" && data && data.edge) {
+          const e = data.edge;
+          const k = `${cleanH(e.followerHandle)}->${cleanH(e.targetHandle)}`;
+          if (data.op === "follow") {
+            edgesMap[k] = Object.assign({ ts: Date.now() }, e);
+            notifyIncomingFollowLive(e);
+          } else {
+            delete edgesMap[k];
+          }
+          saveGraphCache();
+          syncLegacyEngagedStorageForMe(false);
+          decorateDirectoryAndRailPresence();
+          refreshOpenProfileIfNeeded();
+        }
+        return;
+      }
+
+      if (pkt.event === "postgres_changes" && pkt.payload?.data) {
+        pullCloudFollowGraph();
+      }
+    };
+
+    socSocket.onclose = () => {
+      socJoined = false;
+      clearInterval(socHbTimer);
+      setTimeout(() => {
+        if (document.visibilityState === "visible" && navigator.onLine) connectSocialRealtimeSocket();
+      }, 5000);
+    };
+    socSocket.onerror = () => { try { socSocket.close(); } catch (e) {} };
+  }
+
+  if (socBc) {
+    socBc.onmessage = ev => {
+      const d = ev.data;
+      if (!d || !d.edge) return;
+      const k = `${cleanH(d.edge.followerHandle)}->${cleanH(d.edge.targetHandle)}`;
+      if (d.op === "follow") edgesMap[k] = d.edge;
+      else delete edgesMap[k];
+      saveGraphCache();
+      syncLegacyEngagedStorageForMe(true);
+      decorateDirectoryAndRailPresence();
+      refreshOpenProfileIfNeeded();
+    };
+  }
+
+  /* ---------------- 3. Complete Real-Time Activity & Reputation Aggregator ---------------- */
+  function computeLastSeenAndState(handle, uid, isMe) {
+    const me = getMe();
+    const self = isMe || Boolean(me && ((handle && me.username === handle) || (uid && me.uid === uid)));
+    const liveRec = presenceByHandle[handle];
+    if (self || (liveRec && (Date.now() - liveRec.ts) < 75000)) {
+      return { state: "live", lastMs: Date.now(), vertical: self ? (document.body.getAttribute("data-vertical") || "vad") : (liveRec?.vertical || "vad") };
+    }
+
+    let lastMs = (liveRec && liveRec.ts) ? liveRec.ts : 0;
+    const bump = ms => { if (ms > lastMs) lastMs = ms; };
+    const allPosts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+    allPosts.forEach(p => {
+      if (!p) return;
+      const pH = cleanH(p.username, p.authorName, p.uid);
+      if (!String(p.id || "").startsWith("vs_seed_") && ((handle && pH === handle) || (uid && p.uid === uid))) {
+        bump(parseAnyTsMs(p.updatedAt || p.createdAt));
+      }
+      (p.comments || []).forEach(c => {
+        if (!c || String(c.id || "").startsWith("vsc_seed_")) return;
+        const cH = cleanH(c.username, c.authorName, c.uid);
+        if ((handle && cH === handle) || (uid && c.uid === uid)) bump(parseAnyTsMs(c.createdAt));
+      });
+    });
+
+    getFollowingOf(handle).forEach(f => bump(f.ts || 0));
+    if (lastMs > 0) {
+      const ageMin = (Date.now() - lastMs) / 60000;
+      return { state: ageMin <= 60 ? "recent" : "offline", lastMs: lastMs, vertical: "vad" };
+    }
+    return { state: "neutral", lastMs: 0, vertical: "vad" };
+  }
+
+  function aggregateMemberIntelligence(peer) {
+    const hi = isHi();
+    const me = getMe();
+    const handle = cleanH(peer.username, peer.name, peer.uid);
+    const uid = peer.uid || "";
+    const isMe = Boolean(me && ((handle && me.username === handle) || (uid && me.uid === uid)));
+
+    const allPosts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+    const matchesMember = (itemUid, itemHandle, itemName) => {
+      const iH = cleanH(itemHandle, itemName, itemUid);
+      if (handle && iH && iH === handle) return true;
+      return Boolean(uid && itemUid && itemUid === uid);
+    };
+
+    const authoredPosts = [];
+    const authoredAnswers = [];
+    const activeCropSet = new Set();
+    const pulseEvents = [];
+
+    String(peer.crops || "").split(",").map(s => s.trim()).filter(Boolean).forEach(c => activeCropSet.add(c));
+
+    let postLikes = 0, postViews = 0, postReactions = 0, reelsCount = 0;
+    let answerLikes = 0, verifiedSolutions = 0;
+    let lastActivityMs = 0;
+    const bumpTs = ms => { if (ms > lastActivityMs) lastActivityMs = ms; };
+
+    allPosts.forEach(p => {
+      if (!p) return;
+      const pText = (p.text && typeof p.text === "object") ? (hi ? (p.text.hi || p.text.en) : (p.text.en || p.text.hi)) : String(p.text || "");
+      const pTs = parseAnyTsMs(p.updatedAt || p.createdAt);
+
+      if (matchesMember(p.uid, p.username, p.authorName)) {
+        authoredPosts.push({ post: p, text: pText, tsMs: pTs });
+        if (!String(p.id || "").startsWith("vs_seed_")) bumpTs(pTs);
+        if (p.cropTag) activeCropSet.add(p.cropTag);
+        if (p.mediaType === "video") reelsCount++;
+        postLikes += Number(p.likes || 0);
+        postViews += Number(p.impressions || 0);
+        if (p.reactions) {
+          postReactions += Number(p.reactions.field || 0) + Number(p.reactions.fire || 0) + Number(p.reactions.clap || 0);
+        }
+        pulseEvents.push({
+          tsMs: pTs,
+          icon: p.mediaType === "video" ? "🎬" : (p.poll ? "📊" : "📝"),
+          title: p.mediaType === "video" ? (hi ? "रील साझा की" : "Published a Reel") : (p.poll ? (hi ? "लाइव पोल शुरू किया" : "Started a Live Poll") : (hi ? "पोस्ट साझा की" : "Published a Post")),
+          snippet: pText.slice(0, 110),
+          postId: p.id,
+          isReel: p.mediaType === "video"
+        });
+      }
+
+      (p.comments || []).forEach(c => {
+        if (!c) return;
+        if (matchesMember(c.uid, c.username, c.authorName)) {
+          const cTs = parseAnyTsMs(c.createdAt);
+          if (!String(c.id || "").startsWith("vsc_seed_")) bumpTs(cTs);
+          if (p.cropTag) activeCropSet.add(p.cropTag);
+          const cLikes = Number(c.likes || 0);
+          answerLikes += cLikes;
+          if (c.isSolution) verifiedSolutions++;
+          authoredAnswers.push({
+            comment: c,
+            parentPost: p,
+            parentTitle: pText.slice(0, 85),
+            tsMs: cTs
+          });
+          pulseEvents.push({
+            tsMs: cTs,
+            icon: c.isSolution ? "✅" : "💬",
+            title: c.isSolution
+              ? (hi ? `प्रमाणित समाधान दिया (@${cleanH(p.username, p.authorName, p.uid)})` : `Marked Verified Solution on @${cleanH(p.username, p.authorName, p.uid)}'s post`)
+              : (hi ? `@${cleanH(p.username, p.authorName, p.uid)} के संवाद पर जवाब दिया` : `Answered @${cleanH(p.username, p.authorName, p.uid)}`),
+            snippet: String(c.text || "").slice(0, 110),
+            postId: p.id,
+            openThread: true
+          });
+        }
+      });
+    });
+
+    (window._vsRemoteWaves || []).forEach(w => {
+      if (!w) return;
+      const wTs = parseAnyTsMs(w.ts);
+      if (uid && w.fromUid === uid) {
+        bumpTs(wTs);
+        pulseEvents.push({
+          tsMs: wTs,
+          icon: "👋",
+          title: hi ? `${w.toName || "साथी"} को नमस्ते भेजा` : `Waved Namaste to ${w.toName || "a peer"}`,
+          snippet: w.note || ""
+        });
+      }
+    });
+
+    const dms = (window._fpPeerHubApi && window._fpPeerHubApi.getDms) ? window._fpPeerHubApi.getDms() : [];
+    dms.forEach(m => {
+      if (!m || m.id === "dm_welcome_1") return;
+      if (cleanH(m.fromHandle) === handle) bumpTs(parseAnyTsMs(m.createdAt));
+    });
+
+    const followers = getFollowersOf(handle);
+    const following = getFollowingOf(handle);
+    following.forEach(f => bumpTs(f.ts || 0));
+    followers.slice(0, 10).forEach(f => {
+      pulseEvents.push({
+        tsMs: f.ts || 0,
+        icon: "🤝",
+        title: hi ? `${f.followerName} (@${f.followerHandle}) जुड़े` : `Followed by ${f.followerName} (@${f.followerHandle})`,
+        snippet: "",
+        peerHandle: f.followerHandle
+      });
+    });
+
+    authoredPosts.sort((a, b) => b.tsMs - a.tsMs);
+    authoredAnswers.sort((a, b) => b.tsMs - a.tsMs);
+    pulseEvents.sort((a, b) => b.tsMs - a.tsMs);
+
+    /* Truthful 3-Tier Presence Evaluation */
+    const liveRec = presenceByHandle[handle];
+    if (liveRec && liveRec.ts) bumpTs(liveRec.ts);
+    const isLiveSocket = isMe || Boolean(liveRec && (Date.now() - liveRec.ts) < 75000);
+
+    let presenceState = "neutral"; // "live" | "recent" | "neutral"
+    let presenceLabel = "";
+    if (isLiveSocket) {
+      presenceState = "live";
+      const vCode = isMe ? (document.body.getAttribute("data-vertical") || "vad") : (liveRec?.vertical || "vad");
+      const vName = vCode === "crop" ? (hi ? "फ़सल गाइड" : "Crop Guide") : (vCode === "news" ? (hi ? "60w ख़बरें" : "60w News") : (hi ? "समुदाय" : "Community"));
+      presenceLabel = hi ? `🟢 अभी लाइव • ${vName}` : `🟢 Live now • ${vName}`;
+    } else if (lastActivityMs > 0) {
+      const ageMin = (Date.now() - lastActivityMs) / 60000;
+      presenceState = ageMin <= 60 ? "recent" : "neutral";
+      presenceLabel = `${ageMin <= 60 ? "🟡" : "🕒"} ${hi ? "सक्रिय" : "Active"} ${fmtRelAgo(lastActivityMs, hi)}`;
+    } else {
+      const rm = ROLE_META[String(peer.role || "user").toLowerCase()] || ROLE_META.user;
+      presenceLabel = `${rm.icon} ${hi ? rm.hi : rm.en}`;
+    }
+
+    const totalHelpful = postLikes + answerLikes + postReactions;
+    /* 100% Earned Reputation (Zero artificial +20 base score!) */
+    const earnedPoints =
+      authoredPosts.length * 10 +
+      authoredAnswers.length * 6 +
+      verifiedSolutions * 25 +
+      totalHelpful * 2 +
+      followers.length * 5;
+
+    return {
+      handle,
+      isMe,
+      me,
+      followers,
+      following,
+      iFollowThem: me ? isFollowingHandle(me.username, handle) : false,
+      theyFollowMe: me ? isFollowingHandle(handle, me.username) : false,
+      authoredPosts,
+      authoredAnswers,
+      reelsCount,
+      verifiedSolutions,
+      postLikes,
+      answerLikes,
+      postReactions,
+      totalHelpful,
+      postViews,
+      earnedPoints,
+      activeCrops: Array.from(activeCropSet).slice(0, 6),
+      pulseEvents: pulseEvents.slice(0, 16),
+      presenceState,
+      presenceLabel
+    };
+  }
+
+  /* ---------------- 4. Render Rich Real-Time Profile Hub Inside #vsMemberCardHost ---------------- */
+  function isRedundantBio(bio, roleObj, locationStr) {
+    const b = String(bio || "").trim().toLowerCase();
+    if (!b) return true;
+    const city = String(locationStr || "").split(",")[0].trim().toLowerCase();
+    const rEn = String(roleObj.en || "").toLowerCase();
+    const rHi = String(roleObj.hi || "").toLowerCase();
+    const stripped = b.replace(rEn, "").replace(rHi, "").replace(city, "").replace(/[•·\-,\s]/g, "");
+    return stripped.length < 3;
+  }
+
+  function buildProfileSocialChipsHtml(peer) {
+    const out = [];
+    if (peer.linkedin) {
+      const u = peer.linkedin.startsWith("http") ? peer.linkedin : ("https://www.linkedin.com/in/" + peer.linkedin.replace(/^@/, ""));
+      out.push(`<a class="vs-soc-chip light" href="${esc(u)}" target="_blank" rel="noopener">in LinkedIn</a>`);
+    }
+    if (peer.youtube) {
+      const u = peer.youtube.startsWith("http") ? peer.youtube : ("https://www.youtube.com/@" + peer.youtube.replace(/^@/, ""));
+      out.push(`<a class="vs-soc-chip light" href="${esc(u)}" target="_blank" rel="noopener">▶ YouTube</a>`);
+    }
+    if (peer.social) {
+      const u = peer.social.startsWith("http") ? peer.social : ("https://www.instagram.com/" + peer.social.replace(/^@/, ""));
+      out.push(`<a class="vs-soc-chip light" href="${esc(u)}" target="_blank" rel="noopener">🌐 Link</a>`);
+    }
+    return out.length ? `<div class="vs-soc-strip" style="margin-top:7px">${out.join("")}</div>` : "";
+  }
+
+  function renderRealtimeProfileModal(uidOrHandle) {
+    if (!window.fpVadSambad) return;
+    const peer = window.fpVadSambad.findPeer ? window.fpVadSambad.findPeer(uidOrHandle) : null;
+    if (!peer) {
+      window.fpVadSambad.openIdentity && window.fpVadSambad.openIdentity();
+      return;
+    }
+
+    const host = document.getElementById("vsMemberCardHost");
+    const sheet = document.getElementById("vsMemberSheet");
+    if (!host || !sheet) return;
+
+    const prevScroll = host.querySelector(".v50-tab-stream")?.scrollTop || 0;
+    const hi = isHi();
+    const intel = aggregateMemberIntelligence(peer);
+    const prevHandle = activeProfHandle;
+    activeProfHandle = intel.handle;
+
+    if (prevHandle !== intel.handle) {
+      activeProfTab = intel.authoredPosts.length > 0
+        ? "posts"
+        : (intel.authoredAnswers.length > 0 ? "answers" : "pulse");
+      showBreakdown = false;
+      sendSocialWsBroadcast("presence_who", { targetHandle: intel.handle });
+    }
+
+    const rm = ROLE_META[String(peer.role || "user").toLowerCase()] || ROLE_META.user;
+    const showBio = !isRedundantBio(peer.position, rm, peer.location);
+    const cleanPhone = (!intel.isMe && !(peer.prefs && peer.prefs.hidePhone))
+      ? String(peer.whatsapp || "").replace(/\D+/g, "").slice(-10)
+      : "";
+    const vanityUrl = `fasalpanna.in/#@${intel.handle}`;
+
+    /* Build Active Tab Stream */
+    let tabBodyHtml = "";
+    if (activeProfTab === "posts") {
+      tabBodyHtml = intel.authoredPosts.length
+        ? intel.authoredPosts.slice(0, 12).map(({ post, text, tsMs }) => {
+            const isReel = post.mediaType === "video";
+            const thumb = post.mediaThumb || (post.mediaType === "image" ? post.mediaUrl : "");
+            return `
+              <div class="v50-item-card" data-v50-open-post="${esc(post.id)}" data-v50-is-reel="${isReel ? "1" : "0"}">
+                ${thumb && !thumb.startsWith("blob:") ? `<img class="v50-item-thumb" src="${esc(thumb)}" alt="">` : ""}
+                <div class="v50-item-main">
+                  <div class="v50-item-top">
+                    <span class="v50-item-tag">${isReel ? "🎬 Reel" : (post.poll ? "📊 Poll" : "📝 Post")}${post.cropTag ? " • 🌱 " + esc(post.cropTag) : ""}</span>
+                    <time>${esc(fmtRelAgo(tsMs, hi))}</time>
+                  </div>
+                  <div class="v50-item-txt">${esc(text.slice(0, 135))}${text.length > 135 ? "…" : ""}</div>
+                  <div class="v50-item-metrics">
+                    <span>❤️ ${fmtNum(post.likes || 0)}</span>
+                    <span>💬 ${fmtNum((post.comments && post.comments.length) || post.commentsCount || 0)}</span>
+                    <span>👁️ ${fmtNum(post.impressions || 0)}</span>
+                    <b class="v50-item-jump">${isReel ? (hi ? "▶ चलाएं" : "▶ Watch") : (hi ? "खोलें ↗" : "Open ↗")}</b>
+                  </div>
+                </div>
+              </div>`;
+          }).join("") +
+          `<button type="button" class="v50-feed-filter-btn" id="v50FilterFullFeedBtn">🔍 ${hi ? `फ़ीड में @${intel.handle} की सभी पोस्ट देखें` : `Filter main feed by @${intel.handle}`} (${intel.authoredPosts.length})</button>`
+        : `<div class="v50-empty">${hi ? "अभी तक कोई पोस्ट या रील प्रकाशित नहीं हुई है।" : "No posts or Reels published yet."}</div>`;
+    } else if (activeProfTab === "answers") {
+      tabBodyHtml = intel.authoredAnswers.length
+        ? intel.authoredAnswers.slice(0, 12).map(({ comment, parentPost, parentTitle, tsMs }) => `
+            <div class="v50-item-card" data-v50-open-thread="${esc(parentPost.id)}">
+              <div class="v50-item-main">
+                <div class="v50-item-top">
+                  <span class="v50-item-tag ${comment.isSolution ? "sol" : ""}">${comment.isSolution ? (hi ? "✅ प्रमाणित समाधान" : "✅ Verified Solution") : (hi ? "💬 फ़ील्ड जवाब" : "💬 Field Answer")}</span>
+                  <time>${esc(fmtRelAgo(tsMs, hi))}</time>
+                </div>
+                <div class="v50-item-quote">↳ @${esc(cleanH(parentPost.username, parentPost.authorName, parentPost.uid))}: "${esc(parentTitle)}"</div>
+                <div class="v50-item-txt">${esc(String(comment.text || "").slice(0, 140))}</div>
+                <div class="v50-item-metrics">
+                  <span>❤️ ${fmtNum(comment.likes || 0)}</span>
+                  <b class="v50-item-jump">${hi ? "चर्चा देखें ↗" : "View Thread ↗"}</b>
+                </div>
+              </div>
+            </div>`).join("")
+        : `<div class="v50-empty">${hi ? "अभी तक किसी सवाल पर जवाब नहीं दिया है।" : "No field answers or solutions posted yet."}</div>`;
+    } else if (activeProfTab === "pulse") {
+      tabBodyHtml = intel.pulseEvents.length
+        ? intel.pulseEvents.map(ev => `
+            <div class="v50-pulse-row" ${ev.postId ? `data-v50-open-post="${esc(ev.postId)}" data-v50-open-tr="${ev.openThread ? "1" : "0"}"` : (ev.peerHandle ? `data-v50-jump-peer="${esc(ev.peerHandle)}"` : "")}>
+              <span class="v50-pulse-ic">${ev.icon}</span>
+              <div class="v50-pulse-body">
+                <div class="v50-pulse-top"><strong>${esc(ev.title)}</strong><time>${esc(fmtRelAgo(ev.tsMs, hi))}</time></div>
+                ${ev.snippet ? `<div class="v50-pulse-sub">${esc(ev.snippet)}</div>` : ""}
+              </div>
+            </div>`).join("")
+        : `<div class="v50-empty">${hi ? "अभी कोई हालिया गतिविधि दर्ज नहीं है।" : "No recent timestamped activity recorded yet."}</div>`;
+    } else {
+      const list = activeNetSub === "followers" ? intel.followers : intel.following;
+      const allPeers = window.fpVadSambad.getPeers ? window.fpVadSambad.getPeers() : [];
+      tabBodyHtml = `
+        <div class="v50-net-subtabs">
+          <button type="button" class="${activeNetSub === "followers" ? "on" : ""}" data-v50-netsub="followers">${hi ? "फ़ॉलोअर्स" : "Followers"} (${intel.followers.length})</button>
+          <button type="button" class="${activeNetSub === "following" ? "on" : ""}" data-v50-netsub="following">${hi ? "फ़ॉलोइंग" : "Following"} (${intel.following.length})</button>
+        </div>
+        ${list.length ? list.map(edge => {
+          const pH = activeNetSub === "followers" ? edge.followerHandle : edge.targetHandle;
+          const found = allPeers.find(x => cleanH(x.username, x.name, x.uid) === pH) || {
+            uid: activeNetSub === "followers" ? edge.followerUid : edge.targetUid,
+            username: pH,
+            name: activeNetSub === "followers" ? edge.followerName : ("@" + pH),
+            avatar: (activeNetSub === "followers" ? edge.followerAvatar : "") || "./icon-192.png",
+            role: (activeNetSub === "followers" ? edge.followerRole : "farmer") || "farmer"
+          };
+          const isLiveP = window.fpSocialGraphV50.isLiveHandle(pH);
+          const iFolRow = intel.me ? isFollowingHandle(intel.me.username, pH) : false;
+          const isSelfRow = Boolean(intel.me && intel.me.username === pH);
+          return `
+            <div class="v50-net-row">
+              <div class="v50-net-who" data-v50-jump-peer="${esc(pH)}">
+                <div class="v50-net-av">
+                  <img src="${esc(found.avatar || "./icon-192.png")}" alt="">
+                  ${isLiveP ? '<i class="live"></i>' : ""}
+                </div>
+                <div style="min-width:0">
+                  <strong>${esc(found.name)}</strong>
+                  <small>@${esc(pH)}</small>
+                </div>
+              </div>
+              ${!isSelfRow ? `<button type="button" class="v50-net-fbtn ${iFolRow ? "on" : ""}" data-v50-row-follow="${esc(pH)}">${iFolRow ? (hi ? "✓ जुड़े" : "✓ Following") : (hi ? "+ जुड़ें" : "+ Follow")}</button>` : ""}
+            </div>`;
+        }).join("") : `<div class="v50-empty">${activeNetSub === "followers" ? (hi ? "अभी कोई फ़ॉलोअर नहीं है — जुड़ने वाले पहले साथी बनें!" : "No followers yet — be the first to follow!") : (hi ? "अभी किसी को फ़ॉलो नहीं किया है।" : "Not following any peers yet.")}</div>`}
+      `;
+    }
+
+    renderingV50Card = true;
+    try {
+      host.setAttribute("data-v50-rendered", intel.handle);
+      host.innerHTML = `
+        <div class="sheet-hdr" style="margin-bottom:9px">
+          <div style="display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap">
+            <h3 style="margin:0">🪪 @${esc(intel.handle)}</h3>
+            ${intel.theyFollowMe && !intel.isMe ? `<span class="v50-mutual-pill">${hi ? "🤝 आपको फ़ॉलो करते हैं" : "🤝 Follows you"}</span>` : ""}
+            ${intel.isMe ? `<span class="v50-mutual-pill">${hi ? "🟢 आपका खाता" : "🟢 Your Profile"}</span>` : ""}
+          </div>
+          <button class="close-x" onclick="document.getElementById('vsMemberSheet').classList.remove('open')">✕</button>
+        </div>
+
+        <div class="vs-prof-hero v50-hero">
+          <div class="vs-prof-cover role-${esc(peer.role || "farmer")}">
+            <span class="v50-presence-pill ${intel.presenceState}">${esc(intel.presenceLabel)}</span>
+          </div>
+          <div class="vs-prof-body">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:8px">
+              <div class="vs-av-ring xl role-${esc(peer.role || "farmer")}">
+                <img class="vs-av-img" src="${esc(peer.avatar || "./icon-192.png")}" alt="">
+                <span class="vs-presence-dot v50-dot-${intel.presenceState}"></span>
+                <span class="vs-av-emblem" style="width:22px;height:22px;font-size:.74rem">${rm.icon}</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <button type="button" class="dbtn share" style="height:32px;padding:0 11px;font-size:.72rem;width:auto" id="v50ShareProfBtn">
+                  📤 ${hi ? "प्रोफ़ाइल शेयर" : "Share Profile"}
+                </button>
+              </div>
+            </div>
+
+            <div style="font-size:1.05rem;font-weight:900;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--txt)">
+              <span>${esc(peer.name)}</span>
+              ${peer.verified
+                ? '<span class="vs-ver-tick" title="Verified">✓</span>'
+                : (intel.isMe ? `<button type="button" class="vs-earn-ver-chip" id="v50EarnVerBtn">🛡️ ${hi ? "ब्लू ✓ पाएं" : "Get Verified ✓"}</button>` : "")}
+              <span class="vs-role-chip role-${esc(peer.role || "farmer")}">${rm.icon} ${hi ? rm.hi : rm.en}</span>
+            </div>
+
+            <div class="v50-meta-line">
+              <button type="button" class="vs-handle-tag" id="v50CopyLinkBtn" title="Copy profile link">📋 ${esc(vanityUrl)}</button>
+              <span>📍 ${esc(peer.location || "India")}</span>
+              <button type="button" class="v50-following-link" id="v50JumpFollowingBtn"><b>${intel.following.length}</b> ${hi ? "फ़ॉलोइंग" : "Following"}</button>
+            </div>
+
+            ${showBio ? `<div style="font-size:.79rem;color:var(--txt-2);margin-top:6px;font-weight:700;line-height:1.38">${esc(peer.position)}</div>` : ""}
+
+            ${intel.activeCrops.length ? `
+              <div class="vs-peer-crops" style="margin-top:7px">
+                ${intel.activeCrops.map(c => `<span class="vs-pcrop-tag">🌱 ${esc(c)}</span>`).join("")}
+              </div>` : ""}
+
+            ${buildProfileSocialChipsHtml(peer)}
+
+            ${cleanPhone.length === 10 ? `
+              <div class="vs-contact-grid" style="margin-top:8px">
+                <a class="vs-cway" href="tel:+91${esc(cleanPhone)}">📞 ${hi ? "कॉल करें" : "Call"}</a>
+                <a class="vs-cway" href="https://wa.me/91${esc(cleanPhone)}" target="_blank" rel="noopener">💬 WhatsApp</a>
+              </div>` : ""}
+          </div>
+        </div>
+
+        <!-- 4 Actionable, Clickable Real-Time Stat Tiles -->
+        <div class="v50-stats-grid">
+          <button type="button" class="v50-stat-box ${activeProfTab === "network" ? "on" : ""}" data-v50-stat="followers">
+            <b>${fmtNum(intel.followers.length)}</b>
+            <small>${hi ? "फ़ॉलोअर्स" : "Followers"}</small>
+          </button>
+          <button type="button" class="v50-stat-box ${activeProfTab === "posts" ? "on" : ""}" data-v50-stat="posts">
+            <b>${fmtNum(intel.authoredPosts.length)}</b>
+            <small>${intel.reelsCount > 0 ? (hi ? `पोस्ट • ${intel.reelsCount} रील` : `Posts • ${intel.reelsCount} Reel`) : (hi ? "पोस्ट" : "Posts")}</small>
+          </button>
+          <button type="button" class="v50-stat-box ${activeProfTab === "answers" ? "on" : ""}" data-v50-stat="answers">
+            <b>${fmtNum(intel.authoredAnswers.length)}</b>
+            <small>${intel.verifiedSolutions > 0 ? `✅ ${intel.verifiedSolutions} ${hi ? "समाधान" : "Solutions"}` : (hi ? "सवाल जवाब" : "Answers")}</small>
+          </button>
+          <button type="button" class="v50-stat-box ${showBreakdown ? "on" : ""}" data-v50-stat="helpful" title="Tap for transparent contribution breakdown">
+            <b>❤️ ${fmtNum(intel.totalHelpful)}</b>
+            <small>👁️ ${fmtNum(intel.postViews)} ${hi ? "व्यूज़" : "Reach"} ▾</small>
+          </button>
+        </div>
+
+        ${showBreakdown ? `
+          <div class="v50-breakdown-bar">
+            <span>📝 ${intel.authoredPosts.length} ${hi ? "पोस्ट" : "Posts"}</span>
+            <span>💬 ${intel.authoredAnswers.length} ${hi ? "जवाब" : "Answers"}</span>
+            <span>✅ ${intel.verifiedSolutions} ${hi ? "समाधान" : "Solutions"}</span>
+            <span>❤️ ${intel.postLikes + intel.answerLikes} ${hi ? "लाइक्स" : "Likes"} + ${intel.postReactions} ${hi ? "प्रतिक्रिया" : "Reacts"}</span>
+            <span>⚡ ${fmtNum(intel.earnedPoints)} ${hi ? "अर्जित स्कोर" : "Earned Rep"}</span>
+          </div>` : ""}
+
+        <!-- Primary Action Row -->
+        ${!intel.isMe ? `
+          <div class="v50-act-row">
+            <button type="button" class="dbtn ${intel.iFollowThem ? "bm-on" : "share"}" id="v50MainFollowBtn">
+              ${intel.iFollowThem ? (hi ? "✓ जुड़े हुए" : "✓ Following") : (hi ? "+ जुड़ें (Follow)" : "+ Follow")}
+            </button>
+            <button type="button" class="dbtn" style="background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;font-weight:850" id="v50MainMsgBtn">
+              ✉️ ${hi ? "संदेश" : "Message"}
+            </button>
+            <button type="button" class="dbtn" style="background:#fefce8;border-color:#fde68a;color:#854d0e;font-weight:850" id="v50MainWaveBtn">
+              👋 ${hi ? "नमस्ते" : "Wave"}
+            </button>
+            <button type="button" class="dbtn" style="width:38px;padding:0;color:#dc2626;flex:none" id="vsBlockMemBtn" title="${hi ? "यूज़र हाइड करें" : "Hide User"}">🚫</button>
+          </div>` : `
+          <div class="v50-act-row">
+            <button type="button" class="dbtn share" id="v50NewPostSelfBtn">✍️ ${hi ? "नई पोस्ट" : "Create Post"}</button>
+            <button type="button" class="dbtn" id="v50InboxSelfBtn">💬 ${hi ? "इनबॉक्स" : "My Inbox"}</button>
+            <button type="button" class="dbtn" id="v50EditSelfBtn">⚙️ ${hi ? "प्रोफ़ाइल व खाता" : "Edit Account"}</button>
+          </div>`}
+
+        <!-- Inline Real-Time Activity Tabs -->
+        <div class="v50-tabs">
+          <button type="button" class="${activeProfTab === "posts" ? "on" : ""}" data-v50-tab="posts">📝 ${hi ? "पोस्ट" : "Posts"} <i>${intel.authoredPosts.length}</i></button>
+          <button type="button" class="${activeProfTab === "answers" ? "on" : ""}" data-v50-tab="answers">💬 ${hi ? "जवाब" : "Answers"} <i>${intel.authoredAnswers.length}</i></button>
+          <button type="button" class="${activeProfTab === "pulse" ? "on" : ""}" data-v50-tab="pulse">⚡ ${hi ? "लाइव" : "Activity"}</button>
+          <button type="button" class="${activeProfTab === "network" ? "on" : ""}" data-v50-tab="network">👥 ${hi ? "नेटवर्क" : "Network"} <i>${intel.followers.length}</i></button>
+        </div>
+
+        <div class="v50-tab-stream">${tabBodyHtml}</div>
+      `;
+
+      wireProfileModalEvents(host, sheet, peer, intel);
+      if (prevHandle === intel.handle && prevScroll > 0) {
+        const nextStream = host.querySelector(".v50-tab-stream");
+        if (nextStream) nextStream.scrollTop = prevScroll;
+      }
+      sheet.classList.add("open");
+    } finally {
+      renderingV50Card = false;
+    }
+  }
+
+  window._fpRenderRealtimeProfileV50 = renderRealtimeProfileModal;
+
+  function wireProfileModalEvents(host, sheet, peer, intel) {
+    const hi = isHi();
+
+    document.getElementById("v50CopyLinkBtn")?.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(`https://fasalpanna.in/#@${intel.handle}`); } catch (e) {}
+      if (typeof showToast === "function") showToast(`🔗 https://fasalpanna.in/#@${intel.handle}`);
+    });
+
+    document.getElementById("v50ShareProfBtn")?.addEventListener("click", () => {
+      sheet.classList.remove("open");
+      if (typeof window.shareMemberIdentityCard === "function") {
+        window.shareMemberIdentityCard(Object.assign({}, peer, { username: intel.handle }), intel.earnedPoints);
+      }
+    });
+
+    document.getElementById("v50EarnVerBtn")?.addEventListener("click", () => {
+      sheet.classList.remove("open");
+      window.fpVadSambad?.openIdentity("security");
+    });
+
+    document.getElementById("v50JumpFollowingBtn")?.addEventListener("click", () => {
+      activeProfTab = "network";
+      activeNetSub = "following";
+      renderRealtimeProfileModal(intel.handle);
+    });
+
+    host.querySelectorAll("[data-v50-stat]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const s = btn.getAttribute("data-v50-stat");
+        if (s === "followers") { activeProfTab = "network"; activeNetSub = "followers"; }
+        else if (s === "posts") activeProfTab = "posts";
+        else if (s === "answers") activeProfTab = "answers";
+        else if (s === "helpful") showBreakdown = !showBreakdown;
+        renderRealtimeProfileModal(intel.handle);
+      });
+    });
+
+    host.querySelectorAll("[data-v50-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeProfTab = btn.getAttribute("data-v50-tab") || "posts";
+        renderRealtimeProfileModal(intel.handle);
+      });
+    });
+
+    host.querySelectorAll("[data-v50-netsub]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeNetSub = btn.getAttribute("data-v50-netsub") || "followers";
+        renderRealtimeProfileModal(intel.handle);
+      });
+    });
+
+    document.getElementById("v50MainFollowBtn")?.addEventListener("click", () => {
+      const nextFollow = !intel.iFollowThem;
+      setFollowRelationship(peer, nextFollow, true);
+      if (typeof showToast === "function") {
+        showToast(nextFollow
+          ? (hi ? `✓ अब आप @${intel.handle} से जुड़े हैं!` : `✓ Following @${intel.handle}!`)
+          : (hi ? `@${intel.handle} को अनफ़ॉलो किया` : `Unfollowed @${intel.handle}`));
+      }
+    });
+
+    document.getElementById("v50MainMsgBtn")?.addEventListener("click", () => {
+      sheet.classList.remove("open");
+      window.fpOpenDirectChatWith?.(Object.assign({}, peer, { username: intel.handle }));
+    });
+
+    document.getElementById("v50MainWaveBtn")?.addEventListener("click", () => {
+      window.sendRealtimePeerWave?.(peer);
+    });
+
+    document.getElementById("vsBlockMemBtn")?.addEventListener("click", () => {
+      if (peer.uid && window.fpVadSambad && typeof window.fpVadSambad.blockMember === "function") {
+        window.fpVadSambad.blockMember(peer.uid);
+      }
+      sheet.classList.remove("open");
+      if (typeof showToast === "function") {
+        showToast(hi ? "सदस्य की पोस्ट हाइड कर दी गईं" : "Hidden posts from this user");
+      }
+    });
+
+    document.getElementById("v50NewPostSelfBtn")?.addEventListener("click", () => {
+      sheet.classList.remove("open");
+      window.fpVadSambad?.openComposer("text");
+    });
+    document.getElementById("v50InboxSelfBtn")?.addEventListener("click", () => {
+      sheet.classList.remove("open");
+      window.fpOpenDmInbox?.();
+    });
+    document.getElementById("v50EditSelfBtn")?.addEventListener("click", () => {
+      sheet.classList.remove("open");
+      window.fpVadSambad?.openIdentity("profile");
+    });
+
+    host.querySelectorAll("[data-v50-open-post]").forEach(el => {
+      el.addEventListener("click", () => {
+        const pid = el.getAttribute("data-v50-open-post");
+        const isReel = el.getAttribute("data-v50-is-reel") === "1";
+        const openTr = el.getAttribute("data-v50-open-tr") === "1";
+        sheet.classList.remove("open");
+        if (isReel && window.fpCommunityReels?.openPostInReels) {
+          window.fpCommunityReels.openPostInReels(pid);
+        } else {
+          window.fpVadSambad?.focusPost(pid, openTr);
+        }
+      });
+    });
+
+    host.querySelectorAll("[data-v50-open-thread]").forEach(el => {
+      el.addEventListener("click", () => {
+        const pid = el.getAttribute("data-v50-open-thread");
+        sheet.classList.remove("open");
+        window.fpVadSambad?.focusPost(pid, true);
+      });
+    });
+
+    host.querySelectorAll("[data-v50-jump-peer]").forEach(el => {
+      el.addEventListener("click", () => {
+        renderRealtimeProfileModal(el.getAttribute("data-v50-jump-peer"));
+      });
+    });
+
+    host.querySelectorAll("[data-v50-row-follow]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        const tH = btn.getAttribute("data-v50-row-follow");
+        const target = window.fpVadSambad?.findPeer(tH) || { uid: "", username: tH, name: "@" + tH };
+        const curOn = intel.me ? isFollowingHandle(intel.me.username, tH) : false;
+        setFollowRelationship(target, !curOn, true);
+      });
+    });
+
+    document.getElementById("v50FilterFullFeedBtn")?.addEventListener("click", () => {
+      sheet.classList.remove("open");
+      if (window.fpVadSambad && typeof window.fpVadSambad.filterByMember === "function") {
+        window.fpVadSambad.filterByMember(peer.uid || intel.handle);
+      }
+    });
+  }
+
+  function refreshOpenProfileIfNeeded() {
+    const sheet = document.getElementById("vsMemberSheet");
+    if (!sheet || !sheet.classList.contains("open") || !activeProfHandle || renderingV50Card) return;
+    renderRealtimeProfileModal(activeProfHandle);
+  }
+
+  /* ---------------- 5. Decorate Peers Directory & Desktop Right Rail With Truthful Presence & Follower Counts ---------------- */
+  function decorateDirectoryAndRailPresence() {
+    if (!window.fpVadSambad || !window.fpVadSambad.findPeer) return;
+    const hi = isHi();
+
+    /* A. Peers Directory Cards (#vsPeersResultsHost .vs-modern-pcard) */
+    document.querySelectorAll("#vsPeersResultsHost .vs-modern-pcard").forEach(card => {
+      const top = card.querySelector("[data-open-uid]");
+      if (!top) return;
+      const uid = top.getAttribute("data-open-uid");
+      const peer = window.fpVadSambad.findPeer(uid);
+      if (!peer) return;
+      const h = cleanH(peer.username, peer.name, peer.uid);
+      const pInfo = computeLastSeenAndState(h, uid, false);
+
+      const dot = card.querySelector(".vs-presence-dot");
+      if (dot) {
+        dot.classList.remove("v50-dot-live", "v50-dot-recent", "v50-dot-neutral");
+        dot.classList.add(pInfo.state === "live" ? "v50-dot-live" : (pInfo.state === "recent" ? "v50-dot-recent" : "v50-dot-neutral"));
+      }
+
+      const folCnt = getFollowersOf(h).length;
+      let statChip = card.querySelector(".v50-dir-fchip");
+      if (folCnt > 0) {
+        if (!statChip) {
+          statChip = document.createElement("span");
+          statChip.className = "v50-dir-fchip";
+          const hTag = card.querySelector(".vs-handle-tag");
+          hTag?.insertAdjacentElement("afterend", statChip);
+        }
+        statChip.textContent = `👥 ${fmtNum(folCnt)} ${hi ? "फ़ॉलोअर्स" : (folCnt === 1 ? "Follower" : "Followers")}`;
+      } else if (statChip) {
+        statChip.remove();
+      }
+    });
+
+    /* B. Quick Top People Discovery Strip (.vs-sp-ring[data-pchip-uid]) */
+    document.querySelectorAll(".vs-sp-ring[data-pchip-uid]").forEach(ring => {
+      const uid = ring.getAttribute("data-pchip-uid");
+      const peer = window.fpVadSambad.findPeer(uid);
+      if (!peer) return;
+      const h = cleanH(peer.username, peer.name, peer.uid);
+      const pInfo = computeLastSeenAndState(h, uid, false);
+      const dot = ring.querySelector(".vs-spr-dot");
+      if (dot) {
+        dot.style.display = (pInfo.state === "live" || pInfo.state === "recent") ? "block" : "none";
+        dot.style.background = pInfo.state === "live" ? "#10b981" : "#f59e0b";
+      }
+    });
+  }
+
+  function installInterceptors() {
+    if (window.fpVadSambad && !window.fpVadSambad._v50MemberHooked) {
+      window.fpVadSambad._v50MemberHooked = true;
+      window.fpVadSambad.openMember = uidOrHandle => renderRealtimeProfileModal(uidOrHandle);
+    }
+
+    /* Fallback DOM observer on #vsMemberCardHost */
+    const host = document.getElementById("vsMemberCardHost");
+    if (host && !host._v50Obs) {
+      host._v50Obs = true;
+      new MutationObserver(() => {
+        if (renderingV50Card) return;
+        if (!host.querySelector(".v50-hero")) {
+          const h3Txt = (host.querySelector(".sheet-hdr h3")?.textContent || "").replace("🪪", "").trim();
+          const h = cleanH(h3Txt);
+          if (h) renderRealtimeProfileModal(h);
+        }
+      }).observe(host, { childList: true });
+    }
+
+    /* Sync any + Follow button click on Feed Cards, Reels, or Directory to Cloud Follow Graph */
+    if (!document._v50FollowDelegated) {
+      document._v50FollowDelegated = true;
+      document.addEventListener("click", e => {
+        const fBtn = e.target.closest("[data-follow-uid]");
+        if (!fBtn) return;
+        const uid = fBtn.getAttribute("data-follow-uid");
+        if (!uid) return;
+        setTimeout(() => {
+          const target = window.fpVadSambad?.findPeer(uid);
+          if (!target) return;
+          let eng = {};
+          try { eng = JSON.parse(localStorage.getItem(ENGAGE_KEY) || "{}") || {}; } catch (err) {}
+          const nowFollowing = Boolean(eng.followed && eng.followed[uid]);
+          setFollowRelationship(target, nowFollowing, false);
+        }, 25);
+      });
+    }
+
+    /* Hook Supabase config save so Social Graph WebSocket connects right after activation */
+    if (window.fpSupabaseMedia && typeof window.fpSupabaseMedia.syncRemoteConfig === "function" && !window.fpSupabaseMedia._v50Hooked) {
+      window.fpSupabaseMedia._v50Hooked = true;
+      const origCfg = window.fpSupabaseMedia.syncRemoteConfig;
+      window.fpSupabaseMedia.syncRemoteConfig = function(cfg) {
+        const r = origCfg(cfg);
+        sbFollowsReady = "unknown";
+        setTimeout(() => {
+          connectSocialRealtimeSocket();
+          pullCloudFollowGraph();
+        }, 160);
+        return r;
+      };
+    }
+  }
+
+  function bootV50() {
+    migrateLocalEngagedFollows();
+    installInterceptors();
+    setTimeout(installInterceptors, 400);
+    setTimeout(() => {
+      connectSocialRealtimeSocket();
+      pullCloudFollowGraph();
+      decorateDirectoryAndRailPresence();
+    }, 550);
+
+    /* Keep open profile relative timestamps & directory presence dots live */
+    setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      decorateDirectoryAndRailPresence();
+      refreshOpenProfileIfNeeded();
+    }, 15000);
+
+    const stage = document.getElementById("vadSambadStage");
+    if (stage && typeof MutationObserver !== "undefined") {
+      let raf = 0;
+      new MutationObserver(() => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => { raf = 0; decorateDirectoryAndRailPresence(); });
+      }).observe(stage, { childList: true, subtree: true });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        connectSocialRealtimeSocket();
+        broadcastMyPresenceNow();
+      }
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV50, 210));
+  else setTimeout(bootV50, 210);
 })();

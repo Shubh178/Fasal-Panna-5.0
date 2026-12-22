@@ -578,6 +578,10 @@
         if (typeof window.onGrowthAndMonetizationBundle === "function") window.onGrowthAndMonetizationBundle(data);
         if (Array.isArray(data.directory)) { window._vsRemoteDirectory = data.directory; try { localStorage.setItem(VS_DIR_KEY, JSON.stringify(data.directory)); } catch (e) {} }
         if (Array.isArray(data.waves)) window._vsRemoteWaves = data.waves;
+        if (data.postLikes && typeof data.postLikes === "object") {
+          window._vsRemotePostLikes = data.postLikes;
+          try { window.dispatchEvent(new CustomEvent("fp-remote-likes-synced", { detail: data.postLikes })); } catch (e) {}
+        }
         const prevSig = posts.map(p => `${p.id}:${(p.comments || []).length}:${p.likes || 0}`).join("|");
         if (typeof window.onRealtimeFeedSnapshot === "function") {
           window.onRealtimeFeedSnapshot(data.posts, data.waves || []);
@@ -615,6 +619,10 @@
         if (typeof window.onGrowthAndMonetizationBundle === "function") window.onGrowthAndMonetizationBundle(data);
         if (Array.isArray(data.directory)) { window._vsRemoteDirectory = data.directory; try { localStorage.setItem(VS_DIR_KEY, JSON.stringify(data.directory)); } catch (e) {} }
         if (Array.isArray(data.waves)) window._vsRemoteWaves = data.waves;
+        if (data.postLikes && typeof data.postLikes === "object") {
+          window._vsRemotePostLikes = data.postLikes;
+          try { window.dispatchEvent(new CustomEvent("fp-remote-likes-synced", { detail: data.postLikes })); } catch (e) {}
+        }
         if (typeof window.onRealtimeFeedSnapshot === "function") {
           window.onRealtimeFeedSnapshot(data.posts, data.waves || []);
         }
@@ -3690,19 +3698,36 @@
     if (!engaged.liked[postId]) toggleLike(postId, null, true);
   }
 
+  function buildMyLikeMeta_() {
+    if (!profile || !profile.name) return {};
+    return {
+      uid: profile.uid || getDeviceUid(),
+      username: normalizeHandle(profile.username, profile.name, profile.uid),
+      fromName: profile.name,
+      fromRole: profile.role || "farmer",
+      verified: Boolean(profile.verified)
+    };
+  }
+
   function toggleLike(postId, btnEl, silentRedraw) {
     const p = posts.find(x => x.id === postId);
     if (!p) return;
     const isOn = Boolean(engaged.liked[postId]);
-    engaged.liked[postId] = !isOn;
+    const nowOn = !isOn;
+    engaged.liked[postId] = nowOn;
     p.likes = Math.max(0, Number(p.likes || 0) + (isOn ? -1 : 1));
     if (!p.reactions) p.reactions = { heart: p.likes, field: 0, fire: 0, clap: 0 };
     p.reactions.heart = Math.max(0, Number(p.reactions.heart || 0) + (isOn ? -1 : 1));
     saveEngaged(); saveLocalPosts();
+    try {
+      window.dispatchEvent(new CustomEvent("fp-local-like-toggled", {
+        detail: { postId: postId, liked: nowOn, reaction: "heart" }
+      }));
+    } catch (e) {}
     if (btnEl) { btnEl.classList.add("pop"); setTimeout(() => renderFeed(), 150); }
     else if (!silentRedraw) renderFeed();
     else setTimeout(() => renderFeed(), 260);
-    postGas({ action: "vs_engage", kind: isOn ? "unlike" : "like", postId: postId });
+    postGas(Object.assign({ action: "vs_engage", kind: isOn ? "unlike" : "like", postId: postId, reaction: "heart" }, buildMyLikeMeta_()));
   }
 
   function toggleSignalReaction(postId, rKey) {
@@ -3711,12 +3736,29 @@
     if (!p.reactions) p.reactions = { heart: p.likes || 0, field: 0, fire: 0, clap: 0 };
     const mapKey = postId + "::" + rKey;
     const wasOn = Boolean(engaged.reacts[mapKey]);
-    engaged.reacts[mapKey] = !wasOn;
+    const nowOn = !wasOn;
+    engaged.reacts[mapKey] = nowOn;
     p.reactions[rKey] = Math.max(0, Number(p.reactions[rKey] || 0) + (wasOn ? -1 : 1));
-    if (rKey === "heart") {
-      engaged.liked[postId] = !wasOn;
-      p.likes = Math.max(0, Number(p.likes || 0) + (wasOn ? -1 : 1));
-      postGas({ action: "vs_engage", kind: wasOn ? "unlike" : "like", postId: postId });
+    const mappedRx = (rKey === "field" || rKey === "crop") ? "crop" : (["heart", "fire", "clap", "pray"].includes(rKey) ? rKey : "heart");
+    if (rKey === "heart" || nowOn) {
+      if (!engaged.liked[postId] && nowOn) {
+        engaged.liked[postId] = true;
+        p.likes = Math.max(0, Number(p.likes || 0) + 1);
+      } else if (rKey === "heart" && !nowOn) {
+        engaged.liked[postId] = false;
+        p.likes = Math.max(0, Number(p.likes || 0) - 1);
+      }
+      try {
+        window.dispatchEvent(new CustomEvent("fp-local-like-toggled", {
+          detail: { postId: postId, liked: Boolean(engaged.liked[postId]), reaction: mappedRx }
+        }));
+      } catch (e) {}
+      postGas(Object.assign({
+        action: "vs_engage",
+        kind: engaged.liked[postId] ? "like" : "unlike",
+        postId: postId,
+        reaction: mappedRx
+      }, buildMyLikeMeta_()));
     }
     saveEngaged(); saveLocalPosts(); renderFeed();
   }

@@ -1,23 +1,27 @@
 {
-  "id": "./",
-  "name": "Fasal Panna — All-Crop, Weather & Mandi Field Guide",
+  "id": "/",
+  "name": "Fasal Panna (फ़सल पन्ना) — Smart Farming, 60w News & Community",
   "short_name": "Fasal Panna",
-  "description": "Bilingual 40-crop Indian visual pest & disease IPM guide, CIB&RC molecules, regional Bigha/Guntha/Kanal spray calculator, 7-day weather spray window & APMC mandi bhav.",
-  "start_url": "./",
+  "description": "40-Crop Visual Pest & IPM Guide, Bigha/Acre Spray Dose Calculator, Live 7-Day Spray Weather & Mandi Bhav, 60-Word Agri News & Farmer Community.",
+  "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait",
-  "dir": "ltr",
-  "lang": "en-IN",
-  "background_color": "#0b2218",
   "theme_color": "#0b2218",
-  "prefer_related_applications": false,
+  "background_color": "#0b2218",
+  "lang": "en-IN",
+  "dir": "ltr",
   "categories": [
-    "agriculture",
-    "weather",
     "productivity",
+    "news",
+    "social",
     "education"
   ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icon-192.png",
@@ -46,10 +50,10 @@
   ],
   "shortcuts": [
     {
-      "name": "Mandi Bhav & MSP",
-      "short_name": "Mandi Bhav",
-      "description": "Check 40-crop regional APMC modal prices & MSP",
-      "url": "./#sheet=mandi",
+      "name": "Farmer Community",
+      "short_name": "Community",
+      "description": "Open Fasal Panna Community Feed, Reels & Direct Messages",
+      "url": "./?tab=vad",
       "icons": [
         {
           "src": "./icon-192.png",
@@ -59,10 +63,10 @@
       ]
     },
     {
-      "name": "Weather & Spray Window",
-      "short_name": "Spray Check",
-      "description": "7-day forecast, 30-day rainfall & safe spray status",
-      "url": "./#sheet=weather",
+      "name": "60w Agri News",
+      "short_name": "60w News",
+      "description": "Read 60-word live Indian agriculture & mandi briefings",
+      "url": "./?tab=news",
       "icons": [
         {
           "src": "./icon-192.png",
@@ -72,10 +76,10 @@
       ]
     },
     {
-      "name": "Search 40 Crops & Brands",
-      "short_name": "Search Brands",
-      "description": "Find hybrids, molecules, pests & diseases",
-      "url": "./#sheet=search",
+      "name": "Crop & Spray Guide",
+      "short_name": "Crop Guide",
+      "description": "Open 40-crop IPM cards & Bigha/Acre spray tank calculator",
+      "url": "./?tab=crop",
       "icons": [
         {
           "src": "./icon-192.png",
@@ -83,29 +87,6 @@
           "type": "image/png"
         }
       ]
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "./assets/pwa-screen-1.png",
-      "sizes": "540x960",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "40-Crop Visual Pest IPM & Bigha/Acre Spray Tank Calculator"
-    },
-    {
-      "src": "./assets/pwa-screen-2.png",
-      "sizes": "540x960",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Live 7-Day Safe Spray Window, 30-Day Rainfall & Mandi Bhav"
-    },
-    {
-      "src": "./assets/pwa-screen-wide.png",
-      "sizes": "1024x500",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Fasal Panna — Pan-India All-Crop Field & Counter Guide"
     }
   ]
 }

@@ -8660,6 +8660,39 @@ do $$
 begin
   alter publication supabase_realtime add table public.fp_ops_telemetry;
 exception when duplicate_object then null;
+end $$;
+
+create table if not exists public.fp_post_likes (
+  post_id text not null,
+  user_handle text not null,
+  user_uid text,
+  user_name text,
+  user_avatar text,
+  user_role text default 'farmer',
+  verified boolean default false,
+  reaction text default 'heart',
+  created_at timestamptz default now(),
+  primary key (post_id, user_handle)
+);
+
+create index if not exists idx_fp_post_likes_post
+  on public.fp_post_likes (post_id, created_at desc);
+
+alter table public.fp_post_likes enable row level security;
+
+drop policy if exists "fp_likes_public_select" on public.fp_post_likes;
+drop policy if exists "fp_likes_public_insert" on public.fp_post_likes;
+drop policy if exists "fp_likes_public_update" on public.fp_post_likes;
+drop policy if exists "fp_likes_public_delete" on public.fp_post_likes;
+create policy "fp_likes_public_select" on public.fp_post_likes for select to public using (true);
+create policy "fp_likes_public_insert" on public.fp_post_likes for insert to public with check (length(post_id) >= 2 and length(user_handle) >= 2);
+create policy "fp_likes_public_update" on public.fp_post_likes for update to public using (true) with check (length(user_handle) >= 2);
+create policy "fp_likes_public_delete" on public.fp_post_likes for delete to public using (true);
+
+do $$
+begin
+  alter publication supabase_realtime add table public.fp_post_likes;
+exception when duplicate_object then null;
 end $$;`;
 
   const HANDLE_ALIASES = {
@@ -15092,9 +15125,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v53.0",
+    version: "v55.0",
     getReport: () => ({
-      version: "v53.0",
+      version: "v55.0",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15145,7 +15178,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v53.0",
+      version: "v55.0",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -15471,34 +15504,200 @@ end $$;`;
     return isNaN(t) ? 0 : t;
   }
 
+  const BASELINE_INIT_KEY = "fp_rt_baseline_v55";
+  let showClearedHistory  = false;
+  let activeNotifFilter   = "all"; // "all" | "dm" | "replies" | "social"
+  let notifWsHooked       = null;
+
   function fmtAgo(tsMs, hi) {
-    if (!tsMs || tsMs <= 0) return hi ? "अभी" : "Recent";
-    const sec = Math.max(2, Math.round((Date.now() - tsMs) / 1000));
-    if (sec < 60) return hi ? "अभी" : "Just now";
+    if (!tsMs || tsMs <= 0) return hi ? "अभी" : "now";
+    const sec = Math.max(1, Math.round((Date.now() - tsMs) / 1000));
+    if (sec < 55) return hi ? "अभी" : "now";
     const m = Math.floor(sec / 60);
-    if (m < 60) return hi ? `${m} मि॰ पहले` : `${m}m ago`;
+    if (m < 60) return hi ? `${m} मि॰` : `${m}m`;
     const h = Math.floor(m / 60);
-    if (h < 24) return hi ? `${h} घं॰ पहले` : `${h}h ago`;
+    if (h < 24) return hi ? `${h} घं॰` : `${h}h`;
     const d = Math.floor(h / 24);
-    return hi ? `${d} दिन पहले` : `${d}d ago`;
+    return hi ? `${d} दि॰` : `${d}d`;
   }
 
+  function injectV55NotifStyles() {
+    if (document.getElementById("fpV55NotifStyles")) return;
+    const st = document.createElement("style");
+    st.id = "fpV55NotifStyles";
+    st.textContent = `
+      #rtNotifSheet .sheet{max-width:460px;padding:14px 14px 16px}
+      #rtNotifSheet .rt-hub-tabs{margin-bottom:8px}
+      .v55-ntoolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+      .v55-nfilters{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+      .v55-nfilters::-webkit-scrollbar{display:none}
+      .v55-nfpill{border:1px solid #e2e8f0;background:#f8fafc;color:#475569;border-radius:999px;padding:3px 9px;font-size:.68rem;font-weight:800;cursor:pointer;white-space:nowrap;transition:all .13s}
+      .v55-nfpill.on{background:#0b2218;border-color:#0b2218;color:#fff}
+      .v55-ntools-r{display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:auto}
+      .v55-nhist-btn{border:1px solid #e2e8f0;background:#fff;color:#64748b;border-radius:999px;padding:3px 8px;font-size:.67rem;font-weight:800;cursor:pointer;white-space:nowrap}
+      .v55-nhist-btn.on{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+      .v55-nclr-btn{border:none;background:#ecfdf5;color:#047857;border-radius:999px;padding:3px 9px;font-size:.68rem;font-weight:850;cursor:pointer;white-space:nowrap}
+      .v55-nclr-btn:hover{background:#d1fae5}
+      #rtNotifList{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto;overflow-x:hidden;padding-right:1px}
+      .v55-nrow{
+        display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:13px;
+        background:#ffffff;border:1px solid #e2e8f0;border-left:3px solid #10b981;
+        cursor:pointer;position:relative;transition:transform .16s ease,opacity .16s ease,background .12s;
+        user-select:none;box-shadow:0 1px 3px rgba(15,23,42,.03);
+      }
+      .v55-nrow:hover{background:#f8fafc}
+      .v55-nrow:active{transform:scale(.992)}
+      .v55-nrow.is-cleared{border-left-color:#cbd5e1;background:#f8fafc;opacity:.76}
+      .v55-nrow.is-urgent{border-left-color:#ef4444;background:#fffafa}
+      .v55-nrow.dismissing{transform:translateX(36px);opacity:0;pointer-events:none}
+      .v55-nav{position:relative;width:37px;height:37px;flex-shrink:0}
+      .v55-nav img{width:37px;height:37px;border-radius:50%;object-fit:cover;border:1.5px solid #e2e8f0;background:#f1f5f9}
+      .v55-nkind{
+        position:absolute;right:-3px;bottom:-2px;width:17px;height:17px;border-radius:50%;
+        background:#0b2218;color:#fff;font-size:.58rem;display:flex;align-items:center;justify-content:center;
+        border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.16);
+      }
+      .v55-nlive{
+        position:absolute;left:-1px;top:-1px;width:10px;height:10px;border-radius:50%;
+        background:#10b981;border:2px solid #fff;
+      }
+      .v55-nmain{min-width:0;flex:1}
+      .v55-ntop{display:flex;align-items:center;gap:5px;min-width:0}
+      .v55-nname{font-size:.78rem;font-weight:850;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:155px}
+      .v55-nbadge{font-size:.6rem;font-weight:850;padding:1px 6px;border-radius:999px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;white-space:nowrap;flex-shrink:0}
+      .v55-nbadge.role{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+      .v55-ntime{font-size:.65rem;font-weight:750;color:#64748b;margin-left:auto;flex-shrink:0;font-variant-numeric:tabular-nums}
+      .v55-ntxt{
+        font-size:.74rem;line-height:1.34;color:#334155;margin-top:2px;
+        display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+      }
+      .v55-nright{display:flex;align-items:center;gap:4px;flex-shrink:0}
+      .v55-ngo{
+        height:25px;padding:0 8px;border-radius:8px;border:1px solid #a7f3d0;
+        background:#ecfdf5;color:#065f46;font-size:.67rem;font-weight:850;cursor:pointer;white-space:nowrap;
+      }
+      .v55-ngo:hover{background:#10b981;border-color:#10b981;color:#fff}
+      .v55-nx{
+        width:24px;height:24px;border-radius:50%;border:none;background:transparent;
+        color:#94a3b8;font-size:.74rem;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+      }
+      .v55-nx:hover{background:#fee2e2;color:#b91c1c}
+      .v55-nempty{padding:20px 14px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:14px}
+      .v55-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.2);margin-right:4px;vertical-align:middle}
+    `;
+    document.head.appendChild(st);
+  }
+
+  /* Complete Humanizer for All 8 Internal [[FP_*:...]] Envelopes (Zero Raw JSON Leaks!) */
   function cleanDmPreviewText(rawText, hi) {
-    const s = String(rawText || "").trim();
-    const m = s.match(COMPLETE_MED_RE);
-    if (!m) return s.replace(/^\[\[FP_REPLY:[\s\S]*?\]\]\s*/, "").slice(0, 75);
-    let meta = {};
-    try { meta = JSON.parse(m[1]); } catch (e) {}
-    const cap = String(m[2] || "").trim();
-    const kind = String(meta.kind || "").toLowerCase();
-    const prefix = kind === "image" ? (hi ? "📷 फ़ोटो" : "📷 Photo")
-      : (kind === "video" ? (hi ? "🎬 वीडियो" : "🎬 Video")
-      : (kind === "audio" ? (hi ? "🎤 वॉइस नोट" : "🎤 Voice note")
-      : (hi ? "📄 फ़ाइल" : "📄 Document")));
-    return cap ? `${prefix}: ${cap.slice(0, 55)}` : `${prefix} (${meta.name || "attachment"})`;
+    let s = String(rawText || "").trim();
+    if (!s) return "";
+
+    /* 1. Suppress internal control / chunk protocol packets completely */
+    if (/^\[\[FP_(?:CTL|MCHK):/i.test(s)) return "";
+
+    /* 2. Strip leading [[FP_REPLY:{...}]] envelope to expose user's actual reply text */
+    s = s.replace(/^\[\[FP_REPLY:\{[\s\S]*?\}\]\]\s*/i, "").trim();
+
+    /* 3. [[FP_SHARE:{kind:"reel"|"post", author:"@...", cap:"...", song:"..."}]] (handles full or truncated!) */
+    if (s.includes("[[FP_SHARE:")) {
+      const mFull = s.match(/\[\[FP_SHARE:(\{[\s\S]*?\})\]\]\s*([\s\S]*)$/i);
+      let meta = {};
+      let trailingNote = "";
+      if (mFull) {
+        try { meta = JSON.parse(mFull[1]); } catch (e) {}
+        trailingNote = String(mFull[2] || "").trim();
+      } else {
+        const kM = s.match(/"kind"\s*:\s*"([^"]+)"/i);
+        const aM = s.match(/"author"\s*:\s*"([^"]+)"/i);
+        const cM = s.match(/"cap"\s*:\s*"([^"]*)"/i);
+        meta = { kind: kM ? kM[1] : "post", author: aM ? aM[1] : "", cap: cM ? cM[1] : "" };
+      }
+      const isReel = String(meta.kind || "").toLowerCase() === "reel";
+      const auth = meta.author ? (String(meta.author).startsWith("@") ? meta.author : "@" + meta.author) : "";
+      const label = isReel
+        ? (hi ? `🎬 ${auth ? auth + " की " : ""}रील साझा की` : `🎬 Shared ${auth ? auth + "'s " : "a "}Reel`)
+        : (hi ? `📝 ${auth ? auth + " की " : ""}पोस्ट साझा की` : `📝 Shared ${auth ? auth + "'s " : "a "}post`);
+      const extra = trailingNote || String(meta.cap || "").trim();
+      return extra ? `${label}: "${extra.slice(0, 48)}${extra.length > 48 ? "…" : ""}"` : label;
+    }
+
+    /* 4. [[FP_MEDIA:{kind:"image"|"video"|"audio"|...}]] */
+    if (s.includes("[[FP_MEDIA:")) {
+      const mMed = s.match(COMPLETE_MED_RE);
+      let meta = {}, cap = "";
+      if (mMed) {
+        try { meta = JSON.parse(mMed[1]); } catch (e) {}
+        cap = String(mMed[2] || "").trim();
+      } else {
+        const kM = s.match(/"kind"\s*:\s*"([^"]+)"/i);
+        meta = { kind: kM ? kM[1] : "file" };
+      }
+      const kind = String(meta.kind || "").toLowerCase();
+      const prefix = kind === "image" ? (hi ? "📷 फ़ोटो भेजी" : "📷 Sent a photo")
+        : (kind === "video" ? (hi ? "🎬 वीडियो भेजा" : "🎬 Sent a video")
+        : (kind === "audio" ? (hi ? "🎤 वॉइस नोट भेजा" : "🎤 Voice note")
+        : (hi ? "📄 दस्तावेज़ भेजा" : "📄 Sent a document")));
+      return cap ? `${prefix}: "${cap.slice(0, 46)}${cap.length > 46 ? "…" : ""}"` : prefix;
+    }
+
+    /* 5. [[FP_CROP:{icon, crop, title}]] */
+    if (s.includes("[[FP_CROP:")) {
+      let meta = {};
+      const mCr = s.match(/\[\[FP_CROP:(\{[\s\S]*?\})\]\]/i);
+      if (mCr) { try { meta = JSON.parse(mCr[1]); } catch (e) {} }
+      const ic = meta.icon || "🌾";
+      const cr = meta.crop || (hi ? "फ़सल गाइड" : "Crop Guide");
+      return hi ? `${ic} ${cr} गाइड कार्ड साझा किया` : `${ic} Shared ${cr} guide card`;
+    }
+
+    /* 6. [[FP_MANDI:{quote, delta}]] */
+    if (s.includes("[[FP_MANDI:")) {
+      let meta = {};
+      const mMd = s.match(/\[\[FP_MANDI:(\{[\s\S]*?\})\]\]/i);
+      if (mMd) { try { meta = JSON.parse(mMd[1]); } catch (e) {} }
+      return hi ? `📈 मंडी भाव: ${meta.quote || "लाइव मंडी"}` : `📈 Mandi rate: ${meta.quote || "Live APMC"}`;
+    }
+
+    /* 7. [[FP_WAVE:{...}]] */
+    if (s.includes("[[FP_WAVE:")) {
+      const cleanWave = s.replace(/\[\[FP_WAVE:\{[\s\S]*?\}\]\]\s*/i, "").trim();
+      return cleanWave ? cleanWave.slice(0, 68) : (hi ? "👋 नमस्ते भेजा!" : "👋 Waved Namaste!");
+    }
+
+    /* 8. Safety strip for any unknown future bracket token */
+    s = s.replace(/\[\[FP_[A-Z0-9_]+:[\s\S]*?\]\]/gi, "").trim();
+    return s.slice(0, 76);
   }
 
-  /* ---------------- 2. Real-Time Platform & User Activity Notification Synthesizer ---------------- */
+  function persistReadMap() {
+    try {
+      /* Bound readMap size cleanly to 600 recent keys */
+      const keys = Object.keys(readMap);
+      if (keys.length > 650) {
+        keys.slice(0, keys.length - 500).forEach(k => delete readMap[k]);
+      }
+      localStorage.setItem(READ_IDS_KEY, JSON.stringify(readMap));
+    } catch (e) {}
+  }
+
+  function markNotificationIdsRead(idsArr) {
+    if (!Array.isArray(idsArr) || !idsArr.length) return;
+    const now = Date.now();
+    let changed = false;
+    idsArr.forEach(id => {
+      if (id && !readMap[id]) {
+        readMap[id] = now;
+        changed = true;
+      }
+    });
+    if (changed) {
+      persistReadMap();
+      syncBellBadgeCount();
+    }
+  }
+
+  /* ---------------- 2. Real-Time De-Clumped Zero-Inbox Notification Synthesizer ---------------- */
   function buildLiveActivityNotifications() {
     const st = getLangState();
     const hi = st.isHiBase;
@@ -15507,182 +15706,328 @@ end $$;`;
     const myH = (me && me.username) || "";
     const curDist = String(document.getElementById("dist")?.value || "Jaipur").trim();
 
-    const itemsById = new Map();
-    const put = obj => {
+    let peerReadTs = {};
+    try { peerReadTs = JSON.parse(localStorage.getItem("fp_dm_read_ts_v39") || "{}") || {}; } catch (e) {}
+    const isFirstBaseline = !localStorage.getItem(BASELINE_INIT_KEY);
+    let baselineTouched = false;
+
+    const activeItems  = [];
+    const clearedItems = [];
+
+    const pushRow = obj => {
       if (!obj || !obj.id) return;
-      obj.unread = !readMap[obj.id];
-      if (!itemsById.has(obj.id)) itemsById.set(obj.id, obj);
+      const subs = (Array.isArray(obj.subIds) && obj.subIds.length) ? obj.subIds : [obj.id];
+      obj.subIds = subs;
+      const unreadSubs = subs.filter(sid => !readMap[sid]);
+      obj.unread = unreadSubs.length > 0;
+      obj.unreadSubCount = unreadSubs.length;
+      if (obj.unread) activeItems.push(obj);
+      else clearedItems.push(obj);
     };
 
-    /* A. Real-Time Pushed Events (Live Follows, Instant WS Events) */
+    /* A. Real-Time Pushed Events (Live WS Events) */
     customNotifs.forEach(n => {
       if (!n || String(n.id).startsWith("rtn_seed_") || String(n.postId || "").startsWith("vs_seed_")) return;
-      put({
+      const rawTxt = hi ? (n.hi || n.en || "") : (n.en || n.hi || "");
+      const cleanTxt = cleanDmPreviewText(rawTxt, hi) || rawTxt;
+      if (!cleanTxt) return;
+      pushRow({
         id: n.id,
+        subIds: [n.id],
+        cat: n.kind === "dm" ? "dm" : ((n.kind === "reply" || n.kind === "mention" || n.kind === "solution") ? "replies" : "social"),
         kind: n.kind || "activity",
         icon: n.icon || "⚡",
         actorUid: n.actorUid || "",
         actorHandle: n.actorHandle || "",
         actorName: n.actorName || "Community Peer",
-        actorRole: n.actorRole || "",
+        badgeTxt: n.actorRole || "",
+        isRoleBadge: true,
         actorAvatar: n.actorAvatar || "./icon-192.png",
-        body: hi ? (n.hi || n.en || "") : (n.en || n.hi || ""),
+        body: cleanTxt,
         postId: n.postId || "",
         ts: Number(n.ts || Date.now()),
-        priority: 2
-      });
-    });
-
-    /* B. Unread & Recent Incoming 1-on-1 Direct Messages (v47 Messenger) */
-    const dms = (window._fpPeerHubApi && window._fpPeerHubApi.getDms) ? window._fpPeerHubApi.getDms() : [];
-    dms.forEach(m => {
-      if (!m || !m.id || m.id === "dm_welcome_1") return;
-      const fH = String(m.fromHandle || "").toLowerCase().replace(/^@/, "");
-      const tH = String(m.toHandle || "").toLowerCase().replace(/^@/, "");
-      const toMe = Boolean(me && ((myH && tH === myH) || (myUid && m.toUid === myUid)) && fH !== myH);
-      if (!toMe) return;
-      const ts = parseTsMs(m.createdAt) || Date.now();
-      if (m.seenAt) readMap["dm_" + m.id] = 1;
-      put({
-        id: "dm_" + m.id,
-        kind: "dm",
-        icon: "✉️",
-        actorUid: m.fromUid || fH,
-        actorHandle: fH,
-        actorName: m.fromName || ("@" + fH),
-        actorRole: hi ? "निजी संदेश" : "Direct Message",
-        actorAvatar: m.fromAvatar || "./icon-192.png",
-        body: hi
-          ? `ने आपको संदेश भेजा: "${cleanDmPreviewText(m.text, true)}"`
-          : `sent you a direct message: "${cleanDmPreviewText(m.text, false)}"`,
-        ts: ts,
         priority: 3
       });
     });
 
-    /* C. Cloud Followers Graph (fp_social_follows / localStorage fp_social_graph_v50) */
+    /* B. Incoming 1-on-1 Direct Messages — Rolled Up Cleanly Per Sender (1 Sleek Row per Peer!) */
+    const dms = (window._fpPeerHubApi && window._fpPeerHubApi.getDms) ? window._fpPeerHubApi.getDms() : [];
+    const dmGroups = new Map(); // senderKey -> { msgs, unreadIds, allIds, latestMsg, latestTs, senderName, senderAv, senderUid, senderH }
+
+    dms.forEach(m => {
+      if (!m || !m.id || m.id === "dm_welcome_1") return;
+      const fH = String(m.fromHandle || "").toLowerCase().replace(/^['@]+/, "").trim();
+      const tH = String(m.toHandle || "").toLowerCase().replace(/^['@]+/, "").trim();
+      const toMe = Boolean(me && ((myH && tH === myH) || (myUid && m.toUid === myUid)) && fH !== myH && (!myUid || m.fromUid !== myUid));
+      if (!toMe) return;
+
+      const preview = cleanDmPreviewText(m.text, hi);
+      if (!preview) return; // Skips [[FP_CTL:...]] and [[FP_MCHK:...]] silently!
+
+      const ts = parseTsMs(m.createdAt) || Date.now();
+      const dmKey = "dm_" + m.id;
+
+      /* Auto-sync with Messenger's own read receipts & thread read timestamps! */
+      const lastReadThreadMs = Math.max(
+        Number(peerReadTs["h:" + fH] || 0),
+        Number(peerReadTs[fH] || 0),
+        Number(m.fromUid ? (peerReadTs["u:" + m.fromUid] || peerReadTs[m.fromUid] || 0) : 0)
+      );
+      if (m.seenAt || (lastReadThreadMs > 0 && ts <= lastReadThreadMs)) {
+        if (!readMap[dmKey]) { readMap[dmKey] = Date.now(); baselineTouched = true; }
+      }
+
+      const gKey = fH || m.fromUid || "peer";
+      if (!dmGroups.has(gKey)) {
+        dmGroups.set(gKey, {
+          senderH: fH,
+          senderUid: m.fromUid || fH,
+          senderName: m.fromName || ("@" + fH),
+          senderAv: m.fromAvatar || "",
+          allIds: [],
+          unreadIds: [],
+          latestPreview: preview,
+          latestUnreadPreview: "",
+          latestTs: 0,
+          latestUnreadTs: 0
+        });
+      }
+      const grp = dmGroups.get(gKey);
+      grp.allIds.push(dmKey);
+      if (m.fromAvatar && !grp.senderAv) grp.senderAv = m.fromAvatar;
+      if (m.fromName && grp.senderName.startsWith("@")) grp.senderName = m.fromName;
+      if (ts >= grp.latestTs) {
+        grp.latestTs = ts;
+        grp.latestPreview = preview;
+      }
+      if (!readMap[dmKey]) {
+        grp.unreadIds.push(dmKey);
+        if (ts >= grp.latestUnreadTs) {
+          grp.latestUnreadTs = ts;
+          grp.latestUnreadPreview = preview;
+        }
+      }
+    });
+
+    const peersList = window.fpVadSambad?.getPeers ? window.fpVadSambad.getPeers() : [];
+    dmGroups.forEach((grp, gKey) => {
+      let av = grp.senderAv;
+      if (!av || av === "./icon-192.png") {
+        const hit = peersList.find(p => p && ((grp.senderH && window.fpVadSambad?.normalizeHandle?.(p.username, p.name, p.uid) === grp.senderH) || p.uid === grp.senderUid));
+        if (hit && hit.avatar) av = hit.avatar;
+      }
+      const uCnt = grp.unreadIds.length;
+      const badgeTxt = uCnt > 1
+        ? (hi ? `${uCnt} नए संदेश` : `${uCnt} new`)
+        : (hi ? "संदेश" : "Chat");
+      pushRow({
+        id: "dmgrp_" + gKey,
+        subIds: uCnt > 0 ? grp.unreadIds : grp.allIds.slice(-5),
+        cat: "dm",
+        kind: "dm",
+        icon: "✉️",
+        actorUid: grp.senderUid,
+        actorHandle: grp.senderH,
+        actorName: grp.senderName,
+        badgeTxt: badgeTxt,
+        isRoleBadge: uCnt <= 1,
+        actorAvatar: av || "./icon-192.png",
+        body: uCnt > 0 ? grp.latestUnreadPreview : grp.latestPreview,
+        ts: uCnt > 0 ? grp.latestUnreadTs : grp.latestTs,
+        priority: 5
+      });
+    });
+
+    /* C. Cloud Followers Graph (fp_social_follows) */
     if (myH) {
       try {
         const edges = JSON.parse(localStorage.getItem("fp_social_graph_v50") || "{}") || {};
         Object.values(edges).forEach(e => {
           if (!e || e.targetHandle !== myH || e.followerHandle === myH) return;
           const id = `fol_${e.followerHandle}_${myH}`;
-          put({
+          pushRow({
             id: id,
+            subIds: [id],
+            cat: "social",
             kind: "follow",
             icon: "🤝",
             actorUid: e.followerUid || e.followerHandle,
             actorHandle: e.followerHandle,
             actorName: e.followerName || ("@" + e.followerHandle),
-            actorRole: roleBadgeLabel(e.followerRole || "farmer", hi),
+            badgeTxt: roleBadgeLabel(e.followerRole || "farmer", hi),
+            isRoleBadge: true,
             actorAvatar: e.followerAvatar || "./icon-192.png",
-            body: hi
-              ? "अब फ़सल पन्ना समुदाय पर आपसे जुड़ गए हैं (Followed you)।"
-              : "started following you on Fasal Panna Community.",
+            body: hi ? "आपसे फ़सल पन्ना समुदाय पर जुड़ गए।" : "Started following you.",
             ts: Number(e.ts || Date.now()),
-            priority: 3
+            priority: 4
           });
         });
       } catch (e) {}
     }
 
-    /* D. Real Community Posts, Replies on YOUR Posts, Helpful Engagement & Peer Posts */
+    /* D. Community Posts: Replies, Solutions, Grouped Likes on YOUR Posts, Mentions & Fresh Peer Posts */
     const allPosts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
     const livePosts = allPosts.filter(p => p && p.id && !String(p.id).startsWith("vs_seed_"));
+    let allLikesMap = {};
+    try { allLikesMap = JSON.parse(localStorage.getItem("fp_post_likes_map_v54") || "{}") || {}; } catch (e) {}
 
     livePosts.forEach(p => {
       const pH = (window.fpVadSambad?.normalizeHandle) ? window.fpVadSambad.normalizeHandle(p.username, p.authorName, p.uid) : (p.username || "");
       const isMine = Boolean(me && ((myH && pH === myH) || (myUid && p.uid === myUid)));
       const pTxt = (p.text && typeof p.text === "object") ? (hi ? (p.text.hi || p.text.en) : (p.text.en || p.text.hi)) : String(p.text || "");
       const pTs = parseTsMs(p.updatedAt || p.createdAt) || Date.now();
+      const shortPost = `"${pTxt.slice(0, 40)}${pTxt.length > 40 ? "…" : ""}"`;
 
       if (isMine) {
+        let hasDirectInteractionUnread = false;
+
+        /* 1. Replies & Verified Solutions on YOUR Post */
         (p.comments || []).forEach(c => {
           if (!c || !c.id || String(c.id).startsWith("vsc_seed_")) return;
           const cH = (window.fpVadSambad?.normalizeHandle) ? window.fpVadSambad.normalizeHandle(c.username, c.authorName, c.uid) : (c.username || "");
           if ((myH && cH === myH) || (myUid && c.uid === myUid)) return;
-          put({
-            id: "myrep_" + c.id,
+          const cid = "myrep_" + c.id;
+          if (!readMap[cid]) hasDirectInteractionUnread = true;
+          pushRow({
+            id: cid,
+            subIds: [cid],
+            cat: "replies",
             kind: c.isSolution ? "solution" : "reply",
             icon: c.isSolution ? "✅" : "💬",
             actorUid: c.uid || cH,
             actorHandle: cH,
             actorName: c.authorName || ("@" + cH),
-            actorRole: roleBadgeLabel(c.role, hi),
+            badgeTxt: c.isSolution ? (hi ? "समाधान" : "Solution") : roleBadgeLabel(c.role, hi),
+            isRoleBadge: !c.isSolution,
             actorAvatar: c.authorAvatar || "./icon-192.png",
-            body: c.isSolution
-              ? (hi ? `ने आपकी पोस्ट पर प्रमाणित समाधान दिया: "${String(c.text || "").slice(0, 68)}"` : `shared a verified solution on your post: "${String(c.text || "").slice(0, 68)}"`)
-              : (hi ? `ने आपकी पोस्ट पर जवाब दिया: "${String(c.text || "").slice(0, 68)}"` : `replied to your post: "${String(c.text || "").slice(0, 68)}"`),
+            body: `${hi ? "जवाब:" : "Replied:"} "${String(c.text || "").slice(0, 64)}"`,
             postId: p.id,
             ts: parseTsMs(c.createdAt) || pTs,
-            priority: 4
+            priority: 5
           });
         });
 
-        const likes = Number(p.likes || 0);
+        /* 2. Named Peer Likes & Reactions Rolled Up Per Post (Zero Multi-Like Clumpiness!) */
+        const rawLikers = Object.values(allLikesMap[p.id] || {}).filter(lk =>
+          lk && lk.handle && lk.handle !== myH && (!myUid || lk.uid !== myUid)
+        ).sort((a, b) => (Number(b.ts || 0) - Number(a.ts || 0)));
+
+        if (rawLikers.length > 0) {
+          const rxIcons = { heart: "❤️", crop: "🌾", fire: "🔥", clap: "👏", pray: "🙏" };
+          const allLikeIds = rawLikers.map(lk => `mylike_${p.id}_${lk.handle}`);
+          const unreadLikers = rawLikers.filter(lk => !readMap[`mylike_${p.id}_${lk.handle}`]);
+          if (unreadLikers.length > 0) hasDirectInteractionUnread = true;
+
+          const activePool = unreadLikers.length > 0 ? unreadLikers : rawLikers;
+          const lead = activePool[0];
+          const em = rxIcons[lead.reaction] || "❤️";
+          const othersCnt = activePool.length - 1;
+          const leadName = lead.name || ("@" + lead.handle);
+          const actorDisplay = othersCnt > 0
+            ? (hi ? `${leadName} +${othersCnt}` : `${leadName} +${othersCnt}`)
+            : leadName;
+
+          pushRow({
+            id: `likegrp_${p.id}`,
+            subIds: unreadLikers.length > 0 ? unreadLikers.map(lk => `mylike_${p.id}_${lk.handle}`) : allLikeIds,
+            cat: "social",
+            kind: "like",
+            icon: em,
+            actorUid: lead.uid || lead.handle,
+            actorHandle: lead.handle,
+            actorName: actorDisplay,
+            badgeTxt: activePool.length > 1 ? `${activePool.length} ${em}` : roleBadgeLabel(lead.role || "farmer", hi),
+            isRoleBadge: activePool.length <= 1,
+            actorAvatar: lead.avatar || "./icon-192.png",
+            body: hi ? `ने आपकी पोस्ट ${shortPost} पसंद की` : `Liked your post ${shortPost}`,
+            postId: p.id,
+            ts: Number(lead.ts || pTs),
+            priority: 4
+          });
+        }
+
+        /* 3. Clean Milestone-Only Post Reach Pulse (10, 25, 50, 100, 250, 500 views — disappears permanently once read!) */
         const views = Number(p.impressions || 0);
-        if (likes > 0 || views >= 5) {
-          const id = `mypulse_${p.id}_${likes}`;
-          readMap[id] = readMap[id] || (likes === 0 ? 1 : 0);
-          put({
-            id: id,
+        const likes = Number(p.likes || 0);
+        const milestones = [500, 250, 100, 50, 25, 10];
+        const hitMilestone = milestones.find(ms => views >= ms) || 0;
+        if (hitMilestone > 0 && !hasDirectInteractionUnread) {
+          const mId = `mymilestone_${p.id}_v${hitMilestone}`;
+          pushRow({
+            id: mId,
+            subIds: [mId],
+            cat: "social",
             kind: "own_impact",
-            icon: likes > 0 ? "❤️" : "📈",
+            icon: "📈",
             actorUid: myUid,
             actorHandle: myH,
-            actorName: hi ? "आपकी पोस्ट गतिविधि" : "Your Post Activity",
-            actorRole: p.cropTag ? `🌱 ${p.cropTag}` : (hi ? "लाइव" : "Live"),
+            actorName: hi ? "पोस्ट रीच" : "Post Milestone",
+            badgeTxt: `${views} ${hi ? "व्यूज़" : "views"}`,
+            isRoleBadge: false,
             actorAvatar: (me && me.avatar) || "./icon-192.png",
             body: hi
-              ? `"${pTxt.slice(0, 46)}${pTxt.length > 46 ? "…" : ""}" को ${views} व्यूज़${likes > 0 ? ` व ${likes} उपयोगी लाइक्स` : ""} मिले हैं।`
-              : `"${pTxt.slice(0, 46)}${pTxt.length > 46 ? "…" : ""}" reached ${views} views${likes > 0 ? ` and ${likes} helpful likes` : ""}.`,
+              ? `${shortPost} ${views} किसानों तक पहुँची${likes > 0 ? ` (${likes} पसंद)` : ""}।`
+              : `${shortPost} reached ${views} views${likes > 0 ? ` (${likes} likes)` : ""}.`,
             postId: p.id,
             ts: pTs,
             priority: 1
           });
         }
       } else {
+        /* 4. Fresh Posts / Reels from Followed or Nearby Peers (Auto-baseline posts older than 18h on first load) */
+        const pidKey = "livep_" + p.id;
+        if (isFirstBaseline && (Date.now() - pTs > 18 * 3600 * 1000)) {
+          readMap[pidKey] = Date.now();
+          baselineTouched = true;
+        }
         const isFollowed = window._fpIsFollowedConn ? window._fpIsFollowedConn(p.uid || pH) : false;
         const sameDist = curDist && String(p.location || "").toLowerCase().includes(curDist.toLowerCase());
-        const kindNounEn = p.mediaType === "video" ? "Reel" : (p.poll ? "Live Poll" : (p.intent === "advice" ? "field question" : "field post"));
-        const kindNounHi = p.mediaType === "video" ? "रील" : (p.poll ? "लाइव पोल" : (p.intent === "advice" ? "फ़सल सवाल" : "पोस्ट"));
-        put({
-          id: "livep_" + p.id,
-          kind: p.intent === "advice" ? "question" : "post",
-          icon: p.mediaType === "video" ? "🎬" : (p.poll ? "📊" : (p.intent === "advice" ? "❓" : "✍️")),
-          actorUid: p.uid || pH,
-          actorHandle: pH,
-          actorName: p.authorName || ("@" + pH),
-          actorRole: roleBadgeLabel(p.role, hi) + (sameDist ? (hi ? " • नज़दीक" : " • Nearby") : ""),
-          actorAvatar: p.authorAvatar || "./icon-192.png",
-          body: hi
-            ? `ने नई ${kindNounHi} साझा की: "${pTxt.slice(0, 68)}${pTxt.length > 68 ? "…" : ""}"`
-            : `shared a new ${kindNounEn}: "${pTxt.slice(0, 68)}${pTxt.length > 68 ? "…" : ""}"`,
-          postId: p.id,
-          ts: pTs,
-          priority: (isFollowed || sameDist) ? 2 : 1
-        });
+        if (isFollowed || sameDist || (Date.now() - pTs < 24 * 3600 * 1000)) {
+          const kindVerb = p.mediaType === "video"
+            ? (hi ? "नई रील:" : "New Reel:")
+            : (p.intent === "advice" ? (hi ? "फ़सल सवाल:" : "Asked:") : (hi ? "नई पोस्ट:" : "Posted:"));
+          pushRow({
+            id: pidKey,
+            subIds: [pidKey],
+            cat: "social",
+            kind: p.intent === "advice" ? "question" : "post",
+            icon: p.mediaType === "video" ? "🎬" : (p.poll ? "📊" : (p.intent === "advice" ? "❓" : "✍️")),
+            actorUid: p.uid || pH,
+            actorHandle: pH,
+            actorName: p.authorName || ("@" + pH),
+            badgeTxt: sameDist ? `📍 ${curDist}` : roleBadgeLabel(p.role, hi),
+            isRoleBadge: !sameDist,
+            actorAvatar: p.authorAvatar || "./icon-192.png",
+            body: `${kindVerb} "${pTxt.slice(0, 62)}${pTxt.length > 62 ? "…" : ""}"`,
+            postId: p.id,
+            ts: pTs,
+            priority: (isFollowed || sameDist) ? 2 : 1
+          });
+        }
 
+        /* 5. @Mentions of You in Any Thread */
         if (myH) {
           (p.comments || []).forEach(c => {
             if (!c || !c.id || !String(c.text || "").toLowerCase().includes("@" + myH)) return;
             const cH = (window.fpVadSambad?.normalizeHandle) ? window.fpVadSambad.normalizeHandle(c.username, c.authorName, c.uid) : "";
             if (cH === myH) return;
-            put({
-              id: "ment_" + c.id,
+            const mid = "ment_" + c.id;
+            pushRow({
+              id: mid,
+              subIds: [mid],
+              cat: "replies",
               kind: "mention",
               icon: "@",
               actorUid: c.uid || cH,
               actorHandle: cH,
               actorName: c.authorName || ("@" + cH),
-              actorRole: roleBadgeLabel(c.role, hi),
+              badgeTxt: hi ? "टैग किया" : "Mention",
+              isRoleBadge: false,
               actorAvatar: c.authorAvatar || "./icon-192.png",
-              body: hi
-                ? `ने चर्चा में आपको टैग किया: "${String(c.text || "").slice(0, 68)}"`
-                : `mentioned you in a discussion: "${String(c.text || "").slice(0, 68)}"`,
+              body: `"${String(c.text || "").slice(0, 66)}"`,
               postId: p.id,
               ts: parseTsMs(c.createdAt) || pTs,
-              priority: 4
+              priority: 5
             });
           });
         }
@@ -15694,18 +16039,20 @@ end $$;`;
       if (!w || !w.id) return;
       if (myUid && w.fromUid === myUid) return;
       if (w.toUid && myUid && w.toUid !== myUid) return;
-      put({
-        id: "wave_" + w.id,
+      const wid = "wave_" + w.id;
+      pushRow({
+        id: wid,
+        subIds: [wid],
+        cat: "social",
         kind: "wave",
         icon: "👋",
         actorUid: w.fromUid,
         actorHandle: "",
         actorName: w.fromName || "Community Peer",
-        actorRole: roleBadgeLabel(w.fromRole, hi),
+        badgeTxt: roleBadgeLabel(w.fromRole, hi),
+        isRoleBadge: true,
         actorAvatar: w.fromAvatar || "./icon-192.png",
-        body: hi
-          ? `ने जुड़ने के लिए नमस्ते भेजा: "${w.note || "आइए संवाद करें!"}"`
-          : `waved Namaste to connect: "${w.note || "Let's connect!"}"`,
+        body: cleanDmPreviewText(w.note || (hi ? "👋 नमस्ते भेजा!" : "👋 Waved Namaste!"), hi),
         ts: parseTsMs(w.ts) || Date.now(),
         priority: 3
       });
@@ -15720,81 +16067,101 @@ end $$;`;
         const stOk = !a.targetState || a.targetState === "ALL" || a.targetState === curSt;
         const distOk = !a.targetDistricts || a.targetDistricts.toUpperCase() === "ALL" || a.targetDistricts.toLowerCase().includes(curDist.toLowerCase());
         if (!stOk || !distOk) return;
-        put({
-          id: "alrt_" + a.id,
+        const aid = "alrt_" + a.id;
+        pushRow({
+          id: aid,
+          subIds: [aid],
+          cat: "social",
           kind: "regional_alert",
+          isUrgent: a.severity === "critical",
           icon: a.severity === "critical" ? "🚨" : "⚠️",
           actorUid: "",
           actorHandle: "",
           actorName: hi ? (a.titleHi || a.titleEn) : (a.titleEn || a.titleHi),
-          actorRole: `${curDist}, ${curSt}`,
+          badgeTxt: `${curDist}, ${curSt}`,
+          isRoleBadge: false,
           actorAvatar: "./icon-192.png",
           body: hi ? (a.msgHi || a.msgEn || "") : (a.msgEn || a.msgHi || ""),
           ctaTarget: a.ctaTarget || "",
           ts: parseTsMs(a.updatedAt) || Date.now(),
-          priority: 5
+          priority: 6
         });
       });
     } catch (e) {}
 
-    return Array.from(itemsById.values()).sort((a, b) => {
-      if (a.unread !== b.unread) return a.unread ? -1 : 1;
-      return (b.ts - a.ts) || (b.priority - a.priority);
-    }).slice(0, 35);
-  }
+    if (isFirstBaseline) {
+      try { localStorage.setItem(BASELINE_INIT_KEY, "1"); } catch (e) {}
+    }
+    if (baselineTouched) persistReadMap();
 
-  function persistReadMap() {
-    try { localStorage.setItem(READ_IDS_KEY, JSON.stringify(readMap)); } catch (e) {}
+    const sortFn = (a, b) => (b.priority !== a.priority ? b.priority - a.priority : 0) || (b.ts - a.ts);
+    activeItems.sort((a, b) => (b.ts - a.ts) || (b.priority - a.priority));
+    clearedItems.sort(sortFn);
+
+    return {
+      unreadList: activeItems.slice(0, 30),
+      clearedList: clearedItems.slice(0, 20)
+    };
   }
 
   function syncBellBadgeCount() {
-    const list = buildLiveActivityNotifications();
-    const unread = list.filter(x => x.unread).length;
+    const bundle = buildLiveActivityNotifications();
+    const unread = bundle.unreadList.length;
     const badge = document.getElementById("notifUnreadBadge");
     if (badge) {
       badge.textContent = unread > 9 ? "9+" : String(unread);
       badge.classList.toggle("show", unread > 0);
     }
-    return list;
+    return bundle;
+  }
+
+  function executeNotificationJump(target, sheet) {
+    if (!target) return;
+    markNotificationIdsRead(target.subIds || [target.id]);
+    sheet?.classList.remove("open");
+    showClearedHistory = false;
+
+    if (target.kind === "dm") {
+      const peer = window.fpVadSambad?.findPeer(target.actorHandle || target.actorUid)
+        || { uid: target.actorUid, username: target.actorHandle, name: target.actorName, avatar: target.actorAvatar };
+      if (typeof window.fpOpenDirectChatWith === "function") window.fpOpenDirectChatWith(peer);
+    } else if (target.kind === "like" && target.postId && typeof window.fpOpenPostLikesModal === "function") {
+      window.fpVadSambad?.focusPost(target.postId, false);
+      setTimeout(() => window.fpOpenPostLikesModal(target.postId), 220);
+    } else if (target.postId && window.fpVadSambad) {
+      window.fpVadSambad.focusPost(target.postId, target.kind === "reply" || target.kind === "solution" || target.kind === "mention");
+    } else if (target.kind === "regional_alert") {
+      if (typeof openSheet === "function") openSheet("weatherSheet");
+    } else if ((target.actorHandle || target.actorUid) && window.fpVadSambad) {
+      window.fpVadSambad.openMember(target.actorHandle || target.actorUid);
+    }
   }
 
   function renderUnifiedBellModalV53() {
+    injectV55NotifStyles();
     const sheet = document.getElementById("rtNotifSheet");
     if (!sheet) return;
     const st = getLangState();
     const hi = st.isHiBase;
-    const list = syncBellBadgeCount();
+    const bundle = syncBellBadgeCount();
+    const unreadList  = bundle.unreadList;
+    const clearedList = bundle.clearedList;
 
     const hdrH3 = sheet.querySelector(".sheet-hdr h3");
-    if (hdrH3) hdrH3.textContent = hi ? "🔔 लाइव गतिविधि व खेत अलर्ट" : "🔔 Live Activity & Field Alerts";
+    if (hdrH3) hdrH3.textContent = hi ? "🔔 लाइव गतिविधि व अलर्ट" : "🔔 Live Activity & Alerts";
 
     const tabAct = document.getElementById("rtTabActBtn");
     const tabWx  = document.getElementById("rtTabWxBtn");
     if (tabAct) {
-      const uCnt = list.filter(x => x.unread).length;
+      const uCnt = unreadList.length;
       tabAct.textContent = hi
-        ? `⚡ समुदाय गतिविधि${uCnt ? ` (${uCnt})` : ""}`
+        ? `⚡ नई गतिविधि${uCnt ? ` (${uCnt})` : ""}`
         : `⚡ Live Activity${uCnt ? ` (${uCnt})` : ""}`;
       tabAct.classList.toggle("on", activeBellTab === "activity");
     }
     if (tabWx) {
-      tabWx.textContent = hi ? "🌦️ मौसम व मंडी वॉच" : "🌦️ Field & Mandi Watch";
+      tabWx.textContent = hi ? "🌦️ मौसम व मंडी" : "🌦️ Field & Mandi";
       tabWx.classList.toggle("on", activeBellTab === "weather");
-    }
-
-    const toolbarSpan = sheet.querySelector("#rtPaneActivity .rt-toolbar span");
-    if (toolbarSpan) {
-      toolbarSpan.textContent = hi ? "🟢 आपकी पोस्ट, संदेश व क्षेत्र से लाइव सिंक" : "🟢 Synced with your posts, DMs, followers & district";
-    }
-    const markBtn = document.getElementById("rtMarkAllReadBtn");
-    if (markBtn) {
-      markBtn.textContent = hi ? "✓ सभी पढ़ा हुआ मार्क करें" : "✓ Mark all read";
-      markBtn.onclick = e => {
-        e.stopImmediatePropagation();
-        list.forEach(item => { readMap[item.id] = 1; });
-        persistReadMap();
-        renderUnifiedBellModalV53();
-      };
     }
 
     const paneAct = document.getElementById("rtPaneActivity");
@@ -15851,117 +16218,177 @@ end $$;`;
       return;
     }
 
+    /* Hide legacy clumpy .rt-toolbar and mount sleek v55 toolbar */
+    const legacyTb = sheet.querySelector("#rtPaneActivity > .rt-toolbar");
+    if (legacyTb) legacyTb.style.display = "none";
+
+    let v55Tb = document.getElementById("v55NotifToolbar");
+    if (!v55Tb && paneAct) {
+      v55Tb = document.createElement("div");
+      v55Tb.id = "v55NotifToolbar";
+      v55Tb.className = "v55-ntoolbar";
+      paneAct.insertBefore(v55Tb, paneAct.firstChild);
+    }
+
+    const sourceList = showClearedHistory ? clearedList : unreadList;
+    const catCounts = { all: sourceList.length, dm: 0, replies: 0, social: 0 };
+    sourceList.forEach(n => { if (catCounts[n.cat] != null) catCounts[n.cat]++; });
+    if (activeNotifFilter !== "all" && catCounts[activeNotifFilter] === 0) activeNotifFilter = "all";
+
+    if (v55Tb) {
+      const showFilterPills = sourceList.length >= 2;
+      const filterPillsHtml = showFilterPills ? `
+        <div class="v55-nfilters">
+          <button type="button" class="v55-nfpill ${activeNotifFilter === "all" ? "on" : ""}" data-v55-nf="all">${hi ? "सभी" : "All"} (${catCounts.all})</button>
+          ${catCounts.dm ? `<button type="button" class="v55-nfpill ${activeNotifFilter === "dm" ? "on" : ""}" data-v55-nf="dm">✉️ ${hi ? "चैट" : "Chats"} (${catCounts.dm})</button>` : ""}
+          ${catCounts.replies ? `<button type="button" class="v55-nfpill ${activeNotifFilter === "replies" ? "on" : ""}" data-v55-nf="replies">💬 ${hi ? "जवाब" : "Replies"} (${catCounts.replies})</button>` : ""}
+          ${catCounts.social ? `<button type="button" class="v55-nfpill ${activeNotifFilter === "social" ? "on" : ""}" data-v55-nf="social">❤️ ${hi ? "अपडेट" : "Social"} (${catCounts.social})</button>` : ""}
+        </div>` : `<div style="font-size:.7rem;font-weight:750;color:#64748b"><i class="v55-live-dot"></i>${showClearedHistory ? (hi ? "हाल में पढ़ी गई गतिविधि" : "Recently cleared activity") : (hi ? "पढ़ते ही स्वतः क्लियर (Live)" : "Auto-clears once read")}</div>`;
+
+      v55Tb.innerHTML = `
+        ${filterPillsHtml}
+        <div class="v55-ntools-r">
+          ${clearedList.length > 0 ? `<button type="button" class="v55-nhist-btn ${showClearedHistory ? "on" : ""}" id="v55ToggleHistBtn">${showClearedHistory ? (hi ? "← नई देखें" : "← Active") : `🕘 ${hi ? "पढ़ी हुई" : "Recent"} (${clearedList.length})`}</button>` : ""}
+          ${(!showClearedHistory && unreadList.length > 0) ? `<button type="button" class="v55-nclr-btn" id="v55ClearAllBtn">✓ ${hi ? "सब क्लियर" : "Clear all"}</button>` : ""}
+        </div>
+      `;
+
+      v55Tb.querySelectorAll("[data-v55-nf]").forEach(b => b.addEventListener("click", () => {
+        activeNotifFilter = b.getAttribute("data-v55-nf") || "all";
+        renderUnifiedBellModalV53();
+      }));
+      document.getElementById("v55ToggleHistBtn")?.addEventListener("click", () => {
+        showClearedHistory = !showClearedHistory;
+        activeNotifFilter = "all";
+        renderUnifiedBellModalV53();
+      });
+      document.getElementById("v55ClearAllBtn")?.addEventListener("click", () => {
+        const allSubs = [];
+        unreadList.forEach(item => (item.subIds || [item.id]).forEach(sid => allSubs.push(sid)));
+        markNotificationIdsRead(allSubs);
+        renderUnifiedBellModalV53();
+      });
+    }
+
     const listEl = document.getElementById("rtNotifList");
     if (!listEl) return;
 
-    if (!list.length) {
+    const visibleList = activeNotifFilter === "all"
+      ? sourceList
+      : sourceList.filter(n => n.cat === activeNotifFilter);
+
+    if (!visibleList.length) {
       listEl.innerHTML = `
-        <div style="padding:22px 14px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:14px">
-          <div style="font-size:1.35rem;margin-bottom:6px">🌱</div>
-          <div style="font-size:.83rem;font-weight:850;color:#0f172a">${hi ? "अभी कोई नई गतिविधि नहीं है" : "You're all caught up!"}</div>
-          <div style="font-size:.74rem;color:#64748b;margin:4px 0 10px">${hi ? "जब साथी आपकी पोस्ट पर जवाब देंगे, जुड़ेंगे या संदेश भेजेंगे, तो वे तुरंत यहां दिखेंगे।" : "Replies on your posts, new followers, direct messages, and district alerts appear here in real time."}</div>
-          <button type="button" class="dbtn share" style="height:35px;padding:0 14px;width:auto" id="v53EmptyComposeBtn">✍️ ${hi ? "नई पोस्ट साझा करें" : "Create a Post"}</button>
+        <div class="v55-nempty">
+          <div style="font-size:1.3rem;margin-bottom:4px">✨</div>
+          <div style="font-size:.82rem;font-weight:850;color:#0f172a">${hi ? "सब पढ़ लिया गया — इनबॉक्स बिल्कुल साफ़!" : "All caught up — zero unread alerts!"}</div>
+          <div style="font-size:.72rem;color:#64748b;margin:3px 0 10px">${hi ? "नए संदेश, पोस्ट लाइक्स और जवाब रियल-टाइम में यहां दिखेंगे और पढ़ते ही हट जाएंगे।" : "New messages, likes, replies, and district alerts appear here live and disappear once read."}</div>
+          <div style="display:flex;justify-content:center;gap:7px;flex-wrap:wrap">
+            <button type="button" class="v55-ngo" style="height:31px;padding:0 12px" id="v55EmptyInboxBtn">✉️ ${hi ? "मैसेंजर खोलें" : "Open Messenger"}</button>
+            ${clearedList.length > 0 && !showClearedHistory ? `<button type="button" class="v55-nhist-btn" style="height:31px;padding:0 11px" id="v55EmptyHistBtn">🕘 ${hi ? `पढ़ी हुई देखें (${clearedList.length})` : `View Recent (${clearedList.length})`}</button>` : ""}
+          </div>
         </div>`;
-      document.getElementById("v53EmptyComposeBtn")?.addEventListener("click", () => {
+      document.getElementById("v55EmptyInboxBtn")?.addEventListener("click", () => {
         sheet.classList.remove("open");
-        window.fpVadSambad?.openComposer("text");
+        window.fpOpenDmInbox?.();
+      });
+      document.getElementById("v55EmptyHistBtn")?.addEventListener("click", () => {
+        showClearedHistory = true;
+        renderUnifiedBellModalV53();
       });
       return;
     }
 
-    listEl.innerHTML = list.map(n => {
-      const primaryLbl = n.kind === "dm"
-        ? (hi ? "चैट खोलें →" : "Open Chat →")
-        : (n.postId
-          ? (hi ? "पोस्ट खोलें →" : "Open Post →")
-          : (n.kind === "regional_alert"
-            ? (hi ? "विवरण देखें →" : "View Advisory →")
-            : (hi ? "प्रोफ़ाइल देखें →" : "View Profile →")));
-
-      const showDmBtn = Boolean((n.actorUid || n.actorHandle) && n.kind !== "dm" && n.kind !== "own_impact" && n.kind !== "regional_alert");
-      const showFollowBack = Boolean(n.kind === "follow" && n.actorHandle && !(window._fpIsFollowedConn && window._fpIsFollowedConn(n.actorHandle)));
+    listEl.innerHTML = visibleList.map(n => {
+      const isOnline = Boolean(n.actorHandle && window.fpSocialGraphV50?.isLiveHandle && window.fpSocialGraphV50.isLiveHandle(n.actorHandle));
+      const canFollowBack = Boolean(n.kind === "follow" && n.actorHandle && !(window._fpIsFollowedConn && window._fpIsFollowedConn(n.actorHandle)));
+      const ctaShort = canFollowBack
+        ? (hi ? "+ जुड़ें" : "+ Follow")
+        : (n.kind === "dm" ? (hi ? "चैट ›" : "Chat ›") : (n.postId ? (hi ? "खोलें ›" : "Open ›") : (hi ? "देखें ›" : "View ›")));
 
       return `
-        <div class="rt-item ${n.unread ? "unread" : ""}">
-          <div class="rt-item-av" data-v53-prof="${esc(n.actorHandle || n.actorUid || "")}">
+        <div class="v55-nrow ${showClearedHistory ? "is-cleared" : ""} ${n.isUrgent ? "is-urgent" : ""}" data-v55-row="${esc(n.id)}">
+          <div class="v55-nav" data-v55-av="${esc(n.actorHandle || n.actorUid || "")}">
             <img src="${esc(n.actorAvatar || "./icon-192.png")}" alt="">
-            <span class="rt-item-kind">${n.icon || "⚡"}</span>
+            ${isOnline ? '<span class="v55-nlive" title="Online now"></span>' : ""}
+            <span class="v55-nkind">${n.icon || "⚡"}</span>
           </div>
-          <div class="rt-item-body">
-            <div class="rt-item-msg">
-              <strong>${esc(n.actorName)}</strong>
-              ${n.actorRole ? `<span style="font-size:.62rem;background:#e2e8f0;color:#334155;padding:1px 6px;border-radius:99px;font-weight:800;margin:0 4px">${esc(n.actorRole)}</span>` : ""}
-              <span>${esc(n.body)}</span>
+          <div class="v55-nmain">
+            <div class="v55-ntop">
+              <span class="v55-nname">${esc(n.actorName)}</span>
+              ${n.badgeTxt ? `<span class="v55-nbadge ${n.isRoleBadge ? "role" : ""}">${esc(n.badgeTxt)}</span>` : ""}
+              <span class="v55-ntime">${esc(fmtAgo(n.ts, hi))}</span>
             </div>
-            <div class="rt-item-meta">
-              <span>🕒 ${esc(fmtAgo(n.ts, hi))}</span>
-              ${n.unread ? `<span style="color:#059669;font-weight:850">• ${hi ? "नया" : "New"}</span>` : ""}
-            </div>
-            <div class="rt-item-acts">
-              <button type="button" class="rt-act-pill pri" data-v53-go="${esc(n.id)}">${esc(primaryLbl)}</button>
-              ${showFollowBack ? `<button type="button" class="rt-act-pill" data-v53-folback="${esc(n.actorHandle)}">+ ${hi ? "वापस जुड़ें" : "Follow Back"}</button>` : ""}
-              ${n.kind === "wave" && n.actorUid ? `<button type="button" class="rt-act-pill" data-v53-wave="${esc(n.actorUid)}">👋 ${hi ? "नमस्ते लौटाएं" : "Wave Back"}</button>` : ""}
-              ${showDmBtn ? `<button type="button" class="rt-act-pill" data-v53-dm="${esc(n.actorHandle || n.actorUid)}">💬 ${hi ? "संदेश" : "Message"}</button>` : ""}
-            </div>
+            <div class="v55-ntxt">${esc(n.body)}</div>
+          </div>
+          <div class="v55-nright">
+            <button type="button" class="v55-ngo" data-v55-cta="${esc(n.id)}">${esc(ctaShort)}</button>
+            ${!showClearedHistory ? `<button type="button" class="v55-nx" data-v55-dismiss="${esc(n.id)}" title="${hi ? "हटाएं" : "Dismiss"}">✕</button>` : ""}
           </div>
         </div>`;
     }).join("");
 
-    listEl.querySelectorAll("[data-v53-go]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-v53-go");
-        const target = list.find(x => x.id === id);
-        if (!target) return;
-        readMap[target.id] = 1;
-        persistReadMap();
-        syncBellBadgeCount();
-        sheet.classList.remove("open");
+    const dismissRowSmoothly = (rowEl, item) => {
+      if (!item) return;
+      rowEl?.classList.add("dismissing");
+      markNotificationIdsRead(item.subIds || [item.id]);
+      setTimeout(() => renderUnifiedBellModalV53(), 155);
+    };
 
-        if (target.kind === "dm") {
-          const peer = window.fpVadSambad?.findPeer(target.actorHandle || target.actorUid) || { uid: target.actorUid, username: target.actorHandle, name: target.actorName, avatar: target.actorAvatar };
-          if (typeof window.fpOpenDirectChatWith === "function") window.fpOpenDirectChatWith(peer);
-        } else if (target.postId && window.fpVadSambad) {
-          window.fpVadSambad.focusPost(target.postId, target.kind === "reply" || target.kind === "solution" || target.kind === "mention");
-        } else if (target.kind === "regional_alert") {
-          if (typeof openSheet === "function") openSheet("weatherSheet");
-        } else if ((target.actorHandle || target.actorUid) && window.fpVadSambad) {
-          window.fpVadSambad.openMember(target.actorHandle || target.actorUid);
-        }
+    listEl.querySelectorAll(".v55-nrow[data-v55-row]").forEach(rowEl => {
+      const id = rowEl.getAttribute("data-v55-row");
+      const item = visibleList.find(x => x.id === id);
+      if (!item) return;
+
+      /* 1-Tap anywhere on row -> mark read (disappears!) & jump to activity */
+      rowEl.addEventListener("click", e => {
+        if (e.target.closest("[data-v55-dismiss], [data-v55-av]")) return;
+        executeNotificationJump(item, sheet);
       });
+
+      /* Mobile horizontal swipe-to-dismiss (>58px) */
+      if (!showClearedHistory) {
+        let sx = 0, sy = 0, tracking = false;
+        rowEl.addEventListener("touchstart", e => {
+          if (e.touches.length !== 1) return;
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+          tracking = true;
+        }, { passive: true });
+        rowEl.addEventListener("touchend", e => {
+          if (!tracking) return;
+          tracking = false;
+          const ch = e.changedTouches && e.changedTouches[0];
+          if (!ch) return;
+          const dx = ch.clientX - sx;
+          const dy = ch.clientY - sy;
+          if (Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+            dismissRowSmoothly(rowEl, item);
+          }
+        }, { passive: true });
+      }
     });
 
-    listEl.querySelectorAll("[data-v53-prof]").forEach(el => {
-      el.addEventListener("click", () => {
-        const key = el.getAttribute("data-v53-prof");
-        if (!key || !window.fpVadSambad) return;
-        sheet.classList.remove("open");
-        window.fpVadSambad.openMember(key);
-      });
-    });
-
-    listEl.querySelectorAll("[data-v53-dm]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const key = btn.getAttribute("data-v53-dm");
-        const peer = window.fpVadSambad?.findPeer(key) || { uid: key, username: key, name: "@" + key };
-        sheet.classList.remove("open");
-        if (typeof window.fpOpenDirectChatWith === "function") window.fpOpenDirectChatWith(peer);
-      });
-    });
-
-    listEl.querySelectorAll("[data-v53-folback]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const h = btn.getAttribute("data-v53-folback");
-        if (h && window.fpVadSambad) {
+    listEl.querySelectorAll("[data-v55-av]").forEach(avEl => {
+      avEl.addEventListener("click", e => {
+        e.stopPropagation();
+        const key = avEl.getAttribute("data-v55-av");
+        const rowId = avEl.closest("[data-v55-row]")?.getAttribute("data-v55-row");
+        const item = visibleList.find(x => x.id === rowId);
+        if (item) markNotificationIdsRead(item.subIds || [item.id]);
+        if (key && window.fpVadSambad) {
           sheet.classList.remove("open");
-          window.fpVadSambad.openMember(h);
+          window.fpVadSambad.openMember(key);
         }
       });
     });
 
-    listEl.querySelectorAll("[data-v53-wave]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const peer = window.fpVadSambad?.findPeer(btn.getAttribute("data-v53-wave"));
-        if (peer && typeof window.sendRealtimePeerWave === "function") window.sendRealtimePeerWave(peer);
+    listEl.querySelectorAll("[data-v55-dismiss]").forEach(xBtn => {
+      xBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        const id = xBtn.getAttribute("data-v55-dismiss");
+        const item = visibleList.find(x => x.id === id);
+        dismissRowSmoothly(xBtn.closest(".v55-nrow"), item);
       });
     });
 
@@ -15971,35 +16398,179 @@ end $$;`;
   window.openUnifiedNotificationHub = function(forceTab) {
     document.getElementById("seasonalPopup")?.classList.remove("show");
     activeBellTab = (forceTab === "weather") ? "weather" : "activity";
+    showClearedHistory = false; // Always open crisp on unread live items!
     renderUnifiedBellModalV53();
     document.getElementById("rtNotifSheet")?.classList.add("open");
   };
 
   window.fpPushLiveNotification = function(item, showBanner) {
     if (!item || !item.id || String(item.id).startsWith("rtn_seed_")) return;
+    const hi = getLangState().isHiBase;
+    const rawMsg = hi ? (item.hi || item.en || "") : (item.en || item.hi || "");
+    const cleanMsg = cleanDmPreviewText(rawMsg, hi) || rawMsg;
+    if (!cleanMsg) return;
+
     if (!customNotifs.some(x => x.id === item.id)) {
       customNotifs.unshift(Object.assign({ ts: Date.now() }, item));
       customNotifs = customNotifs.slice(0, 40);
       try { localStorage.setItem(NOTIF_KEY_V53, JSON.stringify(customNotifs)); } catch (e) {}
     }
+    /* Ensure brand-new pushed event starts unread */
+    delete readMap[item.id];
     syncBellBadgeCount();
+
+    const bell = document.getElementById("notifBellBtn");
+    if (bell) {
+      bell.classList.remove("bell-ring");
+      void bell.offsetWidth;
+      bell.classList.add("bell-ring");
+    }
+
     if (showBanner) {
       const bar = document.getElementById("fpRtToast");
-      const hi = getLangState().isHiBase;
       if (bar) {
         document.getElementById("fpRtToastImg").src = item.actorAvatar || "./icon-192.png";
-        document.getElementById("fpRtToastMsg").innerHTML = `${item.icon || "⚡"} <b>${esc(item.actorName || "Update")}</b> ${esc(hi ? (item.hi || item.en) : (item.en || item.hi))}`;
+        document.getElementById("fpRtToastMsg").innerHTML = `${item.icon || "⚡"} <b>${esc(item.actorName || "Update")}</b> ${esc(cleanMsg)}`;
         const btn = document.getElementById("fpRtToastBtn");
-        btn.textContent = hi ? "देखें →" : "Open →";
-        btn.onclick = () => { bar.classList.remove("show"); window.openUnifiedNotificationHub("activity"); };
+        btn.textContent = hi ? "खोलें →" : "Open →";
+        btn.onclick = () => {
+          bar.classList.remove("show");
+          markNotificationIdsRead([item.id]);
+          if (item.kind === "dm" && (item.actorHandle || item.actorUid)) {
+            const peer = window.fpVadSambad?.findPeer(item.actorHandle || item.actorUid) || { uid: item.actorUid, username: item.actorHandle, name: item.actorName, avatar: item.actorAvatar };
+            window.fpOpenDirectChatWith?.(peer);
+          } else if (item.postId && window.fpVadSambad) {
+            window.fpVadSambad.focusPost(item.postId, true);
+          } else {
+            window.openUnifiedNotificationHub("activity");
+          }
+        };
         bar.classList.add("show");
-        setTimeout(() => bar.classList.remove("show"), 5600);
+        setTimeout(() => bar.classList.remove("show"), 5200);
       }
     }
     if (document.getElementById("rtNotifSheet")?.classList.contains("open")) renderUnifiedBellModalV53();
   };
 
+  /* Real-Time WebSocket & Cross-App Auto-Clear Hooks (Chat Open / Post Open = Auto-Disappear!) */
+  function attachRealtimeNotifHooksV55() {
+    /* 1. Direct WebSocket listener for instant <80ms DM, Follow & Like Bell updates */
+    const ws = window._fpPrimaryRealtimeWs;
+    if (ws && (ws.readyState === 0 || ws.readyState === 1) && notifWsHooked !== ws) {
+      notifWsHooked = ws;
+      ws.addEventListener("message", ev => {
+        let pkt = null;
+        try { pkt = JSON.parse(ev.data); } catch (e) {}
+        if (!pkt) return;
+        const isBroadcast = pkt.event === "broadcast" && pkt.payload;
+        const isPgChange  = pkt.event === "postgres_changes" && pkt.payload?.data;
+        if (!isBroadcast && !isPgChange) return;
+
+        if (isBroadcast && pkt.payload.event === "dm_new" && pkt.payload.payload?.msg) {
+          const m = pkt.payload.payload.msg;
+          const me = getMeProfile();
+          const fH = String(m.fromHandle || "").toLowerCase().replace(/^['@]+/, "");
+          const tH = String(m.toHandle || "").toLowerCase().replace(/^['@]+/, "");
+          const toMe = Boolean(me && ((me.username && tH === me.username) || (me.uid && m.toUid === me.uid)) && fH !== me.username);
+          if (toMe) {
+            const hi = getLangState().isHiBase;
+            const prev = cleanDmPreviewText(m.text, hi);
+            const activePeer = window._fpPeerHubApi?.getActivePeer?.();
+            const chatOpenWithSender = Boolean(
+              document.getElementById("fpPeerHubModal")?.classList.contains("open") &&
+              activePeer && String(activePeer.username || "").toLowerCase().replace(/^@/, "") === fH
+            );
+            if (chatOpenWithSender) {
+              markNotificationIdsRead(["dm_" + m.id]);
+            } else if (prev) {
+              const bar = document.getElementById("fpRtToast");
+              if (bar) {
+                document.getElementById("fpRtToastImg").src = m.fromAvatar || "./icon-192.png";
+                document.getElementById("fpRtToastMsg").innerHTML = `✉️ <b>${esc(m.fromName || "@" + fH)}</b> ${esc(prev)}`;
+                const btn = document.getElementById("fpRtToastBtn");
+                btn.textContent = hi ? "चैट →" : "Reply →";
+                btn.onclick = () => {
+                  bar.classList.remove("show");
+                  markNotificationIdsRead(["dm_" + m.id]);
+                  const peer = window.fpVadSambad?.findPeer(fH) || { uid: m.fromUid || fH, username: fH, name: m.fromName || "@" + fH, avatar: m.fromAvatar };
+                  window.fpOpenDirectChatWith?.(peer);
+                };
+                bar.classList.add("show");
+                setTimeout(() => bar.classList.remove("show"), 5200);
+              }
+            }
+          }
+        }
+
+        setTimeout(() => {
+          syncBellBadgeCount();
+          if (document.getElementById("rtNotifSheet")?.classList.contains("open")) renderUnifiedBellModalV53();
+        }, 45);
+      });
+    }
+
+    /* 2. Auto-clear peer DM notifications whenever that peer's chat is opened in Messenger */
+    if (typeof window.fpOpenDirectChatWith === "function" && !window.fpOpenDirectChatWith._v55NotifHook) {
+      const origOpenChat = window.fpOpenDirectChatWith;
+      const wrappedChat = function(peer) {
+        const res = origOpenChat.apply(this, arguments);
+        if (peer) {
+          const pH = String(peer.username || "").toLowerCase().replace(/^['@]+/, "");
+          const dms = window._fpPeerHubApi?.getDms ? window._fpPeerHubApi.getDms() : [];
+          const toClear = [];
+          dms.forEach(m => {
+            if (!m || !m.id) return;
+            const fH = String(m.fromHandle || "").toLowerCase().replace(/^['@]+/, "");
+            if ((pH && fH === pH) || (peer.uid && m.fromUid === peer.uid)) toClear.push("dm_" + m.id);
+          });
+          markNotificationIdsRead(toClear);
+        }
+        return res;
+      };
+      wrappedChat._v55NotifHook = true;
+      window.fpOpenDirectChatWith = wrappedChat;
+    }
+
+    if (window._fpPeerHubApi && typeof window._fpPeerHubApi.markIncomingSeenLocal === "function" && !window._fpPeerHubApi.markIncomingSeenLocal._v55NotifHook) {
+      const origSeenLocal = window._fpPeerHubApi.markIncomingSeenLocal;
+      const wrappedSeenLocal = function(peerH) {
+        const res = origSeenLocal.apply(this, arguments);
+        const cleanPeer = String(peerH || "").toLowerCase().replace(/^['@]+/, "");
+        if (cleanPeer) {
+          const dms = window._fpPeerHubApi?.getDms ? window._fpPeerHubApi.getDms() : [];
+          const toClear = dms
+            .filter(m => m && m.id && String(m.fromHandle || "").toLowerCase().replace(/^['@]+/, "") === cleanPeer)
+            .map(m => "dm_" + m.id);
+          markNotificationIdsRead(toClear);
+        }
+        return res;
+      };
+      wrappedSeenLocal._v55NotifHook = true;
+      window._fpPeerHubApi.markIncomingSeenLocal = wrappedSeenLocal;
+    }
+
+    /* 3. Auto-clear post notifications whenever user opens or focuses that post */
+    if (window.fpVadSambad && typeof window.fpVadSambad.openEngageBox === "function" && !window.fpVadSambad.openEngageBox._v55NotifHook) {
+      const origEng = window.fpVadSambad.openEngageBox;
+      const wrappedEng = function(pid) {
+        const r = origEng.apply(this, arguments);
+        if (pid) {
+          const bundle = buildLiveActivityNotifications();
+          const hitIds = [];
+          bundle.unreadList.forEach(item => {
+            if (item.postId === pid) (item.subIds || [item.id]).forEach(sid => hitIds.push(sid));
+          });
+          markNotificationIdsRead(hitIds);
+        }
+        return r;
+      };
+      wrappedEng._v55NotifHook = true;
+      window.fpVadSambad.openEngageBox = wrappedEng;
+    }
+  }
+
   function wireBellTabButtonsV53() {
+    attachRealtimeNotifHooksV55();
     const tAct = document.getElementById("rtTabActBtn");
     const tWx  = document.getElementById("rtTabWxBtn");
     if (tAct && !tAct._v53Wired) {
@@ -16344,6 +16915,8 @@ end $$;`;
   }
 
   function bootV53() {
+    injectV55NotifStyles();
+    window.addEventListener("fp-primary-ws-open", () => setTimeout(attachRealtimeNotifHooksV55, 60));
     installHooksV53();
     runPlatformActivitySyncV53();
     setTimeout(() => { installHooksV53(); runPlatformActivitySyncV53(); }, 320);
@@ -16365,4 +16938,1200 @@ end $$;`;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV53, 230));
   else setTimeout(bootV53, 230);
+})();
+
+/* =======================================================================
+   FASAL PANNA v54.0 — VISIBLE "WHO LIKED & REACTED" SOCIAL GRAPH,
+   5-REACTION TRAY, CLICKABLE #HASHTAGS, INLINE FEED SEARCH/SORT,
+   QUICK-REPLY CAPSULE, Q&A SOLUTION BADGES, REELS LIKERS & POST INSIGHTS
+   ======================================================================= */
+(function initFasalPannaV54CommunitySocialAndLikesEngine() {
+  const LIKES_CACHE_KEY = "fp_post_likes_map_v54";
+  const ENGAGE_KEY      = "fp_vs_engaged_v18";
+  const SB_CFG_KEY      = "fp_supabase_cfg_v42";
+
+  const REACTIONS = {
+    heart: { icon: "❤️", en: "Helpful",    hi: "उपयोगी" },
+    crop:  { icon: "🌾", en: "Crop Tip",   hi: "फ़सल टिप" },
+    fire:  { icon: "🔥", en: "Top Trial",  hi: "शानदार ट्रायल" },
+    clap:  { icon: "👏", en: "Well Done",  hi: "शाबाश" },
+    pray:  { icon: "🙏", en: "Namaste",    hi: "धन्यवाद" }
+  };
+
+  const ROLE_META = {
+    farmer:  { icon: "🌾", en: "Farmer",        hi: "किसान" },
+    expert:  { icon: "🔬", en: "Agronomist",    hi: "कृषि विशेषज्ञ" },
+    student: { icon: "🎓", en: "Agri Student",  hi: "कृषि छात्र" },
+    dealer:  { icon: "🏪", en: "Agri Supplier", hi: "कृषि विक्रेता" },
+    user:    { icon: "🌱", en: "Member",        hi: "सदस्य" }
+  };
+
+  /* likesMap: { [postId]: { [handle]: { postId, handle, uid, name, avatar, role, verified, reaction, ts } } } */
+  let likesMap       = {};
+  let sbLikesState   = "unknown"; // "unknown" | "ready" | "missing"
+  let likesWs        = null;
+  let likesWsRef     = 9000;
+  let decoratingV54  = false;
+  let activeModalPid = "";
+  let activeModalTab = "all";
+  let modalSearchQ   = "";
+
+  /* Advanced Feed Discovery State */
+  let feedSearchOpen = false;
+  let feedQuery      = "";
+  let activeHashtag  = "";
+  let smartFilter    = "all"; // "all" | "following" | "nearby" | "unanswered"
+  let feedSortMode   = "latest"; // "latest" | "trending"
+
+  try { likesMap = JSON.parse(localStorage.getItem(LIKES_CACHE_KEY) || "{}") || {}; } catch (e) { likesMap = {}; }
+
+  function saveLikesCache() {
+    try { localStorage.setItem(LIKES_CACHE_KEY, JSON.stringify(likesMap)); } catch (e) {}
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function cleanH(raw, fallbackName, uidHint) {
+    let h = String(raw || "").replace(/^['@]+/, "").trim().toLowerCase();
+    if (!h && window.fpVadSambad?.normalizeHandle) {
+      h = window.fpVadSambad.normalizeHandle("", fallbackName || "", uidHint || "");
+    }
+    return String(h || "").toLowerCase().replace(/[^a-z0-9._]+/g, ".").replace(/\.{2,}/g, ".").replace(/^[._]+|[._]+$/g, "");
+  }
+
+  function getMe() {
+    const p = window.fpVadSambad?.getProfile ? window.fpVadSambad.getProfile() : null;
+    if (!p || !p.name) return null;
+    return Object.assign({}, p, { username: cleanH(p.username, p.name, p.uid) });
+  }
+
+  function getSbCfg() {
+    if (window.fpSupabaseMedia?.getConfig) {
+      const c = window.fpSupabaseMedia.getConfig();
+      if (c && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(c.url || "") && String(c.anonKey || "").length > 15) return c;
+    }
+    try {
+      const s = JSON.parse(localStorage.getItem(SB_CFG_KEY) || "null");
+      if (s && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(s.url || "") && String(s.anonKey || "").length > 15) return s;
+    } catch (e) {}
+    return null;
+  }
+
+  function sbHeaders(cfg, extra) {
+    const h = Object.assign({ apikey: cfg.anonKey, "Content-Type": "application/json" }, extra || {});
+    if (String(cfg.anonKey).startsWith("eyJ")) h.Authorization = "Bearer " + cfg.anonKey;
+    return h;
+  }
+
+  function fmtAgo(tsMs, hi) {
+    if (!tsMs) return "";
+    const s = Math.max(2, Math.round((Date.now() - Number(tsMs)) / 1000));
+    if (s < 60) return hi ? "अभी" : "Just now";
+    const m = Math.floor(s / 60);
+    if (m < 60) return hi ? `${m} मि॰` : `${m}m`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return hi ? `${h} घं॰` : `${h}h`;
+    return hi ? `${Math.floor(h / 24)} दि॰` : `${Math.floor(h / 24)}d`;
+  }
+
+  /* ---------------- 1. Inject Scoped v54.0 CSS ---------------- */
+  function injectV54Styles() {
+    if (document.getElementById("fpV54Styles")) return;
+    const st = document.createElement("style");
+    st.id = "fpV54Styles";
+    st.textContent = `
+      .vs-v54-comp-dock{display:flex;gap:6px;overflow-x:auto;padding:7px 10px 2px;scrollbar-width:none;border-top:1px solid #f1f5f9;margin-top:6px}
+      .vs-v54-comp-dock::-webkit-scrollbar{display:none}
+      .vs-v54-cdbtn{border:1px solid #e2e8f0;background:#f8fafc;color:#1e293b;border-radius:999px;padding:4px 10px;font-size:.71rem;font-weight:800;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all .14s}
+      .vs-v54-cdbtn:hover{background:#ecfdf5;border-color:#6ee7b7;color:#065f46}
+
+      .vs-v54-disc-wrap{margin:4px 0 6px;display:flex;flex-direction:column;gap:6px}
+      .vs-v54-disc-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+      .vs-v54-pills{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;align-items:center;flex:1}
+      .vs-v54-pills::-webkit-scrollbar{display:none}
+      .vs-v54-dpill{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:4px 10px;font-size:.7rem;font-weight:800;white-space:nowrap;cursor:pointer;transition:all .14s}
+      .vs-v54-dpill.on{background:#0b2218;border-color:#0b2218;color:#fff}
+      .vs-v54-sort-btn{border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:999px;padding:4px 10px;font-size:.7rem;font-weight:850;cursor:pointer;white-space:nowrap}
+      .vs-v54-search-bar{display:none;align-items:center;gap:7px;background:#fff;border:1.5px solid #10b981;border-radius:12px;padding:5px 10px}
+      .vs-v54-search-bar.open{display:flex}
+      .vs-v54-search-bar input{border:none;outline:none;flex:1;font-size:.79rem;color:#0f172a;background:transparent}
+      .vs-v54-active-tag{display:inline-flex;align-items:center;gap:6px;background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;border-radius:999px;padding:3px 10px;font-size:.71rem;font-weight:850;align-self:flex-start}
+      .vs-hash{cursor:pointer;color:#1d4ed8;font-weight:800}
+      .vs-hash:hover{text-decoration:underline}
+
+      .vs-sp-ring.v54-fresh-story .vs-spr-av{padding:2px;background:linear-gradient(135deg,#10b981,#f59e0b,#2563eb);border-color:transparent}
+
+      .vs-v54-qa-badge{display:inline-flex;align-items:center;gap:4px;font-size:.64rem;font-weight:850;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+      .vs-v54-qa-badge.solved{background:#dcfce7;color:#166534;border:1px solid #86efac}
+      .vs-v54-qa-badge.open{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+
+      .vs-v54-likedby-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px 5px;border-top:1px solid #f1f5f9;cursor:pointer;user-select:none;transition:background .12s}
+      .vs-v54-likedby-bar:hover{background:#f8fafc}
+      .vs-v54-lb-left{display:flex;align-items:center;gap:7px;min-width:0;flex:1}
+      .vs-v54-av-stack{display:flex;align-items:center;flex-shrink:0}
+      .vs-v54-av-stack img{width:21px;height:21px;border-radius:50%;object-fit:cover;border:2px solid #fff;margin-left:-6px;box-shadow:0 1px 3px rgba(15,23,42,.15);background:#e2e8f0}
+      .vs-v54-av-stack img:first-child{margin-left:0}
+      .vs-v54-emo-stack{display:inline-flex;font-size:.76rem;letter-spacing:-2px;margin-right:2px}
+      .vs-v54-lb-txt{font-size:.73rem;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .vs-v54-lb-txt b{color:#0f172a;font-weight:850}
+      .vs-v54-lb-right{display:flex;align-items:center;gap:6px;font-size:.69rem;color:#64748b;font-weight:750;flex-shrink:0}
+
+      .vr-v54-reel-likers{display:inline-flex;align-items:center;gap:6px;background:rgba(15,23,42,.62);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:3px 9px;font-size:.7rem;font-weight:750;margin-bottom:5px;cursor:pointer;max-width:100%}
+      .vr-v54-reel-likers img{width:17px;height:17px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;margin-left:-5px}
+      .vr-v54-reel-likers img:first-child{margin-left:0}
+
+      .vs-sbtn-rx-wrap{position:relative;display:inline-flex;align-items:center}
+      .vs-v54-rx-tray{position:absolute;bottom:calc(100% + 6px);left:0;display:none;align-items:center;gap:4px;background:#ffffff;border:1px solid #cbd5e1;border-radius:999px;padding:4px 8px;box-shadow:0 10px 26px rgba(15,23,42,.18);z-index:35}
+      .vs-v54-rx-tray.open,.vs-sbtn-rx-wrap:hover .vs-v54-rx-tray{display:inline-flex}
+      .vs-v54-rx-opt{border:none;background:transparent;font-size:1.12rem;padding:3px 5px;cursor:pointer;border-radius:50%;transition:transform .12s}
+      .vs-v54-rx-opt:hover{transform:scale(1.28);background:#f1f5f9}
+
+      .vs-v54-qreply-wrap{padding:5px 12px 9px;border-top:1px dashed #e2e8f0;background:#fafcfb}
+      .vs-v54-qr-chips{display:flex;gap:5px;overflow-x:auto;padding-bottom:5px;scrollbar-width:none}
+      .vs-v54-qr-chips::-webkit-scrollbar{display:none}
+      .vs-v54-qr-chip{border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:999px;padding:2px 8px;font-size:.67rem;font-weight:750;white-space:nowrap;cursor:pointer}
+      .vs-v54-qr-chip:hover{border-color:#10b981;color:#065f46;background:#ecfdf5}
+      .vs-v54-qr-form{display:flex;gap:6px;align-items:center}
+      .vs-v54-qr-form input{flex:1;height:31px;border-radius:999px;border:1px solid #cbd5e1;padding:0 11px;font-size:.75rem;background:#fff;color:#0f172a}
+      .vs-v54-qr-form button{height:31px;padding:0 11px;border-radius:999px;border:none;background:#059669;color:#fff;font-size:.72rem;font-weight:850;cursor:pointer}
+      .vs-sbtn.v54-saved{color:#059669;font-weight:850}
+
+      .v54-likes-tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 8px;border-bottom:1px solid #e2e8f0;scrollbar-width:none}
+      .v54-likes-tabs::-webkit-scrollbar{display:none}
+      .v54-ltab{border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:999px;padding:4px 11px;font-size:.73rem;font-weight:850;cursor:pointer;white-space:nowrap}
+      .v54-ltab.on{background:#0b2218;border-color:#0b2218;color:#fff}
+      .v54-liker-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid #f1f5f9}
+      .v54-liker-row:last-child{border-bottom:none}
+      .v54-l-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer}
+      .v54-l-av{position:relative;width:40px;height:40px;flex-shrink:0}
+      .v54-l-av img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:1.5px solid #cbd5e1}
+      .v54-l-emo{position:absolute;right:-3px;bottom:-3px;background:#fff;border-radius:50%;font-size:.74rem;width:19px;height:19px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+      .v54-l-live{position:absolute;left:0;bottom:0;width:10px;height:10px;border-radius:50%;background:#10b981;border:2px solid #fff}
+      .v54-l-acts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+      .v54-l-btn{height:30px;padding:0 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:.72rem;font-weight:800;cursor:pointer}
+      .v54-l-btn.pri{background:#059669;border-color:#059669;color:#fff}
+    `;
+    document.head.appendChild(st);
+  }
+
+  /* ---------------- 2. Cloud Sync: Supabase fp_post_likes + Sheets Fallback + WebSocket ---------------- */
+  function mergeRemotePostLikesPayload(remoteObj) {
+    if (!remoteObj || typeof remoteObj !== "object") return;
+    let touched = false;
+    Object.keys(remoteObj).forEach(pid => {
+      const arr = remoteObj[pid];
+      if (!Array.isArray(arr)) return;
+      if (!likesMap[pid]) likesMap[pid] = {};
+      arr.forEach(item => {
+        if (!item) return;
+        const h = cleanH(item.handle || item.username, item.name, item.uid);
+        if (!h) return;
+        likesMap[pid][h] = {
+          postId: pid,
+          handle: h,
+          uid: item.uid || "",
+          name: item.name || ("@" + h),
+          avatar: item.avatar || "./icon-192.png",
+          role: item.role || "farmer",
+          verified: Boolean(item.verified),
+          reaction: REACTIONS[item.reaction] ? item.reaction : "heart",
+          ts: Date.parse(String(item.ts || "").replace(" ", "T") + "+05:30") || Number(item.ts) || Date.now()
+        };
+        touched = true;
+      });
+      syncPostLikeCountFloor(pid);
+    });
+    if (touched) {
+      saveLikesCache();
+      syncAllVisibleLikedByBars();
+      if (activeModalPid) renderLikesModalBody();
+    }
+  }
+
+  async function ensureSbLikesTable(cfg) {
+    if (!cfg) return false;
+    if (sbLikesState === "ready") return true;
+    if (sbLikesState === "missing") return false;
+    try {
+      const r = await fetch(`${cfg.url}/rest/v1/fp_post_likes?select=post_id&limit=1`, {
+        method: "GET", headers: sbHeaders(cfg)
+      });
+      sbLikesState = r.ok ? "ready" : "missing";
+    } catch (e) { sbLikesState = "missing"; }
+    return sbLikesState === "ready";
+  }
+
+  async function pullCloudPostLikes() {
+    if (window._vsRemotePostLikes) mergeRemotePostLikesPayload(window._vsRemotePostLikes);
+    const cfg = getSbCfg();
+    if (!cfg || !(await ensureSbLikesTable(cfg))) return;
+    try {
+      const r = await fetch(`${cfg.url}/rest/v1/fp_post_likes?select=*&order=created_at.desc&limit=2000`, {
+        method: "GET", headers: sbHeaders(cfg)
+      });
+      if (!r.ok) return;
+      const rows = await r.json();
+      if (!Array.isArray(rows)) return;
+      const next = {};
+      rows.forEach(row => {
+        const pid = String(row.post_id || "").trim();
+        const h   = cleanH(row.user_handle);
+        if (!pid || !h) return;
+        if (!next[pid]) next[pid] = {};
+        next[pid][h] = {
+          postId: pid,
+          handle: h,
+          uid: row.user_uid || "",
+          name: row.user_name || ("@" + h),
+          avatar: row.user_avatar || "./icon-192.png",
+          role: row.user_role || "farmer",
+          verified: Boolean(row.verified),
+          reaction: REACTIONS[row.reaction] ? row.reaction : "heart",
+          ts: Date.parse(row.created_at || "") || Date.now()
+        };
+      });
+      Object.keys(next).forEach(pid => {
+        likesMap[pid] = Object.assign({}, likesMap[pid] || {}, next[pid]);
+        syncPostLikeCountFloor(pid);
+      });
+      saveLikesCache();
+      syncAllVisibleLikedByBars();
+      if (activeModalPid) renderLikesModalBody();
+    } catch (e) {}
+  }
+
+  function migrateMyLocalLikesOnce() {
+    const me = getMe();
+    if (!me || !me.username) return;
+    let eng = {};
+    try { eng = JSON.parse(localStorage.getItem(ENGAGE_KEY) || "{}") || {}; } catch (e) {}
+    const likedObj = eng.liked || {};
+    let touched = false;
+    Object.keys(likedObj).forEach(pid => {
+      if (!likedObj[pid]) return;
+      if (!likesMap[pid]) likesMap[pid] = {};
+      if (!likesMap[pid][me.username]) {
+        likesMap[pid][me.username] = {
+          postId: pid,
+          handle: me.username,
+          uid: me.uid || "",
+          name: me.name,
+          avatar: (me.avatar && me.avatar.length < 24000) ? me.avatar : "./icon-192.png",
+          role: me.role || "farmer",
+          verified: Boolean(me.verified),
+          reaction: "heart",
+          ts: Date.now()
+        };
+        touched = true;
+      }
+    });
+    if (touched) saveLikesCache();
+  }
+
+  function attachLikesRealtimeListener() {
+    const ws = window._fpPrimaryRealtimeWs;
+    if (!ws || (ws.readyState !== 0 && ws.readyState !== 1)) return;
+    if (likesWs === ws && ws._v54LikesAttached) return;
+    likesWs = ws;
+    ws._v54LikesAttached = true;
+
+    ws.addEventListener("message", ev => {
+      let pkt = null;
+      try { pkt = JSON.parse(ev.data); } catch (e) {}
+      if (!pkt) return;
+      if (pkt.topic === "realtime:fp_community_social_v50" && pkt.event === "broadcast" && pkt.payload?.event === "post_like_v54") {
+        const d = pkt.payload.payload;
+        if (!d || !d.postId || !d.handle) return;
+        const h = cleanH(d.handle);
+        if (d.op === "unlike") {
+          if (likesMap[d.postId]) delete likesMap[d.postId][h];
+        } else {
+          if (!likesMap[d.postId]) likesMap[d.postId] = {};
+          likesMap[d.postId][h] = {
+            postId: d.postId,
+            handle: h,
+            uid: d.uid || "",
+            name: d.name || ("@" + h),
+            avatar: d.avatar || "./icon-192.png",
+            role: d.role || "farmer",
+            verified: Boolean(d.verified),
+            reaction: REACTIONS[d.reaction] ? d.reaction : "heart",
+            ts: Date.now()
+          };
+          notifyIfMyPostLikedLive(likesMap[d.postId][h]);
+        }
+        saveLikesCache();
+        syncPostLikeCountFloor(d.postId);
+        syncAllVisibleLikedByBars();
+        if (activeModalPid === d.postId) renderLikesModalBody();
+      }
+    });
+  }
+
+  function broadcastLikeOverWs(op, rec) {
+    const ws = window._fpPrimaryRealtimeWs;
+    if (!ws || ws.readyState !== 1) return;
+    try {
+      ws.send(JSON.stringify({
+        topic: "realtime:fp_community_social_v50",
+        event: "broadcast",
+        payload: { type: "broadcast", event: "post_like_v54", payload: Object.assign({ op }, rec) },
+        ref: String(++likesWsRef)
+      }));
+    } catch (e) {}
+  }
+
+  function notifyIfMyPostLikedLive(rec) {
+    const me = getMe();
+    if (!me || !rec || rec.handle === me.username) return;
+    const posts = window.fpVadSambad?.getPosts ? window.fpVadSambad.getPosts() : [];
+    const p = posts.find(x => x && x.id === rec.postId);
+    if (!p) return;
+    const pH = cleanH(p.username, p.authorName, p.uid);
+    const isMine = (pH && pH === me.username) || (me.uid && p.uid === me.uid);
+    if (!isMine) return;
+
+    const rx = REACTIONS[rec.reaction] || REACTIONS.heart;
+    const snippet = String(typeof p.text === "object" ? (p.text.en || p.text.hi) : (p.text || "")).slice(0, 48);
+    if (typeof window.fpPushLiveNotification === "function") {
+      window.fpPushLiveNotification({
+        id: `rtn_like_${rec.postId}_${rec.handle}_${rec.reaction}`,
+        kind: "like",
+        icon: rx.icon,
+        actorUid: rec.uid || rec.handle,
+        actorHandle: rec.handle,
+        actorName: `${rec.name} (@${rec.handle})`,
+        actorRole: (ROLE_META[rec.role] ? ROLE_META[rec.role].en : "Member"),
+        actorAvatar: rec.avatar || "./icon-192.png",
+        en: `reacted ${rx.icon} (${rx.en}) to your post: "${snippet}${snippet.length >= 48 ? "…" : ""}"`,
+        hi: `ने आपकी पोस्ट पर ${rx.icon} (${rx.hi}) प्रतिक्रिया दी: "${snippet}${snippet.length >= 48 ? "…" : ""}"`,
+        postId: rec.postId
+      }, true);
+    }
+  }
+
+  function getLikersForPost(postId) {
+    const map = likesMap[postId] || {};
+    const me = getMe();
+    const peers = window.fpVadSambad?.getPeers ? window.fpVadSambad.getPeers() : [];
+    return Object.values(map).map(u => {
+      /* Enrich avatar from live directory if missing */
+      if (!u.avatar || u.avatar === "./icon-192.png") {
+        const hit = peers.find(p => p && (cleanH(p.username, p.name, p.uid) === u.handle || (u.uid && p.uid === u.uid)));
+        if (hit && hit.avatar) u = Object.assign({}, u, { avatar: hit.avatar });
+      }
+      return u;
+    }).sort((a, b) => {
+      if (me && (a.handle === me.username) !== (b.handle === me.username)) return a.handle === me.username ? -1 : 1;
+      const aFol = window._fpIsFollowedConn ? window._fpIsFollowedConn(a.handle) : false;
+      const bFol = window._fpIsFollowedConn ? window._fpIsFollowedConn(b.handle) : false;
+      if (aFol !== bFol) return aFol ? -1 : 1;
+      if (Boolean(a.verified) !== Boolean(b.verified)) return a.verified ? -1 : 1;
+      return (b.ts || 0) - (a.ts || 0);
+    });
+  }
+
+  function syncPostLikeCountFloor(postId) {
+    const posts = window.fpVadSambad?.getPosts ? window.fpVadSambad.getPosts() : [];
+    const p = posts.find(x => x && x.id === postId);
+    if (!p) return;
+    const namedCnt = Object.keys(likesMap[postId] || {}).length;
+    if (namedCnt > Number(p.likes || 0)) p.likes = namedCnt;
+  }
+
+  async function setMyPostReaction(postId, reactionKey, explicitToggleOff, skipGasSync) {
+    const me = getMe();
+    if (!me || !me.username) {
+      window.fpVadSambad?.openIdentity("profile");
+      if (typeof showToast === "function") {
+        showToast(isHi() ? "लाइक करने व नाम दिखाने हेतु पहले @username चुनें" : "Claim your @username so peers can see your like!");
+      }
+      return;
+    }
+    if (!likesMap[postId]) likesMap[postId] = {};
+    const existing = likesMap[postId][me.username];
+    const shouldRemove = Boolean(explicitToggleOff);
+
+    let eng = {};
+    try { eng = JSON.parse(localStorage.getItem(ENGAGE_KEY) || "{}") || {}; } catch (e) {}
+    if (!eng.liked) eng.liked = {};
+
+    const posts = window.fpVadSambad?.getPosts ? window.fpVadSambad.getPosts() : [];
+    const p = posts.find(x => x && x.id === postId);
+
+    if (shouldRemove) {
+      delete likesMap[postId][me.username];
+      eng.liked[postId] = false;
+      if (p && existing && !skipGasSync) p.likes = Math.max(Object.keys(likesMap[postId]).length, Number(p.likes || 1) - 1);
+      saveLikesCache();
+      try { localStorage.setItem(ENGAGE_KEY, JSON.stringify(eng)); } catch (e) {}
+      broadcastLikeOverWs("unlike", { postId, handle: me.username, uid: me.uid });
+
+      const cfg = getSbCfg();
+      if (cfg && (await ensureSbLikesTable(cfg))) {
+        fetch(`${cfg.url}/rest/v1/fp_post_likes?post_id=eq.${encodeURIComponent(postId)}&user_handle=eq.${encodeURIComponent(me.username)}`, {
+          method: "DELETE", headers: sbHeaders(cfg)
+        }).catch(() => {});
+      }
+      if (!skipGasSync) {
+        window.fpVadSambad?.postGas?.({ action: "vs_engage", kind: "unlike", postId, uid: me.uid, username: me.username }, 7000);
+      }
+    } else {
+      const rx = REACTIONS[reactionKey] ? reactionKey : "heart";
+      const rec = {
+        postId: postId,
+        handle: me.username,
+        uid: me.uid || "",
+        name: me.name,
+        avatar: (me.avatar && me.avatar.length < 24000) ? me.avatar : "./icon-192.png",
+        role: me.role || "farmer",
+        verified: Boolean(me.verified),
+        reaction: rx,
+        ts: Date.now()
+      };
+      const wasLiked = Boolean(existing || eng.liked[postId]);
+      likesMap[postId][me.username] = rec;
+      eng.liked[postId] = true;
+      if (p && !wasLiked && !skipGasSync) p.likes = Math.max(Object.keys(likesMap[postId]).length, Number(p.likes || 0) + 1);
+      saveLikesCache();
+      try { localStorage.setItem(ENGAGE_KEY, JSON.stringify(eng)); } catch (e) {}
+      broadcastLikeOverWs("like", rec);
+
+      const cfg = getSbCfg();
+      if (cfg && (await ensureSbLikesTable(cfg))) {
+        fetch(`${cfg.url}/rest/v1/fp_post_likes`, {
+          method: "POST",
+          headers: sbHeaders(cfg, { Prefer: "resolution=merge-duplicates,return=minimal" }),
+          body: JSON.stringify({
+            post_id: rec.postId,
+            user_handle: rec.handle,
+            user_uid: rec.uid,
+            user_name: rec.name,
+            user_avatar: rec.avatar,
+            user_role: rec.role,
+            verified: rec.verified,
+            reaction: rec.reaction
+          })
+        }).catch(() => {});
+      }
+      if (!skipGasSync) {
+        window.fpVadSambad?.postGas?.({
+          action: "vs_engage", kind: "like", postId,
+          uid: rec.uid, username: rec.handle, fromName: rec.name, fromRole: rec.role,
+          verified: rec.verified, reaction: rec.reaction
+        }, 7000);
+      }
+    }
+
+    syncAllVisibleLikedByBars();
+  }
+
+  /* ---------------- 3. Render Visible On-Card "Liked & Reacted By" Strip ---------------- */
+  function buildLikedBySummaryHtml(p, hi) {
+    const likers = getLikersForPost(p.id);
+    const totalCount = Math.max(Number(p.likes || 0), likers.length);
+    const views = Math.max(1, Number(p.impressions || 1));
+    const me = getMe();
+
+    if (totalCount === 0 && views < 2) return "";
+
+    const topAvatars = likers.slice(0, 3).map(u =>
+      `<img src="${esc(u.avatar || "./icon-192.png")}" alt="${esc(u.name)}">`
+    ).join("");
+
+    const usedReactions = Array.from(new Set(likers.map(u => (REACTIONS[u.reaction] || REACTIONS.heart).icon)));
+    if (!usedReactions.length && totalCount > 0) usedReactions.push("❤️");
+    const emoStack = usedReactions.slice(0, 3).join("");
+
+    let summaryTxt = "";
+    if (likers.length > 0) {
+      const dispNames = likers.slice(0, 2).map(u =>
+        (me && u.handle === me.username) ? (hi ? "आप" : "You") : `@${u.handle}`
+      );
+      const remaining = Math.max(0, totalCount - dispNames.length);
+      if (hi) {
+        summaryTxt = remaining > 0
+          ? `<b>${esc(dispNames.join(", "))}</b> और <b>${remaining} अन्य</b> ने पसंद किया`
+          : `<b>${esc(dispNames.join(" व "))}</b> ने पसंद किया`;
+      } else {
+        summaryTxt = remaining > 0
+          ? `Liked by <b>${esc(dispNames.join(", "))}</b> and <b>${remaining} ${remaining === 1 ? "other" : "others"}</b>`
+          : `Liked by <b>${esc(dispNames.join(" and "))}</b>`;
+      }
+    } else if (totalCount > 0) {
+      summaryTxt = hi
+        ? `<b>${totalCount} सदस्यों</b> ने उपयोगी माना • सूची देखें`
+        : `Liked by <b>${totalCount} ${totalCount === 1 ? "member" : "members"}</b> • Tap to view`;
+    } else {
+      summaryTxt = hi ? "पहली प्रतिक्रिया दें" : "Be the first to react";
+    }
+
+    return `
+      <div class="vs-v54-lb-left">
+        ${topAvatars ? `<span class="vs-v54-av-stack">${topAvatars}</span>` : ""}
+        ${emoStack ? `<span class="vs-v54-emo-stack">${emoStack}</span>` : ""}
+        <span class="vs-v54-lb-txt">${summaryTxt}</span>
+      </div>
+      <div class="vs-v54-lb-right">
+        <span>👁️ ${views}</span>
+      </div>
+    `;
+  }
+
+  /* ---------------- 4. Full "Who Liked & Reacted" Modal (#fpPostLikesModal) ---------------- */
+  function openPostLikesModal(postId) {
+    activeModalPid = postId;
+    activeModalTab = "all";
+    modalSearchQ   = "";
+
+    let modal = document.getElementById("fpPostLikesModal");
+    if (!modal) {
+      const wrap = document.createElement("div");
+      wrap.style.display = "contents";
+      wrap.innerHTML = `
+        <div class="sheet-backdrop vs-pop-backdrop" id="fpPostLikesModal" onclick="if(event.target===this)this.classList.remove('open')">
+          <div class="sheet vs-pop-box" style="max-width:460px!important;padding:0;overflow:hidden">
+            <div class="vs-pop-hdr" style="background:linear-gradient(135deg,#0b2218,#065f46)">
+              <div>
+                <h3 style="font-size:.93rem;font-weight:900;color:#fff" id="v54LikesHdrTitle">❤️ Reactions &amp; Likes</h3>
+                <div style="font-size:.69rem;color:#a7f3d0;margin-top:2px" id="v54LikesHdrSub">Real-time community engagement</div>
+              </div>
+              <button type="button" class="vs-pop-close" onclick="document.getElementById('fpPostLikesModal').classList.remove('open')">✕</button>
+            </div>
+            <div class="v54-likes-tabs" id="v54LikesTabs"></div>
+            <div style="padding:8px 14px 4px;display:none" id="v54LikesSearchWrap">
+              <input type="search" class="f-inp" id="v54LikesSearchInp" placeholder="Search @username or name..." style="width:100%;height:33px;border-radius:9px;border:1px solid #cbd5e1;padding:0 10px;font-size:.77rem">
+            </div>
+            <div id="v54LikesListHost" style="max-height:58vh;overflow-y:auto"></div>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      modal = document.getElementById("fpPostLikesModal");
+      document.getElementById("v54LikesSearchInp")?.addEventListener("input", e => {
+        modalSearchQ = (e.target.value || "").trim().toLowerCase();
+        renderLikesModalBody();
+      });
+    }
+    pullCloudPostLikes();
+    renderLikesModalBody();
+    modal.classList.add("open");
+  }
+  window.fpOpenPostLikesModal = openPostLikesModal;
+
+  function renderLikesModalBody() {
+    const modal = document.getElementById("fpPostLikesModal");
+    if (!modal || !activeModalPid) return;
+    const hi = isHi();
+    const me = getMe();
+    const posts = window.fpVadSambad?.getPosts ? window.fpVadSambad.getPosts() : [];
+    const post = posts.find(x => x && x.id === activeModalPid);
+    const likers = getLikersForPost(activeModalPid);
+    const totalLikes = Math.max(Number(post?.likes || 0), likers.length);
+    const legacyAnon = Math.max(0, totalLikes - likers.length);
+
+    document.getElementById("v54LikesHdrTitle").textContent = hi
+      ? `❤️ पसंद व प्रतिक्रियाएं (${totalLikes})`
+      : `❤️ Likes & Reactions (${totalLikes})`;
+    document.getElementById("v54LikesHdrSub").textContent = post
+      ? `@${cleanH(post.username, post.authorName, post.uid)} • 👁️ ${post.impressions || 1} ${hi ? "व्यूज़" : "views"}`
+      : "";
+
+    const countsByRx = { all: likers.length };
+    likers.forEach(u => { countsByRx[u.reaction] = (countsByRx[u.reaction] || 0) + 1; });
+
+    const tabsEl = document.getElementById("v54LikesTabs");
+    const tabItems = [{ id: "all", lbl: `${hi ? "सभी" : "All"} (${totalLikes})` }];
+    Object.keys(REACTIONS).forEach(rk => {
+      if (countsByRx[rk]) tabItems.push({ id: rk, lbl: `${REACTIONS[rk].icon} ${countsByRx[rk]}` });
+    });
+    tabsEl.innerHTML = tabItems.map(t =>
+      `<button type="button" class="v54-ltab ${activeModalTab === t.id ? "on" : ""}" data-v54-ltab="${t.id}">${esc(t.lbl)}</button>`
+    ).join("");
+    tabsEl.querySelectorAll("[data-v54-ltab]").forEach(b => b.addEventListener("click", () => {
+      activeModalTab = b.getAttribute("data-v54-ltab");
+      renderLikesModalBody();
+    }));
+
+    const sWrap = document.getElementById("v54LikesSearchWrap");
+    if (sWrap) sWrap.style.display = likers.length >= 5 ? "block" : "none";
+
+    const filtered = likers.filter(u => {
+      if (activeModalTab !== "all" && u.reaction !== activeModalTab) return false;
+      if (modalSearchQ && !`${u.name} ${u.handle} ${u.role}`.toLowerCase().includes(modalSearchQ)) return false;
+      return true;
+    });
+
+    const host = document.getElementById("v54LikesListHost");
+    if (!filtered.length && legacyAnon === 0) {
+      host.innerHTML = `<div style="padding:26px 16px;text-align:center;color:#64748b;font-size:.81rem">${hi ? "अभी किसी ने लाइक नहीं किया है।" : "No reactions recorded on this post yet."}</div>`;
+      return;
+    }
+
+    host.innerHTML = filtered.map(u => {
+      const isSelf = Boolean(me && u.handle === me.username);
+      const rm = ROLE_META[u.role] || ROLE_META.user;
+      const rx = REACTIONS[u.reaction] || REACTIONS.heart;
+      const isLive = Boolean(window.fpSocialGraphV50?.isLiveHandle && window.fpSocialGraphV50.isLiveHandle(u.handle));
+      const isFol = Boolean(window._fpIsFollowedConn && window._fpIsFollowedConn(u.handle));
+
+      return `
+        <div class="v54-liker-row">
+          <div class="v54-l-left" data-v54-openprof="${esc(u.handle)}">
+            <div class="v54-l-av">
+              <img src="${esc(u.avatar || "./icon-192.png")}" alt="">
+              ${isLive ? '<span class="v54-l-live" title="Online now"></span>' : ""}
+              <span class="v54-l-emo">${rx.icon}</span>
+            </div>
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+                <strong style="font-size:.83rem;color:#0f172a">${esc(u.name)}</strong>
+                ${u.verified ? '<span style="color:#059669;font-weight:900;font-size:.76rem">✓</span>' : ""}
+                <span style="font-size:.63rem;background:#f1f5f9;color:#334155;padding:1px 6px;border-radius:99px;font-weight:800">${rm.icon} ${esc(hi ? rm.hi : rm.en)}</span>
+              </div>
+              <div style="font-size:.71rem;color:#64748b;margin-top:1px">@${esc(u.handle)} • ${esc(fmtAgo(u.ts, hi))}</div>
+            </div>
+          </div>
+          <div class="v54-l-acts">
+            ${isSelf
+              ? `<span style="font-size:.66rem;font-weight:900;background:#dbeafe;color:#1e40af;padding:3px 8px;border-radius:99px">${hi ? "आप" : "YOU"}</span>`
+              : `<button type="button" class="v54-l-btn ${isFol ? "" : "pri"}" data-v54-fol="${esc(u.uid || u.handle)}">${isFol ? (hi ? "✓ जुड़े" : "✓ Following") : (hi ? "+ जुड़ें" : "+ Follow")}</button>
+                 <button type="button" class="v54-l-btn" data-v54-dm="${esc(u.handle)}" title="Direct Message">💬</button>`}
+          </div>
+        </div>`;
+    }).join("") + (legacyAnon > 0 && activeModalTab === "all"
+      ? `<div style="padding:10px 14px;font-size:.73rem;color:#64748b;background:#f8fafc;text-align:center">+ ${legacyAnon} ${hi ? "पूर्व समुदाय लाइक्स (नए लाइक्स @username सहित दिखते हैं)" : "earlier community likes (all new likes display full @username profiles)"}</div>`
+      : "");
+
+    host.querySelectorAll("[data-v54-openprof]").forEach(el => el.addEventListener("click", () => {
+      modal.classList.remove("open");
+      window.fpVadSambad?.openMember(el.getAttribute("data-v54-openprof"));
+    }));
+    host.querySelectorAll("[data-v54-dm]").forEach(btn => btn.addEventListener("click", () => {
+      const h = btn.getAttribute("data-v54-dm");
+      const peer = window.fpVadSambad?.findPeer(h) || { uid: h, username: h, name: "@" + h };
+      modal.classList.remove("open");
+      window.fpOpenDirectChatWith?.(peer);
+    }));
+    host.querySelectorAll("[data-v54-fol]").forEach(btn => btn.addEventListener("click", () => {
+      const targetKey = btn.getAttribute("data-v54-fol");
+      const peer = window.fpVadSambad?.findPeer(targetKey);
+      if (peer) {
+        modal.classList.remove("open");
+        window.fpVadSambad?.openMember(peer.uid || targetKey);
+      }
+    }));
+  }
+
+  /* ---------------- 5. Decorate Community Feed, Reels, Cards, Discovery & Quick-Reply ---------------- */
+  function applyAdvancedFeedFiltersAndSort() {
+    const stage = document.getElementById("vadSambadStage");
+    if (!stage || !window.fpVadSambad || window.fpVadSambad.getActiveFilter?.() !== "all") return;
+    const feedCol = stage.querySelector(".vs-feed-col");
+    if (!feedCol) return;
+
+    const posts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
+    const byId = {};
+    posts.forEach(p => { if (p && p.id) byId[p.id] = p; });
+    const myDist = String(document.getElementById("dist")?.value || "Jaipur").toLowerCase();
+
+    const cards = Array.from(feedCol.querySelectorAll(".vs-card[data-post-id]"));
+    cards.forEach(card => {
+      const pid = card.getAttribute("data-post-id");
+      const p = byId[pid];
+      if (!p) return;
+      const txt = String(typeof p.text === "object" ? `${p.text.en || ""} ${p.text.hi || ""}` : (p.text || ""));
+      const pH = cleanH(p.username, p.authorName, p.uid);
+
+      let pass = true;
+      if (activeHashtag && !txt.toLowerCase().includes(activeHashtag.toLowerCase())) pass = false;
+      if (pass && feedQuery) {
+        const hay = `${p.authorName} ${pH} ${p.cropTag || ""} ${p.location || ""} ${txt}`.toLowerCase();
+        if (!hay.includes(feedQuery.toLowerCase())) pass = false;
+      }
+      if (pass && smartFilter === "following") {
+        if (!(window._fpIsFollowedConn && window._fpIsFollowedConn(p.uid || pH))) pass = false;
+      }
+      if (pass && smartFilter === "nearby") {
+        if (!String(p.location || "").toLowerCase().includes(myDist)) pass = false;
+      }
+      if (pass && smartFilter === "unanswered") {
+        const isQ = p.intent === "advice" || /\?|सवाल|कैसे/.test(txt);
+        const solved = (p.comments || []).some(c => c && c.isSolution);
+        if (!isQ || solved) pass = false;
+      }
+      if (pass) {
+        if (card.getAttribute("data-v54-hidden") === "1") {
+          card.style.display = "";
+          card.removeAttribute("data-v54-hidden");
+        }
+      } else {
+        card.style.display = "none";
+        card.setAttribute("data-v54-hidden", "1");
+      }
+    });
+
+    if (feedSortMode === "trending" && cards.length > 1) {
+      const sorted = cards.slice().sort((ca, cb) => {
+        const pa = byId[ca.getAttribute("data-post-id")] || {};
+        const pb = byId[cb.getAttribute("data-post-id")] || {};
+        const sa = (Number(pa.likes || 0) * 3) + ((pa.comments || []).length * 4) + Number(pa.impressions || 0) * 0.2;
+        const sb = (Number(pb.likes || 0) * 3) + ((pb.comments || []).length * 4) + Number(pb.impressions || 0) * 0.2;
+        return sb - sa;
+      });
+      sorted.forEach(c => feedCol.appendChild(c));
+    }
+  }
+
+  function syncAllVisibleLikedByBars() {
+    if (decoratingV54) return;
+    decoratingV54 = true;
+    try {
+      const stage = document.getElementById("vadSambadStage");
+      if (!stage || !window.fpVadSambad) return;
+      const hi = isHi();
+      const me = getMe();
+      const posts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
+      const byId = {};
+      posts.forEach(p => { if (p && p.id) byId[p.id] = p; });
+
+      let eng = {};
+      try { eng = JSON.parse(localStorage.getItem(ENGAGE_KEY) || "{}") || {}; } catch (e) {}
+
+      /* A. Quick-Action Dock Inside Top Stream Composer */
+      const slimComp = stage.querySelector(".vs-top-stream-bar .vs-slim-comp");
+      if (slimComp && !slimComp.querySelector(".vs-v54-comp-dock")) {
+        slimComp.style.flexWrap = "wrap";
+        const dock = document.createElement("div");
+        dock.className = "vs-v54-comp-dock";
+        dock.style.width = "100%";
+        dock.innerHTML = `
+          <button type="button" class="vs-v54-cdbtn" data-v54-cact="photo">📷 <span>${hi ? "फ़सल फ़ोटो" : "Photo"}</span></button>
+          <button type="button" class="vs-v54-cdbtn" data-v54-cact="video">🎬 <span>${hi ? "रील वीडियो" : "Reel"}</span></button>
+          <button type="button" class="vs-v54-cdbtn" data-v54-cact="advice">❓ <span>${hi ? "सवाल पूछें" : "Ask Expert"}</span></button>
+          <button type="button" class="vs-v54-cdbtn" data-v54-cact="poll">📊 <span>${hi ? "लाइव पोल" : "Poll"}</span></button>
+          <button type="button" class="vs-v54-cdbtn" data-v54-cact="music">🎵 <span>${hi ? "संगीत" : "Song"}</span></button>
+        `;
+        slimComp.appendChild(dock);
+        dock.querySelectorAll("[data-v54-cact]").forEach(b => b.addEventListener("click", e => {
+          e.stopPropagation();
+          const act = b.getAttribute("data-v54-cact");
+          if (act === "advice") window.fpVadSambad.openComposerWithPreset("text", { intent: "advice", topic: "pest" });
+          else if (act === "poll") window.fpVadSambad.openComposer("poll");
+          else {
+            window.fpVadSambad.openComposer(act === "video" ? "video" : "text");
+            setTimeout(() => {
+              if (act === "photo") document.getElementById("vsPicInp")?.click();
+              else if (act === "video") document.getElementById("vsVidInp")?.click();
+              else if (act === "music") document.getElementById("vsPickMusicBtn")?.click();
+            }, 160);
+          }
+        }));
+      }
+
+      /* B. Smart Feed Discovery Bar (Following / Nearby / Open Q&A / Search / Trending Sort) */
+      const topBar = stage.querySelector(".vs-top-stream-bar");
+      if (topBar && !document.getElementById("vsV54DiscoveryWrap")) {
+        const dWrapNew = document.createElement("div");
+        dWrapNew.id = "vsV54DiscoveryWrap";
+        dWrapNew.className = "vs-v54-disc-wrap";
+        dWrapNew.setAttribute("data-no-3dswipe", "1");
+        topBar.appendChild(dWrapNew);
+      }
+      const dWrap = document.getElementById("vsV54DiscoveryWrap");
+      if (dWrap) {
+        const dSig = `${hi}|${smartFilter}|${feedSortMode}|${feedSearchOpen}|${activeHashtag}`;
+        if (dWrap.getAttribute("data-sig") !== dSig) {
+          dWrap.setAttribute("data-sig", dSig);
+          const curDist = document.getElementById("dist")?.value || "Jaipur";
+          dWrap.innerHTML = `
+            <div class="vs-v54-disc-row">
+              <div class="vs-v54-pills">
+                <button type="button" class="vs-v54-dpill ${smartFilter === "following" ? "on" : ""}" data-v54-sf="following">🤝 ${hi ? "जुड़े साथी" : "Following"}</button>
+                <button type="button" class="vs-v54-dpill ${smartFilter === "nearby" ? "on" : ""}" data-v54-sf="nearby">📍 ${esc(curDist)}</button>
+                <button type="button" class="vs-v54-dpill ${smartFilter === "unanswered" ? "on" : ""}" data-v54-sf="unanswered">❓ ${hi ? "बिना उत्तर सवाल" : "Open Q&A"}</button>
+                <button type="button" class="vs-v54-dpill ${feedSearchOpen ? "on" : ""}" id="v54ToggleSearchBtn">🔍 ${hi ? "खोजें" : "Search"}</button>
+              </div>
+              <button type="button" class="vs-v54-sort-btn" id="v54SortToggleBtn">${feedSortMode === "trending" ? (hi ? "🔥 ट्रेंडिंग" : "🔥 Top") : (hi ? "🕒 नवीनतम" : "🕒 Latest")}</button>
+            </div>
+            <div class="vs-v54-search-bar ${feedSearchOpen ? "open" : ""}" id="v54FeedSearchBar">
+              <span>🔍</span>
+              <input type="search" id="v54FeedSearchInp" value="${esc(feedQuery)}" placeholder="${hi ? "पोस्ट, फ़सल, #hashtag या @सदस्य खोजें..." : "Search posts, crops, #hashtags, or @author..."}">
+              <button type="button" style="border:none;background:none;color:#64748b;cursor:pointer;font-weight:900" id="v54ClrSearchBtn">✕</button>
+            </div>
+            ${activeHashtag ? `<div class="vs-v54-active-tag"><span>${esc(activeHashtag)}</span><button type="button" style="border:none;background:none;color:#1e40af;font-weight:900;cursor:pointer" id="v54ClrTagBtn">✕</button></div>` : ""}
+          `;
+          dWrap.querySelectorAll("[data-v54-sf]").forEach(b => b.addEventListener("click", () => {
+            const val = b.getAttribute("data-v54-sf");
+            smartFilter = (smartFilter === val) ? "all" : val;
+            syncAllVisibleLikedByBars();
+          }));
+          document.getElementById("v54ToggleSearchBtn")?.addEventListener("click", () => {
+            feedSearchOpen = !feedSearchOpen;
+            if (!feedSearchOpen) feedQuery = "";
+            syncAllVisibleLikedByBars();
+            if (feedSearchOpen) setTimeout(() => document.getElementById("v54FeedSearchInp")?.focus(), 40);
+          });
+          document.getElementById("v54SortToggleBtn")?.addEventListener("click", () => {
+            feedSortMode = feedSortMode === "latest" ? "trending" : "latest";
+            syncAllVisibleLikedByBars();
+          });
+          document.getElementById("v54FeedSearchInp")?.addEventListener("input", e => {
+            feedQuery = e.target.value || "";
+            applyAdvancedFeedFiltersAndSort();
+          });
+          document.getElementById("v54ClrSearchBtn")?.addEventListener("click", () => {
+            feedQuery = ""; feedSearchOpen = false; syncAllVisibleLikedByBars();
+          });
+          document.getElementById("v54ClrTagBtn")?.addEventListener("click", () => {
+            activeHashtag = ""; syncAllVisibleLikedByBars();
+          });
+        }
+      }
+
+      /* C. Highlight Peers in Story Rail Who Posted Recently */
+      const recentAuthorUids = new Set(
+        posts.filter(p => p && !String(p.id).startsWith("vs_seed_")).slice(0, 15).map(p => p.uid)
+      );
+      document.querySelectorAll("#vsQuickPeopleRail .vs-sp-ring[data-pchip-uid]").forEach(ring => {
+        ring.classList.toggle("v54-fresh-story", recentAuthorUids.has(ring.getAttribute("data-pchip-uid")));
+      });
+
+      /* D. Decorate Reels Mode Slides with Glass "Liked By" Pill */
+      stage.querySelectorAll(".vr-slide[data-rpost-id]").forEach(slide => {
+        const pid = slide.getAttribute("data-rpost-id");
+        const p = byId[pid];
+        const botInfo = slide.querySelector(".vr-bot-info");
+        if (!p || !botInfo) return;
+        const likers = getLikersForPost(pid);
+        const total = Math.max(Number(p.likes || 0), likers.length);
+        let pill = botInfo.querySelector(".vr-v54-reel-likers");
+        if (total > 0) {
+          if (!pill) {
+            pill = document.createElement("div");
+            pill.className = "vr-v54-reel-likers";
+            pill.addEventListener("click", e => {
+              e.stopPropagation();
+              openPostLikesModal(pid);
+            });
+            botInfo.insertBefore(pill, botInfo.querySelector(".vr-caption") || botInfo.firstChild);
+          }
+          const avs = likers.slice(0, 3).map(u => `<img src="${esc(u.avatar || "./icon-192.png")}" alt="">`).join("");
+          const txt = likers.length
+            ? (hi ? `❤️ @${likers[0].handle}${total > 1 ? ` व ${total - 1} अन्य` : ""}` : `❤️ Liked by @${likers[0].handle}${total > 1 ? ` +${total - 1}` : ""}`)
+            : (hi ? `❤️ ${total} पसंद • देखें` : `❤️ ${total} likes • View`);
+          const html = `${avs}<span>${esc(txt)}</span>`;
+          if (pill.innerHTML !== html) pill.innerHTML = html;
+        } else if (pill) {
+          pill.remove();
+        }
+      });
+
+      /* E. Decorate Feed & 3D Deck Post Cards */
+      stage.querySelectorAll(".vs-card[data-post-id]").forEach(card => {
+        const pid = card.getAttribute("data-post-id");
+        const p = byId[pid];
+        if (!p) return;
+        const foot = card.querySelector(".vs-sleek-foot");
+        if (!foot) return;
+
+        /* 1. Q&A Open / Solved Badge in Author Header */
+        const rawTxt = String(typeof p.text === "object" ? (p.text.en || p.text.hi) : (p.text || ""));
+        const isQuestion = p.intent === "advice" || /\?$/.test(rawTxt.trim());
+        const hasSolution = (p.comments || []).some(c => c && c.isSolution);
+        const nameRow = card.querySelector(".vs-clean-name-row");
+        if (nameRow && (isQuestion || hasSolution)) {
+          let qaBadge = nameRow.querySelector(".vs-v54-qa-badge");
+          if (!qaBadge) {
+            qaBadge = document.createElement("span");
+            nameRow.appendChild(qaBadge);
+          }
+          qaBadge.className = "vs-v54-qa-badge " + (hasSolution ? "solved" : "open");
+          qaBadge.textContent = hasSolution ? (hi ? "✅ हल मिला" : "✅ Solved") : (hi ? "❓ सवाल" : "❓ Q&A");
+        }
+
+        /* 2. Visible On-Card "Liked & Reacted By" Strip */
+        let lbBar = foot.querySelector(".vs-v54-likedby-bar");
+        const lbHtml = buildLikedBySummaryHtml(p, hi);
+        if (lbHtml) {
+          if (!lbBar) {
+            lbBar = document.createElement("div");
+            lbBar.className = "vs-v54-likedby-bar";
+            lbBar.addEventListener("click", e => {
+              e.stopPropagation();
+              openPostLikesModal(pid);
+            });
+            foot.insertBefore(lbBar, foot.firstChild);
+          }
+          if (lbBar.innerHTML !== lbHtml) lbBar.innerHTML = lbHtml;
+        } else if (lbBar) {
+          lbBar.remove();
+        }
+
+        /* 3. Upgrade Like Button with 5-Reaction Hover / Long-Press Tray */
+        const likeBtn = foot.querySelector(`[data-act-like="${CSS.escape(pid)}"]`);
+        if (likeBtn && !likeBtn.parentElement.classList.contains("vs-sbtn-rx-wrap")) {
+          const wrap = document.createElement("span");
+          wrap.className = "vs-sbtn-rx-wrap";
+          likeBtn.parentNode.insertBefore(wrap, likeBtn);
+          wrap.appendChild(likeBtn);
+
+          const tray = document.createElement("div");
+          tray.className = "vs-v54-rx-tray";
+          tray.innerHTML = Object.keys(REACTIONS).map(rk =>
+            `<button type="button" class="vs-v54-rx-opt" data-v54-rx="${rk}" title="${esc(hi ? REACTIONS[rk].hi : REACTIONS[rk].en)}">${REACTIONS[rk].icon}</button>`
+          ).join("");
+          wrap.appendChild(tray);
+
+          let pressTimer = null;
+          likeBtn.addEventListener("touchstart", () => {
+            pressTimer = setTimeout(() => tray.classList.add("open"), 420);
+          }, { passive: true });
+          likeBtn.addEventListener("touchend", () => clearTimeout(pressTimer), { passive: true });
+
+          tray.querySelectorAll("[data-v54-rx]").forEach(rb => rb.addEventListener("click", ev => {
+            ev.stopPropagation();
+            ev.preventDefault();
+            tray.classList.remove("open");
+            setMyPostReaction(pid, rb.getAttribute("data-v54-rx"), false, false);
+          }));
+        }
+
+        if (likeBtn) {
+          const myRec = (me && likesMap[pid]) ? likesMap[pid][me.username] : null;
+          const totalL = Math.max(Number(p.likes || 0), getLikersForPost(pid).length);
+          const cntSp = likeBtn.querySelector("span");
+          if (cntSp) cntSp.textContent = totalL > 0 ? String(totalL) : "";
+          likeBtn.classList.toggle("liked", Boolean(myRec || (eng.liked && eng.liked[pid])));
+          if (myRec && myRec.reaction !== "heart") {
+            let customIc = likeBtn.querySelector(".v54-custom-rx");
+            const svg = likeBtn.querySelector("svg");
+            if (svg) svg.style.display = "none";
+            if (!customIc) {
+              customIc = document.createElement("i");
+              customIc.className = "v54-custom-rx";
+              customIc.style.fontStyle = "normal";
+              likeBtn.insertBefore(customIc, likeBtn.firstChild);
+            }
+            customIc.textContent = REACTIONS[myRec.reaction].icon;
+          } else {
+            likeBtn.querySelector(".v54-custom-rx")?.remove();
+            const svg = likeBtn.querySelector("svg");
+            if (svg) svg.style.display = "";
+          }
+        }
+
+        /* 4. 1-Tap Save/Bookmark (🔖) + Author Insights (📊) on Action Bar */
+        const sbRight = foot.querySelector(".vs-sb-right");
+        if (sbRight) {
+          const isSaved = Boolean(eng.pinned && eng.pinned[pid]);
+          let bmBtn = sbRight.querySelector(".v54-bmark-btn");
+          if (!bmBtn) {
+            bmBtn = document.createElement("button");
+            bmBtn.type = "button";
+            bmBtn.className = "vs-sbtn v54-bmark-btn";
+            bmBtn.title = hi ? "सेव करें" : "Save Post";
+            bmBtn.addEventListener("click", e => {
+              e.stopPropagation();
+              card.querySelector(`[data-act-pin="${CSS.escape(pid)}"]`)?.click();
+            });
+            sbRight.insertBefore(bmBtn, sbRight.firstChild);
+          }
+          bmBtn.classList.toggle("v54-saved", isSaved);
+          bmBtn.textContent = isSaved ? "🔖" : "🏷️";
+
+          const isMine = Boolean(me && ((cleanH(p.username, p.authorName, p.uid) === me.username) || (me.uid && p.uid === me.uid)));
+          if (isMine && !sbRight.querySelector(".v54-insights-btn")) {
+            const insBtn = document.createElement("button");
+            insBtn.type = "button";
+            insBtn.className = "vs-sbtn v54-insights-btn";
+            insBtn.title = hi ? "पोस्ट आँकड़े व लाइक्स" : "Post Insights & Who Liked";
+            insBtn.innerHTML = `📊 <span>${hi ? "आँकड़े" : "Insights"}</span>`;
+            insBtn.addEventListener("click", e => {
+              e.stopPropagation();
+              openPostLikesModal(pid);
+            });
+            sbRight.insertBefore(insBtn, sbRight.firstChild);
+          }
+        }
+
+        /* 5. Inline 1-Tap Quick-Reply Capsule on Open Field Questions */
+        const showInline = Boolean(isQuestion && !hasSolution);
+        let qrBox = foot.querySelector(".vs-v54-qreply-wrap");
+        if (showInline && !qrBox) {
+          qrBox = document.createElement("div");
+          qrBox.className = "vs-v54-qreply-wrap";
+          const chips = hi
+            ? ["🌾 अनुशंसित खुराक:", "✅ हमने यह आज़माया:", "📍 अपनी मिट्टी/DAS बताएं?"]
+            : ["🌾 Recommended dose:", "✅ Field-tested solution:", "📍 Which variety & DAS?"];
+          qrBox.innerHTML = `
+            <div class="vs-v54-qr-chips">
+              ${chips.map(c => `<button type="button" class="vs-v54-qr-chip" data-v54-qchip="${esc(c)}">${esc(c)}</button>`).join("")}
+            </div>
+            <form class="vs-v54-qr-form">
+              <input type="text" maxlength="500" placeholder="${hi ? "सीधा जवाब या समाधान लिखें..." : "Write a quick reply or field solution..."}">
+              <button type="submit">${hi ? "भेजें" : "Reply"}</button>
+            </form>
+          `;
+          foot.appendChild(qrBox);
+
+          const inp = qrBox.querySelector("input");
+          qrBox.querySelectorAll("[data-v54-qchip]").forEach(ch => ch.addEventListener("click", () => {
+            const val = ch.getAttribute("data-v54-qchip") || "";
+            if (inp) { inp.value = val + " "; inp.focus(); }
+          }));
+          qrBox.querySelector("form")?.addEventListener("submit", ev => {
+            ev.preventDefault();
+            const txt = (inp?.value || "").trim();
+            if (!txt) return;
+            if (!getMe()) { window.fpVadSambad?.openIdentity("profile"); return; }
+            inp.value = "";
+            window.fpVadSambad?.openEngageBox?.(pid);
+            setTimeout(() => {
+              const popInp = document.getElementById("vsPopReplyInp");
+              const popBtn = document.getElementById("vsPopSendBtn");
+              if (popInp && popBtn) {
+                popInp.value = txt;
+                popBtn.click();
+                window.fpVadSambad?.closeEngageBox?.();
+              }
+            }, 60);
+          });
+        } else if (!showInline && qrBox) {
+          qrBox.remove();
+        }
+      });
+
+      applyAdvancedFeedFiltersAndSort();
+    } finally {
+      Promise.resolve().then(() => { decoratingV54 = false; });
+    }
+  }
+
+  /* ---------------- 6. Global Event Hooks (All Like Sources, #Hashtags & Engage Modal) ---------------- */
+  function installGlobalDelegationV54() {
+    /* Deterministic hook from fp-community.js toggleLike & toggleSignalReaction (covers Feed, 3D Cards, Double-Tap & Reels!) */
+    window.addEventListener("fp-local-like-toggled", ev => {
+      const d = ev && ev.detail;
+      if (!d || !d.postId) return;
+      if (!getMe()) return;
+      setMyPostReaction(d.postId, d.reaction || "heart", !d.liked, true);
+    });
+
+    window.addEventListener("fp-remote-likes-synced", ev => {
+      if (ev && ev.detail) mergeRemotePostLikesPayload(ev.detail);
+    });
+
+    document.addEventListener("click", e => {
+      if (!e.target.closest(".vs-sbtn-rx-wrap")) {
+        document.querySelectorAll(".vs-v54-rx-tray.open").forEach(t => t.classList.remove("open"));
+      }
+
+      /* 1. Clickable #Hashtag Filtering */
+      const hashEl = e.target.closest("#vadSambadStage .vs-hash");
+      if (hashEl) {
+        e.stopPropagation();
+        const tag = (hashEl.textContent || "").trim();
+        if (tag.startsWith("#")) {
+          activeHashtag = (activeHashtag.toLowerCase() === tag.toLowerCase()) ? "" : tag;
+          syncAllVisibleLikedByBars();
+          document.getElementById("vsV54DiscoveryWrap")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        return;
+      }
+
+      /* 2. Prompt Guest to Claim @username on Like so Their Name Appears on Card */
+      if (e.target.closest("[data-act-like], [data-rlike]")) {
+        if (!getMe()) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          window.fpVadSambad?.openIdentity("profile");
+          if (typeof showToast === "function") showToast(isHi() ? "लाइक करने व नाम दिखाने हेतु अपना @username चुनें" : "Claim your @username so peers can see your like!");
+          return;
+        }
+      }
+
+      /* 3. Quick 🌾 Reaction Button on Card Footer */
+      const qEmo = e.target.closest("[data-quick-emo]");
+      if (qEmo && getMe()) {
+        const raw = qEmo.getAttribute("data-quick-emo") || "";
+        const [pid] = raw.split("::");
+        if (pid) setTimeout(() => setMyPostReaction(pid, "crop", false, false), 35);
+      }
+
+      /* 4. Add "View Everyone Who Liked" Bar Inside #vsEngageSheet */
+      const engTrigger = e.target.closest("[data-open-engage]");
+      if (engTrigger) {
+        const pid = engTrigger.getAttribute("data-open-engage");
+        if (pid) {
+          setTimeout(() => {
+            const emoGrid = document.querySelector("#vsEngageSheet .vs-pop-emo-grid");
+            if (emoGrid && !document.getElementById("v54PopWhoLikedBtn")) {
+              const likers = getLikersForPost(pid);
+              const bar = document.createElement("button");
+              bar.type = "button";
+              bar.id = "v54PopWhoLikedBtn";
+              bar.style.cssText = "width:100%;padding:7px 12px;border:none;border-bottom:1px solid #e2e8f0;background:#f0fdf4;color:#065f46;font-size:.74rem;font-weight:850;cursor:pointer;text-align:left";
+              bar.textContent = isHi()
+                ? `❤️ देखें किस-किस ने लाइक व प्रतिक्रिया दी (${likers.length || "सूची"}) →`
+                : `❤️ View everyone who liked & reacted (${likers.length || "List"}) →`;
+              bar.addEventListener("click", () => {
+                window.fpVadSambad?.closeEngageBox?.();
+                openPostLikesModal(pid);
+              });
+              emoGrid.insertAdjacentElement("afterend", bar);
+            }
+          }, 80);
+        }
+      }
+    }, true);
+  }
+
+  function bootV54() {
+    injectV54Styles();
+    migrateMyLocalLikesOnce();
+    installGlobalDelegationV54();
+    attachLikesRealtimeListener();
+    pullCloudPostLikes();
+    syncAllVisibleLikedByBars();
+
+    window.addEventListener("fp-primary-ws-open", () => {
+      setTimeout(() => {
+        attachLikesRealtimeListener();
+        pullCloudPostLikes();
+      }, 80);
+    });
+
+    const stage = document.getElementById("vadSambadStage");
+    if (stage && typeof MutationObserver !== "undefined") {
+      let raf = 0;
+      new MutationObserver(() => {
+        if (decoratingV54 || raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          syncAllVisibleLikedByBars();
+        });
+      }).observe(stage, { childList: true, subtree: true });
+    }
+
+    setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        attachLikesRealtimeListener();
+        pullCloudPostLikes();
+      }
+    }, 35000);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV54, 260));
+  else setTimeout(bootV54, 260);
 })();

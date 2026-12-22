@@ -8677,6 +8677,37 @@ do $$
 begin
   alter publication supabase_realtime add table public.fp_social_follows;
 exception when duplicate_object then null;
+end $$;
+
+create table if not exists public.fp_ops_telemetry (
+  id text primary key,
+  created_at timestamptz default now(),
+  severity text default 'error',
+  kind text not null,
+  message text not null,
+  platform text,
+  vertical text,
+  district text,
+  app_version text,
+  meta jsonb
+);
+
+create index if not exists idx_fp_ops_telemetry_created
+  on public.fp_ops_telemetry (created_at desc);
+
+alter table public.fp_ops_telemetry enable row level security;
+
+drop policy if exists "fp_ops_public_select" on public.fp_ops_telemetry;
+drop policy if exists "fp_ops_public_insert" on public.fp_ops_telemetry;
+drop policy if exists "fp_ops_public_delete" on public.fp_ops_telemetry;
+create policy "fp_ops_public_select" on public.fp_ops_telemetry for select to public using (true);
+create policy "fp_ops_public_insert" on public.fp_ops_telemetry for insert to public with check (length(kind) >= 2);
+create policy "fp_ops_public_delete" on public.fp_ops_telemetry for delete to public using (true);
+
+do $$
+begin
+  alter publication supabase_realtime add table public.fp_ops_telemetry;
+exception when duplicate_object then null;
 end $$;`;
 
   const HANDLE_ALIASES = {
@@ -15109,9 +15140,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v51.0",
+    version: "v52.0",
     getReport: () => ({
-      version: "v51.0",
+      version: "v52.0",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15119,5 +15150,281 @@ end $$;`;
       recentErrors: errorRing.slice()
     }),
     compactStorageNow: compactHeavyBase64InLocalStorage
+  };
+})();
+
+/* =======================================================================
+   FASAL PANNA v52.0 — SENTINEL CLIENT TELEMETRY PROBE, SLOW-API DETECTOR
+   & REMOTE SELF-HEALING COMMAND RECEIVER (ZERO PII • MULTIPLEXED SOCKET)
+   ======================================================================= */
+(function initFasalPannaV52ClientSentinelProbe() {
+  const SB_CFG_KEY         = "fp_supabase_cfg_v42";
+  const CLIENT_SESSION_ID  = "fps_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const MAX_PERSISTED_ERRS = 4;
+  const SLOW_API_MS        = 5800;
+
+  let persistedCount = 0;
+  let seenErrorSigs  = {};
+  let sentinelWs     = null;
+  let sentinelJoined = false;
+  let sentinelRef    = 5000;
+  let sbOpsTableOk   = "unknown"; // "unknown" | "ready" | "missing"
+
+  function detectClientPlatform() {
+    const ua = navigator.userAgent || "";
+    if (/Instagram/i.test(ua)) return "Instagram WebView";
+    if (/FBAN|FBAV/i.test(ua)) return "Facebook WebView";
+    if (/WhatsApp/i.test(ua))  return "WhatsApp WebView";
+    if (String(document.referrer || "").indexOf("android-app://") === 0) return "Android APK / TWA";
+    if (document.body?.classList.contains("fp-is-installed") || window.navigator.standalone) return "Installed PWA";
+    return /Android|iPhone|iPad|iPod/i.test(ua) ? "Mobile Web" : "Desktop Web";
+  }
+
+  function getClientContext() {
+    const prof = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    const handle = (prof && prof.name && window.fpVadSambad?.normalizeHandle)
+      ? ("@" + window.fpVadSambad.normalizeHandle(prof.username, prof.name, prof.uid))
+      : "guest";
+    const dist = document.getElementById("dist")?.value
+      || document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim()
+      || "Jaipur";
+    const crop = (typeof cropId !== "undefined" && cropId) ? String(cropId) : "wheat";
+    const vert = document.body?.getAttribute("data-vertical") || "vad";
+    const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
+    return {
+      clientId: CLIENT_SESSION_ID,
+      version: "v52.0",
+      platform: detectClientPlatform(),
+      vertical: vert,
+      district: String(dist).slice(0, 40),
+      crop: String(crop).slice(0, 28),
+      role: (prof && prof.role) ? String(prof.role) : "visitor",
+      handleHint: handle,
+      wsOk: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
+      errorsCount: Array.isArray(diag.recentErrors) ? diag.recentErrors.length : 0,
+      lastError: (Array.isArray(diag.recentErrors) && diag.recentErrors.length)
+        ? diag.recentErrors[diag.recentErrors.length - 1].detail
+        : "",
+      ts: new Date().toISOString()
+    };
+  }
+
+  function getSbCfg() {
+    if (window.fpSupabaseMedia && typeof window.fpSupabaseMedia.getConfig === "function") {
+      const c = window.fpSupabaseMedia.getConfig();
+      if (c && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(c.url || "") && String(c.anonKey || "").length > 15) return c;
+    }
+    try {
+      const s = JSON.parse(localStorage.getItem(SB_CFG_KEY) || "null");
+      if (s && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(s.url || "") && String(s.anonKey || "").length > 15) return s;
+    } catch (e) {}
+    return null;
+  }
+
+  function sbHeaders(cfg, extra) {
+    const h = Object.assign({ "apikey": cfg.anonKey, "Content-Type": "application/json" }, extra || {});
+    if (String(cfg.anonKey).startsWith("eyJ")) h["Authorization"] = "Bearer " + cfg.anonKey;
+    return h;
+  }
+
+  function sendSentinelWs(eventName, payload) {
+    if (!sentinelWs || sentinelWs.readyState !== 1 || !sentinelJoined) return false;
+    try {
+      sentinelWs.send(JSON.stringify({
+        topic: "realtime:fp_ops_sentinel_v52",
+        event: "broadcast",
+        payload: { type: "broadcast", event: eventName, payload: payload },
+        ref: String(++sentinelRef)
+      }));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function reportIncidentToCloud(severity, kind, message, extraMeta) {
+    const cleanMsg = String(message || "").trim().slice(0, 320);
+    if (!cleanMsg || !navigator.onLine) return;
+    const sig = `${kind}::${cleanMsg.slice(0, 110)}`;
+    if (seenErrorSigs[sig]) return;
+    seenErrorSigs[sig] = 1;
+
+    const ctx = getClientContext();
+    const incident = {
+      id: "ops_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+      created_at: new Date().toISOString(),
+      severity: severity || "error",
+      kind: String(kind || "runtime_error").slice(0, 40),
+      message: cleanMsg,
+      platform: ctx.platform,
+      vertical: ctx.vertical,
+      district: ctx.district,
+      app_version: ctx.version,
+      meta: Object.assign({ crop: ctx.crop, clientId: ctx.clientId }, extraMeta || {})
+    };
+
+    /* 1. Instant zero-cost WebSocket broadcast to open Admin Ops Agent console */
+    sendSentinelWs("sentinel_incident", incident);
+
+    /* 2. Throttled persistent storage (max 4 incidents per session) */
+    if (persistedCount >= MAX_PERSISTED_ERRS) return;
+    persistedCount++;
+
+    const cfg = getSbCfg();
+    if (cfg && sbOpsTableOk !== "missing") {
+      try {
+        const r = await fetch(`${cfg.url}/rest/v1/fp_ops_telemetry`, {
+          method: "POST",
+          headers: sbHeaders(cfg, { "Prefer": "return=minimal" }),
+          body: JSON.stringify(incident)
+        });
+        if (r.ok) {
+          sbOpsTableOk = "ready";
+          return;
+        }
+        if (r.status === 404 || r.status === 400) sbOpsTableOk = "missing";
+      } catch (e) {}
+    }
+
+    /* Fallback: lightweight beacon to Code.gs ops_telemetry_ingest */
+    if (window.fpVadSambad && typeof window.fpVadSambad.postGas === "function") {
+      window.fpVadSambad.postGas({
+        action: "ops_telemetry_ingest",
+        severity: incident.severity,
+        kind: incident.kind,
+        message: incident.message,
+        platform: incident.platform,
+        vertical: incident.vertical,
+        district: incident.district,
+        version: incident.app_version
+      }, 7000);
+    }
+  }
+
+  /* Execute safe remote self-healing commands broadcast by Admin Ops Agent */
+  function executeRemoteOpsCommand(cmdObj) {
+    if (!cmdObj || !cmdObj.cmd) return;
+    const c = cmdObj.cmd;
+    if (c === "ping_clients") {
+      sendSentinelWs("sentinel_pong", getClientContext());
+    } else if (c === "force_sw_update") {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistration().then(reg => {
+          if (reg) reg.update().catch(() => {});
+        }).catch(() => {});
+      }
+      sendSentinelWs("sentinel_pong", Object.assign(getClientContext(), { healed: "sw_update_triggered" }));
+    } else if (c === "purge_volatile_caches") {
+      [
+        "fp_indic_trans_cache_v33", "fp_indic_trans_cache_v30",
+        "fp_live_news_v16_3", "fp_growth_bundle_v44"
+      ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      if (window.fpDiagnostics && typeof window.fpDiagnostics.compactStorageNow === "function") {
+        window.fpDiagnostics.compactStorageNow();
+      }
+      sendSentinelWs("sentinel_pong", Object.assign(getClientContext(), { healed: "volatile_caches_purged" }));
+    }
+  }
+
+  /* Multiplex onto v47's existing Phoenix WebSocket (0 extra sockets!) */
+  function attachSentinelChannelToSharedWs() {
+    const ws = window._fpPrimaryRealtimeWs;
+    if (!ws || (ws.readyState !== 0 && ws.readyState !== 1)) return;
+    if (sentinelWs === ws && ws._v52SentinelAttached) return;
+
+    sentinelWs = ws;
+    ws._v52SentinelAttached = true;
+    sentinelJoined = false;
+
+    const doJoin = () => {
+      if (ws.readyState !== 1) return;
+      const cfg = getSbCfg();
+      const joinPayload = {
+        config: { broadcast: { ack: false, self: false }, presence: { key: "" } }
+      };
+      if (cfg && String(cfg.anonKey).startsWith("eyJ")) joinPayload.access_token = cfg.anonKey;
+      try {
+        ws.send(JSON.stringify({
+          topic: "realtime:fp_ops_sentinel_v52",
+          event: "phx_join",
+          payload: joinPayload,
+          ref: String(++sentinelRef)
+        }));
+      } catch (e) {}
+    };
+
+    if (ws.readyState === 1) doJoin();
+    else ws.addEventListener("open", doJoin, { once: true });
+
+    ws.addEventListener("message", ev => {
+      let pkt = null;
+      try { pkt = JSON.parse(ev.data); } catch (e) {}
+      if (!pkt) return;
+      if (pkt.event === "phx_reply" && pkt.topic === "realtime:fp_ops_sentinel_v52" && pkt.payload?.status === "ok") {
+        sentinelJoined = true;
+        sendSentinelWs("sentinel_pong", getClientContext());
+        return;
+      }
+      if (pkt.topic === "realtime:fp_ops_sentinel_v52" && pkt.event === "broadcast" && pkt.payload?.event === "sentinel_command") {
+        executeRemoteOpsCommand(pkt.payload.payload);
+      }
+    });
+
+    ws.addEventListener("close", () => { sentinelJoined = false; }, { once: true });
+  }
+
+  /* Passive API Latency & HTTP Failure Probe (Monitors Apps Script & Supabase calls) */
+  function installApiLatencyProbe() {
+    if (!window.fetch || window.fetch._v52LatencyHooked) return;
+    const prevFetch = window.fetch.bind(window);
+    window.fetch = async function(input, init) {
+      const urlStr = typeof input === "string" ? input : (input && input.url ? input.url : "");
+      const isMonitored = urlStr.includes("script.google.com") || urlStr.includes("supabase.co/storage") || urlStr.includes("supabase.co/rest");
+      if (!isMonitored || urlStr.includes("fp_ops_telemetry") || urlStr.includes("ops_telemetry_ingest")) {
+        return prevFetch(input, init);
+      }
+      const t0 = performance.now();
+      try {
+        const res = await prevFetch(input, init);
+        const dur = Math.round(performance.now() - t0);
+        if (!res.ok && res.status >= 500) {
+          const target = urlStr.includes("supabase.co") ? "Supabase" : "AppsScript";
+          reportIncidentToCloud("error", "api_http_5xx", `${target} HTTP ${res.status} (${dur}ms)`, { status: res.status, ms: dur });
+        } else if (dur >= SLOW_API_MS) {
+          const target = urlStr.includes("supabase.co") ? "Supabase" : "AppsScript";
+          reportIncidentToCloud("warning", "slow_api_latency", `${target} slow response: ${dur}ms`, { ms: dur });
+        }
+        return res;
+      } catch (err) {
+        const msg = String((err && err.message) ? err.message : err);
+        if (!/AbortError|aborted/i.test(msg) && navigator.onLine) {
+          const target = urlStr.includes("supabase.co") ? "Supabase" : "AppsScript";
+          reportIncidentToCloud("warning", "network_fetch_fail", `${target} fetch error: ${msg.slice(0, 120)}`);
+        }
+        throw err;
+      }
+    };
+    window.fetch._v52LatencyHooked = true;
+  }
+
+  window.addEventListener("error", ev => {
+    const msg = String((ev && ev.message) || "");
+    if (!msg || /ResizeObserver loop|Script error\.?$/i.test(msg)) return;
+    const loc = `${(ev.filename || "").split("/").pop()}:${ev.lineno || 0}`;
+    reportIncidentToCloud("error", "js_runtime_error", `${msg} (${loc})`);
+  });
+
+  window.addEventListener("unhandledrejection", ev => {
+    const r = ev && ev.reason;
+    const msg = String((r && r.message) ? r.message : r);
+    if (!msg || /AbortError|aborted/i.test(msg)) return;
+    reportIncidentToCloud("error", "unhandled_promise", msg);
+  });
+
+  window.addEventListener("fp-primary-ws-open", () => setTimeout(attachSentinelChannelToSharedWs, 60));
+  installApiLatencyProbe();
+  setTimeout(attachSentinelChannelToSharedWs, 1200);
+
+  window.fpSentinelClient = {
+    getContext: getClientContext,
+    reportIncident: reportIncidentToCloud
   };
 })();

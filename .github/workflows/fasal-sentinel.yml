@@ -1,0 +1,98 @@
+name: Fasal Panna Sentinel 24x7 Watchdog
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  healthcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe fasalpanna.in, Service Worker & Apps Script Health API
+        id: probe
+        env:
+          SITE_URL: https://fasalpanna.in/
+          SW_URL: https://fasalpanna.in/sw.js
+          GAS_HEALTH_URL: ${{ secrets.FP_GAS_EXEC_URL }}
+        run: |
+          FAILURES=""
+          CODE_SITE=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 15 "$SITE_URL" || echo "000")
+          if [ "$CODE_SITE" != "200" ]; then
+            FAILURES="${FAILURES}- Production site ($SITE_URL) returned HTTP $CODE_SITE\n"
+          fi
+
+          CODE_SW=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 15 "$SW_URL" || echo "000")
+          if [ "$CODE_SW" != "200" ]; then
+            FAILURES="${FAILURES}- Service Worker ($SW_URL) returned HTTP $CODE_SW\n"
+          fi
+
+          if [ -n "$GAS_HEALTH_URL" ]; then
+            GAS_JSON=$(curl -s -L --max-time 20 "${GAS_HEALTH_URL}?action=ops_health_check" || echo "{}")
+            if ! echo "$GAS_JSON" | grep -q '"ok":true'; then
+              FAILURES="${FAILURES}- Apps Script ops_health_check failed or timed out\n"
+            fi
+          fi
+
+          if [ -n "$FAILURES" ]; then
+            echo "healthy=false" >> "$GITHUB_OUTPUT"
+            EOF_MARK="EOF_SENTINEL"
+            echo "details<<$EOF_MARK" >> "$GITHUB_OUTPUT"
+            echo -e "$FAILURES" >> "$GITHUB_OUTPUT"
+            echo "$EOF_MARK" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "healthy=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open or Update GitHub Alert Issue on Outage
+        if: steps.probe.outputs.healthy == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = "🚨 [Sentinel Alert] Fasal Panna Live Health Check Degraded";
+            const details = `${{ steps.probe.outputs.details }}`;
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 30
+            });
+            const hit = existing.data.find(i => i.title === title);
+            const body = `### Fasal Panna Sentinel Automated Watchdog\nDetected at **${new Date().toISOString()}**:\n\n${details}\nOpen **admin.fasalpanna.in -> 🤖 Live Ops Agent** to run 1-click Auto-Heal.`;
+            if (hit) {
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: hit.number, body });
+            } else {
+              await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+            }
+
+      - name: Auto-Close Incident Issue When Recovered
+        if: steps.probe.outputs.healthy == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = "🚨 [Sentinel Alert] Fasal Panna Live Health Check Degraded";
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 30
+            });
+            const hit = existing.data.find(i => i.title === title);
+            if (hit) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: hit.number,
+                body: `🟢 **Recovered at ${new Date().toISOString()}** — All Sentinel health probes returned HTTP 200 OK.`
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: hit.number,
+                state: "closed"
+              });
+            }

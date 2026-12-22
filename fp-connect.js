@@ -2269,8 +2269,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v45_0")) {
-          sessionStorage.setItem("fp_sw_reloaded_v45_0", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v46_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v46_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -4927,26 +4927,16 @@
   }
 
   function hookPublishRatioMemory() {
-    const pubBtn = document.getElementById("vsPublishBtn");
-    if (!pubBtn || pubBtn._v37Wired) return;
-    pubBtn._v37Wired = true;
-    pubBtn.addEventListener("click", () => {
-      const chosen = selectedComposerRatio;
-      if (chosen && chosen !== "auto") {
-        setTimeout(() => {
-          const all = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
-          if (all[0] && all[0].mediaType === "image") {
-            postRatioOverrides[all[0].id] = chosen;
-            try { localStorage.setItem("fp_vs_media_ratios_v37", JSON.stringify(postRatioOverrides)); } catch (e) {}
-            standardizeFeedMediaBlocks();
-          }
-          selectedComposerRatio = "auto";
-        }, 120);
+    window._fpApplyV37Ratio = function(postId) {
+      if (!postId || String(postId).startsWith("vs_seed_")) return;
+      if (selectedComposerRatio && selectedComposerRatio !== "auto") {
+        postRatioOverrides[postId] = selectedComposerRatio;
+        try { localStorage.setItem("fp_vs_media_ratios_v37", JSON.stringify(postRatioOverrides)); } catch (e) {}
+        standardizeFeedMediaBlocks();
       }
-    }, true);
+    };
   }
 
-  /* ---------------- 2. Active Members Discovery Strip & Author Header Polish ---------------- */
   function renderQuickPeopleDiscoveryStrip() {
     const streamTop = document.querySelector("#vadSambadStage .vs-top-stream-bar");
     if (!streamTop || !window.fpVadSambad) {
@@ -5528,19 +5518,16 @@
       vd.src = url;
     }, true);
 
-    document.getElementById("vsPublishBtn")?.addEventListener("click", () => {
+    window.fpRecordChosenPostRatio = function(postId) {
+      if (!postId || String(postId).startsWith("vs_seed_")) return;
       const chosen = activeUploadFormat === "reel916" ? "portrait" : activeUploadFormat;
-      setTimeout(() => {
-        const allP = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
-        if (allP[0]) {
-          try {
-            const map = JSON.parse(localStorage.getItem("fp_vs_media_ratios_v37") || "{}") || {};
-            map[allP[0].id] = chosen;
-            localStorage.setItem("fp_vs_media_ratios_v37", JSON.stringify(map));
-          } catch (e) {}
-        }
-      }, 140);
-    }, true);
+      try {
+        const map = JSON.parse(localStorage.getItem("fp_vs_media_ratios_v37") || "{}") || {};
+        map[postId] = chosen;
+        localStorage.setItem("fp_vs_media_ratios_v37", JSON.stringify(map));
+      } catch (e) {}
+      if (typeof window._fpApplyV37Ratio === "function") window._fpApplyV37Ratio(postId);
+    };
   }
 
   function upgradeComposerMediaPreviewFrame() {
@@ -8588,48 +8575,12 @@ create policy "fasal_media_public_insert" on storage.objects for insert to publi
       }, true);
     }
 
-    const pubBtn = document.getElementById("vsPublishBtn");
-    if (pubBtn && !pubBtn._v42PubWired) {
-      pubBtn._v42PubWired = true;
-      pubBtn.addEventListener("click", async e => {
-        if (pubBtn._v42BypassOnce) {
-          pubBtn._v42BypassOnce = false;
-          setTimeout(captureLatestOwnPostIntoOutbox, 140);
-          return;
-        }
-        if (pendingPostRawBlob && isSupabaseReady()) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          const origLbl = pubBtn.textContent;
-          pubBtn.disabled = true;
-          try {
-            const folder = pendingPostKind === "video" ? "reels" : "posts";
-            const up = await uploadBlobToSupabase(pendingPostRawBlob, folder, pendingPostName, pct => {
-              pubBtn.textContent = isHi() ? `☁️ HD अपलोड ${pct}%...` : `☁️ Uploading HD ${pct}%...`;
-            });
-            if (up && up.url) {
-              if (pendingPostKind === "video") {
-                const lnkInp = document.getElementById("vsVidLinkInp");
-                if (lnkInp) lnkInp.value = up.url;
-              } else {
-                window._fpNextPostCdnPhotoUrl = up.url;
-              }
-            }
-          } catch (err) {
-            if (typeof showToast === "function") showToast("⚠️ Cloud HD fallback active");
-          } finally {
-            pendingPostRawBlob = null;
-            pubBtn.disabled = false;
-            pubBtn.textContent = origLbl;
-            pubBtn._v42BypassOnce = true;
-            pubBtn.click();
-          }
-        } else {
-          pendingPostRawBlob = null;
-          setTimeout(captureLatestOwnPostIntoOutbox, 140);
-        }
-      }, true);
-    }
+    window.fpPersistPostToOutbox = function(postObj) {
+      pendingPostRawBlob = null;
+      if (!postObj || !postObj.id) return;
+      myOutbox = [postObj].concat(myOutbox.filter(x => x && x.id !== postObj.id)).slice(0, 40);
+      try { localStorage.setItem(MY_OUTBOX_KEY, JSON.stringify(myOutbox)); } catch (e) {}
+    };
 
     /* 1-Tap Field Prompt Starters Inside Post Composer */
     const compTa = document.getElementById("vsCompText");
@@ -8798,8 +8749,12 @@ create policy "fasal_media_public_insert" on storage.objects for insert to publi
     let added = false;
     myOutbox.forEach(mp => {
       if (!mp || !mp.id || deletedIds.includes(mp.id)) return;
-      if (!liveArr.some(x => x && x.id === mp.id)) {
+      const existing = liveArr.find(x => x && x.id === mp.id);
+      if (!existing) {
         liveArr.unshift(mp);
+        added = true;
+      } else if (mp.edited && mp.mediaUrl && (!existing.mediaUrl || existing.mediaUrl.length === 38000)) {
+        Object.assign(existing, mp);
         added = true;
       }
     });
@@ -10517,4 +10472,118 @@ create policy "fasal_media_public_insert" on storage.objects for insert to publi
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV45, 35));
   else setTimeout(bootV45, 35);
+})();
+
+/* =======================================================================
+   FASAL PANNA v46.0 — FULL UNCROPPED POST VISIBILITY, LIVE-POST-FIRST
+   FEED PRIORITY & BROKEN MEDIA ZERO-COLLAPSE SELF-HEALER
+   ======================================================================= */
+(function initFasalPannaV46FeedVisibilityEngine() {
+  const RATIO_KEY = "fp_vs_media_ratios_v37";
+  let v46Busy = false;
+
+  try {
+    const map = JSON.parse(localStorage.getItem(RATIO_KEY) || "{}") || {};
+    let dirty = false;
+    Object.keys(map).forEach(k => {
+      if (k.startsWith("vs_seed_")) { delete map[k]; dirty = true; }
+    });
+    if (dirty) localStorage.setItem(RATIO_KEY, JSON.stringify(map));
+  } catch (e) {}
+
+  function isHi() {
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function healFeedCardsV46() {
+    if (v46Busy) return;
+    v46Busy = true;
+    try {
+      const allPosts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+      const me = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+      const myH = (me && window.fpVadSambad && window.fpVadSambad.normalizeHandle)
+        ? window.fpVadSambad.normalizeHandle(me.username, me.name, me.uid)
+        : (me ? String(me.username || "").toLowerCase() : "");
+
+      allPosts.forEach(p => {
+        if (p && String(p.id || "").startsWith("vs_seed_") && p.globalPinned) {
+          p.globalPinned = false;
+        }
+      });
+
+      document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(card => {
+        const pid = card.getAttribute("data-post-id") || "";
+        const wrap = card.querySelector(".vs-media-wrap");
+        if (!wrap) return;
+
+        const postObj = allPosts.find(x => x && x.id === pid);
+        const img = wrap.querySelector(".vs-post-img");
+
+        if (img && !img._v46Guarded) {
+          img._v46Guarded = true;
+          const src = String(img.getAttribute("src") || "");
+          if (src.startsWith("data:image/svg+xml")) {
+            wrap.setAttribute("data-media-shape", "diagram");
+          }
+
+          const handleBrokenMedia = () => {
+            const thumb = (postObj && postObj.mediaThumb && postObj.mediaThumb !== src) ? postObj.mediaThumb : "";
+            if (thumb && thumb.length < 34000 && !img._v46TriedThumb) {
+              img._v46TriedThumb = true;
+              img.src = thumb;
+              return;
+            }
+            wrap.classList.add("is-broken-v46");
+            const pH = (postObj && window.fpVadSambad && window.fpVadSambad.normalizeHandle)
+              ? window.fpVadSambad.normalizeHandle(postObj.username, postObj.authorName, postObj.uid)
+              : String(postObj?.username || "").toLowerCase();
+            const isMine = Boolean(me && postObj && ((me.uid && postObj.uid === me.uid) || (myH && pH === myH)));
+            if (isMine && !card.querySelector(".vs-reattach-pill-v46")) {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "vs-reattach-pill-v46";
+              btn.textContent = isHi()
+                ? "✏️ HD फ़ोटो / वीडियो जोड़ने हेतु टैप करें"
+                : "✏️ Tap to re-attach HD photo/video to this post";
+              btn.addEventListener("click", e => {
+                e.stopPropagation();
+                if (window.fpVadSambad && window.fpVadSambad.openComposerWithPreset && postObj) {
+                  window.fpVadSambad.openComposerWithPreset("text", { editPost: postObj });
+                }
+              });
+              wrap.insertAdjacentElement("afterend", btn);
+            }
+          };
+
+          if (!src || src.startsWith("blob:") || src.length === 38000 || src.length === 34000 || (img.complete && img.naturalWidth === 0)) {
+            handleBrokenMedia();
+          } else {
+            img.addEventListener("error", handleBrokenMedia, { once: true });
+          }
+        }
+
+        const vid = wrap.querySelector("video[data-vs-vid]");
+        if (vid && !vid._v46VidGuarded) {
+          vid._v46VidGuarded = true;
+          const vSrc = String(vid.getAttribute("src") || "");
+          if (!vSrc) {
+            wrap.classList.add("is-broken-v46");
+          } else {
+            vid.addEventListener("error", () => {
+              if (!vid.getAttribute("data-embed-fallback")) wrap.classList.add("is-broken-v46");
+            }, { once: true });
+          }
+        }
+      });
+    } finally {
+      Promise.resolve().then(() => { v46Busy = false; });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(healFeedCardsV46, 45));
+  else setTimeout(healFeedCardsV46, 45);
+
+  if (typeof MutationObserver !== "undefined") {
+    new MutationObserver(() => healFeedCardsV46()).observe(document.body, { childList: true, subtree: true });
+  }
 })();

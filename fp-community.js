@@ -582,17 +582,29 @@
           window._vsRemotePostLikes = data.postLikes;
           try { window.dispatchEvent(new CustomEvent("fp-remote-likes-synced", { detail: data.postLikes })); } catch (e) {}
         }
+        if (data.postViews && typeof data.postViews === "object") {
+          window._vsRemotePostViews = data.postViews;
+          try { window.dispatchEvent(new CustomEvent("fp-remote-views-synced", { detail: data.postViews })); } catch (e) {}
+        }
+        const prevIds = new Set(posts.map(p => p && p.id).filter(Boolean));
         const prevSig = posts.map(p => `${p.id}:${(p.comments || []).length}:${p.likes || 0}`).join("|");
         if (typeof window.onRealtimeFeedSnapshot === "function") {
           window.onRealtimeFeedSnapshot(data.posts, data.waves || []);
         }
         posts = mergePosts(data.posts, posts);
         const nextSig = posts.map(p => `${p.id}:${(p.comments || []).length}:${p.likes || 0}`).join("|");
+        const newArrivals = posts.filter(p => p && p.id && !String(p.id).startsWith("vs_seed_") && !prevIds.has(p.id)).length;
         saveLocalPosts();
         updateTabCount();
         if (isVadActive && prevSig !== nextSig && !userTyping) {
-          renderFilterRail();
-          renderFeed();
+          const stgEl = document.getElementById("vadSambadStage");
+          const isScrolledSurfing = Boolean(stgEl && stgEl.scrollTop > 65 && activeFilter === "all" && viewMode !== "deck");
+          if (isScrolledSurfing) {
+            try { window.dispatchEvent(new CustomEvent("fp-quiet-feed-merged", { detail: { newArrivals: newArrivals } })); } catch (e) {}
+          } else {
+            renderFilterRail();
+            renderFeed();
+          }
         }
         return true;
       }
@@ -622,6 +634,10 @@
         if (data.postLikes && typeof data.postLikes === "object") {
           window._vsRemotePostLikes = data.postLikes;
           try { window.dispatchEvent(new CustomEvent("fp-remote-likes-synced", { detail: data.postLikes })); } catch (e) {}
+        }
+        if (data.postViews && typeof data.postViews === "object") {
+          window._vsRemotePostViews = data.postViews;
+          try { window.dispatchEvent(new CustomEvent("fp-remote-views-synced", { detail: data.postViews })); } catch (e) {}
         }
         if (typeof window.onRealtimeFeedSnapshot === "function") {
           window.onRealtimeFeedSnapshot(data.posts, data.waves || []);
@@ -980,7 +996,16 @@
     if (!keys.length || !navigator.onLine) return;
     const batch = Object.assign({}, pendingImpressions);
     pendingImpressions = {};
-    postGas({ action: "vs_engage", kind: "impressions_batch", impressions: batch });
+    const dist = document.getElementById("dist")?.value || "Jaipur";
+    const st = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
+    const vMeta = (profile && profile.name) ? buildMyLikeMeta_() : {
+      uid: getDeviceUid(),
+      username: "",
+      fromName: "Visitor • " + dist,
+      fromRole: "visitor",
+      verified: false
+    };
+    postGas(Object.assign({ action: "vs_engage", kind: "impressions_batch", impressions: batch, district: dist + ", " + st }, vMeta));
   }
   setInterval(() => {
     if (document.visibilityState === "visible" && navigator.onLine) flushImpressionsBatch();
@@ -3709,6 +3734,16 @@
     };
   }
 
+  function updateCardLikeDomInPlace_(postId, nowOn, totalLikes) {
+    const card = document.querySelector(`#vadSambadStage .vs-card[data-post-id="${safeAttr(postId)}"]`);
+    if (!card) return false;
+    const btn = card.querySelector(`[data-act-like="${safeAttr(postId)}"]`);
+    if (!btn) return false;
+    btn.classList.toggle("liked", Boolean(nowOn));
+    btn.innerHTML = `${ic(nowOn ? "heartFill" : "heart", 16)} <span>${totalLikes > 0 ? fmtCount(totalLikes) : ""}</span>`;
+    return true;
+  }
+
   function toggleLike(postId, btnEl, silentRedraw) {
     const p = posts.find(x => x.id === postId);
     if (!p) return;
@@ -3719,14 +3754,18 @@
     if (!p.reactions) p.reactions = { heart: p.likes, field: 0, fire: 0, clap: 0 };
     p.reactions.heart = Math.max(0, Number(p.reactions.heart || 0) + (isOn ? -1 : 1));
     saveEngaged(); saveLocalPosts();
+
+    /* In-place DOM update in Feed mode (Zero scroll jump / image reload!) */
+    const updatedInPlace = (viewMode !== "deck" && activeFilter !== "videos") && updateCardLikeDomInPlace_(postId, nowOn, p.likes);
     try {
       window.dispatchEvent(new CustomEvent("fp-local-like-toggled", {
         detail: { postId: postId, liked: nowOn, reaction: "heart" }
       }));
     } catch (e) {}
-    if (btnEl) { btnEl.classList.add("pop"); setTimeout(() => renderFeed(), 150); }
-    else if (!silentRedraw) renderFeed();
-    else setTimeout(() => renderFeed(), 260);
+    if (!updatedInPlace && activeFilter !== "videos") {
+      if (btnEl) { btnEl.classList.add("pop"); setTimeout(() => renderFeed(), 150); }
+      else if (!silentRedraw) renderFeed();
+    }
     postGas(Object.assign({ action: "vs_engage", kind: isOn ? "unlike" : "like", postId: postId, reaction: "heart" }, buildMyLikeMeta_()));
   }
 
@@ -3748,6 +3787,7 @@
         engaged.liked[postId] = false;
         p.likes = Math.max(0, Number(p.likes || 0) - 1);
       }
+      updateCardLikeDomInPlace_(postId, Boolean(engaged.liked[postId]), p.likes);
       try {
         window.dispatchEvent(new CustomEvent("fp-local-like-toggled", {
           detail: { postId: postId, liked: Boolean(engaged.liked[postId]), reaction: mappedRx }
@@ -3760,7 +3800,8 @@
         reaction: mappedRx
       }, buildMyLikeMeta_()));
     }
-    saveEngaged(); saveLocalPosts(); renderFeed();
+    saveEngaged(); saveLocalPosts();
+    if (viewMode === "deck") renderFeed();
   }
 
   function voteOnPoll(postId, optIdx) {

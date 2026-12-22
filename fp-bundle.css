@@ -7532,3 +7532,133 @@ body[data-vertical="crop"] #stageWrap{display: block!important}
   border-radius: 12px;
   border: 1px dashed #cbd5e1;
 }
+
+/* =====================================================================
+   FASAL PANNA v56.5 — SPACIOUS ZERO-SHIFT COMMUNITY LAYOUT & INSIGHTS
+   ===================================================================== */
+#vsDailyPulseHub,
+.vs-pulse-ribbon-v40,
+#vsQuickPeopleRail,
+.vs-story-peers-v40,
+.vs-v54-comp-dock,
+#vsV54DiscoveryWrap,
+.vs-v54-qreply-wrap,
+#vadFabCompose {
+  display: none !important;
+}
+
+#vadSambadStage {
+  overflow-anchor: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+#vadSambadStage:not(.reels-mode) {
+  padding: 10px 12px calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+}
+@media (min-width: 1024px) {
+  #vadSambadStage:not(.reels-mode) {
+    padding: 12px 16px 32px !important;
+  }
+}
+#vadSambadStage .vs-feed-col {
+  gap: 14px !important;
+}
+
+/* Single-Line Sleek Composer Bar */
+#vadSambadStage .vs-top-stream-bar {
+  gap: 9px !important;
+  margin-bottom: 2px !important;
+}
+#vadSambadStage .vs-slim-comp.clean-comp {
+  padding: 7px 10px !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035) !important;
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+}
+#vadSambadStage #vsQuickTextTrigger {
+  font-size: .8rem !important;
+  color: #64748b !important;
+  padding: 7px 11px !important;
+  background: #f8fafc !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+@media (max-width: 1023px) {
+  #vadSambadStage #vsQuickPostCta { display: none !important; }
+}
+.v565-comp-icbtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: .92rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform .12s ease, background .12s ease;
+}
+.v565-comp-icbtn:hover { background: #ecfdf5; border-color: #a7f3d0; }
+.v565-comp-icbtn:active { transform: scale(.93); }
+
+/* Single Unified Horizontal Filter Strip */
+#vadSambadStage .vs-subfilter-strip {
+  gap: 6px !important;
+  padding: 1px 1px 3px !important;
+  align-items: center !important;
+}
+#vadSambadStage .vs-subfilter-strip [data-vs-sf="polls"],
+#vadSambadStage .vs-subfilter-strip [data-vs-sf="music"],
+#vadSambadStage .vs-subfilter-strip [data-v42-fmode="chosen"],
+#vadSambadStage .vs-subfilter-strip [data-v42-tune] {
+  display: none !important;
+}
+#vadSambadStage .vs-sf-chip {
+  height: 30px !important;
+  padding: 0 12px !important;
+  font-size: .73rem !important;
+  font-weight: 800 !important;
+  background: #ffffff !important;
+  border: 1px solid #dbe3ec !important;
+  color: #334155 !important;
+  box-shadow: none !important;
+}
+#vadSambadStage .vs-sf-chip.on {
+  background: #0b2218 !important;
+  border-color: #0b2218 !important;
+  color: #ffffff !important;
+}
+#vadSambadStage .vs-sf-chip.v565-tag-pill {
+  background: #dbeafe !important;
+  border-color: #93c5fd !important;
+  color: #1e40af !important;
+}
+
+/* Clean Spacious Post Cards & Steady Media Frames */
+#vadSambadStage .vs-card.clean-card {
+  border-radius: 18px !important;
+  border: 1px solid rgba(15, 23, 42, 0.075) !important;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04) !important;
+  background: #ffffff !important;
+  contain: layout style;
+}
+#vadSambadStage .vs-card-hdr.clean-hdr { padding: 13px 14px 6px !important; }
+#vadSambadStage .vs-text-wrap { padding: 4px 14px 10px !important; }
+#vadSambadStage .vs-media-wrap {
+  margin: 2px 12px 10px !important;
+  border-radius: 14px !important;
+}
+#vadSambadStage .vs-sleek-bar .vs-sbtn.qreact,
+#vadSambadStage .vs-sleek-bar [data-act-repost] {
+  display: none !important;
+}
+#vadSambadStage .vs-sleek-bar { padding: 5px 12px 8px !important; }

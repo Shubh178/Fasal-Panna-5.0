@@ -3576,7 +3576,7 @@
 (function initFasalPannaPivotAndSmartInstallV35() {
   const PIVOT_DICT = {
     en: {
-      comm: "Community", news: "60w News", crop: "Crop Rx", post: "Post", mandi: "Mandi",
+      comm: "Community", news: "60w News", crop: "Crop Guide", post: "Post", mandi: "Mandi",
       appShort: "App", installApp: "Install Fasal Panna App", installSub: "1-Tap Home Screen • Fast & Offline Ready",
       installNow: "⬇ Install App Now", openChrome: "🌐 Open in Chrome to Install",
       askPeers: "💬 Ask Peers ↗", discuss: "💬 Discuss", read: "Read →", share: "Share"
@@ -3899,27 +3899,27 @@
     nav.id = "fpBottomDock";
     nav.className = "fp-bottom-dock";
     nav.setAttribute("aria-label", "Primary Platform Navigation");
+    const bIc = (k, s) => (window.FP_UI && window.FP_UI.icon) ? window.FP_UI.icon(k, s || 19) : "";
+    const leafSvg = '<svg class="fp-svg-ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.4 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6C9.5 14.5 12 13 13 12"/></svg>';
     nav.innerHTML = `
       <button type="button" class="fp-bnav-btn on" data-bnav="vad">
-        <span class="fp-bnav-ico">🌐</span>
+        <span class="fp-bnav-ico">${bIc("users", 19)}</span>
         <span class="fp-bnav-lbl" id="fpBnavLblVad">Community</span>
-        <span class="fp-bnav-cnt" id="fpBnavCntVad">7</span>
       </button>
       <button type="button" class="fp-bnav-btn" data-bnav="news">
-        <span class="fp-bnav-ico">⚡</span>
+        <span class="fp-bnav-ico">${bIc("bolt", 19)}</span>
         <span class="fp-bnav-lbl" id="fpBnavLblNews">60w News</span>
-        <span class="fp-bnav-cnt" id="fpBnavCntNews">35</span>
       </button>
       <button type="button" class="fp-bnav-compose" id="fpBnavPostBtn">
-        <span>＋</span>
+        ${bIc("plus", 16)}
         <span id="fpBnavLblPost">Post</span>
       </button>
       <button type="button" class="fp-bnav-btn" data-bnav="crop">
-        <span class="fp-bnav-ico">🌾</span>
-        <span class="fp-bnav-lbl" id="fpBnavLblCrop">Crop Rx</span>
+        <span class="fp-bnav-ico">${leafSvg}</span>
+        <span class="fp-bnav-lbl" id="fpBnavLblCrop">Crop Guide</span>
       </button>
       <button type="button" class="fp-bnav-btn" id="fpBnavMandiBtn">
-        <span class="fp-bnav-ico">📊</span>
+        <span class="fp-bnav-ico">${bIc("poll", 19)}</span>
         <span class="fp-bnav-lbl" id="fpBnavLblMandi">Mandi</span>
       </button>
     `;
@@ -5014,13 +5014,7 @@
         });
       }
 
-      const nameRow = card.querySelector(".vs-clean-name-row");
-      if (isMe && nameRow && !nameRow.querySelector(".vs-you-tag-v37")) {
-        const y = document.createElement("span");
-        y.className = "vs-you-tag-v37";
-        y.textContent = hi ? "आप" : "YOU";
-        nameRow.appendChild(y);
-      }
+      /* v57.0 Superfine Header: Author name stays uncrushed without redundant 'YOU' badge */
     });
 
     /* B. Glass Reel Author Bar with Full Name, Avatar, Role, District & 1-Tap Chat */
@@ -9201,9 +9195,11 @@ end $$;`;
   }
 
   function enhanceOptionChosenFeedStrip() {
+    ensureOwnOutboxMergedInFeed();
+    /* v57.0: All feed sub-filters (All Posts, Following, Nearby, My Posts, Q&A, Crop, Sort) are unified in fp-community.js */
+    return;
     const strip = document.querySelector("#vadSambadStage .vs-subfilter-strip");
     if (!strip || !window.fpVadSambad) return;
-    ensureOwnOutboxMergedInFeed();
 
     const hi = isHi();
     const me = getMe();
@@ -9542,9 +9538,8 @@ end $$;`;
         }
         return true;
       }
-      if (customFeedMode !== "all") {
-        customFeedMode = "all";
-        enhanceOptionChosenFeedStrip();
+      if (window.fpVadSambad.hasActiveSubFilter && window.fpVadSambad.hasActiveSubFilter()) {
+        window.fpVadSambad.resetSubFilter();
         return true;
       }
     }
@@ -13960,7 +13955,7 @@ end $$;`;
       delete edgesMap[key];
     }
     saveGraphCache();
-    syncLegacyEngagedStorageForMe(Boolean(redrawFeed));
+    syncLegacyEngagedStorageForMe(Boolean(redrawFeed) || (window.fpVadSambad?.getSubFilter && window.fpVadSambad.getSubFilter() === 'following'));
     decorateDirectoryAndRailPresence();
 
     const pkt = {
@@ -15149,9 +15144,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v56.5",
+    version: "v57.0",
     getReport: () => ({
-      version: "v56.5",
+      version: "v57.0",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15202,7 +15197,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v56.5",
+      version: "v57.0",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -17804,17 +17799,7 @@ end $$;`;
     let eng = {};
     try { eng = JSON.parse(localStorage.getItem(ENGAGE_KEY) || "{}") || {}; } catch (e) {}
 
-    /* 1. Q&A Open / Solved Header Pill */
-    const rawTxt = String(typeof p.text === "object" ? (p.text.en || p.text.hi) : (p.text || ""));
-    const isQuestion = p.intent === "advice" || /\?$/.test(rawTxt.trim());
-    const hasSolution = (p.comments || []).some(c => c && c.isSolution);
-    const nameRow = card.querySelector(".vs-clean-name-row");
-    if (nameRow && (isQuestion || hasSolution)) {
-      let qaBadge = nameRow.querySelector(".vs-v54-qa-badge");
-      if (!qaBadge) { qaBadge = document.createElement("span"); nameRow.appendChild(qaBadge); }
-      qaBadge.className = "vs-v54-qa-badge " + (hasSolution ? "solved" : "open");
-      qaBadge.textContent = hasSolution ? (hi ? "✅ हल मिला" : "✅ Solved") : (hi ? "❓ सवाल" : "❓ Q&A");
-    }
+    /* v57.0: Single-line Q&A/Solved micro-tag is rendered natively in fp-community.js */
 
     /* 2. Split "Liked By" (left) + "Viewed By" (right) Bar */
     const likers = getLikersList(postId);
@@ -18131,12 +18116,10 @@ end $$;`;
     if (syncingDomV565) return;
     syncingDomV565 = true;
     try {
-      enhanceSpaciousTopComposerAndSingleFilterRow();
       document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(card => {
         updateCardDomInPlace(card.getAttribute("data-post-id"));
       });
       decorateReelsLikersInPlace();
-      applySingleRowFilters();
       attachLiveViewportViewObserver();
     } finally {
       Promise.resolve().then(() => { syncingDomV565 = false; });
@@ -18261,14 +18244,13 @@ end $$;`;
         if (pid) { e.stopImmediatePropagation(); e.preventDefault(); openInsightsModal(pid, "likes"); return; }
       }
 
-      /* Clickable #Hashtag filter */
+      /* Clickable #Hashtag filter -> delegate to unified fpVadSambad state */
       const hashEl = e.target.closest("#vadSambadStage .vs-hash");
       if (hashEl) {
         e.stopPropagation();
         const tag = (hashEl.textContent || "").trim();
-        if (tag.startsWith("#")) {
-          activeHashtag = (activeHashtag.toLowerCase() === tag.toLowerCase()) ? "" : tag;
-          refreshVisibleCardsInPlace();
+        if (tag.startsWith("#") && window.fpVadSambad?.filterByHashtag) {
+          window.fpVadSambad.filterByHashtag(tag);
         }
         return;
       }

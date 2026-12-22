@@ -7662,3 +7662,338 @@ body[data-vertical="crop"] #stageWrap{display: block!important}
   display: none !important;
 }
 #vadSambadStage .vs-sleek-bar { padding: 5px 12px 8px !important; }
+
+/* =====================================================================
+   FASAL PANNA v57.0 — SUPERFINE COMMUNITY TYPOGRAPHY, UNCRUSHED CARD
+   HEADERS, REFINED COMPOSER, ABOVE-FOLD MEDIA & VECTOR BOTTOM DOCK
+   ===================================================================== */
+
+/* 1. Hide Duplicate 'Messages' Pill in Mobile Sub-Rail (Top Appbar Chat Icon Already Opens Inbox!) */
+@media (max-width: 1023px) {
+  #vadTopicRail [data-vf="inbox"] {
+    display: none !important;
+  }
+}
+
+/* 2. Refined Single-Line Composer Card (Zero Cut-Off Text & Zero Cartoonish Emoji Buttons) */
+#vadSambadStage .vs-slim-comp.v57-comp {
+  padding: 7px 10px !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+#vadSambadStage .vs-slim-comp.v57-comp .vs-av-ring.sm .vs-av-img {
+  width: 34px !important;
+  height: 34px !important;
+}
+#vadSambadStage .vs-slim-comp.v57-comp #vsQuickTextTrigger {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 35px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  background: #f4f7f9 !important;
+  border: 1px solid transparent !important;
+  color: #64748b !important;
+  font-size: .79rem !important;
+  font-weight: 600 !important;
+  text-align: left !important;
+  display: flex !important;
+  align-items: center !important;
+}
+#vadSambadStage .vs-slim-comp.v57-comp #vsQuickTextTrigger:hover {
+  background: #eef2f6 !important;
+  color: #334155 !important;
+}
+.vs-v57-comp-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.vs-v57-cbtn {
+  height: 33px;
+  min-width: 33px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: .72rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all .14s ease;
+}
+.vs-v57-cbtn:hover {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+.vs-v57-cbtn.ask {
+  background: #f8fafc;
+  color: #0f172a;
+  padding: 0 11px;
+}
+
+/* 3. Unified Single-Row Filter Strip (Clean Radio States + Distinct Sort Pill) */
+#vadSambadStage .vs-subfilter-strip.v57-filter-bar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 1px 1px 3px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+#vadSambadStage .vs-subfilter-strip.v57-filter-bar::-webkit-scrollbar {
+  display: none !important;
+}
+#vadSambadStage .v57-filter-bar .vs-sf-chip {
+  height: 31px !important;
+  padding: 0 12.5px !important;
+  border-radius: 999px !important;
+  font-size: .73rem !important;
+  font-weight: 750 !important;
+  background: #ffffff !important;
+  border: 1px solid #dce4ec !important;
+  color: #334155 !important;
+  transition: background .14s ease, color .14s ease, border-color .14s ease !important;
+}
+#vadSambadStage .v57-filter-bar .vs-sf-chip.on {
+  background: #0b2218 !important;
+  border-color: #0b2218 !important;
+  color: #ffffff !important;
+  font-weight: 850 !important;
+  box-shadow: 0 2px 8px rgba(11, 34, 24, 0.16) !important;
+}
+#vadSambadStage .v57-filter-bar .vs-sf-chip.v57-sort-chip {
+  margin-left: auto;
+  background: #f8fafc !important;
+  border-style: dashed !important;
+  color: #475569 !important;
+}
+#vadSambadStage .v57-filter-bar .vs-sf-chip.v57-sort-chip.is-top {
+  background: #fff7ed !important;
+  border: 1px solid #fdba74 !important;
+  color: #c2410c !important;
+}
+#vadSambadStage .v57-filter-bar .vs-sf-chip.v57-hash-chip.on {
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+}
+
+/* 4. Uncrushed, Airy 2-Line Post Card Author Header */
+#vadSambadStage .vs-card-hdr.v57-hdr {
+  padding: 12px 14px 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+#vadSambadStage .vs-card-hdr.v57-hdr .vs-author-box {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+#vadSambadStage .vs-card-hdr.v57-hdr .vs-av-ring {
+  padding: 1.8px !important;
+}
+#vadSambadStage .vs-card-hdr.v57-hdr .vs-av-ring .vs-av-img {
+  width: 40px !important;
+  height: 40px !important;
+  border-width: 1.8px !important;
+  box-shadow: none !important;
+}
+#vadSambadStage .vs-card-hdr.v57-hdr .vs-presence-dot {
+  top: auto !important;
+  bottom: 0 !important;
+  right: 0 !important;
+  width: 10px !important;
+  height: 10px !important;
+}
+.vs-v57-meta-stack {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+#vadSambadStage .vs-card-hdr.v57-hdr .vs-clean-name-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex-wrap: nowrap !important;
+  min-width: 0 !important;
+}
+#vadSambadStage .vs-card-hdr.v57-hdr .vs-author-name.full-fit {
+  font-size: .89rem !important;
+  font-weight: 850 !important;
+  color: #0f172a !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.vs-v57-status {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: .62rem;
+  font-weight: 850;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+}
+.vs-v57-status.ask {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+.vs-v57-status.solved {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+#vadSambadStage .vs-card-hdr.v57-hdr .vs-author-sub {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-size: .71rem !important;
+  color: #64748b !important;
+  margin-top: 1.5px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+}
+.vs-v57-role-inline {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  font-size: .71rem !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
+  flex-shrink: 0;
+}
+#vadSambadStage .vs-follow-clean.is-following {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* 5. Balanced Above-the-Fold Post Photo Proportions (Keeps Likes/Reply Visible on Screen!) */
+#vadSambadStage .vs-media-wrap {
+  margin: 2px 12px 8px !important;
+  border-radius: 14px !important;
+  background: #f1f5f9 !important;
+  min-height: 0 !important;
+}
+@media (max-width: 1023px) {
+  #vadSambadStage .vs-media-wrap .vs-post-img {
+    max-height: min(320px, 43vh) !important;
+    width: 100% !important;
+    object-fit: cover !important;
+  }
+}
+@media (min-width: 1024px) {
+  #vadSambadStage .vs-media-wrap .vs-post-img {
+    max-height: 410px !important;
+    width: 100% !important;
+    object-fit: cover !important;
+  }
+}
+
+/* 6. Guided Empty-State Cards for Following / Nearby / My Posts / Q&A */
+.v57-empty-card {
+  padding: 26px 18px !important;
+  text-align: center !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+.v57-empty-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  color: #059669;
+  font-size: 1.2rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.v57-empty-card strong {
+  font-size: .88rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+.v57-empty-card p {
+  font-size: .76rem;
+  color: #64748b;
+  max-width: 310px;
+  line-height: 1.45;
+  margin: 0 0 6px;
+}
+.v57-empty-btns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.v57-ebtn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: .75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.v57-ebtn.pri {
+  background: #0b2218;
+  border-color: #0b2218;
+  color: #ffffff;
+}
+
+/* 7. Clean Native-Grade Vector Mobile Bottom Dock */
+@media (max-width: 1023px) {
+  .fp-bottom-dock {
+    height: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+    background: rgba(255, 255, 255, 0.97) !important;
+    backdrop-filter: blur(12px) !important;
+    border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+  }
+  .fp-bnav-btn {
+    gap: 2px !important;
+    border-radius: 12px !important;
+    color: #64748b !important;
+  }
+  .fp-bnav-btn.on {
+    color: #0b2218 !important;
+    background: #f1f5f9 !important;
+  }
+  .fp-bnav-btn.on[data-bnav="vad"] {
+    color: #1d4ed8 !important;
+    background: #eff6ff !important;
+  }
+  .fp-bnav-compose {
+    height: 38px !important;
+    padding: 0 14px !important;
+    background: #0b2218 !important;
+    box-shadow: 0 4px 12px rgba(11, 34, 24, 0.22) !important;
+    gap: 4px !important;
+  }
+}

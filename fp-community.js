@@ -93,7 +93,9 @@
   let deckIdx = 0;
   let activeFilter = "all";
   let filterMemberUid = "";
-  let streamSubFilter = "all"; // "all" | "mycrop" | "qa" | "polls" | "music"
+  let streamSubFilter = "all"; // "all" | "following" | "nearby" | "mine" | "qa" | "mycrop"
+  let streamSortMode  = "latest"; // "latest" | "top"
+  let streamHashtag   = "";
   let postTranslations = {};
   let peerSearchQuery = "";
   let peerRoleFilter = "all";
@@ -3825,10 +3827,15 @@
   function toggleFollowMember(uid, silentRedraw) {
     if (!uid) return;
     const isHi = getLang() === "hi";
-    const wasOn = Boolean(engaged.followed[uid]);
+    const peer = findPeerByHandleOrUid(uid);
+    const pH = peer ? normalizeHandle(peer.username, peer.name, peer.uid) : "";
+    const wasOn = Boolean(engaged.followed[uid] || (window._fpIsFollowedConn && window._fpIsFollowedConn(pH || uid)));
     engaged.followed[uid] = !wasOn;
     saveEngaged();
-    if (!silentRedraw) renderFeed();
+    if (!silentRedraw) {
+      if (activeFilter === "peers") renderPeersDirectoryOnly();
+      else renderFeed();
+    }
     if (typeof showToast === "function") {
       showToast(wasOn ? (isHi ? "अनफॉलो किया गया" : "Unfollowed") : (isHi ? "✓ साथी से जुड़ गए!" : "✓ Following peer!"));
     }
@@ -4227,12 +4234,39 @@
     document.getElementById("vsSyncChip")?.addEventListener("click", () => syncRemoteFeed(true));
   }
 
+  function isPostByMe_(p) {
+    if (!p || !profile || !profile.name) return false;
+    const myH = normalizeHandle(profile.username, profile.name, profile.uid);
+    const pH  = normalizeHandle(p.username, p.authorName, p.uid);
+    return Boolean((profile.uid && p.uid === profile.uid) || (myH && pH === myH));
+  }
+
+  function isPostByFollowed_(p) {
+    if (!p) return false;
+    const pH = normalizeHandle(p.username, p.authorName, p.uid);
+    if (engaged.followed && p.uid && engaged.followed[p.uid]) return true;
+    if (window._fpIsFollowedConn && (window._fpIsFollowedConn(pH) || (p.uid && window._fpIsFollowedConn(p.uid)))) return true;
+    return false;
+  }
+
+  function resolvePostAuthorAvatar_(p, handle, isMe) {
+    const isCustomAv = s => Boolean(s && s !== "./icon-192.png" && !String(s).includes("icon-192"));
+    if (isMe && profile && isCustomAv(profile.avatar)) return profile.avatar;
+    const peer = findPeerByHandleOrUid(handle || p.uid);
+    if (peer && isCustomAv(peer.avatar)) return peer.avatar;
+    if (isCustomAv(p.authorAvatar)) return p.authorAvatar;
+    if (isMe && profile && profile.avatar) return profile.avatar;
+    return (peer && peer.avatar) || p.authorAvatar || PRESET_AVATARS[0];
+  }
+
   function getVisiblePosts() {
     const curActiveCrop = (typeof cropId !== "undefined" && cropId) ? String(cropId).toLowerCase() : "";
+    const curDist = String(document.getElementById("dist")?.value || "Jaipur").trim().toLowerCase();
     const filterPeerObj = filterMemberUid ? findPeerByHandleOrUid(filterMemberUid) : null;
     const filterHandle = filterPeerObj
       ? normalizeHandle(filterPeerObj.username, filterPeerObj.name, filterPeerObj.uid)
       : String(filterMemberUid || "").trim().toLowerCase().replace(/^@+/, "");
+
     const filtered = posts.filter(p => {
       if (!p || blockedUids.includes(p.uid)) return false;
       if (filterMemberUid) {
@@ -4241,16 +4275,28 @@
       }
       if (activeFilter === "videos") return p.mediaType === "video";
       if (activeFilter === "pinned") return Boolean(engaged.pinned[p.id] || p.globalPinned);
-      if (activeFilter === "all" && streamSubFilter !== "all") {
-        if (streamSubFilter === "mycrop") return curActiveCrop && (String(p.cropTag || "").toLowerCase() === curActiveCrop || locText(p.text).toLowerCase().includes(curActiveCrop));
-        if (streamSubFilter === "qa")     return p.intent === "advice" || /\?|सवाल|कैसे|क्या/.test(locText(p.text));
-        if (streamSubFilter === "polls")  return Boolean(p.poll);
-        if (streamSubFilter === "music")  return Boolean(p.musicTrack);
+
+      if (activeFilter === "all") {
+        const fullTxt = String(typeof p.text === "object" ? `${p.text.en || ""} ${p.text.hi || ""}` : (p.text || ""));
+        if (streamHashtag && !fullTxt.toLowerCase().includes(streamHashtag.toLowerCase())) return false;
+
+        if (streamSubFilter === "mine")      return isPostByMe_(p);
+        if (streamSubFilter === "following") return isPostByFollowed_(p);
+        if (streamSubFilter === "nearby")    return Boolean(curDist && String(p.location || "").toLowerCase().includes(curDist));
+        if (streamSubFilter === "mycrop")    return Boolean(curActiveCrop && (String(p.cropTag || "").toLowerCase() === curActiveCrop || fullTxt.toLowerCase().includes(curActiveCrop)));
+        if (streamSubFilter === "qa")        return p.intent === "advice" || /\?|सवाल|कैसे|क्या/.test(fullTxt);
+        if (streamSubFilter === "polls")     return Boolean(p.poll);
+        if (streamSubFilter === "music")     return Boolean(p.musicTrack);
       }
       return true;
     });
 
     return filtered.slice().sort((a, b) => {
+      if (streamSortMode === "top") {
+        const scoreA = (Number(a.likes || 0) * 3) + ((a.comments || []).length * 4) + (Number(a.impressions || 0) * 0.2);
+        const scoreB = (Number(b.likes || 0) * 3) + ((b.comments || []).length * 4) + (Number(b.impressions || 0) * 0.2);
+        if (Math.abs(scoreB - scoreA) > 0.5) return scoreB - scoreA;
+      }
       const aLive = !String(a.id || "").startsWith("vs_seed_");
       const bLive = !String(b.id || "").startsWith("vs_seed_");
       if (aLive !== bLive) return aLive ? -1 : 1;
@@ -4450,8 +4496,9 @@
     const liked = Boolean(engaged.liked[p.id]);
     const pinned = Boolean(engaged.pinned[p.id]);
     const reposted = Boolean(engaged.reposted[p.id]);
-    const isMe = Boolean(profile && profile.uid === p.uid);
-    const isFollowing = Boolean(engaged.followed[p.uid]);
+    const isMe = isPostByMe_(p);
+    const isFollowing = isPostByFollowed_(p);
+    const authorAvatarSrc = resolvePostAuthorAvatar_(p, handle, isMe);
 
     let inlineCropHtml = "";
     if (p.cropTag && typeof CROPS !== "undefined") {
@@ -4603,33 +4650,43 @@
         ${cmtTotal > 1 ? `<span class="vs-or-more">+${cmtTotal - 1}</span>` : ""}
       </div>` : "";
 
+    const isQuestionPost = p.intent === "advice" || /\?$/.test(String(rawBodyStr || "").trim());
+    const hasSolvedReply = cmts.some(c => c && c.isSolution);
+    const qaTagHtml = hasSolvedReply
+      ? `<span class="vs-v57-status solved">✓ ${isHi ? "हल मिला" : "Solved"}</span>`
+      : (isQuestionPost ? `<span class="vs-v57-status ask">${isHi ? "सवाल" : "Q&A"}</span>` : "");
+
     const headerAndBodyHtml = `
       ${ribbonHtml}
-      <div class="vs-card-hdr clean-hdr">
+      <div class="vs-card-hdr clean-hdr v57-hdr">
         <div class="vs-author-box">
           <div class="vs-av-ring role-${esc(p.role)}" data-open-uid="${esc(p.uid)}">
-            <img class="vs-av-img" src="${esc(p.authorAvatar || PRESET_AVATARS[0])}" alt="">
+            <img class="vs-av-img" src="${esc(authorAvatarSrc)}" alt="">
             <span class="vs-presence-dot"></span>
           </div>
-          <div style="min-width:0;flex:1">
+          <div class="vs-v57-meta-stack">
             <div class="vs-clean-name-row">
               <span class="vs-author-name full-fit" data-open-uid="${esc(p.uid)}">${esc(p.authorName)}</span>
               ${p.verified ? '<span class="vs-ver-tick" title="Verified">✓</span>' : ""}
-              <span class="vs-role-subtle">${esc(isHi ? rm.hi : rm.en)}</span>
               ${p.globalPinned ? `<span class="vs-pin-mini" title="Featured">📌</span>` : ""}
+              ${qaTagHtml}
             </div>
             <div class="vs-author-sub clean-sub">
               <span class="vs-handle-plain" data-open-uid="${esc(p.uid)}">@${esc(handle)}</span>
-              <span>•</span>
+              <span>·</span>
+              <span class="vs-role-subtle vs-v57-role-inline">${esc(isHi ? rm.hi : rm.en)}</span>
+              <span>·</span>
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((p.location || "India").split(",")[0])}</span>
-              <span>•</span>
+              <span>·</span>
               <span style="flex-shrink:0">${esc(fmtPostRelTime(p.createdAt, isHi))}</span>
               ${inlineCropHtml}
             </div>
           </div>
         </div>
         <div class="vs-hdr-right">
-          ${(!isMe && !isFollowing) ? `<button type="button" class="vs-follow-clean" data-follow-uid="${esc(p.uid)}">+ ${isHi ? "जुड़ें" : "Follow"}</button>` : ""}
+          ${!isMe
+            ? `<button type="button" class="vs-follow-clean ${isFollowing ? "is-following" : ""}" data-follow-uid="${esc(p.uid)}">${isFollowing ? (isHi ? "✓ जुड़े" : "Following") : ("+ " + (isHi ? "जुड़ें" : "Follow"))}</button>`
+            : ""}
           <button type="button" class="vs-dots-btn" data-menu-btn="${esc(p.id)}" aria-label="Options">${ic("more", 16)}</button>
           <div class="vs-menu-pop ${openMenuId === p.id ? "open" : ""}" data-menu-box="${esc(p.id)}">
             <button type="button" class="vs-menu-item" data-act-pin="${esc(p.id)}">${ic(pinned ? "pinFill" : "pin", 14)} <span>${pinned ? (isHi ? "सेव से हटाएं" : "Unsave Post") : (isHi ? "पोस्ट सेव करें" : "Save Post")}</span></button>
@@ -4695,38 +4752,122 @@
 
   function buildTopCompactHubHtml(isHi) {
     if (activeFilter !== "all" || filterMemberUid) return "";
-    const myAv = (profile && profile.avatar) || PRESET_AVATARS[0];
+    const myAv = (profile && profile.avatar && profile.avatar !== "./icon-192.png")
+      ? profile.avatar
+      : ((profile && profile.avatar) || PRESET_AVATARS[0]);
     const myRole = (profile && profile.role) || "farmer";
     const myH = (profile && profile.name) ? ("@" + normalizeHandle(profile.username, profile.name, profile.uid)) : (isHi ? "@प्रोफ़ाइल बनाएं" : "Claim @handle");
-    let activeCropLabel = isHi ? "मेरी फ़सल" : "My Crop";
+
+    const curDistRaw = (document.getElementById("dist")?.value || "Jaipur").split(",")[0].trim() || "Jaipur";
+    let activeCropLabel = isHi ? "🌾 फ़सल" : "🌾 Crop";
     if (typeof CROPS !== "undefined" && typeof cropId !== "undefined") {
       const cr = CROPS.find(c => c.id === cropId);
       if (cr) activeCropLabel = `${cr.icon} ${cr.name[isHi ? "hi" : "en"]}`;
     }
+
+    const validPosts = posts.filter(p => p && !blockedUids.includes(p.uid));
+    const myPostsCnt = (profile && profile.name) ? validPosts.filter(isPostByMe_).length : 0;
+    const folPostsCnt = validPosts.filter(isPostByFollowed_).length;
+
     const subChips = [
-      { id: "all",    lbl: isHi ? "सभी पोस्ट" : "All Posts" },
-      { id: "mycrop", lbl: activeCropLabel },
-      { id: "qa",     lbl: isHi ? "❓ सवाल-जवाब" : "❓ Q&A" },
-      { id: "polls",  lbl: isHi ? "📊 पोल" : "📊 Polls" },
-      { id: "music",  lbl: isHi ? "🎵 संगीत" : "🎵 Music" }
+      { id: "all",       lbl: isHi ? "सभी पोस्ट" : "All Posts" },
+      { id: "following", lbl: (isHi ? "जुड़े साथी" : "Following") + (folPostsCnt > 0 ? ` (${folPostsCnt})` : "") },
+      { id: "nearby",    lbl: `📍 ${curDistRaw}` },
+      { id: "mine",      lbl: (isHi ? "मेरी पोस्ट" : "My Posts") + (myPostsCnt > 0 ? ` (${myPostsCnt})` : "") },
+      { id: "qa",        lbl: isHi ? "सवाल-जवाब" : "Q&A" },
+      { id: "mycrop",    lbl: activeCropLabel }
     ];
+
+    const sortLbl = streamSortMode === "top"
+      ? (isHi ? "🔥 टॉप" : "🔥 Top")
+      : (isHi ? "नवीनतम ▾" : "Latest ▾");
+
     return `
-      <div class="vs-top-stream-bar">
-        <section class="vs-slim-comp clean-comp">
+      <div class="vs-top-stream-bar v57-stream-bar">
+        <section class="vs-slim-comp clean-comp v57-comp">
           <div class="vs-av-ring sm role-${esc(myRole)}" id="vsSlimAvBtn" title="${esc(myH)}">
             <img class="vs-av-img" src="${esc(myAv)}" alt="">
           </div>
           <button type="button" class="vs-slim-trigger" id="vsQuickTextTrigger">
-            ${(profile && profile.name)
-              ? (isHi ? `@${normalizeHandle(profile.username, profile.name, profile.uid)} • अपडेट, रील या सवाल लिखें...` : `@${normalizeHandle(profile.username, profile.name, profile.uid)} • Share tip, Reel, or question...`)
-              : (isHi ? "अपडेट, रील या सवाल साझा करें..." : "Share a field update, Reel, or question...")}
+            ${isHi ? "फ़सल टिप, फ़ोटो या सवाल साझा करें..." : "Share a crop tip, photo, or question..."}
           </button>
-          <button type="button" class="vs-comp-pill-cta" id="vsQuickPostCta">
-            ${ic("plus", 14)} <span>${isHi ? "पोस्ट" : "Post"}</span>
-          </button>
+          <div class="vs-v57-comp-actions">
+            <button type="button" class="vs-v57-cbtn" id="vsQuickPhotoBtn" title="${isHi ? "फ़ोटो या रील जोड़ें" : "Add Photo or Reel"}">
+              ${ic("camera", 16)}
+            </button>
+            <button type="button" class="vs-v57-cbtn ask" id="vsQuickAskBtn" title="${isHi ? "फ़सल सवाल पूछें" : "Ask Field Question"}">
+              <span>${isHi ? "सवाल" : "Ask"}</span>
+            </button>
+            <button type="button" class="vs-comp-pill-cta" id="vsQuickPostCta">
+              ${ic("plus", 14)} <span>${isHi ? "पोस्ट" : "Post"}</span>
+            </button>
+          </div>
         </section>
-        <div class="vs-subfilter-strip" data-no-3dswipe="1">
-          ${subChips.map(sc => `<button type="button" class="vs-sf-chip ${streamSubFilter === sc.id ? "on" : ""}" data-vs-sf="${sc.id}">${esc(sc.lbl)}</button>`).join("")}
+        <div class="vs-subfilter-strip v57-filter-bar" data-no-3dswipe="1">
+          ${streamHashtag ? `<button type="button" class="vs-sf-chip v57-hash-chip on" id="vsClearHashtagBtn">${esc(streamHashtag)} ✕</button>` : ""}
+          ${subChips.map(sc => `<button type="button" class="vs-sf-chip ${(!streamHashtag && streamSubFilter === sc.id) ? "on" : ""}" data-vs-sf="${sc.id}">${esc(sc.lbl)}</button>`).join("")}
+          <button type="button" class="vs-sf-chip v57-sort-chip ${streamSortMode === "top" ? "is-top" : ""}" id="vsSortModeBtn">${esc(sortLbl)}</button>
+        </div>
+      </div>`;
+  }
+
+  function buildSmartEmptyFilterStateHtml_(isHi) {
+    const curDistRaw = (document.getElementById("dist")?.value || "Jaipur").split(",")[0].trim() || "Jaipur";
+    if (streamHashtag) {
+      return `
+        <div class="vs-card clean-card v57-empty-card">
+          <div class="v57-empty-ico">#</div>
+          <strong>${isHi ? `${esc(streamHashtag)} पर अभी कोई पोस्ट नहीं मिली` : `No posts tagged ${esc(streamHashtag)} yet`}</strong>
+          <p>${isHi ? "इस विषय पर पहली पोस्ट साझा करें या सभी पोस्ट देखें।" : "Start the conversation with this tag or return to all posts."}</p>
+          <div class="v57-empty-btns">
+            <button type="button" class="v57-ebtn" data-v57-reset="all">${isHi ? "सभी पोस्ट देखें" : "Show All Posts"}</button>
+          </div>
+        </div>`;
+    }
+    if (streamSubFilter === "following") {
+      return `
+        <div class="vs-card clean-card v57-empty-card">
+          <div class="v57-empty-ico">${ic("users", 22)}</div>
+          <strong>${isHi ? "जुड़े हुए साथियों की फ़ीड खाली है" : "Your Following Feed is Empty"}</strong>
+          <p>${isHi ? "कृषि विशेषज्ञों व प्रगतिशील किसानों को '+ जुड़ें (Follow)' करें ताकि उनकी पोस्ट यहां दिखें।" : "Follow agronomists and fellow farmers so their latest field updates and trials appear here."}</p>
+          <div class="v57-empty-btns">
+            <button type="button" class="v57-ebtn pri" data-v57-go-peers="1">${isHi ? "साथी खोजें →" : "Discover Peers →"}</button>
+            <button type="button" class="v57-ebtn" data-v57-reset="all">${isHi ? "सभी पोस्ट" : "All Posts"}</button>
+          </div>
+        </div>`;
+    }
+    if (streamSubFilter === "mine") {
+      return `
+        <div class="vs-card clean-card v57-empty-card">
+          <div class="v57-empty-ico">${ic("edit", 22)}</div>
+          <strong>${isHi ? "आपने अभी कोई पोस्ट साझा नहीं की है" : "You haven't published a post yet"}</strong>
+          <p>${isHi ? "अपना पहला खेत अनुभव, फ़ोटो या फ़सल सवाल साझा करें।" : "Share your first crop observation, field photo, Reel, or agronomy question."}</p>
+          <div class="v57-empty-btns">
+            <button type="button" class="v57-ebtn pri" data-v57-compose="text">+ ${isHi ? "पहली पोस्ट लिखें" : "Create First Post"}</button>
+            <button type="button" class="v57-ebtn" data-v57-reset="all">${isHi ? "सभी पोस्ट" : "All Posts"}</button>
+          </div>
+        </div>`;
+    }
+    if (streamSubFilter === "nearby") {
+      return `
+        <div class="vs-card clean-card v57-empty-card">
+          <div class="v57-empty-ico">📍</div>
+          <strong>${isHi ? `${esc(curDistRaw)} क्षेत्र से अभी कोई पोस्ट नहीं है` : `No posts from ${esc(curDistRaw)} yet`}</strong>
+          <p>${isHi ? `${esc(curDistRaw)} के किसानों के लिए पहली फ़सल या मंडी अपडेट साझा करें!` : `Be the first to share a local crop or mandi update for ${esc(curDistRaw)}!`}</p>
+          <div class="v57-empty-btns">
+            <button type="button" class="v57-ebtn pri" data-v57-compose="text">+ ${isHi ? "क्षेत्रीय अपडेट लिखें" : "Post Local Update"}</button>
+            <button type="button" class="v57-ebtn" data-v57-reset="all">${isHi ? "सभी पोस्ट देखें" : "Show All Posts"}</button>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="vs-card clean-card v57-empty-card">
+        <div class="v57-empty-ico">${ic("sparkles", 22)}</div>
+        <strong>${isHi ? "इस फ़िल्टर में अभी कोई पोस्ट नहीं है" : "No matching posts right now"}</strong>
+        <p>${isHi ? "नया सवाल पूछें या सभी समुदाय पोस्ट देखें।" : "Ask a question on this topic or switch back to the full Community stream."}</p>
+        <div class="v57-empty-btns">
+          <button type="button" class="v57-ebtn pri" data-v57-compose="advice">${isHi ? "सवाल पूछें" : "Ask a Question"}</button>
+          <button type="button" class="v57-ebtn" data-v57-reset="all">${isHi ? "सभी पोस्ट" : "All Posts"}</button>
         </div>
       </div>`;
   }
@@ -4981,7 +5122,7 @@
       <div class="vs-feed-col">
         ${topHubHtml}
         ${filterBannerHtml}
-        ${cardsHtml || `<div class="vs-card" style="padding:26px;text-align:center;color:var(--mut);font-size:.83rem">${isHi ? "अभी कोई पोस्ट नहीं है।" : "No posts yet. Start the discussion!"}</div>`}
+        ${cardsHtml || buildSmartEmptyFilterStateHtml_(isHi)}
       </div>
     `;
 
@@ -4991,13 +5132,50 @@
     });
     stage.querySelectorAll("[data-vs-sf]").forEach(chip => {
       chip.addEventListener("click", () => {
-        streamSubFilter = chip.getAttribute("data-vs-sf") || "all";
+        const picked = chip.getAttribute("data-vs-sf") || "all";
+        if (picked === "mine" && (!profile || !profile.name)) {
+          openIdentityModal();
+          return;
+        }
+        streamHashtag = "";
+        streamSubFilter = (picked !== "all" && streamSubFilter === picked) ? "all" : picked;
         renderFeed();
       });
     });
+    document.getElementById("vsSortModeBtn")?.addEventListener("click", () => {
+      streamSortMode = (streamSortMode === "latest") ? "top" : "latest";
+      renderFeed();
+    });
+    document.getElementById("vsClearHashtagBtn")?.addEventListener("click", () => {
+      streamHashtag = "";
+      renderFeed();
+    });
     document.getElementById("vsQuickTextTrigger")?.addEventListener("click", () => openComposeModal("text"));
     document.getElementById("vsQuickPostCta")?.addEventListener("click", () => openComposeModal("text"));
+    document.getElementById("vsQuickPhotoBtn")?.addEventListener("click", () => {
+      openComposeModal("text");
+      setTimeout(() => document.getElementById("vsPicInp")?.click(), 140);
+    });
+    document.getElementById("vsQuickAskBtn")?.addEventListener("click", () => {
+      openComposeModal("text", { intent: "advice", topic: "pest" });
+    });
     document.getElementById("vsClearMemFilterBtn")?.addEventListener("click", () => { filterMemberUid = ""; renderFeed(); });
+
+    stage.querySelectorAll("[data-v57-reset]").forEach(b => b.addEventListener("click", () => {
+      streamSubFilter = "all";
+      streamHashtag = "";
+      renderFeed();
+    }));
+    stage.querySelectorAll("[data-v57-go-peers]").forEach(b => b.addEventListener("click", () => {
+      activeFilter = "peers";
+      renderFilterRail();
+      renderFeed();
+    }));
+    stage.querySelectorAll("[data-v57-compose]").forEach(b => b.addEventListener("click", () => {
+      const m = b.getAttribute("data-v57-compose");
+      if (m === "advice") openComposeModal("text", { intent: "advice", topic: "pest" });
+      else openComposeModal("text");
+    }));
 
     bindCardInteractions(stage, isHi);
     mountInteractive10sReels(stage);
@@ -5299,6 +5477,24 @@
     refreshQuiet: syncRemoteFeedQuiet,
     setViewMode: setViewMode,
     getActiveFilter: () => activeFilter,
+    getSubFilter: () => streamSubFilter,
+    hasActiveSubFilter: () => Boolean(streamSubFilter !== "all" || streamHashtag || filterMemberUid),
+    resetSubFilter: () => {
+      if (streamSubFilter === "all" && !streamHashtag && !filterMemberUid) return false;
+      streamSubFilter = "all";
+      streamHashtag = "";
+      filterMemberUid = "";
+      if (isVadActive) renderFeed();
+      return true;
+    },
+    filterByHashtag: tag => {
+      if (!tag) return;
+      if (!isVadActive) activateVadSambad(true);
+      activeFilter = "all";
+      streamHashtag = (streamHashtag.toLowerCase() === String(tag).toLowerCase()) ? "" : String(tag);
+      renderFilterRail();
+      renderFeed();
+    },
     openComposer: mode => { if (!isVadActive) activateVadSambad(true); setTimeout(() => openComposeModal(mode || 'text'), 40); },
     openFilter: fId => {
       if (fId === 'inbox' && typeof window.fpOpenPeerEngageHub === 'function') {

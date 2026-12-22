@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b2218">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<title>Fasal Panna Admin v50.0 — Live Users, Agronomy, Leads &amp; 60w News Desk</title>
+<title>Fasal Panna Admin v51.0 — Live Users, Agronomy, Leads &amp; 60w News Desk</title>
 <style>
   :root{
     --forest:#0b2218;
@@ -1418,7 +1418,7 @@ async function autoDetectConfiguredEndpoint(){
 
   if(!savedUrl){
     try {
-      const res = await fetch("./fp-core.js?v=50.0", { cache: "no-store" });
+      const res = await fetch("./fp-core.js?v=51.0", { cache: "no-store" });
       if(res.ok){
         const txt = await res.text();
         const m = txt.match(/analyticsEndpoint\s*:\s*["'](https:\/\/script\.google\.com\/[^"']+)["']/);
@@ -1515,7 +1515,7 @@ async function connectSheet(){
     return;
   }
   if(!key){
-    showErr("Please enter your ADMIN_PASSKEY (e.g. Shubh@178) from Code.gs.");
+    showErr("Please enter your configured ADMIN_PASSKEY to unlock the Admin Desk.");
     return;
   }
 
@@ -1531,13 +1531,17 @@ async function connectSheet(){
       return;
     }
 
-    if(document.getElementById("rememberChk").checked){
-      localStorage.setItem(LS_URL_KEY, url);
-      localStorage.setItem(LS_PASS_KEY, key);
-    } else {
-      localStorage.setItem(LS_URL_KEY, url);
-      localStorage.removeItem(LS_PASS_KEY);
-    }
+    try {
+      if(document.getElementById("rememberChk").checked){
+        localStorage.setItem(LS_URL_KEY, url);
+        sessionStorage.setItem(LS_PASS_KEY, key);
+        localStorage.setItem(LS_PASS_KEY, key);
+      } else {
+        localStorage.setItem(LS_URL_KEY, url);
+        sessionStorage.setItem(LS_PASS_KEY, key);
+        localStorage.removeItem(LS_PASS_KEY);
+      }
+    } catch(eStorage){}
 
     isDemo = false;
     activeSummary = data;

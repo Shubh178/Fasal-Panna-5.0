@@ -102,11 +102,16 @@
     return isHi() ? `${Math.round(h / 24)} दिन पहले` : `${Math.round(h / 24)}d ago`;
   }
 
+  let _sharedChimeCtx = null;
   function playSoftChime() {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      if (!_sharedChimeCtx || _sharedChimeCtx.state === "closed") {
+        _sharedChimeCtx = new AudioCtx();
+      }
+      const ctx = _sharedChimeCtx;
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
@@ -116,6 +121,7 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.24);
       osc.connect(gain);
       gain.connect(ctx.destination);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (e) {} };
       osc.start();
       osc.stop(ctx.currentTime + 0.25);
     } catch (e) {}
@@ -5317,40 +5323,14 @@
       }
     } catch (e) {}
 
-    /* Pre-redeploy bridge: if /exec is still on an older version without vs_user_search, read VS_Users, event beacons & prior @handle accounts */
-    if (!gotVsUsers && (Date.now() - lastBeaconPullTs > 12000)) {
+    /* Safe Public Fallback: pull directory from cached public vs_feed endpoint (Zero admin credentials in client!) */
+    if (!gotVsUsers && (Date.now() - lastBeaconPullTs > 15000)) {
       lastBeaconPullTs = Date.now();
       try {
-        const resSum = await window.fpVadSambad.postGas({ action: "admin_summary", key: "Shubh@178", days: 30 }, 9000);
-        if (resSum && resSum.ok) {
-          const vsUsers = (resSum.vadSambad && Array.isArray(resSum.vadSambad.users)) ? resSum.vadSambad.users : [];
-          vsUsers.forEach(u => {
-            if (u && u.uid && u.name && u.status !== "DELETED" && u.status !== "BLOCKED") upsertIntoLocalDirectory(u);
-          });
-          (Array.isArray(resSum.recentEvents) ? resSum.recentEvents : []).forEach(ev => {
-            if (ev && ev.event === "vs_user_onboard" && ev.query) {
-              try {
-                const parsed = JSON.parse(ev.query);
-                if (parsed && parsed.uid && parsed.name) upsertIntoLocalDirectory(parsed);
-              } catch (err) {}
-            }
-          });
-          /* Rescue any prior @username accounts stranded before v38.0 (such as @rajgarg7) into active memory */
-          (Array.isArray(resSum.leads) ? resSum.leads : []).forEach(lr => {
-            const rawNm = String((lr && lr.name) || "");
-            const hm = rawNm.match(/@([a-z0-9._]{3,20})/i) || String((lr && lr.farmSize) || "").match(/@([a-z0-9._]{3,20})/i);
-            if (lr && lr.uid && hm) {
-              upsertIntoLocalDirectory({
-                uid: lr.uid,
-                username: hm[1].toLowerCase(),
-                name: rawNm,
-                role: String(lr.role || "farmer").toLowerCase(),
-                district: lr.district || "",
-                state: lr.state || "RJ",
-                crops: lr.crops || "",
-                verified: /✓|VERIFIED/i.test(rawNm + " " + (lr.village || ""))
-              });
-            }
+        const resFeed = await window.fpVadSambad.postGas({ action: "vs_feed", refresh: false }, 8500);
+        if (resFeed && resFeed.ok && Array.isArray(resFeed.directory)) {
+          resFeed.directory.forEach(u => {
+            if (u && u.uid && u.name) upsertIntoLocalDirectory(u);
           });
         }
       } catch (e2) {}
@@ -7104,7 +7084,8 @@
         if (replyQuote) {
           const targetId = replyQuote.getAttribute("data-ph-jump-reply");
           if (targetId) {
-            const targetBub = document.querySelector(`#phMessagesStream .fp-ph-bubble[data-dm-id="${CSS.escape(targetId)}"]`);
+            const safeTid = (typeof CSS !== "undefined" && typeof CSS.escape === "function") ? CSS.escape(targetId) : String(targetId).replace(/["\\]/g, "\\$&");
+            const targetBub = document.querySelector(`#phMessagesStream .fp-ph-bubble[data-dm-id="${safeTid}"]`);
             if (targetBub) {
               targetBub.scrollIntoView({ behavior: "smooth", block: "center" });
               targetBub.classList.remove("fp-v47-flash");
@@ -8656,7 +8637,12 @@ create index if not exists idx_fp_dm_participants
 alter table public.fp_direct_messages enable row level security;
 
 drop policy if exists "fp_dm_public_rw" on public.fp_direct_messages;
-create policy "fp_dm_public_rw" on public.fp_direct_messages for all to public using (true) with check (true);
+drop policy if exists "fp_dm_public_select" on public.fp_direct_messages;
+drop policy if exists "fp_dm_public_insert" on public.fp_direct_messages;
+drop policy if exists "fp_dm_public_update" on public.fp_direct_messages;
+create policy "fp_dm_public_select" on public.fp_direct_messages for select to public using (true);
+create policy "fp_dm_public_insert" on public.fp_direct_messages for insert to public with check (length(from_handle) >= 2 and length(to_handle) >= 2);
+create policy "fp_dm_public_update" on public.fp_direct_messages for update to public using (true) with check (length(from_handle) >= 2);
 
 do $$
 begin
@@ -11446,11 +11432,14 @@ end $$;`;
 
     try {
       rtSocket = new WebSocket(wsUrl);
+      window._fpPrimaryRealtimeWs = rtSocket;
+      window._fpPrimaryRealtimeUrl = wsUrl;
     } catch (e) {
       return;
     }
 
     rtSocket.onopen = () => {
+      try { window.dispatchEvent(new CustomEvent("fp-primary-ws-open")); } catch (e) {}
       const joinPayload = {
         config: {
           broadcast: { ack: false, self: false },
@@ -11499,7 +11488,7 @@ end $$;`;
         return;
       }
 
-      if (pkt.event === "postgres_changes" && pkt.payload?.data) {
+      if (pkt.event === "postgres_changes" && pkt.topic === "realtime:fp_community_dm_v47" && pkt.payload?.data) {
         const chg = pkt.payload.data;
         const r = chg.record || chg.old_record;
         if (!r || !r.id) return;
@@ -14062,15 +14051,25 @@ end $$;`;
   async function connectSocialRealtimeSocket() {
     const cfg = getSbCfg();
     if (!cfg || typeof WebSocket === "undefined" || !navigator.onLine) return;
-    if (socSocket && (socSocket.readyState === 0 || socSocket.readyState === 1)) return;
+    if (socSocket && (socSocket.readyState === 0 || socSocket.readyState === 1) && socJoined) return;
 
     const tableReady = await ensureSbFollowsTable(cfg);
-    if (socSocket && (socSocket.readyState === 0 || socSocket.readyState === 1)) return;
-
     const wsUrl = `${cfg.url.replace(/^http/i, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.anonKey)}&vsn=1.0.0`;
-    try { socSocket = new WebSocket(wsUrl); } catch (e) { return; }
 
-    socSocket.onopen = () => {
+    /* Multiplex over v47's existing Phoenix WebSocket whenever active (1 socket per tab instead of 2!) */
+    const sharedWs = window._fpPrimaryRealtimeWs;
+    const reusingShared = Boolean(sharedWs && (sharedWs.readyState === 0 || sharedWs.readyState === 1) && window._fpPrimaryRealtimeUrl === wsUrl);
+    if (reusingShared && socSocket === sharedWs && socSocket._v50Multiplexed) return;
+
+    if (reusingShared) {
+      socSocket = sharedWs;
+    } else {
+      if (socSocket && (socSocket.readyState === 0 || socSocket.readyState === 1)) return;
+      try { socSocket = new WebSocket(wsUrl); } catch (e) { return; }
+    }
+    socSocket._v50Multiplexed = true;
+
+    const joinSocialChannelOnOpen = () => {
       const joinConfig = {
         broadcast: { ack: false, self: false },
         presence: { key: "" }
@@ -14088,17 +14087,22 @@ end $$;`;
       }));
 
       clearInterval(socHbTimer);
-      socHbTimer = setInterval(() => {
-        if (socSocket && socSocket.readyState === 1) {
-          socSocket.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++socRef) }));
-        }
-      }, 25000);
+      if (!reusingShared) {
+        socHbTimer = setInterval(() => {
+          if (socSocket && socSocket.readyState === 1) {
+            socSocket.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++socRef) }));
+          }
+        }, 25000);
+      }
 
       clearInterval(socPresenceTimer);
-      socPresenceTimer = setInterval(broadcastMyPresenceNow, 25000);
+      socPresenceTimer = setInterval(broadcastMyPresenceNow, 28000);
     };
 
-    socSocket.onmessage = ev => {
+    if (socSocket.readyState === 1) joinSocialChannelOnOpen();
+    else socSocket.addEventListener("open", joinSocialChannelOnOpen, { once: true });
+
+    socSocket.addEventListener("message", ev => {
       let pkt = null;
       try { pkt = JSON.parse(ev.data); } catch (e) {}
       if (!pkt) return;
@@ -14138,19 +14142,22 @@ end $$;`;
         return;
       }
 
-      if (pkt.event === "postgres_changes" && pkt.payload?.data) {
+      if (pkt.event === "postgres_changes" && pkt.topic === "realtime:fp_community_social_v50" && pkt.payload?.data) {
         pullCloudFollowGraph();
       }
-    };
+    });
 
-    socSocket.onclose = () => {
+    socSocket.addEventListener("close", () => {
       socJoined = false;
       clearInterval(socHbTimer);
+      const jitter = 5200 + Math.floor(Math.random() * 2200);
       setTimeout(() => {
         if (document.visibilityState === "visible" && navigator.onLine) connectSocialRealtimeSocket();
-      }, 5000);
-    };
-    socSocket.onerror = () => { try { socSocket.close(); } catch (e) {} };
+      }, jitter);
+    }, { once: true });
+    if (!reusingShared) {
+      socSocket.onerror = () => { try { socSocket.close(); } catch (e) {} };
+    }
   }
 
   if (socBc) {
@@ -14917,11 +14924,14 @@ end $$;`;
     migrateLocalEngagedFollows();
     installInterceptors();
     setTimeout(installInterceptors, 400);
+    window.addEventListener("fp-primary-ws-open", () => {
+      setTimeout(connectSocialRealtimeSocket, 40);
+    });
     setTimeout(() => {
       connectSocialRealtimeSocket();
       pullCloudFollowGraph();
       decorateDirectoryAndRailPresence();
-    }, 550);
+    }, 950);
 
     /* Keep open profile relative timestamps & directory presence dots live */
     setInterval(() => {
@@ -14949,4 +14959,165 @@ end $$;`;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV50, 210));
   else setTimeout(bootV50, 210);
+})();
+
+/* =======================================================================
+   FASAL PANNA v51.0 — PLATFORM STABILITY, SELF-HEALING STORAGE QUOTA GUARD,
+   LRU BLOB URL GARBAGE COLLECTOR, POLYFILLS & GLOBAL ERROR TELEMETRY
+   ======================================================================= */
+(function initFasalPannaV51PlatformStabilityEngine() {
+  const MAX_BLOB_URLS = 45;
+  const ERR_RING_MAX  = 25;
+  const errorRing     = [];
+  const blobUrlQueue  = [];
+
+  /* 1. Universal CSS.escape Polyfill for Older Android / In-App WebViews */
+  if (typeof window.CSS === "undefined") window.CSS = {};
+  if (typeof window.CSS.escape !== "function") {
+    window.CSS.escape = function(val) {
+      return String(val == null ? "" : val).replace(/([^a-zA-Z0-9_-])/g, "\\$1");
+    };
+  }
+
+  /* 2. Self-Healing localStorage Quota Guard (Prevents 5MB QuotaExceededError Freezes!) */
+  const EVICTABLE_CACHE_KEYS = [
+    "fp_indic_trans_cache_v33",
+    "fp_indic_trans_cache_v30",
+    "fp_trans_cache_v16",
+    "fp_song_preview_cache_v23",
+    "fp_live_news_v16_3",
+    "fp_live_news_v15",
+    "fp_growth_bundle_v44"
+  ];
+
+  let origSetItem = null;
+
+  function compactHeavyBase64InLocalStorage() {
+    if (!origSetItem) return;
+    try {
+      const rawDms = localStorage.getItem("fp_vs_dms_v22");
+      if (rawDms && rawDms.length > 900000) {
+        const arr = JSON.parse(rawDms);
+        if (Array.isArray(arr) && arr.length > 40) {
+          const cutoff = arr.length - 35;
+          for (let i = 0; i < cutoff; i++) {
+            if (arr[i] && typeof arr[i].text === "string" && arr[i].text.length > 14000 && arr[i].text.includes("data:image/")) {
+              arr[i].text = arr[i].text.replace(/"src"\s*:\s*"data:image\/[^"]+"/, '"src":""');
+            }
+          }
+          origSetItem.call(localStorage, "fp_vs_dms_v22", JSON.stringify(arr.slice(-180)));
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const rawPosts = localStorage.getItem("fp_vs_posts_v26");
+      if (rawPosts && rawPosts.length > 1200000) {
+        const pArr = JSON.parse(rawPosts);
+        if (Array.isArray(pArr) && pArr.length > 25) {
+          origSetItem.call(localStorage, "fp_vs_posts_v26", JSON.stringify(pArr.slice(0, 45)));
+        }
+      }
+    } catch (e) {}
+  }
+
+  try {
+    if (typeof Storage !== "undefined" && Storage.prototype && !Storage.prototype._v51Guarded) {
+      origSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        try {
+          return origSetItem.call(this, key, value);
+        } catch (err) {
+          if (this === window.localStorage) {
+            for (let i = 0; i < EVICTABLE_CACHE_KEYS.length; i++) {
+              try { localStorage.removeItem(EVICTABLE_CACHE_KEYS[i]); } catch (e2) {}
+            }
+            compactHeavyBase64InLocalStorage();
+            try {
+              return origSetItem.call(this, key, value);
+            } catch (err2) {
+              recordDiagnostic("storage_quota_full", String(key));
+            }
+          }
+        }
+      };
+      Storage.prototype._v51Guarded = true;
+    }
+  } catch (e) {}
+
+  /* 3. Bounded LRU Object-URL Garbage Collector (Prevents Mobile RAM Bloat in Long Media Sessions) */
+  try {
+    if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function" && !URL.createObjectURL._v51Tracked) {
+      const origCreate = URL.createObjectURL.bind(URL);
+      const origRevoke = URL.revokeObjectURL.bind(URL);
+
+      URL.createObjectURL = function(obj) {
+        const u = origCreate(obj);
+        if (u && typeof u === "string") {
+          blobUrlQueue.push(u);
+          while (blobUrlQueue.length > MAX_BLOB_URLS) {
+            const oldest = blobUrlQueue.shift();
+            const stillMounted = Boolean(oldest && document.querySelector(`[src="${CSS.escape(oldest)}"]`));
+            if (oldest && !stillMounted) {
+              try { origRevoke(oldest); } catch (e) {}
+            }
+          }
+        }
+        return u;
+      };
+      URL.createObjectURL._v51Tracked = true;
+    }
+  } catch (e) {}
+
+  /* 4. Idle Background Tab WebSocket Saver (Releases Battery & Cloud Sockets After 3 Min Hidden) */
+  let hiddenIdleTimer = null;
+  document.addEventListener("visibilitychange", () => {
+    clearTimeout(hiddenIdleTimer);
+    if (document.visibilityState === "hidden") {
+      hiddenIdleTimer = setTimeout(() => {
+        if (document.visibilityState === "hidden" && window._fpPrimaryRealtimeWs) {
+          try { window._fpPrimaryRealtimeWs.close(); } catch (e) {}
+        }
+      }, 180000);
+    }
+  });
+
+  /* 5. Non-Intrusive Global Error & Unhandled Promise Boundary (`window.fpDiagnostics`) */
+  function recordDiagnostic(kind, detail) {
+    errorRing.push({
+      ts: new Date().toISOString(),
+      kind: kind,
+      detail: String(detail || "").slice(0, 260)
+    });
+    if (errorRing.length > ERR_RING_MAX) errorRing.shift();
+  }
+
+  window.addEventListener("error", ev => {
+    const msg = String((ev && ev.message) || "");
+    if (/ResizeObserver loop/i.test(msg)) return;
+    recordDiagnostic("runtime_error", `${msg} @ ${ev.filename || ""}:${ev.lineno || 0}`);
+  });
+
+  window.addEventListener("unhandledrejection", ev => {
+    const reason = ev && ev.reason;
+    const msg = String((reason && reason.message) ? reason.message : reason);
+    if (/AbortError|The user aborted a request/i.test(msg)) {
+      ev.preventDefault();
+      return;
+    }
+    recordDiagnostic("unhandled_promise", msg);
+  });
+
+  window.fpDiagnostics = {
+    version: "v51.0",
+    getReport: () => ({
+      version: "v51.0",
+      online: navigator.onLine,
+      realtimeConnected: Boolean(window._fpV47RealtimeConnected),
+      sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
+      activeBlobUrls: blobUrlQueue.length,
+      recentErrors: errorRing.slice()
+    }),
+    compactStorageNow: compactHeavyBase64InLocalStorage
+  };
 })();

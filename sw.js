@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v50.0";
-const DATA_CACHE  = "fasal-panna-data-v50.0";
+const SHELL_CACHE = "fasal-panna-shell-v51.0";
+const DATA_CACHE  = "fasal-panna-data-v51.0";
 
 const CORE_SHELL = [
   "./",
@@ -12,12 +12,12 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=50.0",
-  "./fp-icons.js?v=50.0",
-  "./fp-core.js?v=50.0",
-  "./fp-reels.js?v=50.0",
-  "./fp-community.js?v=50.0",
-  "./fp-connect.js?v=50.0"
+  "./fp-bundle.css?v=51.0",
+  "./fp-icons.js?v=51.0",
+  "./fp-core.js?v=51.0",
+  "./fp-reels.js?v=51.0",
+  "./fp-community.js?v=51.0",
+  "./fp-connect.js?v=51.0"
 ];
 
 self.addEventListener("install", event => {
@@ -45,9 +45,16 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
-  const url = new URL(req.url);
 
+  let url;
+  try { url = new URL(req.url); } catch (e) { return; }
+
+  /* Guard 1: Never intercept blob:, data:, or extension URLs (prevents Cache.put scheme crash!) */
+  if (url.protocol !== "http:" && url.protocol !== "https:") return;
+
+  /* Guard 2: Bypass dynamic APIs, Supabase REST/Storage, streaming media, and Admin Desk (/admin & /admin.html) */
   if (
+    url.hostname.includes("supabase.co") ||
     url.hostname.includes("script.google.com") ||
     url.hostname.includes("script.googleusercontent.com") ||
     url.hostname.includes("translate.googleapis.com") ||
@@ -58,7 +65,7 @@ self.addEventListener("fetch", event => {
     url.hostname.includes("dzcdn.net") ||
     req.destination === "audio" ||
     req.destination === "video" ||
-    url.pathname.endsWith("/admin.html") ||
+    /\/admin(\.html)?$/i.test(url.pathname) ||
     url.pathname.endsWith(".apk") ||
     url.pathname.includes("/.well-known/")
   ) {
@@ -73,7 +80,7 @@ self.addEventListener("fetch", event => {
           const tm = setTimeout(() => ctrl.abort(), 5500);
           const net = await fetch(req, { signal: ctrl.signal });
           clearTimeout(tm);
-          if (net && net.ok) cache.put(req, net.clone());
+          if (net && net.ok) cache.put(req, net.clone()).catch(() => {});
           return net;
         } catch (err) {
           return (await cache.match(req)) || Response.error();
@@ -99,7 +106,7 @@ self.addEventListener("fetch", event => {
           const fresh = await fetch(new Request(req, { cache: "no-cache" }), { signal: ctrl.signal });
           clearTimeout(tm);
           if (fresh && fresh.ok) {
-            cache.put(req, fresh.clone());
+            cache.put(req, fresh.clone()).catch(() => {});
             return fresh;
           }
         } catch (err) {}
@@ -116,7 +123,7 @@ self.addEventListener("fetch", event => {
     caches.open(DATA_CACHE).then(async cache => {
       const cached = await cache.match(req, { ignoreSearch: true });
       const bgFetch = fetch(req).then(res => {
-        if (res && res.ok) cache.put(req, res.clone());
+        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
         return res;
       }).catch(() => cached || Response.error());
       return cached || bgFetch;

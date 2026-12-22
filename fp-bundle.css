@@ -6723,3 +6723,399 @@ body[data-vertical="crop"] #stageWrap{display: block!important}
   .fpvis-hide-xs { display: none; }
   .fpvis-hdr { padding: 8px 10px; gap: 7px; }
 }
+
+/* =====================================================================
+   FASAL PANNA v49.0 — SMOOTH PROGRESSIVE-DISCLOSURE POST COMPOSER:
+   1-PILL CONTEXT SUMMARY, SEGMENTED MODE BAR, AUTO-HIDING SUGGESTIONS,
+   SPACIOUS WRITING CARD, MEDIA-ONLY FORMAT BAR & COLLAPSIBLE LINK INPUT
+   ===================================================================== */
+.vs-mention-pop {
+  z-index: 165!important;
+}
+#vsComposeSheet.vs-v49-ready .sheet {
+  max-width: 540px!important;
+  padding: 13px 16px calc(16px + env(safe-area-inset-bottom, 0px))!important;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+#vsComposeSheet.vs-v49-ready .sheet-hdr {
+  margin-bottom: 9px!important;
+}
+.vs-v49-hdr-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.vs-v49-draft-badge {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8.5px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: .66rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.vs-v49-draft-badge.show {
+  display: inline-flex;
+}
+.vs-v49-draft-clr {
+  border: none;
+  background: transparent;
+  color: #047857;
+  text-decoration: underline;
+  font-size: .65rem;
+  font-weight: 850;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+/* Author Identity + 1-Tap Crop/Topic Context Summary Pill */
+.vs-v49-author-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+  flex-wrap: wrap;
+}
+.vs-v49-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.vs-v49-user img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #a7f3d0;
+  background: #f1f5f9;
+  flex-shrink: 0;
+}
+.vs-v49-utxt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.22;
+}
+.vs-v49-utxt strong {
+  font-size: .81rem;
+  font-weight: 850;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vs-v49-utxt small {
+  font-size: .67rem;
+  color: #64748b;
+  font-weight: 750;
+}
+.vs-v49-ctx-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: .71rem;
+  font-weight: 850;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  transition: all .15s ease;
+}
+.vs-v49-ctx-btn:hover,
+.vs-v49-ctx-btn.open {
+  background: #d1fae5;
+  border-color: #34d399;
+}
+.vs-v49-ctx-drawer {
+  display: none;
+  padding: 9px 10px 10px;
+  margin-bottom: 9px;
+  border-radius: 13px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.vs-v49-ctx-drawer.open {
+  display: block;
+}
+.vs-v49-ctx-drawer .form-grid {
+  margin-bottom: 0!important;
+  gap: 8px!important;
+}
+.vs-v49-flbl {
+  display: block;
+  font-size: .66rem;
+  font-weight: 850;
+  color: #475569;
+  margin-bottom: 3px;
+}
+
+/* Single-Row Segmented Post-Intent Track (Mobile & Desktop) */
+#vsComposeSheet.vs-v49-ready #vsIntentChipsBar {
+  display: grid!important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px!important;
+  padding: 3.5px;
+  background: #f1f5f9;
+  border-radius: 12px;
+  margin-bottom: 9px!important;
+  overflow: hidden;
+}
+#vsComposeSheet.vs-v49-ready .vs-ichip {
+  border: none!important;
+  background: transparent!important;
+  color: #475569!important;
+  border-radius: 9px!important;
+  padding: 6px 3px!important;
+  font-size: .69rem!important;
+  font-weight: 800!important;
+  text-align: center;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#vsComposeSheet.vs-v49-ready .vs-ichip.on {
+  background: #1e3a8a!important;
+  color: #ffffff!important;
+  box-shadow: 0 2px 6px rgba(30, 58, 138, 0.22)!important;
+}
+
+/* Subtle Auto-Hiding Suggestions Strip */
+#vsComposeSheet.vs-v49-ready #vsPromptStartersV42 {
+  margin-bottom: 8px!important;
+  align-items: center;
+  gap: 5px!important;
+}
+#vsComposeSheet.vs-v49-ready #vsPromptStartersV42.v49-collapsed {
+  display: none!important;
+}
+.vs-v49-sug-prefix {
+  font-size: .67rem;
+  font-weight: 800;
+  color: #64748b;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding-right: 2px;
+}
+#vsComposeSheet.vs-v49-ready .vs-pstart-chip {
+  background: #f8fafc!important;
+  border-color: #e2e8f0!important;
+  color: #334155!important;
+  font-weight: 750!important;
+  height: 26px!important;
+}
+#vsComposeSheet.vs-v49-ready .vs-pstart-chip:hover {
+  background: #eff6ff!important;
+  border-color: #93c5fd!important;
+  color: #1d4ed8!important;
+}
+
+/* Unified Spacious Writing Canvas */
+.vs-v49-editor-card {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 15px;
+  background: #ffffff;
+  margin-bottom: 9px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+  position: relative;
+}
+.vs-v49-editor-card:focus-within {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+.vs-v49-editor-card.dragover {
+  border-color: #059669;
+  border-style: dashed;
+  background: #ecfdf5;
+}
+#vsComposeSheet.vs-v49-ready #vsCompText {
+  border: none!important;
+  outline: none!important;
+  box-shadow: none!important;
+  background: transparent!important;
+  width: 100%!important;
+  min-height: 110px!important;
+  max-height: 240px!important;
+  padding: 12px 13px 6px!important;
+  margin-bottom: 0!important;
+  font-size: .91rem!important;
+  line-height: 1.5!important;
+  color: #0f172a!important;
+  resize: none!important;
+}
+.vs-v49-ed-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 10px 8px;
+}
+.vs-v49-ed-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.vs-v49-hbtn {
+  height: 25px;
+  padding: 0 8.5px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-size: .68rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.vs-v49-hbtn:hover,
+.vs-v49-hbtn.on {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+.vs-v49-char {
+  font-size: .67rem;
+  font-weight: 750;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+.vs-v49-char.warn {
+  color: #d97706;
+  font-weight: 850;
+}
+.vs-v49-qpop {
+  display: none;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 7px 10px;
+  border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+  border-radius: 0 0 13px 13px;
+}
+.vs-v49-qpop.open {
+  display: flex;
+}
+.vs-v49-qitem {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: .71rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.vs-v49-qitem:hover {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+
+/* Media-Only Progressive-Disclosure Format Bar (#vsFormatStudioV38) */
+#vsComposeSheet.vs-v49-ready #vsFormatStudioV38 {
+  display: none;
+  padding: 7.5px 11px!important;
+  margin-bottom: 9px!important;
+  border-radius: 11px!important;
+  background: #f8fafc!important;
+  border: 1px solid #e2e8f0!important;
+}
+#vsComposeSheet.vs-v49-ready #vsFormatStudioV38.v49-has-media {
+  display: block;
+}
+#vsComposeSheet.vs-v49-ready #vsFormatStudioV38 .vs-fmt-hdr {
+  margin-bottom: 0!important;
+  cursor: pointer;
+  user-select: none;
+}
+#vsComposeSheet.vs-v49-ready #vsFormatStudioV38 .vs-fmt-hdr small {
+  display: none;
+}
+#vsComposeSheet.vs-v49-ready #vsFormatStudioV38 .vs-fmt-pills {
+  display: none;
+  margin-top: 7px;
+}
+#vsComposeSheet.vs-v49-ready #vsFormatStudioV38.v49-fmt-open .vs-fmt-pills {
+  display: flex;
+}
+
+/* Clean 6-Action Attachment Dock + Collapsible Link Input */
+#vsComposeSheet.vs-v49-ready .vs-comp-icon-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr))!important;
+  gap: 5px!important;
+  margin-bottom: 9px!important;
+}
+@media (max-width: 460px) {
+  #vsComposeSheet.vs-v49-ready .vs-comp-icon-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr))!important;
+  }
+}
+@media (max-width: 340px) {
+  #vsComposeSheet.vs-v49-ready #vsIntentChipsBar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#vsComposeSheet.vs-v49-ready .vs-cibtn.v49-active {
+  background: #ecfdf5!important;
+  border-color: #34d399!important;
+  color: #065f46!important;
+  box-shadow: inset 0 0 0 1px #34d399;
+}
+.vs-v49-link-drawer {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  margin-bottom: 9px;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+.vs-v49-link-drawer.open {
+  display: flex;
+}
+.vs-v49-link-drawer #vsVidLinkInp {
+  border: none!important;
+  background: transparent!important;
+  margin-bottom: 0!important;
+  height: 28px!important;
+  padding: 0 4px!important;
+  font-size: .76rem!important;
+  outline: none!important;
+  flex: 1;
+}
+.vs-v49-link-x {
+  border: none;
+  background: #e2e8f0;
+  color: #475569;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: .68rem;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+#vsComposeSheet.vs-v49-ready #vsPublishBtn {
+  height: 43px!important;
+  border-radius: 13px!important;
+  font-size: .87rem!important;
+  font-weight: 850!important;
+  letter-spacing: .01em;
+}

@@ -1772,7 +1772,13 @@
       document.getElementById("vsPollBuilderBox").style.display = "none";
     });
 
-    document.getElementById("vsOpenCamBtn")?.addEventListener("click", toggleLive10sCam);
+    document.getElementById("vsOpenCamBtn")?.addEventListener("click", () => {
+      if (typeof window.fpOpenFullCameraStudio === "function") {
+        window.fpOpenFullCameraStudio({ target: "post", defaultMode: "photo" });
+      } else {
+        toggleLive10sCam();
+      }
+    });
     document.getElementById("vsCamStartStopBtn")?.addEventListener("click", startOrStop10sRecording);
     document.getElementById("vsCamCancelBtn")?.addEventListener("click", stopLiveCam);
     document.getElementById("vsPublishBtn")?.addEventListener("click", publishPostFromModal);
@@ -3280,7 +3286,7 @@
       compMusicTrack = (presetObj && presetObj.musicTrack) ? Object.assign({}, presetObj.musicTrack) : null;
       compPollEnabled = initialMode === "poll";
 
-      document.getElementById("vsCompTitle").textContent = isHi ? "✍️ नई रील / समुदाय पोस्ट" : "✍️ New Post / 2–3m Reel";
+      document.getElementById("vsCompTitle").textContent = isHi ? "✍️ नई पोस्ट" : "✍️ New Post";
       document.getElementById("vsPublishBtn").textContent = isHi ? "🚀 प्रकाशित करें" : "🚀 Publish Post";
       renderIntentChipsBar((presetObj && presetObj.intent) || "hack");
 
@@ -3313,8 +3319,8 @@
     const vidLnkEl = document.getElementById("vsVidLinkInp");
     if (vidLnkEl) vidLnkEl.placeholder = isHi ? "या YouTube / Shorts / Drive / .mp4 रील लिंक पेस्ट करें (अधिकतम 3 मिनट)" : "Or paste YouTube / Shorts / Drive / .mp4 Reel link (up to 3 min)";
     const cibSpans = document.querySelectorAll("#vsComposeSheet .vs-cibtn span");
-    const cibHi = ["फ़ोटो", "रील", "कैमरा", "गाना", "पोल"];
-    const cibEn = ["Photo", "Reel", "Cam", "Song", "Poll"];
+    const cibHi = ["फ़ोटो", "रील", "कैमरा", "गाना", "पोल", "लिंक"];
+    const cibEn = ["Photo", "Reel", "Cam", "Song", "Poll", "Link"];
     cibSpans.forEach((sp, i) => { if (cibEn[i]) sp.textContent = isHi ? cibHi[i] : cibEn[i]; });
     const topSel = document.getElementById("vsCompTopic");
     if (topSel) {
@@ -3645,6 +3651,7 @@
     focusPublishedCardTop(newPost.id);
     btn.disabled = false;
     btn.textContent = isHi ? "🚀 प्रकाशित करें" : "🚀 Publish Post";
+    if (typeof window._fpClearComposerDraftV49 === "function") window._fpClearComposerDraftV49();
     if (typeof showToast === "function") showToast(isHi ? "🚀 आपकी पोस्ट प्रकाशित हो गई!" : "🚀 Published to top of Community!");
 
     const metaEnvelope = JSON.stringify({

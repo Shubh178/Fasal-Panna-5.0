@@ -5471,7 +5471,7 @@
         ).join("")}
       </div>
     `;
-    ta.insertAdjacentElement("afterend", studio);
+    (document.getElementById("vsMediaPrevBox") || ta).insertAdjacentElement("afterend", studio);
 
     studio.querySelectorAll("[data-v38-fmt]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -8960,7 +8960,7 @@ end $$;`;
       bar.innerHTML = starters.map((s, idx) =>
         `<button type="button" class="vs-pstart-chip" data-pstart="${idx}">${esc(s.lbl)}</button>`
       ).join("");
-      compTa.insertAdjacentElement("beforebegin", bar);
+      (document.getElementById("vsV49EditorCard") || compTa).insertAdjacentElement("beforebegin", bar);
       bar.querySelectorAll("[data-pstart]").forEach(b => {
         b.addEventListener("click", () => {
           const item = starters[Number(b.getAttribute("data-pstart"))];
@@ -13001,4 +13001,600 @@ end $$;`;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV48, 60));
   else setTimeout(bootV48, 60);
+})();
+
+/* =======================================================================
+   FASAL PANNA v49.0 — PROGRESSIVE-DISCLOSURE SMOOTH POST & REEL COMPOSER:
+   1-PILL CROP/TOPIC CONTEXT, SEGMENTED INTENTS, AUTO-HIDING IDEAS,
+   MEDIA-ONLY FORMAT BAR, COLLAPSIBLE LINK DRAWER & AUTO-SAVED DRAFTS
+   ======================================================================= */
+(function initFasalPannaV49SmoothComposerStudio() {
+  const DRAFT_KEY    = "fp_vs_composer_draft_v49";
+  const QUICK_TAGS   = ["#RabiCrop", "#Wheat", "#Mustard", "#Tomato", "#IPM", "#MandiBhav", "#SoilHealth", "#AgriTech"];
+  const QUICK_EMOJIS = ["🌾", "🌱", "🚜", "🌦️", "💧", "🍅", "🌼", "🐛", "🧪", "📈", "✅", "🙏", "🔥", "💡", "🤝", "📍"];
+
+  let ctxDrawerOpen  = false;
+  let linkDrawerOpen = false;
+  let fmtPillsOpen   = false;
+  let ideasForcedOn  = false;
+  let quickPopMode   = ""; // "" | "tags" | "emoji"
+  let draftTimer     = null;
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    if (window.fpIndicLang && window.fpIndicLang.getMeta) {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function autoGrowTextarea(ta) {
+    if (!ta) return;
+    ta.style.height = "auto";
+    ta.style.height = Math.min(240, Math.max(110, ta.scrollHeight)) + "px";
+  }
+
+  function hasMediaAttached() {
+    const mBox = document.getElementById("vsMediaPrevBox");
+    return Boolean(mBox && mBox.style.display !== "none" && mBox.innerHTML.trim().length > 0);
+  }
+
+  function hasSongAttached() {
+    const sBox = document.getElementById("vsMusicPrevBox");
+    return Boolean(sBox && sBox.style.display !== "none" && sBox.innerHTML.trim().length > 0);
+  }
+
+  function hasPollOpen() {
+    const pBox = document.getElementById("vsPollBuilderBox");
+    return Boolean(pBox && pBox.style.display !== "none");
+  }
+
+  function syncComposerDynamicState() {
+    const sheet = document.getElementById("vsComposeSheet");
+    if (!sheet) return;
+    const hi = isHi();
+
+    /* 1. Sync Author Identity & Crop/Topic Context Summary Pill */
+    const prof = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    if (prof && prof.name) {
+      const avEl = document.getElementById("vsV49UserAv");
+      const nmEl = document.getElementById("vsV49UserName");
+      const hdEl = document.getElementById("vsV49UserHandle");
+      if (avEl && prof.avatar) avEl.src = prof.avatar;
+      if (nmEl) nmEl.textContent = prof.name;
+      const h = (window.fpVadSambad.normalizeHandle)
+        ? window.fpVadSambad.normalizeHandle(prof.username, prof.name, prof.uid)
+        : (prof.username || "member");
+      if (hdEl) hdEl.textContent = "@" + h;
+    }
+
+    const cropSel  = document.getElementById("vsCompCrop");
+    const topicSel = document.getElementById("vsCompTopic");
+    const ctxLbl   = document.getElementById("vsV49CtxText");
+    const cropLbl  = document.getElementById("vsV49LblCrop");
+    const topicLbl = document.getElementById("vsV49LblTopic");
+    if (cropLbl)  cropLbl.textContent  = hi ? "🌱 फ़सल चुनें" : "🌱 Crop Focus";
+    if (topicLbl) topicLbl.textContent = hi ? "📂 विषय चुनें" : "📂 Topic";
+
+    if (cropSel && topicSel && ctxLbl) {
+      const cTxt = (cropSel.options[cropSel.selectedIndex]?.textContent || (hi ? "🌱 सभी फ़सलें" : "🌱 All Crops"))
+        .replace(/\s*\([^)]*\)/g, "").trim();
+      const tTxt = (topicSel.options[topicSel.selectedIndex]?.textContent || "🌾 Yield & Soil").trim();
+      ctxLbl.textContent = `${cTxt} · ${tTxt}`;
+    }
+
+    /* 2. Sync Intent-Aware Placeholder & Dynamic Primary Publish CTA */
+    const ta = document.getElementById("vsCompText");
+    const intentVal = document.getElementById("vsCompIntent")?.value || "hack";
+    const pubBtn = document.getElementById("vsPublishBtn");
+    const isEditing = /Edit|संपादित|Save|सेव/i.test(document.getElementById("vsCompTitle")?.textContent || "");
+
+    if (ta) {
+      const phMapEn = {
+        hack:   "Share a practical field tip, spray schedule, or crop result... Type @ to mention peers or #tags",
+        advice: "Ask fellow farmers & agronomists a field question... (attach a crop photo for faster diagnosis)",
+        trial:  "Share variety performance, input comparison, or yield data from your plot...",
+        collab: "Looking for FPO buyers, seed partners, or local agri collaboration? Share details..."
+      };
+      const phMapHi = {
+        hack:   "खेत का सफल अनुभव, स्प्रे शेड्यूल या फ़सल टिप साझा करें... (@ से साथी टैग करें)",
+        advice: "साथी किसानों व विशेषज्ञों से फ़सल से जुड़ा सवाल पूछें... (त्वरित पहचान हेतु फोटो जोड़ें)",
+        trial:  "अपने खेत की किस्म, खाद-स्प्रे तुलना या उत्पादन डेटा साझा करें...",
+        collab: "FPO, मंडी खरीदार या कृषि सहयोग हेतु विवरण लिखें..."
+      };
+      ta.placeholder = (hi ? phMapHi[intentVal] : phMapEn[intentVal]) || phMapEn.hack;
+    }
+
+    const mediaOn = hasMediaAttached();
+    const songOn  = hasSongAttached();
+    const pollOn  = hasPollOpen();
+    const linkInp = document.getElementById("vsVidLinkInp");
+    const linkOn  = Boolean(linkInp && linkInp.value.trim().length > 0);
+
+    if (pubBtn && !pubBtn.disabled && !isEditing) {
+      const isVidAttached = Boolean(document.querySelector("#vsMediaPrevBox video, #vsMediaPrevBox iframe")) || linkOn;
+      if (isVidAttached) pubBtn.textContent = hi ? "🎬 रील प्रकाशित करें" : "🎬 Publish Reel";
+      else if (pollOn)   pubBtn.textContent = hi ? "📊 पोल प्रकाशित करें" : "📊 Publish Poll";
+      else if (intentVal === "advice") pubBtn.textContent = hi ? "❓ सवाल पूछें" : "❓ Post Question";
+      else pubBtn.textContent = hi ? "🚀 पोस्ट प्रकाशित करें" : "🚀 Publish Post";
+    }
+
+    /* 3. Helper Labels, Character Counter & Auto-Collapsing Idea Starters */
+    const mBtn = document.getElementById("vsV49MentionBtn");
+    const tBtn = document.getElementById("vsV49TagBtn");
+    const eBtn = document.getElementById("vsV49EmojiBtn");
+    if (mBtn) mBtn.textContent = hi ? "@ टैग" : "@ Mention";
+    if (tBtn) tBtn.textContent = hi ? "# विषय" : "# Tag";
+    if (eBtn) eBtn.textContent = hi ? "😊 इमोजी" : "😊 Emoji";
+
+    const len = (ta?.value || "").length;
+    const cntEl = document.getElementById("vsV49CharCnt");
+    if (cntEl) {
+      cntEl.textContent = `${len} / 1800`;
+      cntEl.classList.toggle("warn", len > 1550);
+    }
+
+    const startersBar = document.getElementById("vsPromptStartersV42");
+    const ideasBtn = document.getElementById("vsV49IdeasBtn");
+    const hasContentStarted = len > 0 || mediaOn || pollOn || songOn || linkOn;
+    const shouldCollapseIdeas = hasContentStarted && !ideasForcedOn;
+
+    if (startersBar) {
+      const edCard = document.getElementById("vsV49EditorCard");
+      if (edCard && startersBar.parentElement === edCard) {
+        edCard.insertAdjacentElement("beforebegin", startersBar);
+      }
+      if (!startersBar.querySelector(".vs-v49-sug-prefix")) {
+        const pref = document.createElement("span");
+        pref.className = "vs-v49-sug-prefix";
+        pref.textContent = hi ? "💡 सुझाव:" : "💡 Suggestions:";
+        startersBar.insertBefore(pref, startersBar.firstChild);
+      } else {
+        startersBar.querySelector(".vs-v49-sug-prefix").textContent = hi ? "💡 सुझाव:" : "💡 Suggestions:";
+      }
+      startersBar.classList.toggle("v49-collapsed", shouldCollapseIdeas);
+    }
+    if (ideasBtn) {
+      ideasBtn.style.display = hasContentStarted ? "inline-flex" : "none";
+      ideasBtn.classList.toggle("on", ideasForcedOn);
+      ideasBtn.textContent = hi ? "✨ सुझाव" : "✨ Ideas";
+    }
+
+    /* 4. Progressive-Disclosure Format Studio (#vsFormatStudioV38) — Only Visible When Media Attached! */
+    const fmtStudio = document.getElementById("vsFormatStudioV38");
+    const mediaBox  = document.getElementById("vsMediaPrevBox");
+    if (fmtStudio && mediaBox) {
+      if (fmtStudio.previousElementSibling !== mediaBox) {
+        mediaBox.insertAdjacentElement("afterend", fmtStudio);
+      }
+      fmtStudio.classList.toggle("v49-has-media", mediaOn);
+      fmtStudio.classList.toggle("v49-fmt-open", fmtPillsOpen);
+      const activePill = fmtStudio.querySelector(".vs-fmt-pill.on")?.textContent?.trim() || "4:5 Portrait";
+      const specTxt = (document.getElementById("vsFmtRecSpec")?.textContent || "1080×1350 px").split("•")[0].trim();
+      const hdrSpan = fmtStudio.querySelector(".vs-fmt-hdr span");
+      if (hdrSpan) {
+        hdrSpan.textContent = `📐 ${hi ? "आकार" : "Format"}: ${activePill} (${specTxt} • HD) ${fmtPillsOpen ? "▴" : "▾"}`;
+      }
+      if (!fmtStudio._v49HdrWired) {
+        fmtStudio._v49HdrWired = true;
+        fmtStudio.querySelector(".vs-fmt-hdr")?.addEventListener("click", () => {
+          fmtPillsOpen = !fmtPillsOpen;
+          fmtStudio.classList.toggle("v49-fmt-open", fmtPillsOpen);
+          syncComposerDynamicState();
+        });
+        fmtStudio.querySelectorAll(".vs-fmt-pill").forEach(p => {
+          p.addEventListener("click", () => setTimeout(syncComposerDynamicState, 20));
+        });
+      }
+    }
+
+    /* 5. Highlight Active Attachment Dock Buttons */
+    const linkToggleBtn = document.getElementById("vsV49LinkBtn");
+    if (linkToggleBtn) {
+      const sp = linkToggleBtn.querySelector("span");
+      if (sp) sp.textContent = hi ? "लिंक" : "Link";
+      linkToggleBtn.classList.toggle("v49-active", linkDrawerOpen || linkOn);
+    }
+    if (linkOn && !linkDrawerOpen) {
+      linkDrawerOpen = true;
+      document.getElementById("vsV49LinkDrawer")?.classList.add("open");
+    }
+    document.getElementById("vsPickMusicBtn")?.classList.toggle("v49-active", songOn);
+    document.getElementById("vsTogglePollBtn")?.classList.toggle("v49-active", pollOn);
+    const cibBtns = sheet.querySelectorAll(".vs-comp-icon-grid .vs-cibtn");
+    const isVid = Boolean(document.querySelector("#vsMediaPrevBox video, #vsMediaPrevBox iframe"));
+    const isImg = Boolean(document.querySelector("#vsMediaPrevBox img"));
+    if (cibBtns[0]) cibBtns[0].classList.toggle("v49-active", isImg);
+    if (cibBtns[1]) cibBtns[1].classList.toggle("v49-active", isVid);
+  }
+
+  /* ---------------- Auto-Save & Restore Local Text Drafts ---------------- */
+  function saveDraftDebounced() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      const titleTxt = document.getElementById("vsCompTitle")?.textContent || "";
+      if (/Edit|संपादित/i.test(titleTxt)) return;
+      const txt = (document.getElementById("vsCompText")?.value || "");
+      const link = (document.getElementById("vsVidLinkInp")?.value || "").trim();
+      const badge = document.getElementById("vsV49DraftBadge");
+      if (!txt.trim() && !link) {
+        try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+        badge?.classList.remove("show");
+        return;
+      }
+      const payload = {
+        text: txt,
+        link: link,
+        topic: document.getElementById("vsCompTopic")?.value || "yield",
+        crop: document.getElementById("vsCompCrop")?.value || "",
+        intent: document.getElementById("vsCompIntent")?.value || "hack",
+        ts: Date.now()
+      };
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(payload)); } catch (e) {}
+      if (badge) {
+        badge.classList.add("show");
+        const lbl = document.getElementById("vsV49DraftTxt");
+        if (lbl) lbl.textContent = isHi() ? "✓ ड्राफ़्ट सेव" : "✓ Draft saved";
+      }
+    }, 320);
+  }
+
+  function restoreDraftIfEmpty() {
+    const titleTxt = document.getElementById("vsCompTitle")?.textContent || "";
+    if (/Edit|संपादित/i.test(titleTxt)) return;
+    const ta = document.getElementById("vsCompText");
+    if (!ta || ta.value.trim().length > 0 || hasMediaAttached() || hasPollOpen()) return;
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      if (!d || (!d.text && !d.link)) return;
+      ta.value = d.text || "";
+      if (d.topic && document.getElementById("vsCompTopic")) document.getElementById("vsCompTopic").value = d.topic;
+      if (d.crop != null && document.getElementById("vsCompCrop")) document.getElementById("vsCompCrop").value = d.crop;
+      if (d.intent) {
+        document.querySelector(`#vsIntentChipsBar [data-ipick="${d.intent}"]`)?.click();
+      }
+      if (d.link && document.getElementById("vsVidLinkInp")) {
+        document.getElementById("vsVidLinkInp").value = d.link;
+        linkDrawerOpen = true;
+        document.getElementById("vsV49LinkDrawer")?.classList.add("open");
+      }
+      autoGrowTextarea(ta);
+      const badge = document.getElementById("vsV49DraftBadge");
+      const lbl = document.getElementById("vsV49DraftTxt");
+      if (badge && lbl) {
+        lbl.textContent = isHi() ? "📝 ड्राफ़्ट वापस आया" : "📝 Draft restored";
+        badge.classList.add("show");
+      }
+    } catch (e) {}
+  }
+
+  function clearSavedDraft(clearInputs) {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    document.getElementById("vsV49DraftBadge")?.classList.remove("show");
+    if (clearInputs) {
+      const ta = document.getElementById("vsCompText");
+      const lnk = document.getElementById("vsVidLinkInp");
+      if (ta) { ta.value = ""; autoGrowTextarea(ta); ta.focus(); }
+      if (lnk) lnk.value = "";
+      syncComposerDynamicState();
+    }
+  }
+  window._fpClearComposerDraftV49 = () => clearSavedDraft(false);
+
+  function insertAtCursor(ta, snippet) {
+    if (!ta) return;
+    const st = ta.selectionStart != null ? ta.selectionStart : ta.value.length;
+    const en = ta.selectionEnd != null ? ta.selectionEnd : ta.value.length;
+    const before = ta.value.slice(0, st);
+    const pad = (before.length > 0 && !/\s$/.test(before) && (snippet.startsWith("@") || snippet.startsWith("#"))) ? " " : "";
+    const ins = pad + snippet;
+    ta.value = before + ins + ta.value.slice(en);
+    const nextPos = st + ins.length;
+    ta.focus();
+    ta.setSelectionRange(nextPos, nextPos);
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    requestAnimationFrame(() => {
+      ta.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true }));
+    });
+  }
+
+  function renderQuickPopover() {
+    const pop = document.getElementById("vsV49QuickPop");
+    const ta  = document.getElementById("vsCompText");
+    if (!pop) return;
+    document.getElementById("vsV49TagBtn")?.classList.toggle("on", quickPopMode === "tags");
+    document.getElementById("vsV49EmojiBtn")?.classList.toggle("on", quickPopMode === "emoji");
+
+    if (!quickPopMode) {
+      pop.classList.remove("open");
+      pop.innerHTML = "";
+      return;
+    }
+    const list = quickPopMode === "tags" ? QUICK_TAGS : QUICK_EMOJIS;
+    pop.classList.add("open");
+    pop.innerHTML = list.map(item =>
+      `<button type="button" class="vs-v49-qitem" data-v49-ins="${esc(item)}">${esc(item)}</button>`
+    ).join("");
+    pop.querySelectorAll("[data-v49-ins]").forEach(b => {
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        const val = b.getAttribute("data-v49-ins") || "";
+        insertAtCursor(ta, quickPopMode === "tags" ? (val + " ") : val);
+      });
+    });
+  }
+
+  /* ---------------- Restructure Existing #vsComposeSheet Once (Zero Listener Loss!) ---------------- */
+  function upgradeComposeSheetDOM() {
+    const sheetModal = document.getElementById("vsComposeSheet");
+    const box = sheetModal?.querySelector(".sheet");
+    const ta = document.getElementById("vsCompText");
+    if (!sheetModal || !box || !ta || sheetModal.classList.contains("vs-v49-ready")) return;
+
+    sheetModal.classList.add("vs-v49-ready");
+
+    /* 1. Enhance Header with Auto-Saved Draft Pill */
+    const hdr = box.querySelector(".sheet-hdr");
+    const titleEl = document.getElementById("vsCompTitle");
+    if (hdr && titleEl) {
+      const wrap = document.createElement("div");
+      wrap.className = "vs-v49-hdr-wrap";
+      hdr.insertBefore(wrap, titleEl);
+      wrap.appendChild(titleEl);
+      wrap.insertAdjacentHTML("beforeend", `
+        <span class="vs-v49-draft-badge" id="vsV49DraftBadge">
+          <span id="vsV49DraftTxt">✓ Draft saved</span>
+          <button type="button" class="vs-v49-draft-clr" id="vsV49DraftClrBtn">Clear</button>
+        </span>
+      `);
+      document.getElementById("vsV49DraftClrBtn")?.addEventListener("click", () => clearSavedDraft(true));
+    }
+
+    /* 2. Author Identity Row + 1-Tap Crop/Topic Summary Pill & Collapsible Drawer */
+    const intentBar = document.getElementById("vsIntentChipsBar");
+    const formGrid = document.getElementById("vsCompTopic")?.closest(".form-grid");
+    const cropSelEl = document.getElementById("vsCompCrop");
+    const topicSelEl = document.getElementById("vsCompTopic");
+
+    if (cropSelEl && cropSelEl.parentElement && !document.getElementById("vsV49LblCrop")) {
+      const l1 = document.createElement("label");
+      l1.id = "vsV49LblCrop";
+      l1.className = "vs-v49-flbl";
+      l1.textContent = "🌱 Crop Focus";
+      cropSelEl.parentElement.insertBefore(l1, cropSelEl);
+    }
+    if (topicSelEl && topicSelEl.parentElement && !document.getElementById("vsV49LblTopic")) {
+      const l2 = document.createElement("label");
+      l2.id = "vsV49LblTopic";
+      l2.className = "vs-v49-flbl";
+      l2.textContent = "📂 Topic";
+      topicSelEl.parentElement.insertBefore(l2, topicSelEl);
+    }
+    /* Put Crop first and Topic second inside drawer to match 'All Crops · Yield & Soil' pill */
+    if (formGrid && cropSelEl && topicSelEl && cropSelEl.parentElement !== topicSelEl.parentElement) {
+      formGrid.insertBefore(cropSelEl.parentElement, topicSelEl.parentElement);
+    }
+
+    const authorBar = document.createElement("div");
+    authorBar.className = "vs-v49-author-bar";
+    authorBar.innerHTML = `
+      <div class="vs-v49-user">
+        <img id="vsV49UserAv" src="./icon-192.png" alt="">
+        <div class="vs-v49-utxt">
+          <strong id="vsV49UserName">Community Member</strong>
+          <small id="vsV49UserHandle">@member</small>
+        </div>
+      </div>
+      <button type="button" class="vs-v49-ctx-btn" id="vsV49CtxBtn">
+        <span id="vsV49CtxText">🌱 All Crops · 🌾 Yield &amp; Soil</span>
+        <span id="vsV49CtxCaret">▾</span>
+      </button>
+    `;
+
+    const ctxDrawer = document.createElement("div");
+    ctxDrawer.className = "vs-v49-ctx-drawer";
+    ctxDrawer.id = "vsV49CtxDrawer";
+
+    if (intentBar) {
+      box.insertBefore(authorBar, intentBar);
+      box.insertBefore(ctxDrawer, intentBar);
+    }
+    if (formGrid) {
+      ctxDrawer.appendChild(formGrid);
+    }
+
+    document.getElementById("vsV49CtxBtn")?.addEventListener("click", () => {
+      ctxDrawerOpen = !ctxDrawerOpen;
+      ctxDrawer.classList.toggle("open", ctxDrawerOpen);
+      document.getElementById("vsV49CtxBtn")?.classList.toggle("open", ctxDrawerOpen);
+      const caret = document.getElementById("vsV49CtxCaret");
+      if (caret) caret.textContent = ctxDrawerOpen ? "▴" : "▾";
+    });
+    cropSelEl?.addEventListener("change", () => { syncComposerDynamicState(); saveDraftDebounced(); });
+    topicSelEl?.addEventListener("change", () => { syncComposerDynamicState(); saveDraftDebounced(); });
+    intentBar?.addEventListener("click", () => setTimeout(() => { syncComposerDynamicState(); saveDraftDebounced(); }, 15));
+
+    /* 3. Wrap #vsCompText Inside Spacious Writing Canvas (Preserves Node & @mention Listeners!) */
+    const editorCard = document.createElement("div");
+    editorCard.className = "vs-v49-editor-card";
+    editorCard.id = "vsV49EditorCard";
+    ta.parentNode.insertBefore(editorCard, ta);
+    editorCard.appendChild(ta);
+
+    editorCard.insertAdjacentHTML("beforeend", `
+      <div class="vs-v49-ed-foot">
+        <div class="vs-v49-ed-tools">
+          <button type="button" class="vs-v49-hbtn" id="vsV49MentionBtn">@ Mention</button>
+          <button type="button" class="vs-v49-hbtn" id="vsV49TagBtn"># Tag</button>
+          <button type="button" class="vs-v49-hbtn" id="vsV49EmojiBtn">😊 Emoji</button>
+          <button type="button" class="vs-v49-hbtn" id="vsV49IdeasBtn" style="display:none">✨ Ideas</button>
+        </div>
+        <span class="vs-v49-char" id="vsV49CharCnt">0 / 1800</span>
+      </div>
+      <div class="vs-v49-qpop" id="vsV49QuickPop"></div>
+    `);
+
+    /* stopPropagation prevents document click handler from dismissing #vsMentionPop! */
+    document.getElementById("vsV49MentionBtn")?.addEventListener("click", e => {
+      e.stopPropagation();
+      quickPopMode = "";
+      renderQuickPopover();
+      insertAtCursor(ta, "@");
+    });
+    document.getElementById("vsV49TagBtn")?.addEventListener("click", e => {
+      e.stopPropagation();
+      quickPopMode = (quickPopMode === "tags") ? "" : "tags";
+      renderQuickPopover();
+    });
+    document.getElementById("vsV49EmojiBtn")?.addEventListener("click", e => {
+      e.stopPropagation();
+      quickPopMode = (quickPopMode === "emoji") ? "" : "emoji";
+      renderQuickPopover();
+    });
+    document.getElementById("vsV49IdeasBtn")?.addEventListener("click", e => {
+      e.stopPropagation();
+      ideasForcedOn = !ideasForcedOn;
+      syncComposerDynamicState();
+    });
+
+    ta.addEventListener("input", () => {
+      autoGrowTextarea(ta);
+      syncComposerDynamicState();
+      saveDraftDebounced();
+    });
+
+    /* Ctrl/Cmd + Enter Quick Publish + Clipboard Screenshot Paste */
+    ta.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("vsPublishBtn")?.click();
+      }
+    });
+    ta.addEventListener("paste", e => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf("image/") === 0) {
+          const f = items[i].getAsFile();
+          const picInp = document.getElementById("vsPicInp");
+          if (f && picInp && typeof DataTransfer !== "undefined") {
+            e.preventDefault();
+            const dt = new DataTransfer();
+            dt.items.add(f);
+            picInp.files = dt.files;
+            picInp.dispatchEvent(new Event("change", { bubbles: true }));
+            return;
+          }
+        }
+      }
+    });
+
+    /* Desktop Drag-and-Drop Photo / Video onto Editor Card */
+    editorCard.addEventListener("dragover", e => { e.preventDefault(); editorCard.classList.add("dragover"); });
+    editorCard.addEventListener("dragleave", e => {
+      if (!editorCard.contains(e.relatedTarget)) editorCard.classList.remove("dragover");
+    });
+    editorCard.addEventListener("drop", e => {
+      e.preventDefault();
+      editorCard.classList.remove("dragover");
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f || typeof DataTransfer === "undefined") return;
+      const isVid = String(f.type || "").startsWith("video/");
+      const targetInp = document.getElementById(isVid ? "vsVidInp" : "vsPicInp");
+      if (targetInp) {
+        const dt = new DataTransfer();
+        dt.items.add(f);
+        targetInp.files = dt.files;
+        targetInp.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+
+    /* 4. Tuck #vsVidLinkInp Into Collapsible Drawer + Add 6th '🔗 Link' Dock Button */
+    const iconGrid = box.querySelector(".vs-comp-icon-grid");
+    const vidLinkInp = document.getElementById("vsVidLinkInp");
+    if (iconGrid && vidLinkInp) {
+      const linkDrawer = document.createElement("div");
+      linkDrawer.className = "vs-v49-link-drawer";
+      linkDrawer.id = "vsV49LinkDrawer";
+      linkDrawer.innerHTML = `<span>🔗</span>`;
+      iconGrid.insertAdjacentElement("beforebegin", linkDrawer);
+      linkDrawer.appendChild(vidLinkInp);
+      linkDrawer.insertAdjacentHTML("beforeend", `<button type="button" class="vs-v49-link-x" id="vsV49ClrLinkBtn" title="Clear link">✕</button>`);
+
+      const linkBtn = document.createElement("button");
+      linkBtn.type = "button";
+      linkBtn.className = "vs-cibtn";
+      linkBtn.id = "vsV49LinkBtn";
+      linkBtn.innerHTML = `🔗 <span>${isHi() ? "लिंक" : "Link"}</span>`;
+      iconGrid.appendChild(linkBtn);
+
+      linkBtn.addEventListener("click", () => {
+        linkDrawerOpen = !linkDrawerOpen;
+        linkDrawer.classList.toggle("open", linkDrawerOpen);
+        syncComposerDynamicState();
+        if (linkDrawerOpen) vidLinkInp.focus();
+      });
+      document.getElementById("vsV49ClrLinkBtn")?.addEventListener("click", () => {
+        vidLinkInp.value = "";
+        linkDrawerOpen = false;
+        linkDrawer.classList.remove("open");
+        syncComposerDynamicState();
+        saveDraftDebounced();
+      });
+      vidLinkInp.addEventListener("input", () => { syncComposerDynamicState(); saveDraftDebounced(); });
+    }
+
+    /* 5. Scoped rAF Observer on #vsComposeSheet for Progressive Disclosure Transitions */
+    let raf = 0;
+    let wasOpen = false;
+    new MutationObserver(() => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const isOpen = sheetModal.classList.contains("open");
+        if (isOpen && !wasOpen) {
+          ctxDrawerOpen = false;
+          fmtPillsOpen = false;
+          ideasForcedOn = false;
+          quickPopMode = "";
+          document.getElementById("vsV49CtxDrawer")?.classList.remove("open");
+          document.getElementById("vsV49CtxBtn")?.classList.remove("open");
+          const caret = document.getElementById("vsV49CtxCaret");
+          if (caret) caret.textContent = "▾";
+          const lnkVal = (document.getElementById("vsVidLinkInp")?.value || "").trim();
+          linkDrawerOpen = lnkVal.length > 0;
+          document.getElementById("vsV49LinkDrawer")?.classList.toggle("open", linkDrawerOpen);
+          renderQuickPopover();
+          restoreDraftIfEmpty();
+          autoGrowTextarea(ta);
+        }
+        wasOpen = isOpen;
+        if (isOpen) syncComposerDynamicState();
+      });
+    }).observe(sheetModal, {
+      attributes: true, attributeFilter: ["class", "style"],
+      childList: true, subtree: true
+    });
+
+    syncComposerDynamicState();
+  }
+
+  function bootV49() {
+    upgradeComposeSheetDOM();
+    setTimeout(upgradeComposeSheetDOM, 350);
+    document.addEventListener("click", () => {
+      const el = document.getElementById("vsComposeSheet");
+      if (el && !el.classList.contains("vs-v49-ready")) {
+        upgradeComposeSheetDOM();
+      }
+    }, { capture: true, passive: true });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV49, 190));
+  else setTimeout(bootV49, 190);
 })();

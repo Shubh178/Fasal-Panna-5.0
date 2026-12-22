@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-22-v52.0";
+const ASSET_VERSION = "2026-12-22-v53.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -1588,8 +1588,10 @@ function formatCoordsShort(lat, lon){
 function getGeoStampLine(distObj){
   if(!geoState.stampShares) return "";
   if((geoState.source === "gps" || geoState.source === "sim") && typeof geoState.lat === "number"){
-    const loc = geoState.locality ? `${geoState.locality}, ` : "";
-    const dName = distObj ? `${distObj.en}, ${stateCode}` : `${geoState.distEn || ""}, ${stateCode}`;
+    const dEn = distObj ? distObj.en : (geoState.distEn || "");
+    const rawLoc = String(geoState.locality || "").trim();
+    const loc = (rawLoc && rawLoc.toLowerCase() !== String(dEn).trim().toLowerCase()) ? `${rawLoc}, ` : "";
+    const dName = `${dEn}, ${stateCode}`;
     return `\n📍 Geo-Tag: ${loc}${dName} (${formatCoordsShort(geoState.lat, geoState.lon)})`;
   }
   return "";
@@ -1642,7 +1644,7 @@ function populateStateBeltsAndUnits(preserveUnitVal = null){
       ? activeStatePack.landUnits
       : [{ val: 1, en: "Acre", hi: "एकड़" }, { val: 0.625, en: "Pucca Bigha", hi: "पक्का बीघा" }, { val: 2.471, en: "Hectare", hi: "हेक्टेयर" }];
     uSel.innerHTML = units.map(u =>
-      `<option value="${u.val}" data-en="${u.en}" data-hi="${u.hi}">${u.en} / ${u.hi}</option>`
+      `<option value="${u.val}" data-en="${u.en}" data-hi="${u.hi}">${lang === "hi" ? u.hi : u.en}</option>`
     ).join("");
     if(Array.from(uSel.options).some(o => o.value === prevVal)) uSel.value = prevVal;
     else uSel.selectedIndex = 0;
@@ -1931,7 +1933,9 @@ function refreshGeoSheetUI(){
   const pill = document.getElementById("geoCoordsPill");
   const dName = `${lang === "en" ? dist.en : dist.hi}, ${getActiveStateName(lang)}`;
   if(isGps){
-    const locPrefix = geoState.locality ? `${geoState.locality}, ` : "";
+    const rawLoc = String(geoState.locality || "").trim();
+    const isDupLoc = !rawLoc || rawLoc.toLowerCase() === String(dist.en || "").trim().toLowerCase() || rawLoc === String(dist.hi || "").trim();
+    const locPrefix = isDupLoc ? "" : `${rawLoc}, `;
     document.getElementById("geoSheetHeadline").textContent = lang === "en"
       ? `✓ Geo-Tagged: ${locPrefix}${dName}`
       : `✓ लोकेशन सक्रिय: ${locPrefix}${dName}`;
@@ -4235,8 +4239,14 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const bannerTitle = document.getElementById("setupProfBannerTitle");
     const bannerSub = document.getElementById("setupProfBannerSub");
     const bannerBtn = document.getElementById("setupProfBannerBtn");
+    const vsMe = (window.fpVadSambad && typeof window.fpVadSambad.getProfile === "function") ? window.fpVadSambad.getProfile() : null;
     if (bannerTitle && bannerSub && bannerBtn) {
-      if (prof && (prof.name || prof.mobile)) {
+      if (vsMe && vsMe.name) {
+        const h = window.fpVadSambad.normalizeHandle ? window.fpVadSambad.normalizeHandle(vsMe.username, vsMe.name, vsMe.uid) : (vsMe.username || "member");
+        bannerTitle.textContent = `${vsMe.verified ? "✓" : "🟢"} ${vsMe.name} (@${h})`;
+        bannerSub.textContent = `${vsMe.position || vsMe.role || "Member"} • 📍 ${vsMe.location || "India"}`;
+        bannerBtn.textContent = isHi ? "प्रोफ़ाइल →" : "Profile →";
+      } else if (prof && (prof.name || prof.mobile)) {
         bannerTitle.textContent = isHi
           ? `✓ प्रोफाइल जुड़ा है: ${prof.name || prof.mobile}`
           : `✓ Profile Active: ${prof.name || prof.mobile}`;
@@ -4826,12 +4836,14 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
   /* ---------------- 1. Reliable Bilingual Language Detection ---------------- */
   function getLang() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi" ? "hi" : "en";
+    }
     try {
       if (typeof lang !== "undefined" && (lang === "hi" || lang === "en")) return lang;
     } catch (e) {}
-    const btnTxt = (document.getElementById("langBtn")?.textContent || "").trim();
-    if (btnTxt === "EN") return "hi";
-    if (btnTxt === "हिं") return "en";
+    const curAttr = document.getElementById("langBtn")?.getAttribute("data-cur-lang");
+    if (curAttr) return curAttr === "hi" ? "hi" : "en";
     try {
       const p = JSON.parse(localStorage.getItem("fp_prefs_v12") || "{}");
       if (p.lang === "hi" || p.lang === "en") return p.lang;

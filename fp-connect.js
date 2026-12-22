@@ -15,7 +15,8 @@
   let toastTimer = null;
 
   function isHi() {
-    return (typeof lang !== "undefined" && lang === "hi") || (document.getElementById("langBtn")?.textContent?.trim() === "EN");
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") return window.fpIndicLang.getMeta().base === "hi";
+    return (typeof lang !== "undefined" && lang === "hi");
   }
 
   function esc(s) {
@@ -25,62 +26,11 @@
   }
 
   function loadNotifState() {
-    try { rtNotifs = JSON.parse(localStorage.getItem(NOTIF_STORE_KEY) || "null") || []; } catch (e) { rtNotifs = []; }
+    try {
+      const raw = JSON.parse(localStorage.getItem(NOTIF_STORE_KEY) || "null") || [];
+      rtNotifs = raw.filter(n => n && n.id && !String(n.id).startsWith("rtn_seed_") && !String(n.postId || "").startsWith("vs_seed_"));
+    } catch (e) { rtNotifs = []; }
     try { seenSigs = JSON.parse(localStorage.getItem(SEEN_SIGNATURES_KEY) || "{}") || {}; } catch (e) { seenSigs = {}; }
-
-    if (!rtNotifs.length) {
-      /* Seed rich initial peer activity notifications so user immediately experiences live engagement */
-      const peers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
-      const exp1 = peers.find(x => x.uid === "vsu_expert_arvind") || peers[0] || {};
-      const exp2 = peers.find(x => x.uid === "vsu_expert_kavita") || peers[1] || {};
-      const frm1 = peers.find(x => x.uid === "vsu_farmer_rameshwar") || peers[2] || {};
-
-      rtNotifs = [
-        {
-          id: "rtn_seed_1",
-          kind: "wave",
-          icon: "👋",
-          actorUid: frm1.uid || "vsu_farmer_rameshwar",
-          actorName: frm1.name || "Rameshwar Meena",
-          actorRole: "Farmer",
-          actorAvatar: frm1.avatar || "./icon-192.png",
-          en: "waved Namaste to connect with peers in the Rajasthan Mustard & Wheat belt.",
-          hi: "ने राजस्थान सरसों व गेहूं क्षेत्र के साथियों से जुड़ने के लिए नमस्ते भेजा।",
-          postId: "vs_seed_farmer_mustard",
-          ts: Date.now() - 4 * 60000,
-          unread: true
-        },
-        {
-          id: "rtn_seed_2",
-          kind: "poll",
-          icon: "📊",
-          actorUid: exp2.uid || "vsu_expert_kavita",
-          actorName: exp2.name || "Dr. Kavita Rathore",
-          actorRole: "Agri Expert ✓",
-          actorAvatar: exp2.avatar || "./icon-192.png",
-          en: "started a Live Rabi Frost Poll (343 votes) — tap to cast your field vote.",
-          hi: "ने लाइव रबी पाला सुरक्षा पोल शुरू किया (343 वोट) — अपना वोट दें।",
-          postId: "vs_seed_poll_kavita",
-          ts: Date.now() - 18 * 60000,
-          unread: true
-        },
-        {
-          id: "rtn_seed_3",
-          kind: "solution",
-          icon: "✓",
-          actorUid: exp1.uid || "vsu_expert_arvind",
-          actorName: exp1.name || "Dr. Arvind Shekhawat",
-          actorRole: "Agri Expert ✓",
-          actorAvatar: exp1.avatar || "./icon-192.png",
-          en: "posted a verified Wheat 21d CRI + EDTA Zinc tank-mix solution.",
-          hi: "ने गेहूं 21d CRI व EDTA जिंक टैंक-मिक्स का प्रमाणित समाधान साझा किया।",
-          postId: "vs_seed_expert_cri",
-          ts: Date.now() - 42 * 60000,
-          unread: false
-        }
-      ];
-      saveNotifState();
-    }
   }
 
   function saveNotifState() {
@@ -1026,7 +976,8 @@
   const VERTICAL_ORDER = ["vad", "news", "crop"];
 
   function isHi() {
-    return (typeof lang !== "undefined" && lang === "hi") || (document.getElementById("langBtn")?.textContent?.trim() === "EN");
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") return window.fpIndicLang.getMeta().base === "hi";
+    return (typeof lang !== "undefined" && lang === "hi");
   }
 
   function getCurrentVertical() {
@@ -1182,7 +1133,8 @@
   let activeChatPeer = null;
 
   function isHi() {
-    return (typeof lang !== "undefined" && lang === "hi") || (document.getElementById("langBtn")?.textContent?.trim() === "EN");
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") return window.fpIndicLang.getMeta().base === "hi";
+    return (typeof lang !== "undefined" && lang === "hi");
   }
 
   function esc(s) {
@@ -3510,7 +3462,7 @@
       if (wireBox) {
         let stories = [];
         try {
-          const cachedN = JSON.parse(localStorage.getItem("fp_live_news_v16_3") || localStorage.getItem("fp_live_news_v15") || "null");
+          const cachedN = JSON.parse(localStorage.getItem("fp_live_news_v16") || localStorage.getItem("fp_live_news_v16_3") || localStorage.getItem("fp_live_news_v15") || "null");
           if (cachedN && Array.isArray(cachedN.items)) stories = cachedN.items.slice(0, 3);
         } catch (e) {}
         if (!stories.length) {
@@ -15140,9 +15092,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v52.0",
+    version: "v53.0",
     getReport: () => ({
-      version: "v52.0",
+      version: "v53.0",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15193,7 +15145,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v52.0",
+      version: "v53.0",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -15427,4 +15379,990 @@ end $$;`;
     getContext: getClientContext,
     reportIncident: reportIncidentToCloud
   };
+})();
+
+/* =======================================================================
+   FASAL PANNA v53.0 — UNIFIED LANGUAGE ENGINE, REAL-TIME ACTIVITY
+   NOTIFICATION CENTER & CROSS-PLATFORM STATE SYNC (ALL 3 VERTICALS)
+   ======================================================================= */
+(function initFasalPannaV53UnifiedPlatformSync() {
+  const NOTIF_KEY_V53   = "fp_rt_notifs_v53";
+  const READ_IDS_KEY    = "fp_rt_read_ids_v53";
+  const LEGACY_NOTIF_K  = "fp_rt_notifs_v19";
+  const COMPLETE_MED_RE = /\[\[FP_MEDIA:(\{[\s\S]*?\})\]\]\s*([\s\S]*)$/;
+
+  const ROLE_LABELS = {
+    farmer:  { icon: "🌾", en: "Farmer",        hi: "किसान" },
+    expert:  { icon: "🔬", en: "Agronomist",    hi: "कृषि विशेषज्ञ" },
+    student: { icon: "🎓", en: "Agri Student",  hi: "कृषि छात्र" },
+    dealer:  { icon: "🏪", en: "Agri Supplier", hi: "कृषि विक्रेता" },
+    user:    { icon: "🌱", en: "Member",        hi: "सदस्य" }
+  };
+
+  let readMap = {};
+  let customNotifs = [];
+  let activeBellTab = "activity"; // "activity" | "weather"
+  let syncDebounce = null;
+
+  try { readMap = JSON.parse(localStorage.getItem(READ_IDS_KEY) || "{}") || {}; } catch (e) { readMap = {}; }
+  try {
+    const rawOld = JSON.parse(localStorage.getItem(NOTIF_KEY_V53) || localStorage.getItem(LEGACY_NOTIF_K) || "[]") || [];
+    customNotifs = rawOld.filter(n =>
+      n && n.id &&
+      !String(n.id).startsWith("rtn_seed_") &&
+      !String(n.postId || "").startsWith("vs_seed_")
+    ).slice(0, 40);
+    localStorage.setItem(NOTIF_KEY_V53, JSON.stringify(customNotifs));
+    localStorage.setItem(LEGACY_NOTIF_K, JSON.stringify(customNotifs));
+  } catch (e) { customNotifs = []; }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  /* ---------------- 1. Deterministic Language Truth ---------------- */
+  function getLangState() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      const m = window.fpIndicLang.getMeta();
+      if (m && m.code) {
+        return {
+          code: m.code,
+          base: m.base === "hi" ? "hi" : "en",
+          isHiBase: m.base === "hi",
+          isRegional: m.code !== "en" && m.code !== "hi",
+          meta: m
+        };
+      }
+    }
+    const l = (typeof lang !== "undefined" && lang === "hi") ? "hi" : "en";
+    return { code: l, base: l, isHiBase: l === "hi", isRegional: false, meta: { code: l, base: l } };
+  }
+
+  function syncHtmlAndCoreLangAttr() {
+    const st = getLangState();
+    document.documentElement.setAttribute("lang", st.code);
+    if (typeof lang !== "undefined" && lang !== st.base) {
+      try { lang = st.base; } catch (e) {}
+    }
+  }
+
+  function getMeProfile() {
+    const p = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    if (p && p.name) {
+      const h = window.fpVadSambad.normalizeHandle ? window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid) : (p.username || "member");
+      return Object.assign({}, p, { username: h });
+    }
+    return null;
+  }
+
+  function roleBadgeLabel(roleId, hi) {
+    const rm = ROLE_LABELS[String(roleId || "user").toLowerCase()] || ROLE_LABELS.user;
+    return `${rm.icon} ${hi ? rm.hi : rm.en}`;
+  }
+
+  function parseTsMs(raw) {
+    if (typeof raw === "number" && raw > 1000000000000) return raw;
+    const s = String(raw || "").trim();
+    if (!s) return 0;
+    const iso = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s) ? (s.replace(" ", "T") + "+05:30") : s;
+    const t = Date.parse(iso);
+    return isNaN(t) ? 0 : t;
+  }
+
+  function fmtAgo(tsMs, hi) {
+    if (!tsMs || tsMs <= 0) return hi ? "अभी" : "Recent";
+    const sec = Math.max(2, Math.round((Date.now() - tsMs) / 1000));
+    if (sec < 60) return hi ? "अभी" : "Just now";
+    const m = Math.floor(sec / 60);
+    if (m < 60) return hi ? `${m} मि॰ पहले` : `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return hi ? `${h} घं॰ पहले` : `${h}h ago`;
+    const d = Math.floor(h / 24);
+    return hi ? `${d} दिन पहले` : `${d}d ago`;
+  }
+
+  function cleanDmPreviewText(rawText, hi) {
+    const s = String(rawText || "").trim();
+    const m = s.match(COMPLETE_MED_RE);
+    if (!m) return s.replace(/^\[\[FP_REPLY:[\s\S]*?\]\]\s*/, "").slice(0, 75);
+    let meta = {};
+    try { meta = JSON.parse(m[1]); } catch (e) {}
+    const cap = String(m[2] || "").trim();
+    const kind = String(meta.kind || "").toLowerCase();
+    const prefix = kind === "image" ? (hi ? "📷 फ़ोटो" : "📷 Photo")
+      : (kind === "video" ? (hi ? "🎬 वीडियो" : "🎬 Video")
+      : (kind === "audio" ? (hi ? "🎤 वॉइस नोट" : "🎤 Voice note")
+      : (hi ? "📄 फ़ाइल" : "📄 Document")));
+    return cap ? `${prefix}: ${cap.slice(0, 55)}` : `${prefix} (${meta.name || "attachment"})`;
+  }
+
+  /* ---------------- 2. Real-Time Platform & User Activity Notification Synthesizer ---------------- */
+  function buildLiveActivityNotifications() {
+    const st = getLangState();
+    const hi = st.isHiBase;
+    const me = getMeProfile();
+    const myUid = (me && me.uid) || "";
+    const myH = (me && me.username) || "";
+    const curDist = String(document.getElementById("dist")?.value || "Jaipur").trim();
+
+    const itemsById = new Map();
+    const put = obj => {
+      if (!obj || !obj.id) return;
+      obj.unread = !readMap[obj.id];
+      if (!itemsById.has(obj.id)) itemsById.set(obj.id, obj);
+    };
+
+    /* A. Real-Time Pushed Events (Live Follows, Instant WS Events) */
+    customNotifs.forEach(n => {
+      if (!n || String(n.id).startsWith("rtn_seed_") || String(n.postId || "").startsWith("vs_seed_")) return;
+      put({
+        id: n.id,
+        kind: n.kind || "activity",
+        icon: n.icon || "⚡",
+        actorUid: n.actorUid || "",
+        actorHandle: n.actorHandle || "",
+        actorName: n.actorName || "Community Peer",
+        actorRole: n.actorRole || "",
+        actorAvatar: n.actorAvatar || "./icon-192.png",
+        body: hi ? (n.hi || n.en || "") : (n.en || n.hi || ""),
+        postId: n.postId || "",
+        ts: Number(n.ts || Date.now()),
+        priority: 2
+      });
+    });
+
+    /* B. Unread & Recent Incoming 1-on-1 Direct Messages (v47 Messenger) */
+    const dms = (window._fpPeerHubApi && window._fpPeerHubApi.getDms) ? window._fpPeerHubApi.getDms() : [];
+    dms.forEach(m => {
+      if (!m || !m.id || m.id === "dm_welcome_1") return;
+      const fH = String(m.fromHandle || "").toLowerCase().replace(/^@/, "");
+      const tH = String(m.toHandle || "").toLowerCase().replace(/^@/, "");
+      const toMe = Boolean(me && ((myH && tH === myH) || (myUid && m.toUid === myUid)) && fH !== myH);
+      if (!toMe) return;
+      const ts = parseTsMs(m.createdAt) || Date.now();
+      if (m.seenAt) readMap["dm_" + m.id] = 1;
+      put({
+        id: "dm_" + m.id,
+        kind: "dm",
+        icon: "✉️",
+        actorUid: m.fromUid || fH,
+        actorHandle: fH,
+        actorName: m.fromName || ("@" + fH),
+        actorRole: hi ? "निजी संदेश" : "Direct Message",
+        actorAvatar: m.fromAvatar || "./icon-192.png",
+        body: hi
+          ? `ने आपको संदेश भेजा: "${cleanDmPreviewText(m.text, true)}"`
+          : `sent you a direct message: "${cleanDmPreviewText(m.text, false)}"`,
+        ts: ts,
+        priority: 3
+      });
+    });
+
+    /* C. Cloud Followers Graph (fp_social_follows / localStorage fp_social_graph_v50) */
+    if (myH) {
+      try {
+        const edges = JSON.parse(localStorage.getItem("fp_social_graph_v50") || "{}") || {};
+        Object.values(edges).forEach(e => {
+          if (!e || e.targetHandle !== myH || e.followerHandle === myH) return;
+          const id = `fol_${e.followerHandle}_${myH}`;
+          put({
+            id: id,
+            kind: "follow",
+            icon: "🤝",
+            actorUid: e.followerUid || e.followerHandle,
+            actorHandle: e.followerHandle,
+            actorName: e.followerName || ("@" + e.followerHandle),
+            actorRole: roleBadgeLabel(e.followerRole || "farmer", hi),
+            actorAvatar: e.followerAvatar || "./icon-192.png",
+            body: hi
+              ? "अब फ़सल पन्ना समुदाय पर आपसे जुड़ गए हैं (Followed you)।"
+              : "started following you on Fasal Panna Community.",
+            ts: Number(e.ts || Date.now()),
+            priority: 3
+          });
+        });
+      } catch (e) {}
+    }
+
+    /* D. Real Community Posts, Replies on YOUR Posts, Helpful Engagement & Peer Posts */
+    const allPosts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+    const livePosts = allPosts.filter(p => p && p.id && !String(p.id).startsWith("vs_seed_"));
+
+    livePosts.forEach(p => {
+      const pH = (window.fpVadSambad?.normalizeHandle) ? window.fpVadSambad.normalizeHandle(p.username, p.authorName, p.uid) : (p.username || "");
+      const isMine = Boolean(me && ((myH && pH === myH) || (myUid && p.uid === myUid)));
+      const pTxt = (p.text && typeof p.text === "object") ? (hi ? (p.text.hi || p.text.en) : (p.text.en || p.text.hi)) : String(p.text || "");
+      const pTs = parseTsMs(p.updatedAt || p.createdAt) || Date.now();
+
+      if (isMine) {
+        (p.comments || []).forEach(c => {
+          if (!c || !c.id || String(c.id).startsWith("vsc_seed_")) return;
+          const cH = (window.fpVadSambad?.normalizeHandle) ? window.fpVadSambad.normalizeHandle(c.username, c.authorName, c.uid) : (c.username || "");
+          if ((myH && cH === myH) || (myUid && c.uid === myUid)) return;
+          put({
+            id: "myrep_" + c.id,
+            kind: c.isSolution ? "solution" : "reply",
+            icon: c.isSolution ? "✅" : "💬",
+            actorUid: c.uid || cH,
+            actorHandle: cH,
+            actorName: c.authorName || ("@" + cH),
+            actorRole: roleBadgeLabel(c.role, hi),
+            actorAvatar: c.authorAvatar || "./icon-192.png",
+            body: c.isSolution
+              ? (hi ? `ने आपकी पोस्ट पर प्रमाणित समाधान दिया: "${String(c.text || "").slice(0, 68)}"` : `shared a verified solution on your post: "${String(c.text || "").slice(0, 68)}"`)
+              : (hi ? `ने आपकी पोस्ट पर जवाब दिया: "${String(c.text || "").slice(0, 68)}"` : `replied to your post: "${String(c.text || "").slice(0, 68)}"`),
+            postId: p.id,
+            ts: parseTsMs(c.createdAt) || pTs,
+            priority: 4
+          });
+        });
+
+        const likes = Number(p.likes || 0);
+        const views = Number(p.impressions || 0);
+        if (likes > 0 || views >= 5) {
+          const id = `mypulse_${p.id}_${likes}`;
+          readMap[id] = readMap[id] || (likes === 0 ? 1 : 0);
+          put({
+            id: id,
+            kind: "own_impact",
+            icon: likes > 0 ? "❤️" : "📈",
+            actorUid: myUid,
+            actorHandle: myH,
+            actorName: hi ? "आपकी पोस्ट गतिविधि" : "Your Post Activity",
+            actorRole: p.cropTag ? `🌱 ${p.cropTag}` : (hi ? "लाइव" : "Live"),
+            actorAvatar: (me && me.avatar) || "./icon-192.png",
+            body: hi
+              ? `"${pTxt.slice(0, 46)}${pTxt.length > 46 ? "…" : ""}" को ${views} व्यूज़${likes > 0 ? ` व ${likes} उपयोगी लाइक्स` : ""} मिले हैं।`
+              : `"${pTxt.slice(0, 46)}${pTxt.length > 46 ? "…" : ""}" reached ${views} views${likes > 0 ? ` and ${likes} helpful likes` : ""}.`,
+            postId: p.id,
+            ts: pTs,
+            priority: 1
+          });
+        }
+      } else {
+        const isFollowed = window._fpIsFollowedConn ? window._fpIsFollowedConn(p.uid || pH) : false;
+        const sameDist = curDist && String(p.location || "").toLowerCase().includes(curDist.toLowerCase());
+        const kindNounEn = p.mediaType === "video" ? "Reel" : (p.poll ? "Live Poll" : (p.intent === "advice" ? "field question" : "field post"));
+        const kindNounHi = p.mediaType === "video" ? "रील" : (p.poll ? "लाइव पोल" : (p.intent === "advice" ? "फ़सल सवाल" : "पोस्ट"));
+        put({
+          id: "livep_" + p.id,
+          kind: p.intent === "advice" ? "question" : "post",
+          icon: p.mediaType === "video" ? "🎬" : (p.poll ? "📊" : (p.intent === "advice" ? "❓" : "✍️")),
+          actorUid: p.uid || pH,
+          actorHandle: pH,
+          actorName: p.authorName || ("@" + pH),
+          actorRole: roleBadgeLabel(p.role, hi) + (sameDist ? (hi ? " • नज़दीक" : " • Nearby") : ""),
+          actorAvatar: p.authorAvatar || "./icon-192.png",
+          body: hi
+            ? `ने नई ${kindNounHi} साझा की: "${pTxt.slice(0, 68)}${pTxt.length > 68 ? "…" : ""}"`
+            : `shared a new ${kindNounEn}: "${pTxt.slice(0, 68)}${pTxt.length > 68 ? "…" : ""}"`,
+          postId: p.id,
+          ts: pTs,
+          priority: (isFollowed || sameDist) ? 2 : 1
+        });
+
+        if (myH) {
+          (p.comments || []).forEach(c => {
+            if (!c || !c.id || !String(c.text || "").toLowerCase().includes("@" + myH)) return;
+            const cH = (window.fpVadSambad?.normalizeHandle) ? window.fpVadSambad.normalizeHandle(c.username, c.authorName, c.uid) : "";
+            if (cH === myH) return;
+            put({
+              id: "ment_" + c.id,
+              kind: "mention",
+              icon: "@",
+              actorUid: c.uid || cH,
+              actorHandle: cH,
+              actorName: c.authorName || ("@" + cH),
+              actorRole: roleBadgeLabel(c.role, hi),
+              actorAvatar: c.authorAvatar || "./icon-192.png",
+              body: hi
+                ? `ने चर्चा में आपको टैग किया: "${String(c.text || "").slice(0, 68)}"`
+                : `mentioned you in a discussion: "${String(c.text || "").slice(0, 68)}"`,
+              postId: p.id,
+              ts: parseTsMs(c.createdAt) || pTs,
+              priority: 4
+            });
+          });
+        }
+      }
+    });
+
+    /* E. Incoming Live Peer Waves */
+    (window._vsRemoteWaves || []).forEach(w => {
+      if (!w || !w.id) return;
+      if (myUid && w.fromUid === myUid) return;
+      if (w.toUid && myUid && w.toUid !== myUid) return;
+      put({
+        id: "wave_" + w.id,
+        kind: "wave",
+        icon: "👋",
+        actorUid: w.fromUid,
+        actorHandle: "",
+        actorName: w.fromName || "Community Peer",
+        actorRole: roleBadgeLabel(w.fromRole, hi),
+        actorAvatar: w.fromAvatar || "./icon-192.png",
+        body: hi
+          ? `ने जुड़ने के लिए नमस्ते भेजा: "${w.note || "आइए संवाद करें!"}"`
+          : `waved Namaste to connect: "${w.note || "Let's connect!"}"`,
+        ts: parseTsMs(w.ts) || Date.now(),
+        priority: 3
+      });
+    });
+
+    /* F. Active Regional Alerts Matching User's State & District */
+    try {
+      const gb = JSON.parse(localStorage.getItem("fp_growth_bundle_v44") || "null");
+      const curSt = (typeof stateCode !== "undefined" && stateCode) ? String(stateCode).toUpperCase() : "RJ";
+      (gb?.regionalAlerts || []).forEach(a => {
+        if (!a || !a.id) return;
+        const stOk = !a.targetState || a.targetState === "ALL" || a.targetState === curSt;
+        const distOk = !a.targetDistricts || a.targetDistricts.toUpperCase() === "ALL" || a.targetDistricts.toLowerCase().includes(curDist.toLowerCase());
+        if (!stOk || !distOk) return;
+        put({
+          id: "alrt_" + a.id,
+          kind: "regional_alert",
+          icon: a.severity === "critical" ? "🚨" : "⚠️",
+          actorUid: "",
+          actorHandle: "",
+          actorName: hi ? (a.titleHi || a.titleEn) : (a.titleEn || a.titleHi),
+          actorRole: `${curDist}, ${curSt}`,
+          actorAvatar: "./icon-192.png",
+          body: hi ? (a.msgHi || a.msgEn || "") : (a.msgEn || a.msgHi || ""),
+          ctaTarget: a.ctaTarget || "",
+          ts: parseTsMs(a.updatedAt) || Date.now(),
+          priority: 5
+        });
+      });
+    } catch (e) {}
+
+    return Array.from(itemsById.values()).sort((a, b) => {
+      if (a.unread !== b.unread) return a.unread ? -1 : 1;
+      return (b.ts - a.ts) || (b.priority - a.priority);
+    }).slice(0, 35);
+  }
+
+  function persistReadMap() {
+    try { localStorage.setItem(READ_IDS_KEY, JSON.stringify(readMap)); } catch (e) {}
+  }
+
+  function syncBellBadgeCount() {
+    const list = buildLiveActivityNotifications();
+    const unread = list.filter(x => x.unread).length;
+    const badge = document.getElementById("notifUnreadBadge");
+    if (badge) {
+      badge.textContent = unread > 9 ? "9+" : String(unread);
+      badge.classList.toggle("show", unread > 0);
+    }
+    return list;
+  }
+
+  function renderUnifiedBellModalV53() {
+    const sheet = document.getElementById("rtNotifSheet");
+    if (!sheet) return;
+    const st = getLangState();
+    const hi = st.isHiBase;
+    const list = syncBellBadgeCount();
+
+    const hdrH3 = sheet.querySelector(".sheet-hdr h3");
+    if (hdrH3) hdrH3.textContent = hi ? "🔔 लाइव गतिविधि व खेत अलर्ट" : "🔔 Live Activity & Field Alerts";
+
+    const tabAct = document.getElementById("rtTabActBtn");
+    const tabWx  = document.getElementById("rtTabWxBtn");
+    if (tabAct) {
+      const uCnt = list.filter(x => x.unread).length;
+      tabAct.textContent = hi
+        ? `⚡ समुदाय गतिविधि${uCnt ? ` (${uCnt})` : ""}`
+        : `⚡ Live Activity${uCnt ? ` (${uCnt})` : ""}`;
+      tabAct.classList.toggle("on", activeBellTab === "activity");
+    }
+    if (tabWx) {
+      tabWx.textContent = hi ? "🌦️ मौसम व मंडी वॉच" : "🌦️ Field & Mandi Watch";
+      tabWx.classList.toggle("on", activeBellTab === "weather");
+    }
+
+    const toolbarSpan = sheet.querySelector("#rtPaneActivity .rt-toolbar span");
+    if (toolbarSpan) {
+      toolbarSpan.textContent = hi ? "🟢 आपकी पोस्ट, संदेश व क्षेत्र से लाइव सिंक" : "🟢 Synced with your posts, DMs, followers & district";
+    }
+    const markBtn = document.getElementById("rtMarkAllReadBtn");
+    if (markBtn) {
+      markBtn.textContent = hi ? "✓ सभी पढ़ा हुआ मार्क करें" : "✓ Mark all read";
+      markBtn.onclick = e => {
+        e.stopImmediatePropagation();
+        list.forEach(item => { readMap[item.id] = 1; });
+        persistReadMap();
+        renderUnifiedBellModalV53();
+      };
+    }
+
+    const paneAct = document.getElementById("rtPaneActivity");
+    const paneWx  = document.getElementById("rtPaneWeather");
+    if (paneAct) paneAct.style.display = activeBellTab === "activity" ? "block" : "none";
+    if (paneWx)  paneWx.style.display  = activeBellTab === "weather" ? "block" : "none";
+
+    if (activeBellTab === "weather") {
+      if (typeof refreshSeasonalPopupUI === "function") refreshSeasonalPopupUI();
+      const curDist = document.getElementById("dist")?.value || "Jaipur";
+      const curSt   = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
+      const mandiQuote = document.getElementById("mandiTickerTxt")?.textContent || `${curDist} • APMC Mandi`;
+      const mandiDelta = document.getElementById("mandiTickerDelta")?.textContent || "";
+      const wxQuote    = document.getElementById("wxStripTxt")?.textContent?.replace("›", "").trim() || "Spray Weather";
+      const advTitle   = document.getElementById("npAlertTitle")?.textContent || (hi ? "क्षेत्रीय फ़सल व मौसम सलाह" : "Regional Crop & Weather Advisory");
+      const advDesc    = document.getElementById("npAlertDesc")?.innerHTML || "";
+
+      const wxHost = document.getElementById("rtWeatherHost");
+      if (wxHost) {
+        wxHost.innerHTML = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px">
+            <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:13px;padding:10px;cursor:pointer" id="v53BellOpenMandi">
+              <div style="font-size:.63rem;font-weight:850;color:#047857;text-transform:uppercase">${hi ? "मंडी भाव व MSP" : "LIVE APMC MANDI"}</div>
+              <div style="font-size:.82rem;font-weight:900;color:#064e3b;margin-top:3px">${esc(mandiQuote)}</div>
+              <div style="font-size:.7rem;font-weight:800;color:#059669;margin-top:2px">${esc(mandiDelta)} →</div>
+            </div>
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:13px;padding:10px;cursor:pointer" id="v53BellOpenWx">
+              <div style="font-size:.63rem;font-weight:850;color:#1d4ed8;text-transform:uppercase">${hi ? "7-दिन स्प्रे मौसम" : "7-DAY SPRAY WINDOW"}</div>
+              <div style="font-size:.82rem;font-weight:900;color:#1e3a8a;margin-top:3px">${esc(wxQuote)}</div>
+              <div style="font-size:.7rem;font-weight:800;color:#2563eb;margin-top:2px">📍 ${esc(curDist)}, ${esc(curSt)} →</div>
+            </div>
+          </div>
+          <div style="background:linear-gradient(135deg,#072217,#064e3b);color:#fff;border-radius:15px;padding:13px;margin-bottom:9px">
+            <div style="font-size:.66rem;font-weight:850;color:#6ee7b7;margin-bottom:4px">📍 ${esc(curDist)}, ${esc(curSt)}</div>
+            <div style="font-size:.9rem;font-weight:850;margin-bottom:6px">${esc(advTitle)}</div>
+            <div style="font-size:.78rem;line-height:1.48;color:#e2e8f0">${advDesc}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+            <button type="button" class="dbtn" id="v53WxTab0">🌫️ ${hi ? "कीट अलर्ट" : "Pest Watch"}</button>
+            <button type="button" class="dbtn" id="v53WxTab1">🌧️ ${hi ? "स्प्रे मौसम" : "Spray Window"}</button>
+            <button type="button" class="dbtn" id="v53WxTab2">📈 ${hi ? "मंडी व MSP" : "Mandi & MSP"}</button>
+          </div>
+        `;
+        document.getElementById("v53BellOpenMandi")?.addEventListener("click", () => { sheet.classList.remove("open"); if (typeof openSheet === "function") openSheet("mandiSheet"); });
+        document.getElementById("v53BellOpenWx")?.addEventListener("click", () => { sheet.classList.remove("open"); if (typeof openSheet === "function") openSheet("weatherSheet"); });
+        [0, 1, 2].forEach(idx => {
+          document.getElementById("v53WxTab" + idx)?.addEventListener("click", () => {
+            if (typeof switchNotifTab === "function") switchNotifTab(idx);
+            renderUnifiedBellModalV53();
+          });
+        });
+      }
+      if (st.isRegional && window.fpIndicLang?.refreshNow) window.fpIndicLang.refreshNow(25);
+      return;
+    }
+
+    const listEl = document.getElementById("rtNotifList");
+    if (!listEl) return;
+
+    if (!list.length) {
+      listEl.innerHTML = `
+        <div style="padding:22px 14px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:14px">
+          <div style="font-size:1.35rem;margin-bottom:6px">🌱</div>
+          <div style="font-size:.83rem;font-weight:850;color:#0f172a">${hi ? "अभी कोई नई गतिविधि नहीं है" : "You're all caught up!"}</div>
+          <div style="font-size:.74rem;color:#64748b;margin:4px 0 10px">${hi ? "जब साथी आपकी पोस्ट पर जवाब देंगे, जुड़ेंगे या संदेश भेजेंगे, तो वे तुरंत यहां दिखेंगे।" : "Replies on your posts, new followers, direct messages, and district alerts appear here in real time."}</div>
+          <button type="button" class="dbtn share" style="height:35px;padding:0 14px;width:auto" id="v53EmptyComposeBtn">✍️ ${hi ? "नई पोस्ट साझा करें" : "Create a Post"}</button>
+        </div>`;
+      document.getElementById("v53EmptyComposeBtn")?.addEventListener("click", () => {
+        sheet.classList.remove("open");
+        window.fpVadSambad?.openComposer("text");
+      });
+      return;
+    }
+
+    listEl.innerHTML = list.map(n => {
+      const primaryLbl = n.kind === "dm"
+        ? (hi ? "चैट खोलें →" : "Open Chat →")
+        : (n.postId
+          ? (hi ? "पोस्ट खोलें →" : "Open Post →")
+          : (n.kind === "regional_alert"
+            ? (hi ? "विवरण देखें →" : "View Advisory →")
+            : (hi ? "प्रोफ़ाइल देखें →" : "View Profile →")));
+
+      const showDmBtn = Boolean((n.actorUid || n.actorHandle) && n.kind !== "dm" && n.kind !== "own_impact" && n.kind !== "regional_alert");
+      const showFollowBack = Boolean(n.kind === "follow" && n.actorHandle && !(window._fpIsFollowedConn && window._fpIsFollowedConn(n.actorHandle)));
+
+      return `
+        <div class="rt-item ${n.unread ? "unread" : ""}">
+          <div class="rt-item-av" data-v53-prof="${esc(n.actorHandle || n.actorUid || "")}">
+            <img src="${esc(n.actorAvatar || "./icon-192.png")}" alt="">
+            <span class="rt-item-kind">${n.icon || "⚡"}</span>
+          </div>
+          <div class="rt-item-body">
+            <div class="rt-item-msg">
+              <strong>${esc(n.actorName)}</strong>
+              ${n.actorRole ? `<span style="font-size:.62rem;background:#e2e8f0;color:#334155;padding:1px 6px;border-radius:99px;font-weight:800;margin:0 4px">${esc(n.actorRole)}</span>` : ""}
+              <span>${esc(n.body)}</span>
+            </div>
+            <div class="rt-item-meta">
+              <span>🕒 ${esc(fmtAgo(n.ts, hi))}</span>
+              ${n.unread ? `<span style="color:#059669;font-weight:850">• ${hi ? "नया" : "New"}</span>` : ""}
+            </div>
+            <div class="rt-item-acts">
+              <button type="button" class="rt-act-pill pri" data-v53-go="${esc(n.id)}">${esc(primaryLbl)}</button>
+              ${showFollowBack ? `<button type="button" class="rt-act-pill" data-v53-folback="${esc(n.actorHandle)}">+ ${hi ? "वापस जुड़ें" : "Follow Back"}</button>` : ""}
+              ${n.kind === "wave" && n.actorUid ? `<button type="button" class="rt-act-pill" data-v53-wave="${esc(n.actorUid)}">👋 ${hi ? "नमस्ते लौटाएं" : "Wave Back"}</button>` : ""}
+              ${showDmBtn ? `<button type="button" class="rt-act-pill" data-v53-dm="${esc(n.actorHandle || n.actorUid)}">💬 ${hi ? "संदेश" : "Message"}</button>` : ""}
+            </div>
+          </div>
+        </div>`;
+    }).join("");
+
+    listEl.querySelectorAll("[data-v53-go]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-v53-go");
+        const target = list.find(x => x.id === id);
+        if (!target) return;
+        readMap[target.id] = 1;
+        persistReadMap();
+        syncBellBadgeCount();
+        sheet.classList.remove("open");
+
+        if (target.kind === "dm") {
+          const peer = window.fpVadSambad?.findPeer(target.actorHandle || target.actorUid) || { uid: target.actorUid, username: target.actorHandle, name: target.actorName, avatar: target.actorAvatar };
+          if (typeof window.fpOpenDirectChatWith === "function") window.fpOpenDirectChatWith(peer);
+        } else if (target.postId && window.fpVadSambad) {
+          window.fpVadSambad.focusPost(target.postId, target.kind === "reply" || target.kind === "solution" || target.kind === "mention");
+        } else if (target.kind === "regional_alert") {
+          if (typeof openSheet === "function") openSheet("weatherSheet");
+        } else if ((target.actorHandle || target.actorUid) && window.fpVadSambad) {
+          window.fpVadSambad.openMember(target.actorHandle || target.actorUid);
+        }
+      });
+    });
+
+    listEl.querySelectorAll("[data-v53-prof]").forEach(el => {
+      el.addEventListener("click", () => {
+        const key = el.getAttribute("data-v53-prof");
+        if (!key || !window.fpVadSambad) return;
+        sheet.classList.remove("open");
+        window.fpVadSambad.openMember(key);
+      });
+    });
+
+    listEl.querySelectorAll("[data-v53-dm]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-v53-dm");
+        const peer = window.fpVadSambad?.findPeer(key) || { uid: key, username: key, name: "@" + key };
+        sheet.classList.remove("open");
+        if (typeof window.fpOpenDirectChatWith === "function") window.fpOpenDirectChatWith(peer);
+      });
+    });
+
+    listEl.querySelectorAll("[data-v53-folback]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const h = btn.getAttribute("data-v53-folback");
+        if (h && window.fpVadSambad) {
+          sheet.classList.remove("open");
+          window.fpVadSambad.openMember(h);
+        }
+      });
+    });
+
+    listEl.querySelectorAll("[data-v53-wave]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const peer = window.fpVadSambad?.findPeer(btn.getAttribute("data-v53-wave"));
+        if (peer && typeof window.sendRealtimePeerWave === "function") window.sendRealtimePeerWave(peer);
+      });
+    });
+
+    if (st.isRegional && window.fpIndicLang?.refreshNow) window.fpIndicLang.refreshNow(25);
+  }
+
+  window.openUnifiedNotificationHub = function(forceTab) {
+    document.getElementById("seasonalPopup")?.classList.remove("show");
+    activeBellTab = (forceTab === "weather") ? "weather" : "activity";
+    renderUnifiedBellModalV53();
+    document.getElementById("rtNotifSheet")?.classList.add("open");
+  };
+
+  window.fpPushLiveNotification = function(item, showBanner) {
+    if (!item || !item.id || String(item.id).startsWith("rtn_seed_")) return;
+    if (!customNotifs.some(x => x.id === item.id)) {
+      customNotifs.unshift(Object.assign({ ts: Date.now() }, item));
+      customNotifs = customNotifs.slice(0, 40);
+      try { localStorage.setItem(NOTIF_KEY_V53, JSON.stringify(customNotifs)); } catch (e) {}
+    }
+    syncBellBadgeCount();
+    if (showBanner) {
+      const bar = document.getElementById("fpRtToast");
+      const hi = getLangState().isHiBase;
+      if (bar) {
+        document.getElementById("fpRtToastImg").src = item.actorAvatar || "./icon-192.png";
+        document.getElementById("fpRtToastMsg").innerHTML = `${item.icon || "⚡"} <b>${esc(item.actorName || "Update")}</b> ${esc(hi ? (item.hi || item.en) : (item.en || item.hi))}`;
+        const btn = document.getElementById("fpRtToastBtn");
+        btn.textContent = hi ? "देखें →" : "Open →";
+        btn.onclick = () => { bar.classList.remove("show"); window.openUnifiedNotificationHub("activity"); };
+        bar.classList.add("show");
+        setTimeout(() => bar.classList.remove("show"), 5600);
+      }
+    }
+    if (document.getElementById("rtNotifSheet")?.classList.contains("open")) renderUnifiedBellModalV53();
+  };
+
+  function wireBellTabButtonsV53() {
+    const tAct = document.getElementById("rtTabActBtn");
+    const tWx  = document.getElementById("rtTabWxBtn");
+    if (tAct && !tAct._v53Wired) {
+      tAct._v53Wired = true;
+      tAct.addEventListener("click", e => { e.stopImmediatePropagation(); activeBellTab = "activity"; renderUnifiedBellModalV53(); }, true);
+    }
+    if (tWx && !tWx._v53Wired) {
+      tWx._v53Wired = true;
+      tWx.addEventListener("click", e => { e.stopImmediatePropagation(); activeBellTab = "weather"; renderUnifiedBellModalV53(); }, true);
+    }
+  }
+
+  /* ---------------- 3. Sync Quick Drawer, Geo-Sheet, Farm Setup & Right-Rail 60w Wire ---------------- */
+  function syncQuickDrawerV53() {
+    const dr = document.getElementById("upperQuickDrawer");
+    if (!dr) return;
+    const st = getLangState();
+    const hi = st.isHiBase;
+    const me = getMeProfile();
+    const curVert = document.body.getAttribute("data-vertical") || "vad";
+
+    const badge = document.getElementById("uqdVerticalBadge");
+    if (badge) {
+      badge.textContent = curVert === "news"
+        ? (hi ? "📰 60w ख़बरें शॉर्टकट" : "📰 60w News Shortcuts")
+        : (curVert === "crop"
+          ? (hi ? "🌾 फ़सल गाइड शॉर्टकट" : "🌾 Crop Guide Shortcuts")
+          : (hi ? "🌐 समुदाय शॉर्टकट" : "🌐 Community Shortcuts"));
+    }
+
+    const instBanner = document.getElementById("uqdInstallBanner");
+    if (instBanner && document.body.classList.contains("fp-is-installed")) {
+      instBanner.style.display = "none";
+    } else if (instBanner) {
+      const iT = document.getElementById("uqdInstallTitle");
+      const iS = document.getElementById("uqdInstallSub");
+      const iP = document.getElementById("uqdInstallPill");
+      if (iT) iT.textContent = hi ? "फ़सल पन्ना ऐप इंस्टॉल करें" : "Install Fasal Panna App";
+      if (iS) iS.textContent = hi ? "1-टैप होम स्क्रीन • तेज़ व ऑफ़लाइन" : "1-Tap Home Screen • Fast & Offline Ready";
+      if (iP) iP.textContent = hi ? "इंस्टॉल ↓" : "Install ↓";
+    }
+
+    const curDist = document.getElementById("dist")?.value || "Jaipur";
+    const curSt   = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
+    const curUnit = document.getElementById("setupSummary")?.textContent?.replace("▾", "").trim() || "1 Acre";
+
+    const tileLabels = {
+      uqdIdTitle:    me ? `@${me.username}` : (hi ? "खाता व @प्रोफ़ाइल" : "Account & @Profile"),
+      uqdIdSub:      me ? me.name : (hi ? "OTP लॉक व सेटिंग्स" : "OTP Lock & Settings"),
+      uqdSavedTitle: hi ? "सेव पन्ने" : "Saved Deck",
+      uqdSavedSub:   hi ? "ऑफ़लाइन कार्ड्स" : "Offline Cards",
+      uqdGeoTitle:   hi ? "राज्य व ज़िला" : "Region & GPS",
+      uqdGeoSub:     `${curDist}, ${curSt}`,
+      uqdFarmTitle:  hi ? "खेत व स्प्रे टंकी" : "Farm & Spray Tank",
+      uqdFarmSub:    curUnit,
+      uqdQrLbl:      hi ? "संदेश" : "Messages",
+      uqdShareLbl:   hi ? "शेयर" : "Share",
+      uqdSunLbl:     hi ? "धूप मोड" : "High-Contrast"
+    };
+    Object.keys(tileLabels).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = tileLabels[id];
+    });
+
+    const card = document.getElementById("uqdLoggedPersonCard");
+    if (card && me) {
+      const metaLine = card.querySelector(".uqd-me-meta");
+      const roleTxt = roleBadgeLabel(me.role, hi);
+      const locTxt = me.location || `${curDist}, ${curSt}`;
+      if (metaLine) metaLine.textContent = `${roleTxt} • 📍 ${locTxt}`;
+
+      const statusEl = card.querySelector(".uqd-me-status");
+      if (statusEl) statusEl.textContent = me.verified ? (hi ? "✓ सत्यापित" : "✓ Verified") : (hi ? "🟢 लॉग-इन" : "🟢 Active");
+
+      const unreadDms = Number(document.getElementById("inboxUnreadBadge")?.classList.contains("show") ? (parseInt(document.getElementById("inboxUnreadBadge").textContent, 10) || 1) : 0);
+      const inbBtn = document.getElementById("uqdOpenMyInboxBtn");
+      const prfBtn = document.getElementById("uqdViewMyCardBtn");
+      const edtBtn = document.getElementById("uqdEditMyProfBtn");
+      if (inbBtn) inbBtn.textContent = `💬 ${hi ? "इनबॉक्स" : "My Inbox"}${unreadDms ? ` (${unreadDms})` : ""}`;
+      if (prfBtn) prfBtn.textContent = `🪪 ${hi ? "प्रोफ़ाइल" : "Profile"}`;
+      if (edtBtn) edtBtn.textContent = `✏️ ${hi ? "बदलें" : "Edit"}`;
+    }
+
+    const cloudSp = document.querySelector("#uqdCloudMediaBtn span");
+    if (cloudSp) {
+      const sbOk = Boolean(window.fpSupabaseMedia && window.fpSupabaseMedia.isReady && window.fpSupabaseMedia.isReady());
+      cloudSp.textContent = sbOk
+        ? (hi ? "Supabase HD क्लाउड सक्रिय ✓" : "Supabase HD Media Active ✓")
+        : (hi ? "Supabase HD मीडिया सेटअप" : "Setup Supabase HD Media");
+    }
+  }
+
+  function healGeoSheetAndInlineDistrictV53() {
+    const geoSheet = document.getElementById("geoSheet");
+    if (!geoSheet) return;
+    const st = getLangState();
+    const hi = st.isHiBase;
+
+    const distEn = String(document.getElementById("dist")?.value || "Jaipur").trim();
+    if (typeof geoState !== "undefined" && geoState && geoState.locality) {
+      const locClean = String(geoState.locality).trim();
+      if (locClean.toLowerCase() === distEn.toLowerCase()) geoState.locality = "";
+    }
+    const headline = document.getElementById("geoSheetHeadline");
+    if (headline && headline.textContent) {
+      headline.textContent = headline.textContent
+        .replace(/\b([A-Za-z\u0900-\u097F\s]+),\s*\1\b/gi, "$1")
+        .replace(/,\s*,/g, ",");
+    }
+
+    const geoStateSel = document.getElementById("geoStateSel");
+    const mainDistSel = document.getElementById("dist");
+    if (geoStateSel && mainDistSel) {
+      let geoDistWrap = document.getElementById("v53GeoDistWrap");
+      if (!geoDistWrap) {
+        geoDistWrap = document.createElement("div");
+        geoDistWrap.id = "v53GeoDistWrap";
+        geoDistWrap.className = "form-full";
+        geoDistWrap.style.marginTop = "8px";
+        geoDistWrap.innerHTML = `
+          <label id="v53GeoDistLbl">Select District</label>
+          <select id="v53GeoDistSel"></select>
+        `;
+        geoStateSel.parentElement?.insertAdjacentElement("afterend", geoDistWrap);
+        document.getElementById("v53GeoDistSel")?.addEventListener("change", e => {
+          if (mainDistSel) {
+            mainDistSel.value = e.target.value;
+            if (typeof onManualDistrictChange === "function") onManualDistrictChange();
+            setTimeout(runPlatformActivitySyncV53, 80);
+          }
+        });
+      }
+      const gDistLbl = document.getElementById("v53GeoDistLbl");
+      const gDistSel = document.getElementById("v53GeoDistSel");
+      if (gDistLbl) gDistLbl.textContent = hi ? "ज़िला चुनें (District)" : "Select District";
+      if (gDistSel && gDistSel.innerHTML !== mainDistSel.innerHTML) {
+        gDistSel.innerHTML = mainDistSel.innerHTML;
+      }
+      if (gDistSel) gDistSel.value = mainDistSel.value;
+    }
+  }
+
+  function healFarmSetupSheetV53() {
+    const setup = document.getElementById("setupSheet");
+    if (!setup) return;
+    const st = getLangState();
+    const hi = st.isHiBase;
+    const me = getMeProfile();
+
+    const bTitle = document.getElementById("setupProfBannerTitle");
+    const bSub   = document.getElementById("setupProfBannerSub");
+    const bBtn   = document.getElementById("setupProfBannerBtn");
+    if (bTitle && bSub && bBtn && me) {
+      bTitle.textContent = `${me.verified ? "✓" : "🟢"} ${me.name} (@${me.username})`;
+      const curDist = document.getElementById("dist")?.value || "Jaipur";
+      const curSt   = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
+      bSub.textContent = `${roleBadgeLabel(me.role, hi)} • 📍 ${me.location || (curDist + ", " + curSt)}${me.crops ? " • 🌱 " + me.crops : ""}`;
+      bBtn.textContent = hi ? "प्रोफ़ाइल →" : "Profile →";
+    }
+
+    const unitSel = document.getElementById("unit");
+    if (unitSel) {
+      Array.from(unitSel.options).forEach(opt => {
+        const en = opt.getAttribute("data-en");
+        const hiLbl = opt.getAttribute("data-hi");
+        if (en && hiLbl) opt.textContent = hi ? hiLbl : en;
+      });
+    }
+
+    const h3 = setup.querySelector(".sheet-hdr h3");
+    if (h3) h3.textContent = hi ? "⚙️ खेत, क्षेत्र व स्प्रे सेटअप" : "⚙️ Farm, Region & Spray Setup";
+
+    const stateLbl = document.getElementById("stateSel")?.previousElementSibling?.querySelector("label");
+    if (stateLbl) stateLbl.textContent = hi ? "राज्य / केंद्र शासित प्रदेश (36)" : "State / UT (All 36 India)";
+
+    const lblPairs = [
+      ["area",        "Field Size",         "खेत का आकार"],
+      ["unit",        "Regional Land Unit", "क्षेत्रीय भूमि इकाई"],
+      ["tank",        "Spray Tank",         "स्प्रे टंकी क्षमता"],
+      ["flipModeSel", "Page Transition",    "पन्ना पलटने का तरीका"]
+    ];
+    lblPairs.forEach(([inpId, en, hiTxt]) => {
+      const lbl = document.getElementById(inpId)?.previousElementSibling;
+      if (lbl && lbl.tagName === "LABEL") lbl.textContent = hi ? hiTxt : en;
+    });
+
+    const tankSel = document.getElementById("tank");
+    if (tankSel && tankSel.options.length >= 4) {
+      const tEn = ["15 L Knapsack", "16 L Battery Pump", "20 L Pump", "500 L Tractor Tank"];
+      const tHi = ["15 ली॰ पीठ पंप", "16 ली॰ बैटरी पंप", "20 ली॰ स्प्रे पंप", "500 ली॰ ट्रैक्टर टैंक"];
+      tEn.forEach((t, idx) => { if (tankSel.options[idx]) tankSel.options[idx].textContent = hi ? tHi[idx] : t; });
+    }
+
+    const flipSel = document.getElementById("flipModeSel");
+    if (flipSel && flipSel.options.length >= 2) {
+      flipSel.options[0].textContent = hi ? "📖 3D पन्ना पेज फ़्लिप" : "📖 3D Panna Page Flip";
+      flipSel.options[1].textContent = hi ? "↕️ स्मूथ स्क्रॉल" : "↕️ Smooth Snap Scroll";
+    }
+
+    const toolsLbl = document.getElementById("shareAppTopBtn")?.parentElement?.previousElementSibling;
+    if (toolsLbl && toolsLbl.tagName === "LABEL") {
+      toolsLbl.textContent = hi ? "टूल्स, पार्टनर ब्रांडिंग व प्रिंट" : "Tools, Co-Branding & Print";
+    }
+    const applyBtn = setup.querySelector(".sheet > .dbtn.share");
+    if (applyBtn) applyBtn.textContent = hi ? "✓ लागू करें व वापस जाएं" : "✓ Apply & Return";
+  }
+
+  function healDesktopRightRailNewsWire() {
+    const wireBox = document.getElementById("fpdNewsWire");
+    if (!wireBox || wireBox.children.length > 0) return;
+    const st = getLangState();
+    const hi = st.isHiBase;
+
+    let stories = [];
+    try {
+      const raw = localStorage.getItem("fp_live_news_v16")
+        || localStorage.getItem("fp_live_news_v16_3")
+        || localStorage.getItem("fp_live_news_v15");
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && Array.isArray(parsed.items)) stories = parsed.items.slice(0, 3);
+    } catch (e) {}
+
+    if (!stories.length) return;
+    wireBox.innerHTML = stories.map((item, idx) => {
+      const rawT = (item.title && typeof item.title === "object")
+        ? (hi ? (item.title.hi || item.title.en) : (item.title.en || item.title.hi))
+        : String(item.title || "");
+      const cleanT = rawT.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+      return `<div class="fpd-wire-item" data-v53-nwire="${idx}"><small>${esc(item.source || "60w Live")}</small><div>${esc(cleanT.slice(0, 96))}${cleanT.length > 96 ? "…" : ""}</div></div>`;
+    }).join("");
+    wireBox.querySelectorAll("[data-v53-nwire]").forEach(el => {
+      el.addEventListener("click", () => {
+        const idx = Number(el.getAttribute("data-v53-nwire") || 0);
+        if (window.fpSwitchVertical) window.fpSwitchVertical("news");
+        setTimeout(() => document.querySelector(`#newsRail [data-jump="${idx}"]`)?.click(), 80);
+      });
+    });
+  }
+
+  async function sweepOpenPopoversRegionalV53() {
+    const st = getLangState();
+    if (!st.isRegional || !navigator.onLine || typeof window.fpIndicLang?.translateSingleText !== "function") return;
+    const roots = document.querySelectorAll("#upperQuickDrawer.open, #fpV48VisModal.open, #rtNotifSheet.open");
+    if (!roots.length) return;
+
+    const nodes = [];
+    roots.forEach(r => {
+      r.querySelectorAll("b, strong, small, span, button, h3").forEach(el => {
+        if (el.children.length > 0 || el.closest(".uqd-me-handle, .vs-handle-tag, code")) return;
+        const txt = (el.textContent || "").trim();
+        if (!txt || txt.length < 2 || /^[@\d\s/•%+–\-.,:₹°()×↑↓→›✓✕]+$/.test(txt)) return;
+        if (el.getAttribute("data-v53-tlang") === st.code && el.getAttribute("data-v53-tval") === txt) return;
+        const orig = (el.getAttribute("data-v53-tval") === txt && el.getAttribute("data-v53-orig")) ? el.getAttribute("data-v53-orig") : txt;
+        el.setAttribute("data-v53-orig", orig);
+        nodes.push({ el, orig });
+      });
+    });
+
+    await Promise.allSettled(nodes.slice(0, 26).map(async item => {
+      const tr = await window.fpIndicLang.translateSingleText(item.orig);
+      if (tr && tr.text && item.el.isConnected && getLangState().code === st.code) {
+        item.el.textContent = tr.text;
+        item.el.setAttribute("data-v53-tlang", st.code);
+        item.el.setAttribute("data-v53-tval", tr.text);
+      }
+    }));
+  }
+
+  /* ---------------- 4. Master Activity Sync Orchestrator ---------------- */
+  function runPlatformActivitySyncV53() {
+    syncHtmlAndCoreLangAttr();
+    wireBellTabButtonsV53();
+    syncQuickDrawerV53();
+    healGeoSheetAndInlineDistrictV53();
+    healFarmSetupSheetV53();
+    healDesktopRightRailNewsWire();
+    syncBellBadgeCount();
+    if (document.getElementById("rtNotifSheet")?.classList.contains("open")) {
+      renderUnifiedBellModalV53();
+    }
+    sweepOpenPopoversRegionalV53();
+  }
+
+  function scheduleSyncV53(ms) {
+    clearTimeout(syncDebounce);
+    syncDebounce = setTimeout(runPlatformActivitySyncV53, typeof ms === "number" ? ms : 40);
+  }
+
+  function installHooksV53() {
+    const origToggleDrawer = window.toggleUpperQuickDrawer;
+    if (typeof origToggleDrawer === "function" && !origToggleDrawer._v53) {
+      const wrapped = function() {
+        syncHtmlAndCoreLangAttr();
+        const r = origToggleDrawer.apply(this, arguments);
+        syncQuickDrawerV53();
+        sweepOpenPopoversRegionalV53();
+        return r;
+      };
+      wrapped._v53 = true;
+      window.toggleUpperQuickDrawer = wrapped;
+    }
+
+    const origOpenSheet = window.openSheet;
+    if (typeof origOpenSheet === "function" && !origOpenSheet._v53) {
+      const wrappedSheet = function(id) {
+        syncHtmlAndCoreLangAttr();
+        const r = origOpenSheet.apply(this, arguments);
+        if (id === "setupSheet") healFarmSetupSheetV53();
+        if (id === "geoSheet") healGeoSheetAndInlineDistrictV53();
+        scheduleSyncV53(35);
+        return r;
+      };
+      wrappedSheet._v53 = true;
+      window.openSheet = wrappedSheet;
+    }
+
+    if (window.fpIndicLang && typeof window.fpIndicLang.setLanguage === "function" && !window.fpIndicLang.setLanguage._v53) {
+      const origSetLang = window.fpIndicLang.setLanguage;
+      const wrappedLang = function() {
+        document.querySelectorAll("[data-v53-orig]").forEach(el => {
+          el.textContent = el.getAttribute("data-v53-orig");
+          el.removeAttribute("data-v53-tlang");
+          el.removeAttribute("data-v53-tval");
+        });
+        const res = origSetLang.apply(this, arguments);
+        document.getElementById("fpdNewsWire")?.replaceChildren();
+        scheduleSyncV53(30);
+        setTimeout(runPlatformActivitySyncV53, 220);
+        return res;
+      };
+      wrappedLang._v53 = true;
+      window.fpIndicLang.setLanguage = wrappedLang;
+    }
+
+    ["stateSel", "geoStateSel", "dist", "unit", "area", "tank"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && !el._v53Wired) {
+        el._v53Wired = true;
+        el.addEventListener("change", () => scheduleSyncV53(60));
+      }
+    });
+  }
+
+  function bootV53() {
+    installHooksV53();
+    runPlatformActivitySyncV53();
+    setTimeout(() => { installHooksV53(); runPlatformActivitySyncV53(); }, 320);
+    setTimeout(runPlatformActivitySyncV53, 1400);
+
+    document.addEventListener("click", e => {
+      if (e.target.closest("#notifBellBtn, #topIdentityBtn, #locDistLabel, #setupSummary, #vsPublishBtn, #vsSaveIdBtn, .fp-lcard, #fpLangDefEn, #fpLangDefHi")) {
+        scheduleSyncV53(50);
+      }
+    }, true);
+
+    setInterval(() => {
+      if (document.visibilityState === "visible") {
+        syncBellBadgeCount();
+        healDesktopRightRailNewsWire();
+      }
+    }, 15000);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV53, 230));
+  else setTimeout(bootV53, 230);
 })();

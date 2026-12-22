@@ -128,9 +128,12 @@
   let camTimerInt = null;
 
   function getLang() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi" ? "hi" : "en";
+    }
     try { if (typeof lang !== "undefined" && (lang === "hi" || lang === "en")) return lang; } catch (e) {}
-    const b = (document.getElementById("langBtn")?.textContent || "").trim();
-    return b === "EN" ? "hi" : "en";
+    const curAttr = document.getElementById("langBtn")?.getAttribute("data-cur-lang");
+    return curAttr === "hi" ? "hi" : "en";
   }
 
   function esc(s) {

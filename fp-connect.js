@@ -6694,7 +6694,7 @@
         </div></div>`;
     }
 
-    /* 7. First-Paint Complete [[FP_MEDIA:{...}]] Renderer (Zero Raw Base64/JSON Flash!) */
+    /* 7. First-Paint Complete [[FP_MEDIA:{...}]] Renderer (With Instant View & Download Controls!) */
     m = s.match(/^\[\[FP_MEDIA:(\{[\s\S]*?\})\]\]\s*([\s\S]*)$/);
     if (m) {
       let meta = {}; try { meta = JSON.parse(m[1]); } catch (e) {}
@@ -6705,7 +6705,10 @@
       const isPdf = ext === "PDF" || String(meta.mime || "").includes("pdf");
       if (meta.kind === "audio" && src) {
         return `${quoteHtml}<div class="fp-v47-voice-card">
-          <div class="fp-v47-voice-hdr">🎙️ <span>${hi ? "फील्ड वॉइस नोट" : "Field Voice Note"}</span>${meta.dur ? `<small>0:${String(meta.dur).padStart(2, "0")}</small>` : ""}</div>
+          <div class="fp-v47-voice-hdr">
+            <span>🎙️ ${hi ? "फील्ड वॉइस नोट" : "Field Voice Note"}${meta.dur ? ` (0:${String(meta.dur).padStart(2, "0")})` : ""}</span>
+            <button type="button" class="fp-v48-mini-dl" data-fp-dl="1" title="${hi ? "डाउनलोड" : "Download"}">⬇</button>
+          </div>
           <audio class="fp-v47-audio-player" controls preload="metadata" src="${esc(src)}"></audio>
           ${caption ? `<div style="margin-top:5px;white-space:pre-wrap">${esc(caption)}</div>` : ""}
         </div>`;
@@ -6713,9 +6716,13 @@
       if (meta.kind === "image" && src) {
         return `${quoteHtml}<div>
           <div class="fp-v45-imgwrap">
-            <img src="${esc(src)}" alt="${esc(nm)}" loading="lazy">
+            <img src="${esc(src)}" alt="${esc(nm)}" data-fp-view="1" loading="lazy">
             <div class="fp-v45-imgbar">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nm)}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(nm)}">${esc(nm)}</span>
+              <div style="display:flex;gap:5px;flex-shrink:0">
+                <button type="button" data-fp-view="1">🔍 ${hi ? "देखें" : "View"}</button>
+                <button type="button" data-fp-dl="1">⬇ ${hi ? "सेव" : "Save"}</button>
+              </div>
             </div>
           </div>
           ${caption ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(caption)}</div>` : ""}
@@ -6724,8 +6731,14 @@
       if (meta.kind === "video" && src) {
         return `${quoteHtml}<div>
           <div class="fp-v45-imgwrap">
-            <video src="${esc(src)}" controls playsinline preload="metadata" style="width:100%;max-height:240px;display:block;background:#000"></video>
-            <div class="fp-v45-imgbar"><span>🎬 ${esc(nm)}</span></div>
+            <video src="${esc(src)}" controls playsinline preload="metadata" style="width:100%;max-height:260px;display:block;background:#000"></video>
+            <div class="fp-v45-imgbar">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎬 ${esc(nm)}</span>
+              <div style="display:flex;gap:5px;flex-shrink:0">
+                <button type="button" data-fp-view="1">🔍 ${hi ? "बड़ा करें" : "Expand"}</button>
+                <button type="button" data-fp-dl="1">⬇ ${hi ? "सेव" : "Save"}</button>
+              </div>
+            </div>
           </div>
           ${caption ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(caption)}</div>` : ""}
         </div>`;
@@ -6735,29 +6748,42 @@
           <div class="fp-v45-ftop">
             <span class="fp-v45-fbadge ${isPdf ? "pdf" : ""}">${esc(ext)}</span>
             <div class="fp-v45-finfo">
-              <div class="fp-v45-fname">${esc(nm)}</div>
-              <div class="fp-v45-fsub">${src ? (hi ? "☁️ तैयार" : "☁️ Ready") : (hi ? "⏳ लोड हो रहा है..." : "⏳ Loading...")}</div>
+              <div class="fp-v45-fname" title="${esc(nm)}">${esc(nm)}</div>
+              <div class="fp-v45-fsub">${src ? (hi ? "☁️ उपलब्ध" : "☁️ Ready") : (hi ? "💾 लोकल / क्लाउड चेक" : "💾 Tap to open")}</div>
             </div>
+          </div>
+          <div class="fp-v45-facts">
+            <button type="button" class="fp-v45-fbtn" data-fp-view="1">📖 ${hi ? (isPdf ? "PDF पढ़ें" : "खोलें") : (isPdf ? "Read PDF" : "Visualise")}</button>
+            <button type="button" class="fp-v45-fbtn pri" data-fp-dl="1">⬇ ${hi ? "डाउनलोड" : "Download"}</button>
           </div>
         </div>
         ${caption ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(caption)}</div>` : ""}
       </div>`;
     }
 
-    /* 8. First-Paint Truncated [[FP_MEDIA:{... OR Unwrapped Raw Base64 Wall Firewall & Salvager */
+    /* 8. First-Paint Truncated [[FP_MEDIA:{... OR Unwrapped Raw Base64 Wall Firewall & Salvager (With View & Download!) */
     const isTruncMedia = s.includes("[[FP_MEDIA:{");
     const isRawB64 = !isTruncMedia && s.length > 240 && !/\s/.test(s.slice(0, 200)) && /^[A-Za-z0-9+/=\r\n]+$/.test(s.slice(0, 240));
     if (isTruncMedia || isRawB64) {
       const fileName = (s.match(/"name"\s*:\s*"([^"]+)"/) || [])[1] || "Shared_Photo.jpg";
       const kind = (s.match(/"kind"\s*:\s*"([^"]+)"/) || [])[1] || "image";
-      const salvagedSrc = isTruncMedia ? salvageTruncatedDataImageV47(s) : "";
+      const salvagedSrc = isTruncMedia
+        ? salvageTruncatedDataImageV47(s)
+        : (`data:image/jpeg;base64,${s.replace(/\s+/g, "").slice(0, s.replace(/\s+/g, "").length - (s.replace(/\s+/g, "").length % 4))}`);
       return `${quoteHtml}<div class="fp-v47-salvage-card">
         ${salvagedSrc
-          ? `<img class="fp-v47-salvage-img" src="${esc(salvagedSrc)}" alt="${esc(fileName)}">`
+          ? `<div class="fp-v48-salvage-stage">
+               <img class="fp-v47-salvage-img" src="${esc(salvagedSrc)}" alt="${esc(fileName)}" data-fp-view="1" data-v48-needs-heal="1">
+             </div>`
           : `<div class="fp-v47-salvage-fallback">${kind === "video" ? "🎬" : "🖼️"} <strong>${esc(fileName)}</strong></div>`}
         <div class="fp-v47-salvage-badge">
-          <span>🖼️ ${esc(fileName)}</span>
-          <small>${salvagedSrc ? (hi ? "प्रीव्यू रिकवर किया गया" : "Preview recovered") : (hi ? "बड़ी फ़ाइल क्लिप हुई" : "Clipped in legacy sync")}</small>
+          <span title="${esc(fileName)}">🖼️ ${esc(fileName)}</span>
+          ${salvagedSrc
+            ? `<div class="fp-v48-salvage-acts">
+                 <button type="button" class="fp-v48-sbtn" data-fp-view="1">🔍 ${hi ? "देखें" : "View"}</button>
+                 <button type="button" class="fp-v48-sbtn dl" data-fp-dl="1">⬇ ${hi ? "डाउनलोड" : "Download"}</button>
+               </div>`
+            : `<small>${hi ? "पुरानी क्लिप फ़ाइल" : "Clipped in legacy sync"}</small>`}
         </div>
       </div>`;
     }
@@ -10508,16 +10534,40 @@ end $$;`;
             }
           } catch (err) {}
         }
-        if (f.size <= 28000) {
+        if (f.size <= 30000) {
           meta.src = await new Promise(res => {
             const r = new FileReader();
             r.onload = () => res(String(r.result || ""));
             r.onerror = () => res("");
             r.readAsDataURL(f);
           });
+        } else if (isImg) {
+          /* Automatic compact JPEG fallback if Supabase Storage bucket isn't created yet */
+          meta.src = await new Promise(res => {
+            const u = URL.createObjectURL(f);
+            const im = new Image();
+            im.onload = () => {
+              URL.revokeObjectURL(u);
+              let maxSide = 720, q = 0.74, out = "";
+              const cv = document.createElement("canvas");
+              for (let k = 0; k < 6; k++) {
+                const sc = Math.min(1, maxSide / Math.max(1, im.naturalWidth, im.naturalHeight));
+                cv.width = Math.max(1, Math.round(im.naturalWidth * sc));
+                cv.height = Math.max(1, Math.round(im.naturalHeight * sc));
+                cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+                out = cv.toDataURL("image/jpeg", q);
+                if (out.length <= 31000) break;
+                maxSide = Math.round(maxSide * 0.78);
+                q = Math.max(0.4, q - 0.08);
+              }
+              res(out);
+            };
+            im.onerror = () => { URL.revokeObjectURL(u); res(""); };
+            im.src = u;
+          });
         }
         const el = stEl();
-        if (el) el.textContent = meta.src ? `🟢 Ready (${fmtSize(f.size)})` : `⚠️ Cloud offline — local copy staged`;
+        if (el) el.textContent = meta.src ? `🟢 Ready (${fmtSize(f.size)})` : `⚠️ Run 1-Time Supabase Bucket SQL for >30KB cross-device files (saved locally)`;
         return meta;
       })();
 
@@ -10710,7 +10760,7 @@ end $$;`;
       try { meta = JSON.parse(rawMatch[1]); } catch (e) {}
       const caption = String(rawMatch[2] || "").trim();
 
-      const contentDiv = Array.from(bub.children).find(el => !el.classList.contains("fp-v45-sender-lbl") && !el.classList.contains("fp-ph-bmeta"));
+      const contentDiv = Array.from(bub.children).find(el => !el.classList.contains("fp-v45-sender-lbl") && !el.classList.contains("fp-v47-reply-quote") && !el.classList.contains("fp-v47-react-strip") && !el.classList.contains("fp-v47-react-picker") && !el.classList.contains("fp-ph-bmeta"));
       if (!contentDiv) return;
 
       (async () => {
@@ -11798,11 +11848,16 @@ end $$;`;
           bodyNode.innerHTML = `
             <div class="fp-v47-salvage-card">
               ${salvagedSrc
-                ? `<img class="fp-v47-salvage-img" src="${esc(salvagedSrc)}" alt="${esc(fileName)}">`
+                ? `<div class="fp-v48-salvage-stage"><img class="fp-v47-salvage-img" src="${esc(salvagedSrc)}" alt="${esc(fileName)}" data-fp-view="1" data-v48-needs-heal="1"></div>`
                 : `<div class="fp-v47-salvage-fallback">${kind === "video" ? "🎬" : "🖼️"} <strong>${esc(fileName)}</strong></div>`}
               <div class="fp-v47-salvage-badge">
-                <span>🖼️ ${esc(fileName)}</span>
-                <small>${salvagedSrc ? (hi ? "प्रीव्यू रिकवर किया गया" : "Preview recovered") : (hi ? "बड़ी फ़ाइल क्लिप हुई" : "Clipped in legacy sync")}</small>
+                <span title="${esc(fileName)}">🖼️ ${esc(fileName)}</span>
+                ${salvagedSrc
+                  ? `<div class="fp-v48-salvage-acts">
+                       <button type="button" class="fp-v48-sbtn" data-fp-view="1">🔍 ${hi ? "देखें" : "View"}</button>
+                       <button type="button" class="fp-v48-sbtn dl" data-fp-dl="1">⬇ ${hi ? "डाउनलोड" : "Download"}</button>
+                     </div>`
+                  : `<small>${hi ? "पुरानी क्लिप फ़ाइल" : "Clipped in legacy sync"}</small>`}
               </div>
             </div>`;
         }
@@ -12123,4 +12178,827 @@ end $$;`;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV47, 175));
   else setTimeout(bootV47, 175);
+})();
+
+/* =======================================================================
+   FASAL PANNA v48.0 — UNIVERSAL SCREEN VISUALISER, CANVAS JPEG RESTORER
+   & GUARANTEED BLOB DOWNLOADER (FIXES SALVAGED PHOTOS, PDFS & ALL MEDIA)
+   ======================================================================= */
+(function initFasalPannaV48UniversalVisualiserAndDownloader() {
+  const IDB_NAME        = "fp_inbox_media_v40";
+  const IDB_STORE       = "blobs";
+  const COMPLETE_MED_RE = /\[\[FP_MEDIA:(\{[\s\S]*?\})\]\]\s*([\s\S]*)$/;
+
+  const healedBlobCache = new Map(); // msgId -> { cleanBlob, cleanUrl, rawBlob, rawUrl, w, h, trimmedPx }
+  let visState = {
+    zoom: 1,
+    rot: 0,
+    panX: 0,
+    panY: 0,
+    dragging: false,
+    startX: 0,
+    startY: 0,
+    useRawFrame: false,
+    pdfUseGview: false,
+    currentEntry: null
+  };
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    if (window.fpIndicLang && window.fpIndicLang.getMeta) {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function fmtBytes(b) {
+    const n = Number(b || 0);
+    if (!n) return "";
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return Math.max(1, Math.round(n / 1024)) + " KB";
+    return (n / 1048576).toFixed(2) + " MB";
+  }
+
+  function inferMimeFromName(name, fallbackKind) {
+    const ext = (String(name || "").split(".").pop() || "").toLowerCase();
+    const map = {
+      pdf: "application/pdf",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      png: "image/png",
+      webp: "image/webp",
+      gif: "image/gif",
+      svg: "image/svg+xml",
+      mp4: "video/mp4",
+      webm: fallbackKind === "audio" ? "audio/webm" : "video/webm",
+      mov: "video/quicktime",
+      mp3: "audio/mpeg",
+      m4a: "audio/mp4",
+      wav: "audio/wav",
+      ogg: "audio/ogg",
+      csv: "text/csv;charset=utf-8",
+      txt: "text/plain;charset=utf-8",
+      json: "application/json;charset=utf-8",
+      md: "text/markdown;charset=utf-8",
+      doc: "application/msword",
+      docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      xls: "application/vnd.ms-excel",
+      xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      zip: "application/zip"
+    };
+    if (map[ext]) return map[ext];
+    if (fallbackKind === "image") return "image/jpeg";
+    if (fallbackKind === "video") return "video/mp4";
+    if (fallbackKind === "audio") return "audio/webm";
+    return "application/octet-stream";
+  }
+
+  /* ---------------- 1. IndexedDB & Base64 Binary Decoders ---------------- */
+  async function readIdbBlobV48(key) {
+    if (!key || typeof indexedDB === "undefined") return null;
+    try {
+      const db = await new Promise((res, rej) => {
+        const r = indexedDB.open(IDB_NAME, 1);
+        r.onupgradeneeded = () => {
+          if (!r.result.objectStoreNames.contains(IDB_STORE)) r.result.createObjectStore(IDB_STORE);
+        };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      return await new Promise(res => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const g = tx.objectStore(IDB_STORE).get(key);
+        g.onsuccess = () => res(g.result instanceof Blob ? g.result : null);
+        g.onerror = () => res(null);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function dataUrlToBlobSafe(dataUrl, forcedMime) {
+    const s = String(dataUrl || "").trim();
+    const comma = s.indexOf(",");
+    if (!s.startsWith("data:") || comma < 0) return null;
+    try {
+      const header = s.slice(5, comma);
+      const isB64 = /;base64/i.test(header);
+      const mime = forcedMime || header.split(";")[0] || "application/octet-stream";
+      if (!isB64) {
+        return new Blob([decodeURIComponent(s.slice(comma + 1))], { type: mime });
+      }
+      let b64 = s.slice(comma + 1).replace(/[^A-Za-z0-9+/=]/g, "");
+      const validLen = b64.length - (b64.length % 4);
+      b64 = b64.slice(0, validLen);
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /* ---------------- 2. Canvas JPEG Reconstructor & Truncated Grey-Band Auto-Trimmer ---------------- */
+  function detectTruncatedGreyCutY(ctx, w, h) {
+    if (w < 32 || h < 32) return h;
+    try {
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const minKeepY = Math.floor(h * 0.52);
+      const rightStartX = Math.floor(w * 0.55);
+      const rightCount = Math.max(1, w - rightStartX);
+      let cutY = h;
+
+      for (let y = h - 1; y >= minKeepY; y--) {
+        let greyHits = 0;
+        let flatHits = 0;
+        let prevR = 128;
+        for (let x = rightStartX; x < w; x++) {
+          const idx = (y * w + x) * 4;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          if (Math.abs(r - 128) <= 5 && Math.abs(g - 128) <= 5 && Math.abs(b - 128) <= 5 && Math.abs(r - g) <= 2 && Math.abs(g - b) <= 2) {
+            greyHits++;
+          }
+          if (x > rightStartX && Math.abs(r - prevR) <= 2) flatHits++;
+          prevR = r;
+        }
+        /* Truncated JPEG incomplete-MCU scanlines decode as dead-flat neutral #808080 grey */
+        if ((greyHits / rightCount) >= 0.94 && (flatHits / Math.max(1, rightCount - 1)) >= 0.95) {
+          cutY = y;
+        } else {
+          break;
+        }
+      }
+      return (h - cutY >= 6) ? cutY : h;
+    } catch (e) {
+      return h;
+    }
+  }
+
+  function reconstructValidJpegFromImage(imgOrSrc, cacheKey, trimCorruptBand) {
+    if (cacheKey && healedBlobCache.has(cacheKey)) {
+      return Promise.resolve(healedBlobCache.get(cacheKey));
+    }
+    return new Promise(resolve => {
+      const processLoadedImg = im => {
+        const w = im.naturalWidth || im.width || 0;
+        const h = im.naturalHeight || im.height || 0;
+        if (!w || !h) { resolve(null); return; }
+
+        try {
+          const rawCv = document.createElement("canvas");
+          rawCv.width = w;
+          rawCv.height = h;
+          const rawCtx = rawCv.getContext("2d");
+          rawCtx.drawImage(im, 0, 0, w, h);
+
+          const cleanH = trimCorruptBand ? detectTruncatedGreyCutY(rawCtx, w, h) : h;
+          let cleanCv = rawCv;
+          if (cleanH < h && cleanH >= 24) {
+            cleanCv = document.createElement("canvas");
+            cleanCv.width = w;
+            cleanCv.height = cleanH;
+            cleanCv.getContext("2d").drawImage(rawCv, 0, 0, w, cleanH, 0, 0, w, cleanH);
+          }
+
+          rawCv.toBlob(rawBlob => {
+            if (!rawBlob) { resolve(null); return; }
+            if (cleanCv === rawCv) {
+              const u = URL.createObjectURL(rawBlob);
+              const entry = { cleanBlob: rawBlob, cleanUrl: u, rawBlob: rawBlob, rawUrl: u, w: w, h: h, rawH: h, trimmedPx: 0 };
+              if (cacheKey) healedBlobCache.set(cacheKey, entry);
+              resolve(entry);
+            } else {
+              cleanCv.toBlob(cleanBlob => {
+                const cb = cleanBlob || rawBlob;
+                const entry = {
+                  cleanBlob: cb,
+                  cleanUrl: URL.createObjectURL(cb),
+                  rawBlob: rawBlob,
+                  rawUrl: URL.createObjectURL(rawBlob),
+                  w: w,
+                  h: cleanH,
+                  rawH: h,
+                  trimmedPx: h - cleanH
+                };
+                if (cacheKey) healedBlobCache.set(cacheKey, entry);
+                resolve(entry);
+              }, "image/jpeg", 0.95);
+            }
+          }, "image/jpeg", 0.95);
+        } catch (err) {
+          resolve(null);
+        }
+      };
+
+      if (imgOrSrc && typeof imgOrSrc === "object" && imgOrSrc.tagName === "IMG" && imgOrSrc.complete && imgOrSrc.naturalWidth > 0) {
+        processLoadedImg(imgOrSrc);
+        return;
+      }
+      const srcStr = (typeof imgOrSrc === "string") ? imgOrSrc : (imgOrSrc && imgOrSrc.src ? imgOrSrc.src : "");
+      if (!srcStr) { resolve(null); return; }
+      const tempIm = new Image();
+      if (/^https?:\/\//i.test(srcStr)) tempIm.crossOrigin = "anonymous";
+      tempIm.onload = () => processLoadedImg(tempIm);
+      tempIm.onerror = () => resolve(null);
+      tempIm.src = srcStr;
+    });
+  }
+
+  /* Auto-heal truncated images right inside the chat stream so the grey block disappears on screen! */
+  function healSalvagedImagesInStream() {
+    const stream = document.getElementById("phMessagesStream");
+    if (!stream) return;
+    stream.querySelectorAll("img.fp-v47-salvage-img[data-v48-needs-heal='1']").forEach(img => {
+      img.removeAttribute("data-v48-needs-heal");
+      const bub = img.closest(".fp-ph-bubble[data-dm-id]");
+      const mid = bub ? bub.getAttribute("data-dm-id") : "";
+      const runHeal = async () => {
+        const res = await reconstructValidJpegFromImage(img, mid ? ("salv_" + mid) : "", true);
+        if (res && res.cleanUrl && img.isConnected) {
+          img.src = res.cleanUrl;
+          img.setAttribute("data-v48-healed-blob", "1");
+        }
+      };
+      if (img.complete && img.naturalWidth > 0) runHeal();
+      else img.addEventListener("load", runHeal, { once: true });
+    });
+  }
+
+  /* ---------------- 3. Resolve Media Descriptor From Any Chat Bubble ---------------- */
+  function extractTruncatedDataSrc(rawText) {
+    const m = String(rawText || "").match(/"src"\s*:\s*"(data:[^"]+)/);
+    if (!m) return "";
+    const full = m[1];
+    const c = full.indexOf(",");
+    if (c < 0) return "";
+    const head = full.slice(0, c + 1);
+    const b64 = full.slice(c + 1).replace(/[^A-Za-z0-9+/=]/g, "");
+    const vLen = b64.length - (b64.length % 4);
+    return vLen > 120 ? (head + b64.slice(0, vLen)) : "";
+  }
+
+  function resolveMediaDescriptorFromBubble(bub, clickedMediaEl) {
+    const mid = bub ? (bub.getAttribute("data-dm-id") || "") : "";
+    const dms = (window._fpPeerHubApi && window._fpPeerHubApi.getDms) ? window._fpPeerHubApi.getDms() : [];
+    const msg = dms.find(x => x && x.id === mid) || null;
+    const raw = String((msg && msg.text) || "").replace(/^\[\[FP_REPLY:\{[\s\S]*?\}\]\]\s*/, "").trim();
+
+    /* A. Standard complete [[FP_MEDIA:{...}]] */
+    const cm = raw.match(COMPLETE_MED_RE);
+    if (cm) {
+      let meta = {};
+      try { meta = JSON.parse(cm[1]); } catch (e) {}
+      const name = meta.name || "Attachment";
+      const kind = meta.kind || "file";
+      return {
+        msgId: mid,
+        idbKey: meta.id || "",
+        kind: kind,
+        name: name,
+        mime: meta.mime || inferMimeFromName(name, kind),
+        size: Number(meta.size || 0),
+        src: meta.src || (clickedMediaEl && clickedMediaEl.src) || "",
+        isSalvaged: false,
+        domImg: (clickedMediaEl && clickedMediaEl.tagName === "IMG") ? clickedMediaEl : (bub ? bub.querySelector("img") : null)
+      };
+    }
+
+    /* B. Truncated [[FP_MEDIA:{... or Raw Base64 Photo */
+    if (raw.includes("[[FP_MEDIA:{") || (raw.length > 240 && !/\s/.test(raw.slice(0, 200)))) {
+      const name = (raw.match(/"name"\s*:\s*"([^"]+)"/) || [])[1] || "Recovered_Photo.jpg";
+      const kind = (raw.match(/"kind"\s*:\s*"([^"]+)"/) || [])[1] || "image";
+      const idbKey = (raw.match(/"id"\s*:\s*"([^"]+)"/) || [])[1] || "";
+      const dataSrc = raw.includes("[[FP_MEDIA:{")
+        ? extractTruncatedDataSrc(raw)
+        : (`data:image/jpeg;base64,${raw.replace(/\s+/g, "").slice(0, raw.replace(/\s+/g, "").length - (raw.replace(/\s+/g, "").length % 4))}`);
+      return {
+        msgId: mid,
+        idbKey: idbKey,
+        kind: kind,
+        name: name.includes(".") ? name : (name + ".jpg"),
+        mime: inferMimeFromName(name, kind),
+        size: 0,
+        src: dataSrc || (clickedMediaEl && clickedMediaEl.src) || "",
+        isSalvaged: true,
+        domImg: (clickedMediaEl && clickedMediaEl.tagName === "IMG") ? clickedMediaEl : (bub ? bub.querySelector("img") : null)
+      };
+    }
+
+    /* C. Fallback directly from clicked DOM <img> / <video> / <audio> */
+    const mediaNode = clickedMediaEl || (bub && bub.querySelector("img,video,audio"));
+    if (mediaNode && mediaNode.src) {
+      const tag = mediaNode.tagName;
+      const kind = tag === "VIDEO" ? "video" : (tag === "AUDIO" ? "audio" : "image");
+      const name = mediaNode.getAttribute("alt") || (kind === "image" ? "Shared_Photo.jpg" : "Media_File");
+      return {
+        msgId: mid,
+        idbKey: "",
+        kind: kind,
+        name: name,
+        mime: inferMimeFromName(name, kind),
+        size: 0,
+        src: mediaNode.src,
+        isSalvaged: mediaNode.classList.contains("fp-v47-salvage-img"),
+        domImg: tag === "IMG" ? mediaNode : null
+      };
+    }
+    return null;
+  }
+
+  /* Obtain a guaranteed, clean, valid typed Blob + Object URL for viewing & downloading */
+  async function hydrateCleanBlobAndUrl(desc) {
+    if (!desc) return null;
+    const expectedMime = inferMimeFromName(desc.name, desc.kind);
+
+    /* 1. Check local IndexedDB for original full-resolution Blob first */
+    let rawIdbBlob = desc.idbKey ? await readIdbBlobV48(desc.idbKey) : null;
+    if (rawIdbBlob) {
+      const typedBlob = (!rawIdbBlob.type || rawIdbBlob.type === "application/octet-stream")
+        ? new Blob([rawIdbBlob], { type: expectedMime })
+        : rawIdbBlob;
+      const objUrl = URL.createObjectURL(typedBlob);
+      return {
+        blob: typedBlob,
+        viewUrl: objUrl,
+        rawUrl: objUrl,
+        httpUrl: /^https?:\/\//i.test(desc.src) ? desc.src : "",
+        size: typedBlob.size,
+        trimmedPx: 0
+      };
+    }
+
+    /* 2. For Salvaged / Truncated Images: Re-encode through Canvas into a 100% valid JPEG Blob */
+    if (desc.kind === "image" && (desc.isSalvaged || String(desc.src || "").startsWith("data:image/"))) {
+      const cacheKey = desc.msgId ? ((desc.isSalvaged ? "salv_" : "img_") + desc.msgId) : "";
+      const rec = await reconstructValidJpegFromImage(desc.domImg || desc.src, cacheKey, Boolean(desc.isSalvaged));
+      if (rec && rec.cleanBlob) {
+        return {
+          blob: rec.cleanBlob,
+          rawBlob: rec.rawBlob,
+          viewUrl: rec.cleanUrl,
+          rawUrl: rec.rawUrl,
+          httpUrl: "",
+          size: rec.cleanBlob.size,
+          w: rec.w,
+          h: rec.h,
+          rawH: rec.rawH,
+          trimmedPx: rec.trimmedPx || 0
+        };
+      }
+    }
+
+    /* 3. For non-image data: URLs (e.g. compact PDFs, voice notes, text files) */
+    if (String(desc.src || "").startsWith("data:")) {
+      const b = dataUrlToBlobSafe(desc.src, expectedMime);
+      if (b) {
+        const u = URL.createObjectURL(b);
+        return { blob: b, viewUrl: u, rawUrl: u, httpUrl: "", size: b.size, trimmedPx: 0 };
+      }
+    }
+
+    /* 4. For blob: URLs already in memory */
+    if (String(desc.src || "").startsWith("blob:")) {
+      try {
+        const r = await fetch(desc.src);
+        const b0 = await r.blob();
+        const b = (!b0.type || b0.type === "application/octet-stream") ? new Blob([b0], { type: expectedMime }) : b0;
+        const u = URL.createObjectURL(b);
+        return { blob: b, viewUrl: u, rawUrl: u, httpUrl: "", size: b.size, trimmedPx: 0 };
+      } catch (e) {
+        return { blob: null, viewUrl: desc.src, rawUrl: desc.src, httpUrl: "", size: desc.size || 0, trimmedPx: 0 };
+      }
+    }
+
+    /* 5. For https:// Cloud URLs (Supabase Storage CDN, etc.) */
+    if (/^https?:\/\//i.test(desc.src || "")) {
+      try {
+        const r = await fetch(desc.src, { credentials: "omit", mode: "cors" });
+        if (r.ok) {
+          const b0 = await r.blob();
+          const b = (!b0.type || b0.type === "application/octet-stream") ? new Blob([b0], { type: expectedMime }) : b0;
+          const u = URL.createObjectURL(b);
+          return { blob: b, viewUrl: u, rawUrl: u, httpUrl: desc.src, size: b.size, trimmedPx: 0 };
+        }
+      } catch (e) {}
+      return { blob: null, viewUrl: desc.src, rawUrl: desc.src, httpUrl: desc.src, size: desc.size || 0, trimmedPx: 0 };
+    }
+
+    return null;
+  }
+
+  /* ---------------- 4. Guaranteed Cross-Platform File Downloader ---------------- */
+  async function executeGuaranteedDownload(desc) {
+    if (!desc) return;
+    const hi = isHi();
+    let cleanName = String(desc.name || "FasalPanna_Media").trim() || "download";
+    if (desc.kind === "image" && !/\.(jpe?g|png|webp|gif|svg)$/i.test(cleanName)) {
+      cleanName += ".jpg";
+    }
+
+    if (typeof showToast === "function") {
+      showToast(hi ? `⬇ तैयार हो रहा है: ${cleanName}...` : `⬇ Preparing download: ${cleanName}...`);
+    }
+
+    const hydrated = await hydrateCleanBlobAndUrl(desc);
+    if (hydrated && hydrated.blob) {
+      const dlBlob = (visState.useRawFrame && hydrated.rawBlob) ? hydrated.rawBlob : hydrated.blob;
+      const objUrl = URL.createObjectURL(dlBlob);
+      const a = document.createElement("a");
+      a.style.display = "none";
+      a.href = objUrl;
+      a.download = cleanName;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(objUrl);
+      }, 18000);
+      if (typeof showToast === "function") {
+        showToast(hi ? `✓ डाउनलोड हो गया: ${cleanName}` : `✓ Downloaded: ${cleanName}`);
+      }
+      return;
+    }
+
+    if (hydrated && hydrated.httpUrl) {
+      window.open(hydrated.httpUrl, "_blank", "noopener");
+      return;
+    }
+
+    if (typeof showToast === "function") {
+      showToast(hi
+        ? "⚠️ इस पुरानी फ़ाइल का क्लाउड डेटा उपलब्ध नहीं है — कृपया 1-Time Supabase Bucket SQL चलाकर दोबारा भेजें"
+        : "⚠️ Legacy attachment had no cloud payload — run 1-Time Supabase Bucket SQL and re-send once");
+    }
+  }
+
+  /* ---------------- 5. Full-Screen Interactive Screen Visualiser (#fpVisualiserV48) ---------------- */
+  function ensureVisualiserDOM() {
+    if (document.getElementById("fpVisualiserV48")) return;
+    const host = document.createElement("div");
+    host.style.display = "contents";
+    host.innerHTML = `
+      <div id="fpVisualiserV48" role="dialog" aria-modal="true" aria-label="Media & Document Visualiser">
+        <header class="fpvis-hdr">
+          <div class="fpvis-meta">
+            <div class="fpvis-title" id="fpvisTitle">🖼️ Visualiser</div>
+            <div class="fpvis-sub" id="fpvisSub"></div>
+          </div>
+          <div class="fpvis-toolbar" id="fpvisToolbar"></div>
+          <div class="fpvis-acts">
+            <button type="button" class="fpvis-btn" id="fpvisNewTabBtn" title="Open in New Browser Tab">↗ <span class="fpvis-hide-xs">New Tab</span></button>
+            <button type="button" class="fpvis-btn pri" id="fpvisDlBtn">⬇ <span>Download</span></button>
+            <button type="button" class="fpvis-btn close" id="fpvisCloseBtn" aria-label="Close">✕</button>
+          </div>
+        </header>
+        <div class="fpvis-stage" id="fpvisStage"></div>
+      </div>
+    `;
+    document.body.appendChild(host);
+
+    const closeVis = () => {
+      const m = document.getElementById("fpVisualiserV48");
+      if (!m || !m.classList.contains("open")) return;
+      m.classList.remove("open");
+      const st = document.getElementById("fpvisStage");
+      if (st) st.innerHTML = "";
+    };
+
+    document.getElementById("fpvisCloseBtn")?.addEventListener("click", closeVis);
+    document.getElementById("fpVisualiserV48")?.addEventListener("click", e => {
+      if (e.target.id === "fpvisStage" || e.target.classList.contains("fpvis-img-canvas")) {
+        closeVis();
+      }
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && document.getElementById("fpVisualiserV48")?.classList.contains("open")) {
+        e.stopPropagation();
+        closeVis();
+      }
+    }, true);
+  }
+
+  function applyImageTransformUI() {
+    const img = document.getElementById("fpvisActiveImg");
+    const lbl = document.getElementById("fpvisZoomLbl");
+    if (lbl) lbl.textContent = `${Math.round(visState.zoom * 100)}%`;
+    if (!img) return;
+    img.style.transform = `translate3d(${visState.panX}px, ${visState.panY}px, 0) scale(${visState.zoom}) rotate(${visState.rot}deg)`;
+    img.style.cursor = visState.zoom > 1.02 ? (visState.dragging ? "grabbing" : "grab") : "zoom-in";
+  }
+
+  function buildCsvTablePreviewHtml(csvText) {
+    const lines = String(csvText || "").split(/\r?\n/).filter(l => l.trim().length > 0).slice(0, 120);
+    if (!lines.length) return `<div class="fpdr-text">${esc(csvText)}</div>`;
+    const parseRow = row => {
+      const out = [];
+      let cur = "", inQ = false;
+      for (let i = 0; i < row.length; i++) {
+        const ch = row[i];
+        if (ch === '"') { inQ = !inQ; continue; }
+        if (ch === "," && !inQ) { out.push(cur); cur = ""; continue; }
+        cur += ch;
+      }
+      out.push(cur);
+      return out;
+    };
+    const hdr = parseRow(lines[0]);
+    const body = lines.slice(1).map(parseRow);
+    return `
+      <div class="fpvis-table-wrap">
+        <table class="fpvis-table">
+          <thead><tr>${hdr.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+          <tbody>${body.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table>
+      </div>`;
+  }
+
+  async function openUniversalVisualiser(desc) {
+    if (!desc) return;
+    ensureVisualiserDOM();
+    const hi = isHi();
+    const modal   = document.getElementById("fpVisualiserV48");
+    const titleEl = document.getElementById("fpvisTitle");
+    const subEl   = document.getElementById("fpvisSub");
+    const toolEl  = document.getElementById("fpvisToolbar");
+    const stageEl = document.getElementById("fpvisStage");
+    const dlBtn   = document.getElementById("fpvisDlBtn");
+    const tabBtn  = document.getElementById("fpvisNewTabBtn");
+
+    visState.zoom = 1;
+    visState.rot  = 0;
+    visState.panX = 0;
+    visState.panY = 0;
+    visState.useRawFrame = false;
+    visState.pdfUseGview = false;
+
+    const ext = (String(desc.name || "").split(".").pop() || "").toLowerCase();
+    const isPdf = ext === "pdf" || String(desc.mime || "").includes("pdf");
+    const isImg = desc.kind === "image" || String(desc.mime || "").startsWith("image/");
+    const isVid = desc.kind === "video" || String(desc.mime || "").startsWith("video/");
+    const isAud = desc.kind === "audio" || String(desc.mime || "").startsWith("audio/");
+    const isCsv = ext === "csv" || String(desc.mime || "").includes("csv");
+    const isTxt = isCsv || ["txt", "json", "md", "log"].includes(ext) || String(desc.mime || "").startsWith("text/");
+
+    titleEl.textContent = `${isPdf ? "📕" : (isImg ? "🖼️" : (isVid ? "🎬" : (isAud ? "🎙️" : "📄")))} ${desc.name}`;
+    subEl.textContent   = hi ? "⏳ लोड हो रहा है..." : "⏳ Preparing high-clarity view...";
+    toolEl.innerHTML    = "";
+    stageEl.innerHTML   = `<div class="fpvis-loader">⏳ ${hi ? "स्क्रीन पर खोल रहे हैं..." : "Opening on screen..."}</div>`;
+    modal.classList.add("open");
+
+    const hydrated = await hydrateCleanBlobAndUrl(desc);
+    visState.currentEntry = hydrated;
+
+    dlBtn.onclick = () => executeGuaranteedDownload(desc);
+
+    const openableUrl = (hydrated && (hydrated.viewUrl || hydrated.httpUrl)) || "";
+    if (openableUrl && !openableUrl.startsWith("data:")) {
+      tabBtn.style.display = "inline-flex";
+      tabBtn.onclick = () => window.open(openableUrl, "_blank", "noopener");
+    } else {
+      tabBtn.style.display = "none";
+    }
+
+    if (!hydrated || (!hydrated.viewUrl && !hydrated.httpUrl)) {
+      subEl.textContent = hi ? "क्लाउड लिंक अनुपलब्ध" : "No cloud payload attached";
+      stageEl.innerHTML = `
+        <div class="fpvis-empty-card">
+          <div style="font-size:2.3rem">📎</div>
+          <h3>${esc(desc.name)}</h3>
+          <p>${hi
+            ? "यह पुरानी फ़ाइल बिना Supabase Storage बकेट के भेजी गई थी इसलिए दूसरे डिवाइस के लिए क्लाउड लिंक खाली रह गया। Supabase Setup में 'Copy 1-Time SQL' चलाकर फ़ाइल दोबारा भेजें — तुरंत यहीं खुलेगी और डाउनलोड होगी!"
+            : "This older attachment was sent before the Supabase Storage bucket was active, so its cloud URL was empty. Run the 1-Time Bucket SQL in Supabase Setup and re-send once to visualise & download across all devices."}</p>
+        </div>`;
+      return;
+    }
+
+    const sizeLbl = hydrated.size ? fmtBytes(hydrated.size) : "";
+
+    /* A. Interactive Full-Screen Photo Visualiser (Zoom, Pan, Rotate, Restored/Raw Toggle) */
+    if (isImg) {
+      const hasTrimToggle = Boolean(hydrated.trimmedPx && hydrated.trimmedPx > 0 && hydrated.rawUrl);
+      toolEl.innerHTML = `
+        <button type="button" class="fpvis-tbtn" id="fpvisZoomOut" title="Zoom Out">－</button>
+        <button type="button" class="fpvis-tbtn" id="fpvisZoomReset" title="Reset Zoom"><span id="fpvisZoomLbl">100%</span></button>
+        <button type="button" class="fpvis-tbtn" id="fpvisZoomIn" title="Zoom In">＋</button>
+        <button type="button" class="fpvis-tbtn" id="fpvisRotBtn" title="Rotate 90°">↻</button>
+        ${hasTrimToggle ? `<button type="button" class="fpvis-tbtn on" id="fpvisTrimToggle" title="Toggle Auto-Trimmed vs Raw Frame">✨ ${hi ? "क्लीन फ़ोटो" : "Clean Crop"}</button>` : ""}
+      `;
+
+      stageEl.innerHTML = `
+        <div class="fpvis-img-canvas" id="fpvisImgCanvas">
+          <img id="fpvisActiveImg" src="${esc(hydrated.viewUrl)}" alt="${esc(desc.name)}" draggable="false">
+        </div>
+      `;
+
+      const activeImg = document.getElementById("fpvisActiveImg");
+      const updateImgMetaLine = () => {
+        const w = activeImg.naturalWidth || hydrated.w || 0;
+        const h = activeImg.naturalHeight || hydrated.h || 0;
+        const parts = [];
+        if (w && h) parts.push(`${w} × ${h} px`);
+        if (sizeLbl) parts.push(sizeLbl);
+        if (desc.isSalvaged) parts.push(hi ? "✓ रिकवर व वैध JPEG" : "✓ Restored Valid JPEG");
+        subEl.textContent = parts.join(" • ");
+      };
+      if (activeImg.complete) updateImgMetaLine();
+      else activeImg.addEventListener("load", updateImgMetaLine);
+
+      const clampZoom = z => Math.max(0.5, Math.min(5, Math.round(z * 100) / 100));
+      document.getElementById("fpvisZoomOut")?.addEventListener("click", () => {
+        visState.zoom = clampZoom(visState.zoom - 0.25);
+        if (visState.zoom <= 1) { visState.panX = 0; visState.panY = 0; }
+        applyImageTransformUI();
+      });
+      document.getElementById("fpvisZoomIn")?.addEventListener("click", () => {
+        visState.zoom = clampZoom(visState.zoom + 0.35);
+        applyImageTransformUI();
+      });
+      document.getElementById("fpvisZoomReset")?.addEventListener("click", () => {
+        visState.zoom = 1; visState.rot = 0; visState.panX = 0; visState.panY = 0;
+        applyImageTransformUI();
+      });
+      document.getElementById("fpvisRotBtn")?.addEventListener("click", () => {
+        visState.rot = (visState.rot + 90) % 360;
+        applyImageTransformUI();
+      });
+      document.getElementById("fpvisTrimToggle")?.addEventListener("click", e => {
+        visState.useRawFrame = !visState.useRawFrame;
+        const btn = e.currentTarget;
+        btn.classList.toggle("on", !visState.useRawFrame);
+        btn.textContent = visState.useRawFrame ? (hi ? "🖼️ मूल फ्रेम" : "🖼️ Raw Frame") : (hi ? "✨ क्लीन फ़ोटो" : "✨ Clean Crop");
+        activeImg.src = visState.useRawFrame ? hydrated.rawUrl : hydrated.viewUrl;
+      });
+
+      /* Wheel zoom, double-click zoom & drag-to-pan */
+      const canvasWrap = document.getElementById("fpvisImgCanvas");
+      canvasWrap?.addEventListener("wheel", e => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.22 : -0.22;
+        visState.zoom = clampZoom(visState.zoom + delta);
+        if (visState.zoom <= 1) { visState.panX = 0; visState.panY = 0; }
+        applyImageTransformUI();
+      }, { passive: false });
+
+      activeImg?.addEventListener("dblclick", e => {
+        e.stopPropagation();
+        if (visState.zoom > 1.05) {
+          visState.zoom = 1; visState.panX = 0; visState.panY = 0;
+        } else {
+          visState.zoom = 2.4;
+        }
+        applyImageTransformUI();
+      });
+
+      activeImg?.addEventListener("pointerdown", e => {
+        if (visState.zoom <= 1.02) return;
+        e.preventDefault();
+        visState.dragging = true;
+        visState.startX = e.clientX - visState.panX;
+        visState.startY = e.clientY - visState.panY;
+        activeImg.setPointerCapture?.(e.pointerId);
+        applyImageTransformUI();
+      });
+      activeImg?.addEventListener("pointermove", e => {
+        if (!visState.dragging) return;
+        visState.panX = e.clientX - visState.startX;
+        visState.panY = e.clientY - visState.startY;
+        applyImageTransformUI();
+      });
+      const endPan = () => {
+        if (!visState.dragging) return;
+        visState.dragging = false;
+        applyImageTransformUI();
+      };
+      activeImg?.addEventListener("pointerup", endPan);
+      activeImg?.addEventListener("pointercancel", endPan);
+      return;
+    }
+
+    /* B. Full-Screen Video / Audio Player */
+    if (isVid || isAud) {
+      subEl.textContent = [isVid ? "HD Video Player" : "Audio Voice Note", sizeLbl].filter(Boolean).join(" • ");
+      stageEl.innerHTML = isVid
+        ? `<div class="fpvis-img-canvas"><video src="${esc(hydrated.viewUrl)}" controls autoplay playsinline style="max-width:94vw;max-height:calc(100dvh - 110px);border-radius:12px;background:#000"></video></div>`
+        : `<div class="fpvis-empty-card"><div style="font-size:2.4rem">🎙️</div><h3>${esc(desc.name)}</h3><audio src="${esc(hydrated.viewUrl)}" controls autoplay style="width:min(360px,82vw);margin-top:10px"></audio></div>`;
+      return;
+    }
+
+    /* C. CSV / TXT / JSON Document Visualiser */
+    if (isTxt && hydrated.blob) {
+      try {
+        const textContent = (await hydrated.blob.text()).slice(0, 180000);
+        subEl.textContent = [isCsv ? "Tabular CSV Preview" : "Text Document", sizeLbl].filter(Boolean).join(" • ");
+        stageEl.innerHTML = isCsv ? buildCsvTablePreviewHtml(textContent) : `<div class="fpdr-text">${esc(textContent)}</div>`;
+        return;
+      } catch (e) {}
+    }
+
+    /* D. Guaranteed Inline PDF Visualiser (Enforced application/pdf Blob + Mobile Engine Switcher) */
+    if (isPdf) {
+      const isAndroid = /Android/i.test(navigator.userAgent || "");
+      const hasHttp = Boolean(hydrated.httpUrl);
+      visState.pdfUseGview = Boolean(isAndroid && hasHttp && !hydrated.blob);
+      subEl.textContent = ["PDF Document", sizeLbl].filter(Boolean).join(" • ");
+
+      const renderPdfStage = () => {
+        if (visState.pdfUseGview && hasHttp) {
+          const gUrl = `https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(hydrated.httpUrl)}`;
+          stageEl.innerHTML = `<iframe class="fpdr-frame" src="${esc(gUrl)}" allow="fullscreen"></iframe>`;
+        } else {
+          stageEl.innerHTML = `<embed class="fpdr-frame" src="${esc(hydrated.viewUrl)}#toolbar=1&navpanes=0" type="application/pdf">`;
+        }
+      };
+
+      if (hasHttp) {
+        toolEl.innerHTML = `<button type="button" class="fpvis-tbtn" id="fpvisPdfEngineBtn">🔄 ${hi ? "व्यूअर बदलें" : "Switch PDF Viewer"}</button>`;
+        document.getElementById("fpvisPdfEngineBtn")?.addEventListener("click", () => {
+          visState.pdfUseGview = !visState.pdfUseGview;
+          renderPdfStage();
+        });
+      }
+      renderPdfStage();
+      return;
+    }
+
+    /* E. Office Documents (.docx, .xlsx, .pptx) & Generic Attachments */
+    if (hydrated.httpUrl && ["doc", "docx", "xls", "xlsx", "ppt", "pptx"].includes(ext)) {
+      subEl.textContent = ["Office Document Preview", sizeLbl].filter(Boolean).join(" • ");
+      const offUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(hydrated.httpUrl)}`;
+      stageEl.innerHTML = `<iframe class="fpdr-frame" src="${esc(offUrl)}"></iframe>`;
+      return;
+    }
+
+    subEl.textContent = [ext.toUpperCase() || "Document", sizeLbl].filter(Boolean).join(" • ");
+    stageEl.innerHTML = `<iframe class="fpdr-frame" src="${esc(hydrated.viewUrl)}"></iframe>`;
+  }
+
+  /* ---------------- 6. Capture-Phase Delegated Click Router on #fpPeerHubModal ---------------- */
+  function installCaptureMediaClickRouter() {
+    if (document._v48MediaRouterInstalled) return;
+    document._v48MediaRouterInstalled = true;
+
+    document.addEventListener("click", e => {
+      const t = e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentElement : null);
+      if (!t || !t.closest("#fpPeerHubModal")) return;
+
+      /* 1. Download Button Hit */
+      const dlHit = t.closest("[data-fp-dl], [data-v45-dl], .fp-dm-fdl");
+      if (dlHit) {
+        const bub = dlHit.closest(".fp-ph-bubble[data-dm-id]");
+        if (!bub) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        const desc = resolveMediaDescriptorFromBubble(bub, null);
+        executeGuaranteedDownload(desc);
+        return;
+      }
+
+      /* 2. View / Read / Image Click Hit */
+      const viewBtnHit = t.closest("[data-fp-view], [data-v45-read]");
+      const imgHit = t.closest(".fp-v47-salvage-img, .fp-v45-imgwrap img, .fp-dm-img");
+      const hitEl = viewBtnHit || imgHit;
+      if (hitEl) {
+        const bub = hitEl.closest(".fp-ph-bubble[data-dm-id]");
+        if (!bub) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        const desc = resolveMediaDescriptorFromBubble(bub, imgHit || null);
+        openUniversalVisualiser(desc);
+      }
+    }, true);
+  }
+
+  function attachSalvageHealObserver() {
+    const modal = document.getElementById("fpPeerHubModal");
+    if (!modal || modal._v48HealObs) return;
+    modal._v48HealObs = true;
+    let raf = 0;
+    const schedule = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (modal.classList.contains("open")) healSalvagedImagesInStream();
+      });
+    };
+    new MutationObserver(schedule).observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    schedule();
+  }
+
+  function bootV48() {
+    ensureVisualiserDOM();
+    installCaptureMediaClickRouter();
+    attachSalvageHealObserver();
+    setTimeout(attachSalvageHealObserver, 400);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV48, 60));
+  else setTimeout(bootV48, 60);
 })();

@@ -2224,7 +2224,7 @@
    ======================================================================= */
 (function initFasalPannaPanIndiaAndDesktopV33() {
   const DISPLAY_LANG_KEY = "fp_display_lang_v30";
-  const TRANS_CACHE_KEY  = "fp_indic_cache_v645";
+  const TRANS_CACHE_KEY  = "fp_indic_cache_v646";
 
   /* 0ms All-Zone Agronomic UI Tokens for Crop Cards, Meri Fasal Calendar, Tickers & Rails */
   const AGRO_UI_INDIC = {
@@ -2253,8 +2253,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v64_5")) {
-          sessionStorage.setItem("fp_sw_reloaded_v64_5", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v64_6")) {
+          sessionStorage.setItem("fp_sw_reloaded_v64_6", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -3146,9 +3146,9 @@
           const orig = b.getAttribute("data-fp-orig") || b.textContent.trim();
           if (!b.getAttribute("data-fp-orig")) b.setAttribute("data-fp-orig", orig);
           let rep = "";
-          if (/Symptom|पहचान|पत्ती स्थान/i.test(orig)) rep = dict.symLbl;
+          if (/Symptom|पहचान|पत्ती स्थान|मुख्य पहचान/i.test(orig)) rep = dict.symLbl;
           else if (/10s Field Test|10-सेकंड जांच/i.test(orig)) rep = ag.ftestLbl;
-          else if (/First-Line IPM|प्रथम बचाव|10s Test & Basal/i.test(orig)) rep = dict.ipmLbl;
+          else if (/First-Line IPM|प्रथम बचाव|10s Check & Fix|जांच व सुधार/i.test(orig)) rep = dict.ipmLbl;
           else if (/Look-Alike|भ्रम/i.test(orig)) rep = dict.lookLbl;
           if (rep) { setTextIfChanged(b, rep); b.setAttribute("data-fp-tlang", meta.code); b.setAttribute("data-fp-tval", rep); }
         });
@@ -8825,7 +8825,7 @@
 
     openRoots.forEach(root => {
       if (root.id === "fpLangSheet") return;
-      root.querySelectorAll("h3, h4, b, strong, small, label, button, span, p, option, .st-ftest-line, .dc-vs-col div, .dc-2shot-guide, .fp-tank-guard, .mf-step-title, .mf-step-desc, .mf-hero-box div, .fp-guide-sec div, .fp-pest-item div, .phenom-box > div, .rain-dep-tag, .r-lbl, #wxCondSub, #wxSprayBadge, #wxSprayReason, #wxRainAdvice, #geoSheetHeadline, #geoSheetSub, #geoIntelTitle, #geoIntelWatch").forEach(el => {
+      root.querySelectorAll("h3, h4, b, strong, small, label, button, span, p, option, .st-ftest-line, .dc-pcard-cap, .dc-seg-btn, .dc-rx-chip span, .fp-tank-guard, .mf-step-title, .mf-step-desc, .mf-hero-box div, .fp-guide-sec div, .fp-pest-item div, .phenom-box > div, .rain-dep-tag, .r-lbl, #wxCondSub, #wxSprayBadge, #wxSprayReason, #wxRainAdvice, #geoSheetHeadline, #geoSheetSub, #geoIntelTitle, #geoIntelWatch").forEach(el => {
         if (el.closest(".mol-title, .mr-price, .vs-handle-tag, .fp-ph-rhandle, .fp-ph-rpsub, code")) return;
         if (el.children.length > 0) return;
         const txt = (el.textContent || "").trim();
@@ -15555,9 +15555,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v64.5",
+    version: "v64.6",
     getReport: () => ({
-      version: "v64.5",
+      version: "v64.6",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15608,7 +15608,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v64.5",
+      version: "v64.6",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -20898,7 +20898,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v64.5 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
+   FASAL PANNA v64.6 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
    BANNER, PROFILE UNBLOCK TOGGLE & ACCIDENTAL-HIDE CONFIRMATION GUARD
    ======================================================================= */
 (function initFasalPannaV641HiddenDataRecoveryAndBlockGuard() {

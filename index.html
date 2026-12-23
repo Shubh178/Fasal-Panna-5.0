@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://api.deezer.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://nominatim.openstreetmap.org https://translate.googleapis.com https://clients5.google.com https://api.mymemory.translated.net https://api.rss2json.com https://api.allorigins.win https://itunes.apple.com https://generativelanguage.googleapis.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com https://view.officeapps.live.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://api.deezer.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://nominatim.openstreetmap.org https://translate.googleapis.com https://clients5.google.com https://api.mymemory.translated.net https://en.wikipedia.org https://commons.wikimedia.org https://upload.wikimedia.org https://api.rss2json.com https://api.allorigins.win https://itunes.apple.com https://generativelanguage.googleapis.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com https://view.officeapps.live.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 <script>if(window.top!==window.self){try{window.top.location=window.self.location.href;}catch(e){document.documentElement.style.display="none";}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0b2218">
@@ -36,7 +36,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./fp-bundle.css?v=64.5">
+<link rel="stylesheet" href="./fp-bundle.css?v=64.6">
 <style id="fpCoreLayoutFixesV64">
   /* 1. Never truncate live Mandi ₹/Q price digits on narrow screens */
   .mandi-quote { display:inline-flex; align-items:center; gap:5px; overflow:hidden; max-width:100%; }
@@ -54,6 +54,7 @@
     line-height:1.22 !important;
   }
   .hero { min-height:116px !important; max-height:152px !important; height:auto !important; }
+  .hero.hd-photo-hero { min-height:158px !important; max-height:176px !important; height:166px !important; background:#071d14; }
 
   /* 3. Clear bottom scroll space so Fertilizer Schedule & Dose cards never slice behind sticky bars */
   body.fp-bnav-ready .stage-wrap .slide { padding-bottom:10px; }
@@ -68,7 +69,7 @@
   /* Hide any cached legacy quick-bar node */
   #fpDistQuickBar { display:none !important; }
 
-  /* v64.5 Native Readability, Visual Field Diagnostic Studio, Deficiency Cards & 22-Language All-Zone Support, 40-Crop Visual Grid & Full Guide Reader */
+  /* v64.6 Native Readability, Real HD Field Photos, Minimal Diagnostic Studio & 22-Language All-Zone Support, 40-Crop Visual Grid & Full Guide Reader */
   #slidesHost .headline { font-size:1.06rem; line-height:1.3; }
   #slidesHost .insight-txt { font-size:.84rem; line-height:1.45; }
   #slidesHost .bp-var-card b, #slidesHost .fert-name, #slidesHost .fert-val { font-size:.82rem; }
@@ -167,7 +168,7 @@
   .fp-sample-tag { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-size:.61rem; font-weight:900; padding:1px 7px; border-radius:999px; margin-left:5px; }
   .fp-contrib-tag { background:#f1f5f9 !important; color:#334155 !important; border:1px solid #cbd5e1 !important; }
 
-  /* v64.5 Visual Field Diagnostic Studio, Deficiency Cards & 3-Shot Compare Viewer */
+  /* v64.6 Real HD Field Photos & De-Cluttered Minimal Diagnostic Studio */
   .fp-diag-pill {
     height:30px; padding:0 11px; border-radius:999px; flex-shrink:0; white-space:nowrap;
     background:linear-gradient(135deg,#ecfdf5,#a7f3d0); color:#064e3b; border:1px solid #34d399;
@@ -177,111 +178,98 @@
   .hbadge.deficiency { background:linear-gradient(135deg,#d97706,#b45309) !important; color:#fff !important; border:1px solid rgba(254,243,199,.45); }
   .meta-eyebrow.def-eb { color:#b45309 !important; font-weight:900; }
   .meta-chip.fco-safe { background:#fef3c7 !important; color:#92400e !important; border:1px solid #fcd34d !important; font-weight:850; }
-  .in-dot.ftest { background:#0d9488 !important; color:#fff !important; font-weight:900; }
   .dose-card.def-dose { background:linear-gradient(180deg,#fffbeb,#fef3c7) !important; border-color:#f59e0b !important; }
   .dose-card.def-dose .mol-title { color:#78350f !important; }
   .dose-card.def-dose .grp { background:#fde68a !important; color:#78350f !important; border-color:#f59e0b !important; }
-  .fp-tank-guard { font-size:.72rem; font-weight:800; color:#9a3412; background:rgba(255,255,255,.72); border:1px dashed #f59e0b; border-radius:8px; padding:4px 8px; margin-top:5px; line-height:1.34; }
+  .fp-tank-guard { font-size:.71rem; font-weight:800; color:#9a3412; background:rgba(255,255,255,.78); border:1px dashed #f59e0b; border-radius:8px; padding:3.5px 8px; margin-top:4px; line-height:1.32; }
   .fp-pest-item.deficiency { border-left-color:#d97706 !important; background:#fffdf7; }
   .seam-tag.amber { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
 
-  /* 3-Shot Hero Switcher & Compare Pill */
-  .hero-diag-stage { width:100%; height:100%; min-height:126px; position:relative; display:flex; align-items:stretch; justify-content:center; background:#071f16; cursor:pointer; overflow:hidden; }
-  .hero-diag-stage svg, .hero-diag-stage img { width:100%; height:100%; display:block; object-fit:cover; }
-  .hero-shot-bar {
-    position:absolute; left:8px; bottom:7px; z-index:3;
-    display:inline-flex; gap:3px; background:rgba(6,24,17,.82); padding:2.5px;
-    border-radius:999px; border:1px solid rgba(167,243,208,.28); backdrop-filter:blur(6px);
+  /* Full-Bleed Real HD Field Photo Hero (Zero Floating Pill Clutter) */
+  .hero-diag-stage { width:100%; height:100%; position:relative; overflow:hidden; cursor:zoom-in; background:#071d14; }
+  .hero-diag-stage img, .hero-diag-stage svg { width:100%; height:100%; object-fit:cover; object-position:center; display:block; transition:transform .28s ease; }
+  .hero-diag-stage:hover img { transform:scale(1.03); }
+  .hero-grad-clean { position:absolute; inset:0; background:linear-gradient(180deg,rgba(4,18,12,.56) 0%,transparent 35%,transparent 62%,rgba(4,18,12,.72) 100%); pointer-events:none; }
+  .hero-credit-tag {
+    position:absolute; left:10px; bottom:8px; z-index:3;
+    font-size:.6rem; font-weight:750; color:rgba(255,255,255,.88); background:rgba(6,24,17,.58);
+    padding:2px 8px; border-radius:999px; backdrop-filter:blur(6px); pointer-events:none;
   }
-  .hshot-btn {
-    border:none; background:transparent; color:#cbd5e1; font-size:.62rem; font-weight:800;
-    padding:2.5px 7.5px; border-radius:999px; cursor:pointer; white-space:nowrap;
-  }
-  .hshot-btn.on { background:#10b981; color:#042f1e; font-weight:900; }
   .hero-cmp-pill {
-    position:absolute; right:8px; bottom:7px; z-index:3;
-    border:1px solid rgba(253,224,71,.55); background:rgba(15,23,42,.84); color:#fef08a;
-    font-size:.64rem; font-weight:850; padding:3px 9px; border-radius:999px; cursor:pointer;
-    display:inline-flex; align-items:center; gap:4px; backdrop-filter:blur(6px);
+    position:absolute; right:10px; bottom:7px; z-index:3;
+    border:1px solid rgba(255,255,255,.34); background:rgba(15,23,42,.82); color:#ffffff;
+    font-size:.66rem; font-weight:850; padding:3.5px 10px; border-radius:999px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:4px; backdrop-filter:blur(8px);
+    box-shadow:0 2px 8px rgba(0,0,0,.28);
   }
   .fp-cmp-inline-btn {
     border:1px solid #cbd5e1; background:#f8fafc; color:#0f766e; border-radius:999px;
-    padding:1px 7px; font-size:.67rem; font-weight:850; cursor:pointer; margin-left:5px; white-space:nowrap;
+    padding:1px 7px; font-size:.67rem; font-weight:850; cursor:pointer; margin-left:4px; white-space:nowrap;
   }
 
-  /* 3-Tap Visual Symptom Triage Modal (#symptomTriageSheet) */
+  /* Clean 1-Bar Visual Symptom Finder (#symptomTriageSheet) */
   .st-ctx-bar {
     display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
-    background:linear-gradient(135deg,#064e3b,#047857); color:#fff; padding:8px 11px; border-radius:12px; margin-bottom:9px;
+    background:linear-gradient(135deg,#064e3b,#047857); color:#fff; padding:8px 11px; border-radius:12px; margin-bottom:8px;
   }
   .st-crop-sel {
     height:31px; border-radius:8px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.14);
-    color:#fff; font-size:.78rem; font-weight:850; padding:0 8px; max-width:190px;
+    color:#fff; font-size:.78rem; font-weight:850; padding:0 8px; max-width:195px;
   }
   .st-crop-sel option { color:#0f172a; background:#fff; }
-  .st-step-lbl { font-size:.69rem; font-weight:900; color:#334155; text-transform:uppercase; letter-spacing:.35px; margin:0 0 5px; display:flex; justify-content:space-between; align-items:center; }
-  .st-organ-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:9px; }
-  .st-tile {
-    border:1.5px solid #e2e8f0; background:#fff; border-radius:11px; padding:6px 6px;
-    text-align:left; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all .12s;
-  }
-  .st-tile.on { border-color:#059669; background:#ecfdf5; box-shadow:0 2px 8px rgba(5,150,105,.15); }
-  .st-tile .sti { font-size:1.15rem; flex-shrink:0; }
-  .st-tile b { display:block; font-size:.72rem; font-weight:850; color:#0f172a; line-height:1.18; }
-  .st-tile small { display:block; font-size:.6rem; color:#64748b; font-weight:700; line-height:1.15; }
-  .st-swatch-rail { display:flex; gap:6px; overflow-x:auto; padding-bottom:7px; margin-bottom:8px; scrollbar-width:none; }
+  .st-swatch-rail { display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:6px; scrollbar-width:none; flex-shrink:0; }
   .st-swatch-rail::-webkit-scrollbar { display:none; }
   .st-sw-chip {
-    height:31px; padding:0 10px; border-radius:999px; border:1.5px solid #cbd5e1; background:#fff;
-    color:#1e293b; font-size:.72rem; font-weight:850; white-space:nowrap; cursor:pointer; flex-shrink:0;
+    height:32px; padding:0 11px; border-radius:999px; border:1.5px solid #cbd5e1; background:#fff;
+    color:#1e293b; font-size:.73rem; font-weight:850; white-space:nowrap; cursor:pointer; flex-shrink:0;
     display:inline-flex; align-items:center; gap:5px;
   }
   .st-sw-chip.on { border-color:#059669; background:#065f46; color:#fff; }
   .st-res-list { display:flex; flex-direction:column; gap:9px; padding-bottom:6px; }
   .st-rcard {
-    background:#fff; border:1.5px solid #cbd5e1; border-radius:14px; overflow:hidden;
-    box-shadow:0 3px 10px rgba(15,23,42,.05);
+    background:#fff; border:1.5px solid #e2e8f0; border-radius:14px; overflow:hidden;
+    box-shadow:0 2px 8px rgba(15,23,42,.04);
   }
-  .st-rcard.top-hit { border-color:#10b981; box-shadow:0 5px 15px rgba(5,150,105,.13); }
-  .st-rcard-top { display:grid; grid-template-columns:118px 1fr; gap:10px; padding:9px 10px 7px; align-items:center; }
-  @media (max-width:380px) { .st-rcard-top { grid-template-columns:98px 1fr; gap:8px; } }
-  .st-rthumb { width:100%; height:84px; border-radius:10px; overflow:hidden; background:#071f16; border:1px solid #cbd5e1; cursor:pointer; position:relative; }
-  .st-rthumb svg, .st-rthumb img { width:100%; height:100%; object-fit:cover; display:block; }
-  .st-rthumb-tag { position:absolute; right:4px; bottom:4px; background:rgba(0,0,0,.72); color:#fef08a; font-size:.56rem; font-weight:850; padding:1px 5px; border-radius:99px; }
+  .st-rcard.top-hit { border-color:#10b981; box-shadow:0 4px 14px rgba(5,150,105,.12); }
+  .st-rcard-top { display:grid; grid-template-columns:116px 1fr; gap:11px; padding:9px 10px; align-items:center; }
+  @media (max-width:380px) { .st-rcard-top { grid-template-columns:96px 1fr; gap:9px; } }
+  .st-rthumb { width:100%; height:88px; border-radius:10px; overflow:hidden; background:#071d14; border:1px solid #cbd5e1; cursor:zoom-in; position:relative; }
+  .st-rthumb img, .st-rthumb svg { width:100%; height:100%; object-fit:cover; display:block; }
+  .st-rthumb-tag { position:absolute; right:4px; bottom:4px; background:rgba(0,0,0,.68); color:#fff; font-size:.57rem; font-weight:850; padding:1.5px 6px; border-radius:99px; }
   .st-rbadges { display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-bottom:3px; }
-  .st-kbadge { font-size:.61rem; font-weight:900; padding:1.5px 7px; border-radius:99px; text-transform:uppercase; }
+  .st-kbadge { font-size:.6rem; font-weight:900; padding:1.5px 7px; border-radius:99px; text-transform:uppercase; }
   .st-kbadge.deficiency { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
   .st-kbadge.disease { background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe; }
   .st-kbadge.pest { background:#ffedd5; color:#9a3412; border:1px solid #fdba74; }
   .st-das-hit { font-size:.6rem; font-weight:850; background:#dcfce7; color:#166534; padding:1.5px 6px; border-radius:99px; }
-  .st-rbody { padding:0 10px 9px; font-size:.76rem; color:#334155; display:flex; flex-direction:column; gap:5px; }
-  .st-ftest-line { background:#f0fdfa; border:1px solid #99f6e4; color:#115e59; border-radius:8px; padding:5px 8px; font-size:.73rem; font-weight:750; line-height:1.35; }
-  .st-rrx-line { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:5px 8px; font-size:.74rem; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
+  .st-rrx-bar { background:#f8fafc; border-top:1px solid #e2e8f0; padding:6px 10px; font-size:.74rem; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .st-ftest-line { background:#f0fdfa; border:1px solid #99f6e4; color:#115e59; border-radius:10px; padding:8px 11px; font-size:.76rem; font-weight:750; line-height:1.38; }
 
-  /* 3-View Zoom & Side-by-Side Comparison Sheet (#diagCompareSheet) */
-  .dc-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:8px; flex-shrink:0; }
-  .dc-tab {
-    height:32px; border-radius:9px; border:1.5px solid #cbd5e1; background:#f8fafc;
-    color:#334155; font-size:.71rem; font-weight:850; cursor:pointer;
+  /* Minimal 2-Mode Real HD Photo & Compare Lightbox (#diagCompareSheet) */
+  .dc-seg { display:grid; grid-template-columns:1fr 1fr; gap:4px; background:#f1f5f9; padding:3.5px; border-radius:11px; margin-bottom:10px; flex-shrink:0; }
+  .dc-seg-btn { height:32px; border:none; border-radius:8px; background:transparent; color:#475569; font-size:.74rem; font-weight:850; cursor:pointer; }
+  .dc-seg-btn.on { background:#ffffff; color:#064e3b; box-shadow:0 2px 6px rgba(15,23,42,.09); }
+  .dc-hd-stage {
+    position:relative; width:100%; height:256px; border-radius:14px; overflow:auto;
+    background:#071d14; border:1px solid #cbd5e1; margin-bottom:9px; cursor:zoom-in;
   }
-  .dc-tab.on { border-color:#059669; background:#065f46; color:#fff; }
-  .dc-viewport {
-    position:relative; width:100%; height:215px; background:#071f16; border-radius:14px;
-    overflow:auto; border:1.5px solid #0f172a; margin-bottom:9px; flex-shrink:0;
+  .dc-hd-stage.zoom2x { cursor:zoom-out; }
+  .dc-hd-stage img, .dc-hd-stage svg { width:100%; height:100%; object-fit:cover; display:block; }
+  .dc-hd-stage.zoom2x img { width:185%; height:185%; max-width:none; }
+  .dc-rx-chip {
+    background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:7px 11px;
+    font-size:.76rem; color:#0f172a; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:7px;
   }
-  .dc-viewport-inner { width:100%; height:100%; transform-origin:top left; transition:width .16s, height .16s; }
-  .dc-viewport-inner.zoom2x { width:175%; height:175%; }
-  .dc-viewport-inner svg, .dc-viewport-inner img { width:100%; height:100%; object-fit:cover; display:block; }
-  .dc-zoom-fab {
-    position:sticky; float:right; top:8px; right:8px; z-index:4; margin:8px 8px -34px 0;
-    background:rgba(15,23,42,.85); color:#fff; border:1px solid rgba(255,255,255,.3);
-    border-radius:999px; padding:4px 10px; font-size:.67rem; font-weight:850; cursor:pointer;
-  }
-  .dc-vs-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:9px; }
-  .dc-vs-col { border-radius:11px; padding:8px 9px; font-size:.75rem; line-height:1.38; }
-  .dc-vs-col.yes { background:#f0fdf4; border:1.5px solid #86efac; color:#14532d; }
-  .dc-vs-col.no  { background:#fef2f2; border:1.5px solid #fecaca; color:#7f1d1d; }
-  .dc-2shot-guide { background:#eff6ff; border:1px solid #bfdbfe; border-radius:11px; padding:8px 10px; font-size:.73rem; color:#1e3a8a; margin-bottom:4px; }
+  .dc-split-photos { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:9px; }
+  .dc-pcard { border-radius:13px; overflow:hidden; border:1.5px solid #cbd5e1; background:#fff; display:flex; flex-direction:column; }
+  .dc-pcard.yes { border-color:#34d399; background:#f0fdf4; }
+  .dc-pcard.no  { border-color:#fca5a5; background:#fef2f2; }
+  .dc-pcard-media { width:100%; height:138px; position:relative; background:#071d14; overflow:hidden; }
+  .dc-pcard-media img, .dc-pcard-media svg { width:100%; height:100%; object-fit:cover; display:block; }
+  .dc-pcard-badge { position:absolute; top:6px; left:6px; font-size:.61rem; font-weight:900; padding:2px 7px; border-radius:99px; color:#fff; }
+  .dc-pcard.yes .dc-pcard-badge { background:#059669; }
+  .dc-pcard.no  .dc-pcard-badge { background:#dc2626; }
+  .dc-pcard-cap { padding:8px 9px; font-size:.73rem; line-height:1.36; color:#1e293b; flex:1; }
 </style>
 <script>
 (function initFPStoreZeroMs() {
@@ -391,7 +379,7 @@
 
   /* 4. Canonical Domain Store shared by fp-core.js, fp-community.js & fp-connect.js */
   window.FPStore = {
-    version: "v64.5",
+    version: "v64.6",
     state: window._fpDeepLink.state || "RJ",
     district: "Jaipur",
     districtHi: "जयपुर",
@@ -1131,11 +1119,11 @@ try {
   </div>
 </div>
 
-<!-- 15. Native 3-Tap Visual Symptom Triage & Nutrient Deficiency Finder Sheet -->
+<!-- 15. Clean 1-Filter Real-HD Photo Symptom & Nutrient Finder Sheet -->
 <div class="sheet-backdrop" id="symptomTriageSheet" onclick="if(event.target===this)closeSheets()">
-  <div class="sheet" style="max-height:91dvh;display:flex;flex-direction:column;padding:13px 14px 11px">
+  <div class="sheet" style="max-height:89dvh;display:flex;flex-direction:column;padding:13px 14px 11px">
     <div class="sheet-hdr" style="margin-bottom:7px;flex-shrink:0">
-      <h3 id="stSheetTitle" style="font-size:.95rem">🩺 Visual Symptom &amp; Nutrient Diagnose</h3>
+      <h3 id="stSheetTitle" style="font-size:.95rem">🩺 Symptom &amp; Nutrient Photo Guide</h3>
       <button class="close-x" onclick="closeSheets()">✕</button>
     </div>
 
@@ -1147,51 +1135,37 @@ try {
       <span id="stCtxMetaPill" style="font-size:.68rem;font-weight:850;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px">Live Field Context</span>
     </div>
 
+    <div class="st-swatch-rail" id="stSwatchRail"></div>
+
     <div style="overflow-y:auto;flex:1;padding-right:2px" id="stScrollBody">
-      <div class="st-step-lbl">
-        <span id="stStep1Lbl">1. Tap Affected Plant Part (Leaf Age / Organ)</span>
-        <button type="button" style="border:none;background:none;color:#059669;font-size:.68rem;font-weight:850;cursor:pointer" onclick="resetSymptomTriageFilters()" id="stResetBtn">Reset</button>
-      </div>
-      <div class="st-organ-grid" id="stOrganGrid"></div>
-
-      <div class="st-step-lbl"><span id="stStep2Lbl">2. Tap Visual Symptom Observed</span></div>
-      <div class="st-swatch-rail" id="stSwatchRail"></div>
-
-      <div class="st-step-lbl"><span id="stStep3Lbl">3. Matched Pest, Disease &amp; Nutrient Prescriptions</span></div>
       <div class="st-res-list" id="stResultsHost"></div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1.35fr .9fr;gap:7px;padding-top:8px;border-top:1px solid #e2e8f0;flex-shrink:0">
-      <button type="button" class="dbtn share" style="height:38px" onclick="escalateDiagnosisToCommunity()">📷 <span id="stAskExpertBtnTxt">2-Shot Ask Agronomist</span></button>
-      <button type="button" class="dbtn" style="height:38px" onclick="closeSheets();openCropProfileShare()">📖 <span id="stFullGuideBtnTxt">Full Crop Guide</span></button>
+    <div style="display:grid;grid-template-columns:1.25fr .95fr;gap:8px;padding-top:8px;border-top:1px solid #e2e8f0;flex-shrink:0">
+      <button type="button" class="dbtn share" style="height:39px" onclick="escalateDiagnosisToCommunity()">📷 <span id="stAskExpertBtnTxt">Ask Agronomist</span></button>
+      <button type="button" class="dbtn" style="height:39px" onclick="closeSheets();openCropProfileShare()">📖 <span id="stFullGuideBtnTxt">Full Crop Guide</span></button>
     </div>
   </div>
 </div>
 
-<!-- 16. Native 3-Angle Pinch/Zoom & Side-by-Side Look-Alike Comparison Lightbox -->
+<!-- 16. Minimal 2-Mode Real HD Photo & Side-by-Side Look-Alike Lightbox -->
 <div class="sheet-backdrop" id="diagCompareSheet" onclick="if(event.target===this)closeSheets()">
-  <div class="sheet" style="max-height:91dvh;display:flex;flex-direction:column;padding:13px 14px 11px">
-    <div class="sheet-hdr" style="margin-bottom:7px;flex-shrink:0">
-      <h3 id="dcSheetTitle" style="font-size:.94rem">🔍 Field Visual &amp; Look-Alike Check</h3>
+  <div class="sheet" style="max-height:88dvh;display:flex;flex-direction:column;padding:14px">
+    <div class="sheet-hdr" style="margin-bottom:8px;flex-shrink:0">
+      <h3 id="dcSheetTitle" style="font-size:.95rem">🔍 Field Photo &amp; Check</h3>
       <div style="display:flex;align-items:center;gap:6px">
         <button type="button" class="fp-voice-pill" id="dcListenBtn">🔊 Listen</button>
         <button class="close-x" onclick="closeSheets()">✕</button>
       </div>
     </div>
 
-    <div class="dc-tabs" id="dcAngleTabs"></div>
+    <div class="dc-seg" id="dcAngleTabs"></div>
 
-    <div class="dc-viewport" id="dcViewport">
-      <button type="button" class="dc-zoom-fab" id="dcZoomToggleBtn" onclick="toggleDiagCompareZoom()">🔍 1.8× Zoom</button>
-      <div class="dc-viewport-inner" id="dcVisualHost"></div>
-    </div>
+    <div style="overflow-y:auto;flex:1;padding-right:1px" id="dcDetailsHost"></div>
 
-    <div style="overflow-y:auto;flex:1;padding-right:2px" id="dcDetailsHost"></div>
-
-    <div style="display:grid;grid-template-columns:1.05fr 1.25fr .8fr;gap:7px;padding-top:8px;border-top:1px solid #e2e8f0;flex-shrink:0">
-      <button type="button" class="dbtn" style="height:38px" id="dcOpenPannaBtn">📖 <span id="dcOpenPannaTxt">Dose Panna</span></button>
-      <button type="button" class="dbtn share" style="height:38px" id="dcAskExpertBtn">📷 <span id="dcAskExpertTxt">2-Shot Ask Expert</span></button>
-      <button type="button" class="dbtn bm-on" style="height:38px" id="dcShareBtn">📤 <span id="dcShareTxt">Share</span></button>
+    <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:8px;padding-top:9px;border-top:1px solid #e2e8f0;flex-shrink:0">
+      <button type="button" class="dbtn" style="height:40px" id="dcOpenPannaBtn">✓ <span id="dcOpenPannaTxt">Back to Dose</span></button>
+      <button type="button" class="dbtn share" style="height:40px" id="dcAskExpertBtn">📷 <span id="dcAskExpertTxt">Ask Expert</span></button>
     </div>
   </div>
 </div>
@@ -1204,10 +1178,10 @@ try {
 </div>
 
 <!-- v64.0 Unified Domain-Driven Core Architecture (Zero External Patch Race Conditions) -->
-<script defer src="./fp-icons.js?v=64.5"></script>
-<script defer src="./fp-core.js?v=64.5"></script>
-<script defer src="./fp-reels.js?v=64.5"></script>
-<script defer src="./fp-community.js?v=64.5"></script>
-<script defer src="./fp-connect.js?v=64.5"></script>
+<script defer src="./fp-icons.js?v=64.6"></script>
+<script defer src="./fp-core.js?v=64.6"></script>
+<script defer src="./fp-reels.js?v=64.6"></script>
+<script defer src="./fp-community.js?v=64.6"></script>
+<script defer src="./fp-connect.js?v=64.6"></script>
 </body>
 </html>

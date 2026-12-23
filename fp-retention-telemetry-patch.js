@@ -1,1 +1,1 @@
-/* FASAL PANNA v64.5: Retired external patch — Visual Field Diagnostic Studio, 40-crop Nutrient Deficiency FCO engine, 3-angle Compare viewer, 22-language engine & Meri Fasal calendar are unified natively inside index.html, fp-core.js & fp-connect.js */
+/* FASAL PANNA v64.6: Retired external patch — Real HD Field Photos, Minimal Diagnostic Lightbox, 40-crop Nutrient Deficiency FCO engine, 22-language engine & Meri Fasal calendar are unified natively inside index.html, fp-core.js & fp-connect.js */

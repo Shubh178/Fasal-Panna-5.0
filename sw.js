@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v64.5";
-const DATA_CACHE  = "fasal-panna-data-v64.5";
+const SHELL_CACHE = "fasal-panna-shell-v64.6";
+const DATA_CACHE  = "fasal-panna-data-v64.6";
 
 const CORE_SHELL = [
   "./",
@@ -12,12 +12,12 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=64.5",
-  "./fp-icons.js?v=64.5",
-  "./fp-core.js?v=64.5",
-  "./fp-reels.js?v=64.5",
-  "./fp-community.js?v=64.5",
-  "./fp-connect.js?v=64.5"
+  "./fp-bundle.css?v=64.6",
+  "./fp-icons.js?v=64.6",
+  "./fp-core.js?v=64.6",
+  "./fp-reels.js?v=64.6",
+  "./fp-community.js?v=64.6",
+  "./fp-connect.js?v=64.6"
 ];
 
 self.addEventListener("install", event => {
@@ -73,7 +73,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (url.hostname.includes("open-meteo.com") || url.hostname.includes("rss2json.com") || url.hostname.includes("allorigins.win")) {
+  if (url.hostname.includes("open-meteo.com") || url.hostname.includes("rss2json.com") || url.hostname.includes("allorigins.win") || url.hostname.includes("wikipedia.org")) {
     event.respondWith(
       caches.open(DATA_CACHE).then(async cache => {
         try {
@@ -133,7 +133,7 @@ self.addEventListener("fetch", event => {
 });
 
 /* =====================================================================
-   FASAL PANNA v64.5 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
+   FASAL PANNA v64.6 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
    1-TAP DEEP-LINK ROUTER (Android Chrome, Installed PWA, TWA & iOS 16.4+)
    ===================================================================== */
 function fpSetSwBadge(cnt) {

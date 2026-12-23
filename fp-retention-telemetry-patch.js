@@ -1,1 +1,1 @@
-/* FASAL PANNA v64.4: Retired external patch — Real-time all-zone 22-language engine, Meri Fasal sowing calendar, deep-link routing, calibrated agronomy, telemetry & unhide recovery are unified natively inside index.html, fp-core.js & fp-connect.js */
+/* FASAL PANNA v64.5: Retired external patch — Visual Field Diagnostic Studio, 40-crop Nutrient Deficiency FCO engine, 3-angle Compare viewer, 22-language engine & Meri Fasal calendar are unified natively inside index.html, fp-core.js & fp-connect.js */

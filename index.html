@@ -36,7 +36,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./fp-bundle.css?v=64.4">
+<link rel="stylesheet" href="./fp-bundle.css?v=64.5">
 <style id="fpCoreLayoutFixesV64">
   /* 1. Never truncate live Mandi ₹/Q price digits on narrow screens */
   .mandi-quote { display:inline-flex; align-items:center; gap:5px; overflow:hidden; max-width:100%; }
@@ -68,7 +68,7 @@
   /* Hide any cached legacy quick-bar node */
   #fpDistQuickBar { display:none !important; }
 
-  /* v64.4 Native Readability, Meri Fasal Calendar & Real-Time 22-Language All-Zone Support, 40-Crop Visual Grid & Full Guide Reader */
+  /* v64.5 Native Readability, Visual Field Diagnostic Studio, Deficiency Cards & 22-Language All-Zone Support, 40-Crop Visual Grid & Full Guide Reader */
   #slidesHost .headline { font-size:1.06rem; line-height:1.3; }
   #slidesHost .insight-txt { font-size:.84rem; line-height:1.45; }
   #slidesHost .bp-var-card b, #slidesHost .fert-name, #slidesHost .fert-val { font-size:.82rem; }
@@ -166,6 +166,122 @@
   .fp-mandi-src { font-size:.63rem; font-weight:800; color:#475569; margin-top:2px; }
   .fp-sample-tag { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-size:.61rem; font-weight:900; padding:1px 7px; border-radius:999px; margin-left:5px; }
   .fp-contrib-tag { background:#f1f5f9 !important; color:#334155 !important; border:1px solid #cbd5e1 !important; }
+
+  /* v64.5 Visual Field Diagnostic Studio, Deficiency Cards & 3-Shot Compare Viewer */
+  .fp-diag-pill {
+    height:30px; padding:0 11px; border-radius:999px; flex-shrink:0; white-space:nowrap;
+    background:linear-gradient(135deg,#ecfdf5,#a7f3d0); color:#064e3b; border:1px solid #34d399;
+    font-size:.73rem; font-weight:900; display:inline-flex; align-items:center; gap:5px; cursor:pointer;
+    box-shadow:0 2px 6px rgba(0,0,0,.18);
+  }
+  .hbadge.deficiency { background:linear-gradient(135deg,#d97706,#b45309) !important; color:#fff !important; border:1px solid rgba(254,243,199,.45); }
+  .meta-eyebrow.def-eb { color:#b45309 !important; font-weight:900; }
+  .meta-chip.fco-safe { background:#fef3c7 !important; color:#92400e !important; border:1px solid #fcd34d !important; font-weight:850; }
+  .in-dot.ftest { background:#0d9488 !important; color:#fff !important; font-weight:900; }
+  .dose-card.def-dose { background:linear-gradient(180deg,#fffbeb,#fef3c7) !important; border-color:#f59e0b !important; }
+  .dose-card.def-dose .mol-title { color:#78350f !important; }
+  .dose-card.def-dose .grp { background:#fde68a !important; color:#78350f !important; border-color:#f59e0b !important; }
+  .fp-tank-guard { font-size:.72rem; font-weight:800; color:#9a3412; background:rgba(255,255,255,.72); border:1px dashed #f59e0b; border-radius:8px; padding:4px 8px; margin-top:5px; line-height:1.34; }
+  .fp-pest-item.deficiency { border-left-color:#d97706 !important; background:#fffdf7; }
+  .seam-tag.amber { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
+
+  /* 3-Shot Hero Switcher & Compare Pill */
+  .hero-diag-stage { width:100%; height:100%; min-height:126px; position:relative; display:flex; align-items:stretch; justify-content:center; background:#071f16; cursor:pointer; overflow:hidden; }
+  .hero-diag-stage svg, .hero-diag-stage img { width:100%; height:100%; display:block; object-fit:cover; }
+  .hero-shot-bar {
+    position:absolute; left:8px; bottom:7px; z-index:3;
+    display:inline-flex; gap:3px; background:rgba(6,24,17,.82); padding:2.5px;
+    border-radius:999px; border:1px solid rgba(167,243,208,.28); backdrop-filter:blur(6px);
+  }
+  .hshot-btn {
+    border:none; background:transparent; color:#cbd5e1; font-size:.62rem; font-weight:800;
+    padding:2.5px 7.5px; border-radius:999px; cursor:pointer; white-space:nowrap;
+  }
+  .hshot-btn.on { background:#10b981; color:#042f1e; font-weight:900; }
+  .hero-cmp-pill {
+    position:absolute; right:8px; bottom:7px; z-index:3;
+    border:1px solid rgba(253,224,71,.55); background:rgba(15,23,42,.84); color:#fef08a;
+    font-size:.64rem; font-weight:850; padding:3px 9px; border-radius:999px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:4px; backdrop-filter:blur(6px);
+  }
+  .fp-cmp-inline-btn {
+    border:1px solid #cbd5e1; background:#f8fafc; color:#0f766e; border-radius:999px;
+    padding:1px 7px; font-size:.67rem; font-weight:850; cursor:pointer; margin-left:5px; white-space:nowrap;
+  }
+
+  /* 3-Tap Visual Symptom Triage Modal (#symptomTriageSheet) */
+  .st-ctx-bar {
+    display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+    background:linear-gradient(135deg,#064e3b,#047857); color:#fff; padding:8px 11px; border-radius:12px; margin-bottom:9px;
+  }
+  .st-crop-sel {
+    height:31px; border-radius:8px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.14);
+    color:#fff; font-size:.78rem; font-weight:850; padding:0 8px; max-width:190px;
+  }
+  .st-crop-sel option { color:#0f172a; background:#fff; }
+  .st-step-lbl { font-size:.69rem; font-weight:900; color:#334155; text-transform:uppercase; letter-spacing:.35px; margin:0 0 5px; display:flex; justify-content:space-between; align-items:center; }
+  .st-organ-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:9px; }
+  .st-tile {
+    border:1.5px solid #e2e8f0; background:#fff; border-radius:11px; padding:6px 6px;
+    text-align:left; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all .12s;
+  }
+  .st-tile.on { border-color:#059669; background:#ecfdf5; box-shadow:0 2px 8px rgba(5,150,105,.15); }
+  .st-tile .sti { font-size:1.15rem; flex-shrink:0; }
+  .st-tile b { display:block; font-size:.72rem; font-weight:850; color:#0f172a; line-height:1.18; }
+  .st-tile small { display:block; font-size:.6rem; color:#64748b; font-weight:700; line-height:1.15; }
+  .st-swatch-rail { display:flex; gap:6px; overflow-x:auto; padding-bottom:7px; margin-bottom:8px; scrollbar-width:none; }
+  .st-swatch-rail::-webkit-scrollbar { display:none; }
+  .st-sw-chip {
+    height:31px; padding:0 10px; border-radius:999px; border:1.5px solid #cbd5e1; background:#fff;
+    color:#1e293b; font-size:.72rem; font-weight:850; white-space:nowrap; cursor:pointer; flex-shrink:0;
+    display:inline-flex; align-items:center; gap:5px;
+  }
+  .st-sw-chip.on { border-color:#059669; background:#065f46; color:#fff; }
+  .st-res-list { display:flex; flex-direction:column; gap:9px; padding-bottom:6px; }
+  .st-rcard {
+    background:#fff; border:1.5px solid #cbd5e1; border-radius:14px; overflow:hidden;
+    box-shadow:0 3px 10px rgba(15,23,42,.05);
+  }
+  .st-rcard.top-hit { border-color:#10b981; box-shadow:0 5px 15px rgba(5,150,105,.13); }
+  .st-rcard-top { display:grid; grid-template-columns:118px 1fr; gap:10px; padding:9px 10px 7px; align-items:center; }
+  @media (max-width:380px) { .st-rcard-top { grid-template-columns:98px 1fr; gap:8px; } }
+  .st-rthumb { width:100%; height:84px; border-radius:10px; overflow:hidden; background:#071f16; border:1px solid #cbd5e1; cursor:pointer; position:relative; }
+  .st-rthumb svg, .st-rthumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .st-rthumb-tag { position:absolute; right:4px; bottom:4px; background:rgba(0,0,0,.72); color:#fef08a; font-size:.56rem; font-weight:850; padding:1px 5px; border-radius:99px; }
+  .st-rbadges { display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-bottom:3px; }
+  .st-kbadge { font-size:.61rem; font-weight:900; padding:1.5px 7px; border-radius:99px; text-transform:uppercase; }
+  .st-kbadge.deficiency { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
+  .st-kbadge.disease { background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe; }
+  .st-kbadge.pest { background:#ffedd5; color:#9a3412; border:1px solid #fdba74; }
+  .st-das-hit { font-size:.6rem; font-weight:850; background:#dcfce7; color:#166534; padding:1.5px 6px; border-radius:99px; }
+  .st-rbody { padding:0 10px 9px; font-size:.76rem; color:#334155; display:flex; flex-direction:column; gap:5px; }
+  .st-ftest-line { background:#f0fdfa; border:1px solid #99f6e4; color:#115e59; border-radius:8px; padding:5px 8px; font-size:.73rem; font-weight:750; line-height:1.35; }
+  .st-rrx-line { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:5px 8px; font-size:.74rem; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
+
+  /* 3-View Zoom & Side-by-Side Comparison Sheet (#diagCompareSheet) */
+  .dc-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:8px; flex-shrink:0; }
+  .dc-tab {
+    height:32px; border-radius:9px; border:1.5px solid #cbd5e1; background:#f8fafc;
+    color:#334155; font-size:.71rem; font-weight:850; cursor:pointer;
+  }
+  .dc-tab.on { border-color:#059669; background:#065f46; color:#fff; }
+  .dc-viewport {
+    position:relative; width:100%; height:215px; background:#071f16; border-radius:14px;
+    overflow:auto; border:1.5px solid #0f172a; margin-bottom:9px; flex-shrink:0;
+  }
+  .dc-viewport-inner { width:100%; height:100%; transform-origin:top left; transition:width .16s, height .16s; }
+  .dc-viewport-inner.zoom2x { width:175%; height:175%; }
+  .dc-viewport-inner svg, .dc-viewport-inner img { width:100%; height:100%; object-fit:cover; display:block; }
+  .dc-zoom-fab {
+    position:sticky; float:right; top:8px; right:8px; z-index:4; margin:8px 8px -34px 0;
+    background:rgba(15,23,42,.85); color:#fff; border:1px solid rgba(255,255,255,.3);
+    border-radius:999px; padding:4px 10px; font-size:.67rem; font-weight:850; cursor:pointer;
+  }
+  .dc-vs-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:9px; }
+  .dc-vs-col { border-radius:11px; padding:8px 9px; font-size:.75rem; line-height:1.38; }
+  .dc-vs-col.yes { background:#f0fdf4; border:1.5px solid #86efac; color:#14532d; }
+  .dc-vs-col.no  { background:#fef2f2; border:1.5px solid #fecaca; color:#7f1d1d; }
+  .dc-2shot-guide { background:#eff6ff; border:1px solid #bfdbfe; border-radius:11px; padding:8px 10px; font-size:.73rem; color:#1e3a8a; margin-bottom:4px; }
 </style>
 <script>
 (function initFPStoreZeroMs() {
@@ -275,7 +391,7 @@
 
   /* 4. Canonical Domain Store shared by fp-core.js, fp-community.js & fp-connect.js */
   window.FPStore = {
-    version: "v64.4",
+    version: "v64.5",
     state: window._fpDeepLink.state || "RJ",
     district: "Jaipur",
     districtHi: "जयपुर",
@@ -414,6 +530,14 @@ try {
           <small id="uqdMfSub" style="color:#047857">Sowing date, irrigation, खाद &amp; pest alerts</small>
         </div>
         <span class="uqd-inst-pill" id="uqdMfPill" style="background:#059669;color:#fff">Open →</span>
+      </button>
+      <button type="button" class="uqd-install-cta" id="uqdDiagTriageBanner" onclick="closeUpperQuickDrawer();openSymptomTriageStudio()" style="display:flex;background:linear-gradient(135deg,#fffbeb,#fef3c7);border-color:#fcd34d;color:#78350f;margin-bottom:7px">
+        <span class="uqd-inst-ico">🩺</span>
+        <div style="min-width:0;flex:1;text-align:left">
+          <strong id="uqdDiagTitle" style="color:#78350f">Visual Symptom Diagnose</strong>
+          <small id="uqdDiagSub" style="color:#92400e">3-Tap Pest, Disease &amp; Nutrient Deficiency Finder</small>
+        </div>
+        <span class="uqd-inst-pill" id="uqdDiagPill" style="background:#d97706;color:#fff">Diagnose →</span>
       </button>
       <div class="uqd-grid">
         <button type="button" class="uqd-tile" onclick="closeUpperQuickDrawer();openGlobalIdentityHub()">
@@ -1007,6 +1131,71 @@ try {
   </div>
 </div>
 
+<!-- 15. Native 3-Tap Visual Symptom Triage & Nutrient Deficiency Finder Sheet -->
+<div class="sheet-backdrop" id="symptomTriageSheet" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet" style="max-height:91dvh;display:flex;flex-direction:column;padding:13px 14px 11px">
+    <div class="sheet-hdr" style="margin-bottom:7px;flex-shrink:0">
+      <h3 id="stSheetTitle" style="font-size:.95rem">🩺 Visual Symptom &amp; Nutrient Diagnose</h3>
+      <button class="close-x" onclick="closeSheets()">✕</button>
+    </div>
+
+    <div class="st-ctx-bar" style="flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:6px;min-width:0">
+        <span style="font-size:.73rem;font-weight:800;color:#a7f3d0" id="stCropPickLbl">Crop:</span>
+        <select id="stCropSel" class="st-crop-sel" onchange="onTriageCropChange(this.value)"></select>
+      </div>
+      <span id="stCtxMetaPill" style="font-size:.68rem;font-weight:850;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px">Live Field Context</span>
+    </div>
+
+    <div style="overflow-y:auto;flex:1;padding-right:2px" id="stScrollBody">
+      <div class="st-step-lbl">
+        <span id="stStep1Lbl">1. Tap Affected Plant Part (Leaf Age / Organ)</span>
+        <button type="button" style="border:none;background:none;color:#059669;font-size:.68rem;font-weight:850;cursor:pointer" onclick="resetSymptomTriageFilters()" id="stResetBtn">Reset</button>
+      </div>
+      <div class="st-organ-grid" id="stOrganGrid"></div>
+
+      <div class="st-step-lbl"><span id="stStep2Lbl">2. Tap Visual Symptom Observed</span></div>
+      <div class="st-swatch-rail" id="stSwatchRail"></div>
+
+      <div class="st-step-lbl"><span id="stStep3Lbl">3. Matched Pest, Disease &amp; Nutrient Prescriptions</span></div>
+      <div class="st-res-list" id="stResultsHost"></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.35fr .9fr;gap:7px;padding-top:8px;border-top:1px solid #e2e8f0;flex-shrink:0">
+      <button type="button" class="dbtn share" style="height:38px" onclick="escalateDiagnosisToCommunity()">📷 <span id="stAskExpertBtnTxt">2-Shot Ask Agronomist</span></button>
+      <button type="button" class="dbtn" style="height:38px" onclick="closeSheets();openCropProfileShare()">📖 <span id="stFullGuideBtnTxt">Full Crop Guide</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 16. Native 3-Angle Pinch/Zoom & Side-by-Side Look-Alike Comparison Lightbox -->
+<div class="sheet-backdrop" id="diagCompareSheet" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet" style="max-height:91dvh;display:flex;flex-direction:column;padding:13px 14px 11px">
+    <div class="sheet-hdr" style="margin-bottom:7px;flex-shrink:0">
+      <h3 id="dcSheetTitle" style="font-size:.94rem">🔍 Field Visual &amp; Look-Alike Check</h3>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" class="fp-voice-pill" id="dcListenBtn">🔊 Listen</button>
+        <button class="close-x" onclick="closeSheets()">✕</button>
+      </div>
+    </div>
+
+    <div class="dc-tabs" id="dcAngleTabs"></div>
+
+    <div class="dc-viewport" id="dcViewport">
+      <button type="button" class="dc-zoom-fab" id="dcZoomToggleBtn" onclick="toggleDiagCompareZoom()">🔍 1.8× Zoom</button>
+      <div class="dc-viewport-inner" id="dcVisualHost"></div>
+    </div>
+
+    <div style="overflow-y:auto;flex:1;padding-right:2px" id="dcDetailsHost"></div>
+
+    <div style="display:grid;grid-template-columns:1.05fr 1.25fr .8fr;gap:7px;padding-top:8px;border-top:1px solid #e2e8f0;flex-shrink:0">
+      <button type="button" class="dbtn" style="height:38px" id="dcOpenPannaBtn">📖 <span id="dcOpenPannaTxt">Dose Panna</span></button>
+      <button type="button" class="dbtn share" style="height:38px" id="dcAskExpertBtn">📷 <span id="dcAskExpertTxt">2-Shot Ask Expert</span></button>
+      <button type="button" class="dbtn bm-on" style="height:38px" id="dcShareBtn">📤 <span id="dcShareTxt">Share</span></button>
+    </div>
+  </div>
+</div>
+
 <!-- Photo Zoom Modal -->
 <div class="modal" id="imgModal" onclick="closeModal()">
   <button class="modal-close" onclick="closeModal()">✕ Close</button>
@@ -1015,10 +1204,10 @@ try {
 </div>
 
 <!-- v64.0 Unified Domain-Driven Core Architecture (Zero External Patch Race Conditions) -->
-<script defer src="./fp-icons.js?v=64.4"></script>
-<script defer src="./fp-core.js?v=64.4"></script>
-<script defer src="./fp-reels.js?v=64.4"></script>
-<script defer src="./fp-community.js?v=64.4"></script>
-<script defer src="./fp-connect.js?v=64.4"></script>
+<script defer src="./fp-icons.js?v=64.5"></script>
+<script defer src="./fp-core.js?v=64.5"></script>
+<script defer src="./fp-reels.js?v=64.5"></script>
+<script defer src="./fp-community.js?v=64.5"></script>
+<script defer src="./fp-connect.js?v=64.5"></script>
 </body>
 </html>

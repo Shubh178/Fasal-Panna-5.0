@@ -2224,23 +2224,23 @@
    ======================================================================= */
 (function initFasalPannaPanIndiaAndDesktopV33() {
   const DISPLAY_LANG_KEY = "fp_display_lang_v30";
-  const TRANS_CACHE_KEY  = "fp_indic_cache_v644";
+  const TRANS_CACHE_KEY  = "fp_indic_cache_v645";
 
   /* 0ms All-Zone Agronomic UI Tokens for Crop Cards, Meri Fasal Calendar, Tickers & Rails */
   const AGRO_UI_INDIC = {
-    en: { crops40:"40 Crops", mfCal:"Meri Fasal Calendar", mfShort:"Meri Fasal", calBtn:"Calendar →", setDate:"📅 Set Date", day:"Day", sown:"Sown", dueNow:"🔔 Due Now:", nextMs:"⏳ Next:", seedRate:"SEED RATE", spacing:"SPACING", yieldRef:"YIELD REF", perSoil:"Per Soil Card", bag:"bag", sprayOk:"Spray OK", sprayEve:"Eve Spray", sprayHold:"Hold Spray", apmcRef:"APMC Ref", liveAgm:"Live Agmarknet", inboxT:"Direct Inbox & Chats", inboxS:"Sent, Received & Waves →", langSub:"22 Indian Languages • Switch ▾", rabi:"Rabi", kharif:"Kharif", zaid:"Zaid" },
-    hi: { crops40:"40 फ़सलें", mfCal:"मेरी फ़सल कैलेंडर", mfShort:"मेरी फ़सल", calBtn:"कैलेंडर →", setDate:"📅 तारीख जोड़ें", day:"दिन", sown:"बुवाई", dueNow:"🔔 अभी करें:", nextMs:"⏳ अगला:", seedRate:"कुल बीज", spacing:"कतार दूरी", yieldRef:"सामान्य उपज", perSoil:"मृदा कार्ड अनुसार", bag:"बोरी", sprayOk:"स्प्रे सही", sprayEve:"शाम स्प्रे", sprayHold:"स्प्रे रोकें", apmcRef:"मंडी संदर्भ", liveAgm:"लाइव एगमार्कनेट", inboxT:"डायरेक्ट इनबॉक्स व चैट", inboxS:"भेजे, प्राप्त व वेव्स →", langSub:"22 भारतीय भाषाएं • बदलें ▾", rabi:"रबी", kharif:"खरीफ", zaid:"जायद" },
-    bn: { crops40:"৪০টি ফসল", mfCal:"আমার ফসল ক্যালেন্ডার", mfShort:"আমার ফসল", calBtn:"ক্যালেন্ডার →", setDate:"📅 তারিখ দিন", day:"দিন", sown:"বপন", dueNow:"🔔 এখন করণীয়:", nextMs:"⏳ পরবর্তী:", seedRate:"বীজের হার", spacing:"সারির দূরত্ব", yieldRef:"সাধারণ ফলন", perSoil:"সয়েল কার্ড অনুযায়ী", bag:"বস্তা", sprayOk:"স্প্রে উপযুক্ত", sprayEve:"বিকেলে স্প্রে", sprayHold:"স্প্রে বন্ধ", apmcRef:"মান্ডি সূত্র", liveAgm:"লাইভ অ্যাগমার্কনেট", inboxT:"ডাইরেক্ট ইনবক্স ও চ্যাট", inboxS:"পাঠানো ও প্রাপ্ত বার্তা →", langSub:"২২টি ভারতীয় ভাষা • পরিবর্তন ▾", rabi:"রবি", kharif:"খরিফ", zaid:"জায়েদ" },
-    mr: { crops40:"४० पिके", mfCal:"माझे पीक कॅलेंडर", mfShort:"माझे पीक", calBtn:"कॅलेंडर →", setDate:"📅 पेरणी तारीख", day:"दिवस", sown:"पेरणी", dueNow:"🔔 आत्ता करा:", nextMs:"⏳ पुढील:", seedRate:"बियाणे दर", spacing:"ओळीतील अंतर", yieldRef:"सरासरी उत्पादन", perSoil:"माती कार्डानुसार", bag:"पोती", sprayOk:"फवारणी योग्य", sprayEve:"संध्याकाळी फवारणी", sprayHold:"फवारणी थांबवा", apmcRef:"बाजार संदर्भ", liveAgm:"थेट ॲगमार्कनेट", inboxT:"थेट इनबॉक्स व चॅट्स", inboxS:"पाठवलेले व आलेले संदेश →", langSub:"२२ भारतीय भाषा • बदला ▾", rabi:"रब्बी", kharif:"खरीप", zaid:"उन्हाळी" },
-    gu: { crops40:"૪૦ પાક", mfCal:"મારો પાક કેલેન્ડર", mfShort:"મારો પાક", calBtn:"કેલેન્ડર →", setDate:"📅 વાવણી તારીખ", day:"દિવસ", sown:"વાવણી", dueNow:"🔔 અત્યારે કરો:", nextMs:"⏳ આગામી:", seedRate:"બિયારણ દર", spacing:"અંતર", yieldRef:"સરેરાશ ઉત્પાદન", perSoil:"સોઇલ કાર્ડ મુજબ", bag:"થેલી", sprayOk:"સ્પ્રે યોગ્ય", sprayEve:"સાંજે સ્પ્રે", sprayHold:"સ્પ્રે રોકો", apmcRef:"મંડી સંદર્ભ", liveAgm:"લાઇવ એગમાર્કનેટ", inboxT:"ડાયરેક્ટ ઇનબોક્સ અને ચેટ", inboxS:"મોકલેલા અને મળેલા સંદેશા →", langSub:"૨૨ ભારતીય ભાષાઓ • બદલો ▾", rabi:"રવી", kharif:"ખરીફ", zaid:"ઉનાળુ" },
-    pa: { crops40:"40 ਫ਼ਸਲਾਂ", mfCal:"ਮੇਰੀ ਫ਼ਸਲ ਕੈਲੰਡਰ", mfShort:"ਮੇਰੀ ਫ਼ਸਲ", calBtn:"ਕੈਲੰਡਰ →", setDate:"📅 ਬਿਜਾਈ ਤਾਰੀਖ", day:"ਦਿਨ", sown:"ਬਿਜਾਈ", dueNow:"🔔 ਹੁਣੇ ਕਰੋ:", nextMs:"⏳ ਅਗਲਾ:", seedRate:"ਬੀਜ ਮਾਤਰਾ", spacing:"ਫ਼ਾਸਲਾ", yieldRef:"ਔਸਤ ਝਾੜ", perSoil:"ਮਿੱਟੀ ਕਾਰਡ ਅਨੁਸਾਰ", bag:"ਬੋਰੀ", sprayOk:"ਸਪਰੇਅ ਸਹੀ", sprayEve:"ਸ਼ਾਮ ਸਪਰੇਅ", sprayHold:"ਸਪਰੇਅ ਰੋਕੋ", apmcRef:"ਮੰਡੀ ਹਵਾਲਾ", liveAgm:"ਲਾਈਵ ਐਗਮਾਰਕਨੈੱਟ", inboxT:"ਡਾਇਰੈਕਟ ਇਨਬਾਕਸ ਤੇ ਚੈਟ", inboxS:"ਭੇਜੇ ਤੇ ਮਿਲੇ ਸੁਨੇਹੇ →", langSub:"22 ਭਾਰਤੀ ਭਾਸ਼ਾਵਾਂ • ਬਦਲੋ ▾", rabi:"ਹਾੜ੍ਹੀ", kharif:"ਸਾਉਣੀ", zaid:"ਜ਼ਾਇਦ" },
-    te: { crops40:"40 పంటలు", mfCal:"నా పంట క్యాలెండర్", mfShort:"నా పంట", calBtn:"క్యాలెండర్ →", setDate:"📅 విత్తిన తేదీ", day:"రోజు", sown:"విత్తినది", dueNow:"🔔 ఇప్పుడు చేయండి:", nextMs:"⏳ తదుపరి:", seedRate:"విత్తన మోతాదు", spacing:"వరుసల దూరం", yieldRef:"సగటు దిగుబడి", perSoil:"సాయిల్ కార్డ్ ప్రకారం", bag:"బస్తా", sprayOk:"స్ప్రే అనుకూలం", sprayEve:"సాయంత్రం స్ప్రే", sprayHold:"స్ప్రే ఆపండి", apmcRef:"మండి ధర", liveAgm:"లైవ్ అగ్‌మార్క్‌నెట్", inboxT:"డైరెక్ట్ ఇన్‌బాక్స్ & చాట్స్", inboxS:"పంపిన & వచ్చిన సందేశాలు →", langSub:"22 భారతీయ భాషలు • మార్చండి ▾", rabi:"రబీ", kharif:"ఖరీఫ్", zaid:"జైద్" },
-    ta: { crops40:"40 பயிர்கள்", mfCal:"என் பயிர் நாட்காட்டி", mfShort:"என் பயிர்", calBtn:"நாட்காட்டி →", setDate:"📅 விதைத்த தேதி", day:"நாள்", sown:"விதைப்பு", dueNow:"🔔 இப்போது செய்க:", nextMs:"⏳ அடுத்து:", seedRate:"விதை அளவு", spacing:"இடைவெளி", yieldRef:"மகசூல்", perSoil:"மண் அட்டைப்படி", bag:"மூட்டை", sprayOk:"தெளிக்க உகந்தது", sprayEve:"மாலை தெளிப்பு", sprayHold:"தெளிப்பை நிறுத்து", apmcRef:"மண்டி விலை", liveAgm:"நேரடி அக்மார்க்நெட்", inboxT:"நேரடி இன்பாக்ஸ் & அரட்டை", inboxS:"அனுப்பிய & பெற்ற செய்திகள் →", langSub:"22 இந்திய மொழிகள் • மாற்று ▾", rabi:"ரபி", kharif:"காரிஃப்", zaid:"கோடை" },
-    kn: { crops40:"40 ಬೆಳೆಗಳು", mfCal:"ನನ್ನ ಬೆಳೆ ಕ್ಯಾಲೆಂಡರ್", mfShort:"ನನ್ನ ಬೆಳೆ", calBtn:"ಕ್ಯಾಲೆಂಡರ್ →", setDate:"📅 ಬಿತ್ತನೆ ದಿನಾಂಕ", day:"ದಿನ", sown:"ಬಿತ್ತನೆ", dueNow:"🔔 ಈಗ ಮಾಡಿ:", nextMs:"⏳ ಮುಂದಿನ:", seedRate:"ಬೀಜ ಪ್ರಮಾಣ", spacing:"ಸಾಲು ಅಂತರ", yieldRef:"ಸರಾಸರಿ ಇಳುವರಿ", perSoil:"ಮಣ್ಣು ಕಾರ್ಡ್ ಪ್ರಕಾರ", bag:"ಚೀಲ", sprayOk:"ಸ್ಪ್ರೇ ಸೂಕ್ತ", sprayEve:"ಸಂಜೆ ಸ್ಪ್ರೇ", sprayHold:"ಸ್ಪ್ರೇ ನಿಲ್ಲಿಸಿ", apmcRef:"ಮಂಡಿ ದರ", liveAgm:"ಲೈವ್ ಅಗ್‌ಮಾರ್ಕ್‌ನೆಟ್", inboxT:"ನೇರ ಇನ್‌ಬಾಕ್ಸ್ & ಚಾಟ್", inboxS:"ಕಳುಹಿಸಿದ & ಬಂದ ಸಂದೇಶಗಳು →", langSub:"22 ಭಾರತೀಯ ಭಾಷೆಗಳು • ಬದಲಿಸಿ ▾", rabi:"ಹಿಂಗಾರು", kharif:"ಮುಂಗಾರು", zaid:"ಬೇಸಿಗೆ" },
-    ml: { crops40:"40 വിളകൾ", mfCal:"എന്റെ വിള കലണ്ടർ", mfShort:"എന്റെ വിള", calBtn:"കലണ്ടർ →", setDate:"📅 വിതച്ച തീയതി", day:"ദിവസം", sown:"വിതച്ചത്", dueNow:"🔔 ഇപ്പോൾ ചെയ്യുക:", nextMs:"⏳ അടുത്തത്:", seedRate:"വിത്ത് അളവ്", spacing:"അകലം", yieldRef:"വിളവ്", perSoil:"സോയിൽ കാർഡ് പ്രകാരം", bag:"ചാക്ക്", sprayOk:"സ്പ്രേ ഉചിതം", sprayEve:"വൈകുന്നേരം സ്പ്രേ", sprayHold:"സ്പ്രേ നിർത്തുക", apmcRef:"മണ്ഡി വില", liveAgm:"ലൈവ് അഗ്മാർക്ക്നെറ്റ്", inboxT:"ഡയറക്ട് ഇൻബോക്സ് & ചാറ്റ്", inboxS:"അയച്ചതും ലഭിച്ചതുമായ സന്ദേശങ്ങൾ →", langSub:"22 ഇന്ത്യൻ ഭാഷകൾ • മാറ്റുക ▾", rabi:"റാബി", kharif:"ഖാരിഫ്", zaid:"വേനൽ" },
-    or: { crops40:"୪୦ଟି ଫସଲ", mfCal:"ମୋ ଫସଲ କ୍ୟାଲେଣ୍ଡର", mfShort:"ମୋ ଫସଲ", calBtn:"କ୍ୟାଲେଣ୍ଡର →", setDate:"📅 ବୁଣିବା ତାରିଖ", day:"ଦିନ", sown:"ବୁଣା", dueNow:"🔔 ଏବେ କରନ୍ତୁ:", nextMs:"⏳ ପରବର୍ତ୍ତୀ:", seedRate:"ବିହନ ହାର", spacing:"ଦୂରତା", yieldRef:"ଅମଳ", perSoil:"ମାଟି କାର୍ଡ ଅନୁଯାୟୀ", bag:"ବସ୍ତା", sprayOk:"ସ୍ପ୍ରେ ଉପଯୁକ୍ତ", sprayEve:"ସନ୍ଧ୍ୟା ସ୍ପ୍ରେ", sprayHold:"ସ୍ପ୍ରେ ବନ୍ଦ", apmcRef:"ମଣ୍ଡି ଦର", liveAgm:"ଲାଇଭ୍ ଏଗମାର୍କନେଟ୍", inboxT:"ଡାଇରେକ୍ଟ ଇନବକ୍ସ ଓ ଚାଟ୍", inboxS:"ପଠାଯାଇଥିବା ଓ ମିଳିଥିବା ବାର୍ତ୍ତା →", langSub:"୨୨ଟି ଭାରତୀୟ ଭାଷା • ବଦଳାନ୍ତୁ ▾", rabi:"ରବି", kharif:"ଖରିଫ", zaid:"ଜାୟদ" },
-    as: { crops40:"৪০টা শস্য", mfCal:"মোৰ শস্য কেলেণ্ডাৰ", mfShort:"মোৰ শস্য", calBtn:"কেলেণ্ডাৰ →", setDate:"📅 সিঁচা তাৰিখ", day:"দিন", sown:"সিঁচা", dueNow:"🔔 এতিয়া কৰক:", nextMs:"⏳ পৰৱৰ୍ତ୍ତী:", seedRate:"বীজৰ হাৰ", spacing:"দূৰত্ব", yieldRef:"উৎপাদন", perSoil:"মাটি কাৰ্ড অনুসৰি", bag:"বস্তা", sprayOk:"স্প্ৰে উপযুক্ত", sprayEve:"আবেলি স্প্ৰে", sprayHold:"স্প্ৰে বন্ধ", apmcRef:"মাণ্ডি দৰ", liveAgm:"লাইভ এগমাৰ্কনেট", inboxT:"ডাইৰেক্ট ইনবক্স আৰু চাট", inboxS:"পঠিওৱা আৰু পোৱা বাৰ্তা →", langSub:"২২টা ভাৰতীয় ভাষা • সলনি ▾", rabi:"ৰবি", kharif:"খাৰিফ", zaid:"জায়দ" },
-    ur: { crops40:"40 فصلیں", mfCal:"میری فصل کیلنڈر", mfShort:"میری فصل", calBtn:"کیلنڈر ←", setDate:"📅 بوائی کی تاریخ", day:"دن", sown:"بوائی", dueNow:"🔔 ابھی کریں:", nextMs:"⏳ اگلا مرحلہ:", seedRate:"بیج کی مقدار", spacing:"فاصلہ", yieldRef:"پیداوار", perSoil:"سوائل کارڈ کے مطابق", bag:"بوری", sprayOk:"اسپرے موزوں", sprayEve:"شام اسپرے", sprayHold:"اسپرے روکیں", apmcRef:"منڈی حوالہ", liveAgm:"لائیو ایگ مارک نیٹ", inboxT:"ڈائریکٹ ان باکس اور چیٹس", inboxS:"بھیجے اور موصولہ پیغامات ←", langSub:"22 ہندوستانی زبانیں • تبدیل کریں ▾", rabi:"ربیع", kharif:"خریف", zaid:"زید" }
+    en: { crops40:"40 Crops", diagShort:"Diagnose", diagStudio:"Visual Symptom Diagnose", cmpShort:"Compare", ftestLbl:"10s Field Test:", fcoSafe:"0d Safe (FCO)", mfCal:"Meri Fasal Calendar", mfShort:"Meri Fasal", calBtn:"Calendar →", setDate:"📅 Set Date", day:"Day", sown:"Sown", dueNow:"🔔 Due Now:", nextMs:"⏳ Next:", seedRate:"SEED RATE", spacing:"SPACING", yieldRef:"YIELD REF", perSoil:"Per Soil Card", bag:"bag", sprayOk:"Spray OK", sprayEve:"Eve Spray", sprayHold:"Hold Spray", apmcRef:"APMC Ref", liveAgm:"Live Agmarknet", inboxT:"Direct Inbox & Chats", inboxS:"Sent, Received & Waves →", langSub:"22 Indian Languages • Switch ▾", rabi:"Rabi", kharif:"Kharif", zaid:"Zaid" },
+    hi: { crops40:"40 फ़सलें", diagShort:"लक्षण पहचान", diagStudio:"लक्षण से रोग व पोषण पहचान", cmpShort:"ज़ूम व तुलना", ftestLbl:"10-सेकंड जांच:", fcoSafe:"पोषक सुरक्षित", mfCal:"मेरी फ़सल कैलेंडर", mfShort:"मेरी फ़सल", calBtn:"कैलेंडर →", setDate:"📅 तारीख जोड़ें", day:"दिन", sown:"बुवाई", dueNow:"🔔 अभी करें:", nextMs:"⏳ अगला:", seedRate:"कुल बीज", spacing:"कतार दूरी", yieldRef:"सामान्य उपज", perSoil:"मृदा कार्ड अनुसार", bag:"बोरी", sprayOk:"स्प्रे सही", sprayEve:"शाम स्प्रे", sprayHold:"स्प्रे रोकें", apmcRef:"मंडी संदर्भ", liveAgm:"लाइव एगमार्कनेट", inboxT:"डायरेक्ट इनबॉक्स व चैट", inboxS:"भेजे, प्राप्त व वेव्स →", langSub:"22 भारतीय भाषाएं • बदलें ▾", rabi:"रबी", kharif:"खरीफ", zaid:"जायद" },
+    bn: { crops40:"৪০টি ফসল", diagShort:"লক্ষণ নির্ণয়", diagStudio:"লক্ষণ দেখে রোগ ও পুষ্টি নির্ণয়", cmpShort:"তুলনা ও জুম", ftestLbl:"১০-সেকেন্ড পরীক্ষা:", fcoSafe:"পুষ্টি নিরাপদ", mfCal:"আমার ফসল ক্যালেন্ডার", mfShort:"আমার ফসল", calBtn:"ক্যালেন্ডার →", setDate:"📅 তারিখ দিন", day:"দিন", sown:"বপন", dueNow:"🔔 এখন করণীয়:", nextMs:"⏳ পরবর্তী:", seedRate:"বীজের হার", spacing:"সারির দূরত্ব", yieldRef:"সাধারণ ফলন", perSoil:"সয়েল কার্ড অনুযায়ী", bag:"বস্তা", sprayOk:"স্প্রে উপযুক্ত", sprayEve:"বিকেলে স্প্রে", sprayHold:"স্প্রে বন্ধ", apmcRef:"মান্ডি সূত্র", liveAgm:"লাইভ অ্যাগমার্কনেট", inboxT:"ডাইরেক্ট ইনবক্স ও চ্যাট", inboxS:"পাঠানো ও প্রাপ্ত বার্তা →", langSub:"২২টি ভারতীয় ভাষা • পরিবর্তন ▾", rabi:"রবি", kharif:"খরিফ", zaid:"জায়েদ" },
+    mr: { crops40:"४० पिके", diagShort:"लक्षण निदान", diagStudio:"लक्षणावरून रोग व पोषण निदान", cmpShort:"तुलना व झूम", ftestLbl:"१०-सेकंद चाचणी:", fcoSafe:"पोषण सुरक्षित", mfCal:"माझे पीक कॅलेंडर", mfShort:"माझे पीक", calBtn:"कॅलेंडर →", setDate:"📅 पेरणी तारीख", day:"दिवस", sown:"पेरणी", dueNow:"🔔 आत्ता करा:", nextMs:"⏳ पुढील:", seedRate:"बियाणे दर", spacing:"ओळीतील अंतर", yieldRef:"सरासरी उत्पादन", perSoil:"माती कार्डानुसार", bag:"पोती", sprayOk:"फवारणी योग्य", sprayEve:"संध्याकाळी फवारणी", sprayHold:"फवारणी थांबवा", apmcRef:"बाजार संदर्भ", liveAgm:"थेट ॲगमार्कनेट", inboxT:"थेट इनबॉक्स व चॅट्स", inboxS:"पाठवलेले व आलेले संदेश →", langSub:"२२ भारतीय भाषा • बदला ▾", rabi:"रब्बी", kharif:"खरीप", zaid:"उन्हाळी" },
+    gu: { crops40:"૪૦ પાક", diagShort:"લક્ષણ નિદાન", diagStudio:"લક્ષણથી રોગ અને પોષણ નિદાન", cmpShort:"સરખામણી", ftestLbl:"૧૦-સેકન્ડ તપાસ:", fcoSafe:"પોષણ સુરક્ષિત", mfCal:"મારો પાક કેલેન્ડર", mfShort:"મારો પાક", calBtn:"કેલેન્ડર →", setDate:"📅 વાવણી તારીખ", day:"દિવસ", sown:"વાવણી", dueNow:"🔔 અત્યારે કરો:", nextMs:"⏳ આગામી:", seedRate:"બિયારણ દર", spacing:"અંતર", yieldRef:"સરેરાશ ઉત્પાદન", perSoil:"સોઇલ કાર્ડ મુજબ", bag:"થેલી", sprayOk:"સ્પ્રે યોગ્ય", sprayEve:"સાંજે સ્પ્રે", sprayHold:"સ્પ્રે રોકો", apmcRef:"મંડી સંદર્ભ", liveAgm:"લાઇવ એગમાર્કનેટ", inboxT:"ડાયરેક્ટ ઇનબોક્સ અને ચેટ", inboxS:"મોકલેલા અને મળેલા સંદેશા →", langSub:"૨૨ ભારતીય ભાષાઓ • બદલો ▾", rabi:"રવી", kharif:"ખરીફ", zaid:"ઉનાળુ" },
+    pa: { crops40:"40 ਫ਼ਸਲਾਂ", diagShort:"ਲੱਛਣ ਪਛਾਣ", diagStudio:"ਲੱਛਣਾਂ ਤੋਂ ਰੋਗ ਤੇ ਖੁਰਾਕ ਪਛਾਣ", cmpShort:"ਤੁਲਨਾ ਤੇ ਜ਼ੂਮ", ftestLbl:"10-ਸਕਿੰਟ ਜਾਂਚ:", fcoSafe:"ਖੁਰਾਕ ਸੁਰੱਖਿਅਤ", mfCal:"ਮੇਰੀ ਫ਼ਸਲ ਕੈਲੰਡਰ", mfShort:"ਮੇਰੀ ਫ਼ਸਲ", calBtn:"ਕੈਲੰਡਰ →", setDate:"📅 ਬਿਜਾਈ ਤਾਰੀਖ", day:"ਦਿਨ", sown:"ਬਿਜਾਈ", dueNow:"🔔 ਹੁਣੇ ਕਰੋ:", nextMs:"⏳ ਅਗਲਾ:", seedRate:"ਬੀਜ ਮਾਤਰਾ", spacing:"ਫ਼ਾਸਲਾ", yieldRef:"ਔਸਤ ਝਾੜ", perSoil:"ਮਿੱਟੀ ਕਾਰਡ ਅਨੁਸਾਰ", bag:"ਬੋਰੀ", sprayOk:"ਸਪਰੇਅ ਸਹੀ", sprayEve:"ਸ਼ਾਮ ਸਪਰੇਅ", sprayHold:"ਸਪਰੇਅ ਰੋਕੋ", apmcRef:"ਮੰਡੀ ਹਵਾਲਾ", liveAgm:"ਲਾਈਵ ਐਗਮਾਰਕਨੈੱਟ", inboxT:"ਡਾਇਰੈਕਟ ਇਨਬਾਕਸ ਤੇ ਚੈਟ", inboxS:"ਭੇਜੇ ਤੇ ਮਿਲੇ ਸੁਨੇਹੇ →", langSub:"22 ਭਾਰਤੀ ਭਾਸ਼ਾਵਾਂ • ਬਦਲੋ ▾", rabi:"ਹਾੜ੍ਹੀ", kharif:"ਸਾਉਣੀ", zaid:"ਜ਼ਾਇਦ" },
+    te: { crops40:"40 పంటలు", diagShort:"లక్షణ నిర్ధారణ", diagStudio:"లక్షణాలతో తెగులు & పోషక నిర్ధారణ", cmpShort:"పోలిక & జూమ్", ftestLbl:"10-సెకన్ల పరీక్ష:", fcoSafe:"పోషక సురక్షితం", mfCal:"నా పంట క్యాలెండర్", mfShort:"నా పంట", calBtn:"క్యాలెండర్ →", setDate:"📅 విత్తిన తేదీ", day:"రోజు", sown:"విత్తినది", dueNow:"🔔 ఇప్పుడు చేయండి:", nextMs:"⏳ తదుపరి:", seedRate:"విత్తన మోతాదు", spacing:"వరుసల దూరం", yieldRef:"సగటు దిగుబడి", perSoil:"సాయిల్ కార్డ్ ప్రకారం", bag:"బస్తా", sprayOk:"స్ప్రే అనుకూలం", sprayEve:"సాయంత్రం స్ప్రే", sprayHold:"స్ప్రే ఆపండి", apmcRef:"మండి ధర", liveAgm:"లైవ్ అగ్‌మార్క్‌నెట్", inboxT:"డైరెక్ట్ ఇన్‌బాక్స్ & చాట్స్", inboxS:"పంపిన & వచ్చిన సందేశాలు →", langSub:"22 భారతీయ భాషలు • మార్చండి ▾", rabi:"రబీ", kharif:"ఖరీఫ్", zaid:"జైద్" },
+    ta: { crops40:"40 பயிர்கள்", diagShort:"அறிகுறி கண்டறி", diagStudio:"அறிகுறி மூலம் நோய் & சத்து கண்டறிதல்", cmpShort:"ஒப்பிடு", ftestLbl:"10-விநாடி சோதனை:", fcoSafe:"சத்து பாதுகாப்பு", mfCal:"என் பயிர் நாட்காட்டி", mfShort:"என் பயிர்", calBtn:"நாட்காட்டி →", setDate:"📅 விதைத்த தேதி", day:"நாள்", sown:"விதைப்பு", dueNow:"🔔 இப்போது செய்க:", nextMs:"⏳ அடுத்து:", seedRate:"விதை அளவு", spacing:"இடைவெளி", yieldRef:"மகசூல்", perSoil:"மண் அட்டைப்படி", bag:"மூட்டை", sprayOk:"தெளிக்க உகந்தது", sprayEve:"மாலை தெளிப்பு", sprayHold:"தெளிப்பை நிறுத்து", apmcRef:"மண்டி விலை", liveAgm:"நேரடி அக்மார்க்நெட்", inboxT:"நேரடி இன்பாக்ஸ் & அரட்டை", inboxS:"அனுப்பிய & பெற்ற செய்திகள் →", langSub:"22 இந்திய மொழிகள் • மாற்று ▾", rabi:"ரபி", kharif:"காரிஃப்", zaid:"கோடை" },
+    kn: { crops40:"40 ಬೆಳೆಗಳು", diagShort:"ಲಕ್ಷಣ ಪತ್ತೆ", diagStudio:"ಲಕ್ಷಣದಿಂದ ರೋಗ & ಪೋಷಕಾಂಶ ಪತ್ತೆ", cmpShort:"ಹೋಲಿಕೆ", ftestLbl:"10-ಸೆಕೆಂಡ್ ಪರೀಕ್ಷೆ:", fcoSafe:"ಪೋಷಕ ಸುರಕ್ಷಿತ", mfCal:"ನನ್ನ ಬೆಳೆ ಕ್ಯಾಲೆಂಡರ್", mfShort:"ನನ್ನ ಬೆಳೆ", calBtn:"ಕ್ಯಾಲೆಂಡರ್ →", setDate:"📅 ಬಿತ್ತನೆ ದಿನಾಂಕ", day:"ದಿನ", sown:"ಬಿತ್ತನೆ", dueNow:"🔔 ಈಗ ಮಾಡಿ:", nextMs:"⏳ ಮುಂದಿನ:", seedRate:"ಬೀಜ ಪ್ರಮಾಣ", spacing:"ಸಾಲು ಅಂತರ", yieldRef:"ಸರಾಸರಿ ಇಳುವರಿ", perSoil:"ಮಣ್ಣು ಕಾರ್ಡ್ ಪ್ರಕಾರ", bag:"ಚೀಲ", sprayOk:"ಸ್ಪ್ರೇ ಸೂಕ್ತ", sprayEve:"ಸಂಜೆ ಸ್ಪ್ರೇ", sprayHold:"ಸ್ಪ್ರೇ ನಿಲ್ಲಿಸಿ", apmcRef:"ಮಂಡಿ ದರ", liveAgm:"ಲೈವ್ ಅಗ್‌ಮಾರ್ಕ್‌ನೆಟ್", inboxT:"ನೇರ ಇನ್‌ಬಾಕ್ಸ್ & ಚಾಟ್", inboxS:"ಕಳುಹಿಸಿದ & ಬಂದ ಸಂದೇಶಗಳು →", langSub:"22 ಭಾರತೀಯ ಭಾಷೆಗಳು • ಬದಲಿಸಿ ▾", rabi:"ಹಿಂಗಾರು", kharif:"ಮುಂಗಾರು", zaid:"ಬೇಸಿಗೆ" },
+    ml: { crops40:"40 വിളകൾ", diagShort:"ലക്ഷണ നിർണ്ണയം", diagStudio:"ലക്ഷണത്തിലൂടെ രോഗ-പോഷക നിർണ്ണയം", cmpShort:"താരതമ്യം", ftestLbl:"10-സെക്കൻഡ് പരിശോധന:", fcoSafe:"പോഷക സുരക്ഷിതം", mfCal:"എന്റെ വിള കലണ്ടർ", mfShort:"എന്റെ വിള", calBtn:"കലണ്ടർ →", setDate:"📅 വിതച്ച തീയതി", day:"ദിവസം", sown:"വിതച്ചത്", dueNow:"🔔 ഇപ്പോൾ ചെയ്യുക:", nextMs:"⏳ അടുത്തത്:", seedRate:"വിത്ത് അളവ്", spacing:"അകലം", yieldRef:"വിളവ്", perSoil:"സോയിൽ കാർഡ് പ്രകാരം", bag:"ചാക്ക്", sprayOk:"സ്പ്രേ ഉചിതം", sprayEve:"വൈകുന്നേരം സ്പ്രേ", sprayHold:"സ്പ്രേ നിർത്തുക", apmcRef:"മണ്ഡി വില", liveAgm:"ലൈവ് അഗ്മാർക്ക്നെറ്റ്", inboxT:"ഡയറക്ട് ഇൻബോക്സ് & ചാറ്റ്", inboxS:"അയച്ചതും ലഭിച്ചതുമായ സന്ദേശങ്ങൾ →", langSub:"22 ഇന്ത്യൻ ഭാഷകൾ • മാറ്റുക ▾", rabi:"റാബി", kharif:"ഖാരിഫ്", zaid:"വേനൽ" },
+    or: { crops40:"୪୦ଟି ଫସଲ", diagShort:"ଲକ୍ଷଣ ଚିହ୍ନଟ", diagStudio:"ଲକ୍ଷଣରୁ ରୋଗ ଓ ପୋଷକ ଚିହ୍ନଟ", cmpShort:"ତୁଳନା", ftestLbl:"୧୦-ସେକେଣ୍ଡ ପରୀକ୍ଷା:", fcoSafe:"ପୋଷକ ସୁରକ୍ଷିତ", mfCal:"ମୋ ଫସଲ କ୍ୟାଲେଣ୍ଡର", mfShort:"ମୋ ଫସଲ", calBtn:"କ୍ୟାଲେଣ୍ଡର →", setDate:"📅 ବୁଣିବା ତାରିଖ", day:"ଦିନ", sown:"ବୁଣା", dueNow:"🔔 ଏବେ କରନ୍ତୁ:", nextMs:"⏳ ପରବର୍ତ୍ତୀ:", seedRate:"ବିହନ ହାର", spacing:"ଦୂରତା", yieldRef:"ଅମଳ", perSoil:"ମାଟି କାର୍ଡ ଅନୁଯାୟୀ", bag:"ବସ୍ତା", sprayOk:"ସ୍ପ୍ରେ ଉପଯୁକ୍ତ", sprayEve:"ସନ୍ଧ୍ୟା ସ୍ପ୍ରେ", sprayHold:"ସ୍ପ୍ରେ ବନ୍ଦ", apmcRef:"ମଣ୍ଡି ଦର", liveAgm:"ଲାଇଭ୍ ଏଗମାର୍କନେଟ୍", inboxT:"ଡାଇରେକ୍ଟ ଇନବକ୍ସ ଓ ଚାଟ୍", inboxS:"ପଠାଯାଇଥିବା ଓ ମିଳିଥିବା ବାର୍ତ୍ତା →", langSub:"୨୨ଟି ଭାରତୀୟ ଭାଷା • ବଦଳାନ୍ତୁ ▾", rabi:"ରବି", kharif:"ଖରିଫ", zaid:"ଜାୟদ" },
+    as: { crops40:"৪০টা শস্য", diagShort:"লক্ষণ চিনাক্ত", diagStudio:"লক্ষণৰ পৰা ৰোগ আৰু পুষ্টি চিনাক্ত", cmpShort:"তুলনা", ftestLbl:"১০-ছেকেণ্ড পৰীক্ষা:", fcoSafe:"পুষ্টি সুৰক্ষিত", mfCal:"মোৰ শস্য কেলেণ্ডাৰ", mfShort:"মোৰ শস্য", calBtn:"কেলেণ্ডাৰ →", setDate:"📅 সিঁচা তাৰিখ", day:"দিন", sown:"সিঁচা", dueNow:"🔔 এতিয়া কৰক:", nextMs:"⏳ পৰৱৰ୍ତ୍ତী:", seedRate:"বীজৰ হাৰ", spacing:"দূৰত্ব", yieldRef:"উৎপাদন", perSoil:"মাটি কাৰ্ড অনুসৰি", bag:"বস্তা", sprayOk:"স্প্ৰে উপযুক্ত", sprayEve:"আবেলি স্প্ৰে", sprayHold:"স্প্ৰে বন্ধ", apmcRef:"মাণ্ডি দৰ", liveAgm:"লাইভ এগমাৰ্কনেট", inboxT:"ডাইৰেক্ট ইনবক্স আৰু চাট", inboxS:"পঠিওৱা আৰু পোৱা বাৰ্তা →", langSub:"২২টা ভাৰতীয় ভাষা • সলনি ▾", rabi:"ৰবি", kharif:"খাৰিফ", zaid:"জায়দ" },
+    ur: { crops40:"40 فصلیں", diagShort:"علامت تشخیص", diagStudio:"علامات سے بیماری اور غذائیت کی تشخیص", cmpShort:"موازنہ", ftestLbl:"10 سیکنڈ جانچ:", fcoSafe:"غذائی محفوظ", mfCal:"میری فصل کیلنڈر", mfShort:"میری فصل", calBtn:"کیلنڈر ←", setDate:"📅 بوائی کی تاریخ", day:"دن", sown:"بوائی", dueNow:"🔔 ابھی کریں:", nextMs:"⏳ اگلا مرحلہ:", seedRate:"بیج کی مقدار", spacing:"فاصلہ", yieldRef:"پیداوار", perSoil:"سوائل کارڈ کے مطابق", bag:"بوری", sprayOk:"اسپرے موزوں", sprayEve:"شام اسپرے", sprayHold:"اسپرے روکیں", apmcRef:"منڈی حوالہ", liveAgm:"لائیو ایگ مارک نیٹ", inboxT:"ڈائریکٹ ان باکس اور چیٹس", inboxS:"بھیجے اور موصولہ پیغامات ←", langSub:"22 ہندوستانی زبانیں • تبدیل کریں ▾", rabi:"ربیع", kharif:"خریف", zaid:"زید" }
   };
 
   function getAgroTokens(meta) {
@@ -2253,8 +2253,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v64_4")) {
-          sessionStorage.setItem("fp_sw_reloaded_v64_4", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v64_5")) {
+          sessionStorage.setItem("fp_sw_reloaded_v64_5", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -2877,6 +2877,8 @@
       setTextIfChanged(document.getElementById("fpdInboxTitle"), baseAg.inboxT);
       setTextIfChanged(document.getElementById("fpdInboxSub"), baseAg.inboxS);
       setTextIfChanged(document.querySelector("#fpdOpenLangBtn small"), baseAg.langSub);
+      setTextIfChanged(document.getElementById("uqdDiagTitle"), baseAg.diagStudio);
+      setTextIfChanged(document.getElementById("uqdDiagPill"), baseAg.diagShort + " →");
 
       const filterMap = { all: dict.feed, videos: dict.reels, peers: dict.peers, inbox: dict.msgs, pinned: dict.saved };
       Object.keys(filterMap).forEach(fid => {
@@ -3020,6 +3022,24 @@
           gridPillSp.setAttribute("data-fp-tlang", meta.code);
           gridPillSp.setAttribute("data-fp-tval", ag.crops40);
         }
+        const diagPillSp = document.querySelector("#cropBar .fp-diag-pill span");
+        if (diagPillSp) {
+          setTextIfChanged(diagPillSp, ag.diagShort);
+          diagPillSp.setAttribute("data-fp-tlang", meta.code);
+          diagPillSp.setAttribute("data-fp-tval", ag.diagShort);
+        }
+        document.querySelectorAll("#stageWrap .hero-cmp-pill span").forEach(cs => {
+          setTextIfChanged(cs, ag.cmpShort);
+          cs.setAttribute("data-fp-tlang", meta.code);
+          cs.setAttribute("data-fp-tval", ag.cmpShort);
+        });
+        document.querySelectorAll("#stageWrap .meta-chip.fco-safe").forEach(fc => {
+          setTextIfChanged(fc, ag.fcoSafe);
+          fc.setAttribute("data-fp-tlang", meta.code);
+          fc.setAttribute("data-fp-tval", ag.fcoSafe);
+        });
+        setTextIfChanged(document.getElementById("uqdDiagTitle"), ag.diagStudio);
+        setTextIfChanged(document.getElementById("uqdDiagPill"), ag.diagShort + " →");
         document.querySelectorAll("#cgGridHost .fp-ctile[data-cid]").forEach(tile => {
           const cid = tile.getAttribute("data-cid");
           const stEl = tile.querySelector("strong");
@@ -3126,8 +3146,9 @@
           const orig = b.getAttribute("data-fp-orig") || b.textContent.trim();
           if (!b.getAttribute("data-fp-orig")) b.setAttribute("data-fp-orig", orig);
           let rep = "";
-          if (/Symptom|पहचान/i.test(orig)) rep = dict.symLbl;
-          else if (/First-Line IPM|प्रथम बचाव/i.test(orig)) rep = dict.ipmLbl;
+          if (/Symptom|पहचान|पत्ती स्थान/i.test(orig)) rep = dict.symLbl;
+          else if (/10s Field Test|10-सेकंड जांच/i.test(orig)) rep = ag.ftestLbl;
+          else if (/First-Line IPM|प्रथम बचाव|10s Test & Basal/i.test(orig)) rep = dict.ipmLbl;
           else if (/Look-Alike|भ्रम/i.test(orig)) rep = dict.lookLbl;
           if (rep) { setTextIfChanged(b, rep); b.setAttribute("data-fp-tlang", meta.code); b.setAttribute("data-fp-tval", rep); }
         });
@@ -3217,7 +3238,7 @@
       `${scopeSel} .meta-eyebrow`, `${scopeSel} .meta-chip:not(.phi)`, `${scopeSel} h2.headline`,
       `${scopeSel} .fp-mf-strip.unset .fp-mf-strip-top`, `${scopeSel} .fp-mf-strip-top span`, `${scopeSel} .fp-mf-strip-top small`, `${scopeSel} .fp-mf-strip-sub`, `${scopeSel} .fp-mf-cta`,
       `${scopeSel} .bp-var-hdr small`, `${scopeSel} .fert-hdr span`, `${scopeSel} .shc-tag`, `${scopeSel} .fert-name small`, `${scopeSel} .fert-val`,
-      `${scopeSel} .mbox small`, `${scopeSel} .mbox i`, `${scopeSel} .bp-box small`, `${scopeSel} .bp-box b`
+      `${scopeSel} .mbox small`, `${scopeSel} .mbox i`, `${scopeSel} .fp-tank-guard`, `${scopeSel} .hshot-btn`, `${scopeSel} .bp-box small`, `${scopeSel} .bp-box b`
     ], meta, jobs);
 
     document.querySelectorAll(`${scopeSel} .insight-txt, ${scopeSel} .fert-name`).forEach(box => {
@@ -3739,8 +3760,10 @@
         } else {
           const savedCnt = document.getElementById("lblSavedBtn")?.textContent || "0";
           const mfCnt = (window.fpMeriFasal && window.fpMeriFasal.getAllSummaries) ? window.fpMeriFasal.getAllSummaries().length : 0;
-          const mfLbl = getAgroTokens(meta).mfCal;
-          subHost.innerHTML = `<div class="fpd-sec-lbl">${esc(dict.wHdr)}</div><div class="fpd-sub-list"><button type="button" class="fpd-sbtn" onclick="window.openMeriFasalFor&&window.openMeriFasalFor()">🌱 <span>${esc(mfLbl)}${mfCnt ? " ("+mfCnt+")" : ""}</span></button><button type="button" class="fpd-sbtn" onclick="openSheet('mandiSheet')">📊 <span>${esc(dict.mandi)}</span></button><button type="button" class="fpd-sbtn" onclick="openSheet('weatherSheet')">🌦️ <span>${esc(dict.wx7)}</span></button><button type="button" class="fpd-sbtn" onclick="onSavedToolbarTap()">🔖 <span>${esc(dict.sDeck)} (${esc(savedCnt)})</span></button><button type="button" class="fpd-sbtn" onclick="openUnifiedNotificationHub()">🔔 <span>${esc(dict.alerts)}</span></button><button type="button" class="fpd-sbtn" onclick="toggleSun()">☀️ <span>${esc(dict.contrast)}</span></button></div>`;
+          const agTok = getAgroTokens(meta);
+          const mfLbl = agTok.mfCal;
+          const dgLbl = agTok.diagStudio;
+          subHost.innerHTML = `<div class="fpd-sec-lbl">${esc(dict.wHdr)}</div><div class="fpd-sub-list"><button type="button" class="fpd-sbtn" onclick="window.openSymptomTriageStudio&&window.openSymptomTriageStudio()">🩺 <span>${esc(dgLbl)}</span></button><button type="button" class="fpd-sbtn" onclick="window.openMeriFasalFor&&window.openMeriFasalFor()">🌱 <span>${esc(mfLbl)}${mfCnt ? " ("+mfCnt+")" : ""}</span></button><button type="button" class="fpd-sbtn" onclick="openSheet('mandiSheet')">📊 <span>${esc(dict.mandi)}</span></button><button type="button" class="fpd-sbtn" onclick="openSheet('weatherSheet')">🌦️ <span>${esc(dict.wx7)}</span></button><button type="button" class="fpd-sbtn" onclick="onSavedToolbarTap()">🔖 <span>${esc(dict.sDeck)} (${esc(savedCnt)})</span></button><button type="button" class="fpd-sbtn" onclick="openUnifiedNotificationHub()">🔔 <span>${esc(dict.alerts)}</span></button><button type="button" class="fpd-sbtn" onclick="toggleSun()">☀️ <span>${esc(dict.contrast)}</span></button></div>`;
         }
       }
 
@@ -8802,7 +8825,7 @@
 
     openRoots.forEach(root => {
       if (root.id === "fpLangSheet") return;
-      root.querySelectorAll("h3, h4, strong, small, label, button, span, p, option, .mf-step-title, .mf-step-desc, .mf-hero-box div, .fp-guide-sec div, .fp-pest-item div, .phenom-box > div, .rain-dep-tag, .r-lbl, #wxCondSub, #wxSprayBadge, #wxSprayReason, #wxRainAdvice, #geoSheetHeadline, #geoSheetSub, #geoIntelTitle, #geoIntelWatch").forEach(el => {
+      root.querySelectorAll("h3, h4, b, strong, small, label, button, span, p, option, .st-ftest-line, .dc-vs-col div, .dc-2shot-guide, .fp-tank-guard, .mf-step-title, .mf-step-desc, .mf-hero-box div, .fp-guide-sec div, .fp-pest-item div, .phenom-box > div, .rain-dep-tag, .r-lbl, #wxCondSub, #wxSprayBadge, #wxSprayReason, #wxRainAdvice, #geoSheetHeadline, #geoSheetSub, #geoIntelTitle, #geoIntelWatch").forEach(el => {
         if (el.closest(".mol-title, .mr-price, .vs-handle-tag, .fp-ph-rhandle, .fp-ph-rpsub, code")) return;
         if (el.children.length > 0) return;
         const txt = (el.textContent || "").trim();
@@ -8881,6 +8904,8 @@
       if (document.getElementById("meriFasalSheet")?.classList.contains("open") && typeof renderMeriFasalSheet === "function") renderMeriFasalSheet();
       if (document.getElementById("fullCropGuideSheet")?.classList.contains("open") && typeof renderFullCropGuideSheet === "function") renderFullCropGuideSheet();
       if (document.getElementById("cropGridSheet")?.classList.contains("open") && typeof renderVisualCropGrid === "function") renderVisualCropGrid();
+      if (document.getElementById("symptomTriageSheet")?.classList.contains("open") && typeof renderSymptomTriageSheet === "function") renderSymptomTriageSheet();
+      if (document.getElementById("diagCompareSheet")?.classList.contains("open") && typeof renderDiagCompareSheet === "function") renderDiagCompareSheet();
       scheduleOpenModalTranslation(45);
       return res;
     };
@@ -15530,9 +15555,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v64.4",
+    version: "v64.5",
     getReport: () => ({
-      version: "v64.4",
+      version: "v64.5",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15583,7 +15608,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v64.4",
+      version: "v64.5",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -20873,7 +20898,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v64.4 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
+   FASAL PANNA v64.5 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
    BANNER, PROFILE UNBLOCK TOGGLE & ACCIDENTAL-HIDE CONFIRMATION GUARD
    ======================================================================= */
 (function initFasalPannaV641HiddenDataRecoveryAndBlockGuard() {

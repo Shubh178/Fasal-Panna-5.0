@@ -529,16 +529,362 @@ async function loadStatePackByCode(code){
   return synth;
 }
 
+/* =======================================================================
+   FASAL PANNA v64.5 — 40-CROP NUTRITIONAL DEFICIENCY & FCO FOLIAR LIBRARY
+   - Priority crop-specific + category-smart FCO foliar & basal prescriptions
+   - Includes Leaf-Age Zone, 10-Second Field Test, Look-Alike & Tank Mix Guard
+   ======================================================================= */
+const CROP_DEFICIENCY_CARDS = {
+  wheat: {
+    id: "wheat_zn_mn_def", kind: "deficiency", leafZone: "mid", stg: "20–50 DAS", organ: "leaf",
+    organLbl: { en: "Middle Mature Leaves", hi: "बीच की पत्तियां" }, phi: "0d (FCO)", assetBase: "wheat-zinc-def",
+    t: { en: "Zinc (Khaira Blotch) & Manganese Deficiency", hi: "जिंक (खैरा धब्बे) व मैंगनीज की कमी" },
+    sym: { en: "Pale yellow-white muddy stripes on middle leaves (20–35 DAS) turning rusty-brown & kinking at the middle; veins stay green in light sandy soils (Mn).", hi: "बुवाई के 20–35 दिन पर बीच की पत्तियों पर पीली-सफेद धारियां व कत्थई धब्बे पड़कर पत्ती बीच से मुड़ती है; रेतीली मिट्टी में नसें हरी व बीच पीला (Mn)।" },
+    ipm: { en: "10s Test: Rub leaf with thumb—zero orange spore powder (unlike Yellow Rust) & uniform across sandy patches. Apply 10 kg ZnSO4 21%/ac basal next crop.", hi: "10-सेकंड जांच: अंगूठे से रगड़ने पर कोई पीला पाउडर नहीं लगता (पीले रतुआ से अलग)। अगली बुवाई में 10 किग्रा जिंक सल्फेट/एकड़ मिट्टी में दें।" },
+    look: { en: "Not Yellow Rust (rust leaves yellow-orange powder on fingers & runs in narrow parallel pustule lines).", hi: "पीला रतुआ नहीं (रतुआ में अंगुली पर पीला-नारंगी पाउडर लगता है)।" },
+    tankGuard: { en: "Tank Rule: Never mix Zinc Sulphate with DAP / Phosphates (curdles into insoluble Zinc Phosphate). Use Chelated Zn-EDTA or neutralise ZnSO4 with half-dose slaked lime.", hi: "घोल नियम: जिंक सल्फेट को DAP या फॉस्फेट खाद के साथ कभी न मिलाएं (दवा फट जाती है)। चिलेटेड जिंक (EDTA) या चूने के पानी के साथ घोलें।" },
+    meds: [
+      { tech: "Chelated Zinc (Zn-EDTA 12%)", grp: "FCO Micronutrient", acre: 200, unit: "g", water: 200, brands: ["Chelamin (Aries)", "Librel Zn (BASF)", "IFFCO Zn-EDTA 12%"] },
+      { tech: "Zinc Sulphate 21% + 500g Slaked Lime + 2kg Urea", grp: "FCO Foliar Mix", acre: 1000, unit: "g", water: 200, brands: ["IFFCO ZnSO4 21%", "Chambal Zinc", "Coromandel Zinc"] },
+      { tech: "Manganese Sulphate 30.5% (Sandy Soil)", grp: "FCO Micronutrient", acre: 1000, unit: "g", water: 200, brands: ["Aries Mn-Sulphate", "IFFCO Manganese", "Multiplex Mn"] }
+    ]
+  },
+  mustard: {
+    id: "mustard_s_b_def", kind: "deficiency", leafZone: "top", stg: "25–65 DAS", organ: "leaf",
+    organLbl: { en: "Young Top Leaves & Pods", hi: "ऊपरी नई पत्तियां व फलियां" }, phi: "0d (FCO)", assetBase: "mustard-sulphur-def",
+    t: { en: "Sulphur (Top Yellow Cupping) & Boron Deficiency", hi: "सल्फर (ऊपरी पीलापन) व बोरॉन की कमी" },
+    sym: { en: "Young upper leaves turn pale yellow with upward spoon-cupping & purplish undersides while old lower leaves stay green; Boron hunger causes hollow stem & semi-empty pods.", hi: "ऊपरी नई पत्तियां पीली पड़कर कटोरी जैसी मुड़ती हैं जबकि निचली पुरानी पत्तियां हरी रहती हैं; बोरॉन कमी से तना खोखला व फलियों में दाने कम बनते हैं।" },
+    ipm: { en: "10s Test: Check leaf age—Sulphur yellows TOP young leaves first; Nitrogen yellows OLD bottom leaves first. Prefer SSP or 10 kg Bentonite Sulphur at sowing.", hi: "10-सेकंड जांच: सल्फर कमी हमेशा ऊपर की नई पत्तियों पर दिखती है, जबकि नाइट्रोजन कमी नीचे की पुरानी पत्तियों पर। बुवाई में SSP/सल्फर जरूर दें।" },
+    look: { en: "Not Aphid yellowing (no sticky honeydew or grey aphid clusters inside flower twigs).", hi: "माहू (चेपा) नुकसान नहीं (इसमें टहनी पर चिपचिपापन या माहू कीट नहीं होते)।" },
+    tankGuard: { en: "Tank Rule: Do not spray Sulphur above 34°C midday sun; dissolve Boron 20% in lukewarm water before adding to 13:0:45 or 00:52:34.", hi: "घोल नियम: 34°C से अधिक दोपहर की धूप में सल्फर स्प्रे न करें; बोरॉन को पहले अलग गुनगुने/साफ पानी में घोलें।" },
+    meds: [
+      { tech: "Water-Soluble Sulphur 80% WDG", grp: "FCO Secondary Nutrient", acre: 500, unit: "g", water: 200, brands: ["Cosavet (Sulphur Mills)", "Thiovit Jet (Syngenta)", "Kumulus (BASF)"] },
+      { tech: "Boron 20% (Disodium Octaborate Tetrahydrate)", grp: "FCO Micronutrient", acre: 250, unit: "g", water: 200, brands: ["Solubor (Borax)", "Boromin (Aries)", "IFFCO Boron 20%"] },
+      { tech: "Water-Soluble NPK 00:52:34 (Pre-Bloom)", grp: "FCO WSF Grade", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 00:52:34", "Mahafeed MKP", "Haifa MKP"] }
+    ]
+  },
+  gram: {
+    id: "gram_fe_b_def", kind: "deficiency", leafZone: "top", stg: "25–60 DAS", organ: "leaf",
+    organLbl: { en: "Newest Top Leaflets", hi: "सबसे ऊपरी नई पत्तियां" }, phi: "0d (FCO)", assetBase: "gram-iron-def",
+    t: { en: "Iron Chlorosis (Top Bleaching) & Boron Flower Drop", hi: "आयरन (लोहा) पीलापन व बोरॉन फूल झड़ना" },
+    sym: { en: "Newest terminal leaflets turn bright lemon-yellow to papery white after irrigation or winter rain in alkaline/calcareous soil; flowers drop without pod set (Boron).", hi: "सिंचाई या मावठ के बाद चूना-युक्त मिट्टी में सबसे ऊपर की नई पत्तियां नींबू जैसी पीली-सफेद पड़ती हैं; बोरॉन कमी से फूल झड़ते हैं।" },
+    ipm: { en: "10s Test: Roots & collar are firm white inside when split (rules out Fusarium Wilt); lower leaves remain dark green.", hi: "10-सेकंड जांच: पौधा उखाड़कर तना चीरने पर अंदर से सफेद व स्वस्थ मिलता है (उकठा रोग में भूरी धारी दिखती है) तथा निचली पत्तियां हरी रहती हैं।" },
+    look: { en: "Not Wilt / Root Rot (wilt dries whole plant suddenly with dark brown internal root/collar ring).", hi: "उकठा या जड़ गलन नहीं (उकठा में पूरा पौधा सूखता है व जड़ काली पड़ती है)।" },
+    tankGuard: { en: "Tank Rule: Add 1 g/L Citric Acid (or lemon juice) when spraying Ferrous Sulphate so iron stays plant-available on alkaline leaf surfaces.", hi: "घोल नियम: फेरस सल्फेट घोल में 1 ग्राम/लीटर नींबू सत्व (सिट्रिक एसिड) मिलाने से पत्तियां लोहा तुरंत सोखती हैं।" },
+    meds: [
+      { tech: "Chelated Iron (Fe-EDTA 12%)", grp: "FCO Micronutrient", acre: 200, unit: "g", water: 200, brands: ["Ferromin (Aries)", "Librel Fe (BASF)", "Multiplex Fe-EDTA"] },
+      { tech: "Ferrous Sulphate 19% + 200g Citric Acid", grp: "FCO Foliar Rescue", acre: 1000, unit: "g", water: 200, brands: ["IFFCO FeSO4 19%", "Aries Ferrous", "Tata Ferrous"] },
+      { tech: "Boron 20% + NPK 00:52:34 (Pre-Bloom)", grp: "FCO Bloom Booster", acre: 250, unit: "g", water: 200, brands: ["Solubor 20%", "IFFCO Boron 20%", "Aries Boromin"] }
+    ]
+  },
+  masoor: {
+    id: "masoor_p_zn_def", kind: "deficiency", leafZone: "old", stg: "25–65 DAS", organ: "leaf",
+    organLbl: { en: "Lower Leaves & Pod Set", hi: "निचली पत्तियां व फली जुड़ाव" }, phi: "0d (FCO)", assetBase: "masoor-p-zn-def",
+    t: { en: "Phosphorus Purpling & Zinc/Boron Pod-Set Hunger", hi: "फॉस्फोरस बैंगनीपन व जिंक-बोरॉन कमी" },
+    sym: { en: "Stunted thin branching with dull dark-green to reddish-purple tint on older lower leaflets during cold spells; poor flower-to-pod conversion.", hi: "ठंड में पुरानी निचली पत्तियों पर गहरा हरा-बैंगनी रंग व कम फुटाव; फूल से फली बनते समय दाने कमजोर रहना।" },
+    ipm: { en: "10s Test: Underside of purplish leaves has zero rust pustules or downy fuzz; roots show sparse pink Rhizobium nodules.", hi: "10-सेकंड जांच: पत्ती के नीचे कोई रतुआ के उभरे दाने या फफूंद नहीं होती; जड़ों में गुलाबी राइजोबियम गांठें कम दिखती हैं।" },
+    look: { en: "Not Lentil Rust (rust forms raised reddish-brown spore pustules on stems & pods that rub off).", hi: "मसूर रतुआ नहीं (रतुआ में तने व पत्ती पर उभरे भूरे फफोले होते हैं)।" },
+    tankGuard: { en: "Tank Rule: Spray Chelated Zn-EDTA separately or with 19:19:19; never mix raw Zinc Sulphate directly into concentrated DAP solution.", hi: "घोल नियम: चिलेटेड जिंक (Zn-EDTA) का ही प्रयोग करें; साधारण जिंक सल्फेट को गाढ़े DAP घोल में न मिलाएं।" },
+    meds: [
+      { tech: "Water-Soluble NPK 12:61:00 (MAP) or 00:52:34", grp: "FCO WSF Grade", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 12:61:00", "IFFCO 00:52:34", "Coromandel Gromor WSF"] },
+      { tech: "Chelated Zinc (Zn-EDTA 12%)", grp: "FCO Micronutrient", acre: 160, unit: "g", water: 180, brands: ["Chelamin (Aries)", "IFFCO Zn-EDTA", "Multiplex Jeevan Zn"] }
+    ]
+  },
+  paddy: {
+    id: "paddy_khaira_zn", kind: "deficiency", leafZone: "mid", stg: "15–45 DAT", organ: "leaf",
+    organLbl: { en: "Mid-Canopy Leaves", hi: "मध्य पत्तियां (खैरा)" }, phi: "0d (FCO)", assetBase: "paddy-khaira-zinc",
+    t: { en: "Zinc Deficiency (Khaira Rusty Blotch) & Iron Chlorosis", hi: "धान का खैरा रोग (जिंक कमी) व लोहा पीलापन" },
+    sym: { en: "2–3 weeks after transplanting, midrib base turns pale yellow followed by dusty reddish-brown 'rusty' blotches across middle leaves and stunted tillering.", hi: "रोपाई के 2–3 सप्ताह बाद बीच की पत्तियों का आधार पीला पड़कर कत्थई-लाल (जंग जैसे) धब्बों में बदलता है और कल्ले रुक जाते हैं।" },
+    ipm: { en: "10s Test: Khaira blotches have irregular diffuse edges without eye-shaped grey centres (unlike Blast) and roots turn brown in continuously flooded alkaline plots.", hi: "10-सेकंड जांच: खैरा के धब्बों के बीच आंख जैसी राख-रंग की आकृति नहीं होती (ब्लास्ट रोग से अलग)। खेत से 2 दिन पानी निकालकर स्प्रे करें।" },
+    look: { en: "Not Leaf Blast (Blast forms spindle/eye-shaped spots with grey-white centre & dark brown border).", hi: "पत्ती झुलसा / ब्लास्ट नहीं (ब्लास्ट में आंख के आकार के बीच से सफेद धब्बे बनते हैं)।" },
+    tankGuard: { en: "Tank Rule: Never mix ZnSO4 with Phosphatic fertilisers; filter slaked-lime supernatant through cloth before adding to spray pump.", hi: "घोल नियम: जिंक सल्फेट को फॉस्फेट खाद के साथ न मिलाएं; बुझे चूने का निथरा पानी कपड़े से छानकर टंकी में डालें।" },
+    meds: [
+      { tech: "Chelated Zinc (Zn-EDTA 12%)", grp: "FCO Micronutrient", acre: 200, unit: "g", water: 200, brands: ["Chelamin (Aries)", "Librel Zn (BASF)", "IFFCO Zn-EDTA"] },
+      { tech: "Zinc Sulphate 21% + 500g Slaked Lime + 2kg Urea", grp: "FCO Khaira Rescue", acre: 1000, unit: "g", water: 200, brands: ["IFFCO ZnSO4 21%", "Tata Zinc", "Coromandel Zinc"] }
+    ]
+  },
+  cotton: {
+    id: "cotton_mg_b_redleaf", kind: "deficiency", leafZone: "old", stg: "55–110 DAS", organ: "leaf",
+    organLbl: { en: "Older Leaves & Squares", hi: "पुरानी पत्तियां व टिंडे" }, phi: "0d (FCO)", assetBase: "cotton-mg-redleaf",
+    t: { en: "Magnesium Red-Leaf (Lalya) & Boron Square Shedding", hi: "मैग्नीशियम लाल-पत्ती (लाल्या) व बोरॉन कमी" },
+    sym: { en: "Older lower/middle leaves turn purplish-red between major veins while veins remain distinctly green (Lalya) during heavy boll load; squares crack/drop (Boron).", hi: "टिंडे भरते समय पुरानी पत्तियां नसों के बीच से बैंगनी-लाल पड़ती हैं जबकि मुख्य नसें हरी रहती हैं (लाल्या); बोरॉन कमी से पुड़िया झड़ती हैं।" },
+    ipm: { en: "10s Test: Flip reddened leaf—if veins are crisp green & underside has NO green jassids or bronze webbing, it is physiological Mg/K boll-load hunger.", hi: "10-सेकंड जांच: लाल पत्ती में मुख्य नसें हरी रहती हैं और नीचे हरा तेला (जैसिड) नहीं दिखता (तेला में किनारे नीचे मुड़कर जलते हैं)।" },
+    look: { en: "Not Jassid Hopperburn (Jassids curl leaf edges downward from yellow to brick-red with live green nymphs underneath).", hi: "हरा तेला (हॉपर बर्न) नहीं (तेला में पत्ती के किनारे मुड़ते हैं व नीचे छोटे हरे कीट दौड़ते हैं)।" },
+    tankGuard: { en: "Tank Rule: MgSO4 + 13:0:45 mix cleanly together; do NOT mix MgSO4 with Calcium Nitrate in the same tank.", hi: "घोल नियम: मैग्नीशियम सल्फेट व 13:0:45 एक साथ घुल जाते हैं, पर इसमें कैल्शियम नाइट्रेट कभी न मिलाएं।" },
+    meds: [
+      { tech: "Magnesium Sulphate (MgSO4 9.6% Mg) + 1.5kg 13:0:45", grp: "FCO Secondary + WSF", acre: 2000, unit: "g", water: 200, brands: ["IFFCO MgSO4", "Aries Magmix", "Mahafeed 13:0:45"] },
+      { tech: "Boron 20% (Square & Boll Retention)", grp: "FCO Micronutrient", acre: 250, unit: "g", water: 200, brands: ["Solubor 20%", "IFFCO Boron 20%", "Boromin (Aries)"] }
+    ]
+  },
+  maize: {
+    id: "maize_zn_p_stripe", kind: "deficiency", leafZone: "top", stg: "15–45 DAS", organ: "whorl",
+    organLbl: { en: "Whorl & Lower Leaves", hi: "पोंगा व निचली पत्तियां" }, phi: "0d (FCO)", assetBase: "maize-zinc-whitebud",
+    t: { en: "Zinc 'White-Bud' Broad Stripes & Phosphorus Purpling", hi: "जिंक 'सफेद पोंगा' धारी व फॉस्फोरस बैंगनीपन" },
+    sym: { en: "Broad whitish-yellow bands on both sides of the midrib from leaf base while midrib & margins stay green ('White Bud'); older leaf edges turn deep purple (Phosphorus).", hi: "नई पत्तियों में मुख्य नस के दोनों ओर चौड़ी सफेद-पीली पट्टी बनना जबकि नस व किनारे हरे रहना; निचली पत्तियों के किनारे बैंगनी पड़ना (फॉस्फोरस)।" },
+    ipm: { en: "10s Test: Check inner whorl—zero sawdust-like insect frass or ragged windowpane holes (rules out Fall Armyworm).", hi: "10-सेकंड जांच: पोंगे के अंदर बुरादे जैसी बीट या कटे छेद नहीं होते (फॉल आर्मीवर्म से अलग) और धारियां दोनों तरफ बराबर होती हैं।" },
+    look: { en: "Not Downy Mildew (mildew shows white cottony growth under leaves in early morning dew).", hi: "डाउनी मिल्ड्यू नहीं (उसमें सुबह पत्ती के नीचे सफेद रुई जैसी फफूंद दिखती है)।" },
+    tankGuard: { en: "Tank Rule: Dissolve Chelated Zn-EDTA before adding NPK 19:19:19; avoid mixing unchelated ZnSO4 with 12:61:00.", hi: "घोल नियम: चिलेटेड जिंक (EDTA) के साथ 19:19:19 सुरक्षित है; साधारण जिंक सल्फेट को 12:61:00 में न मिलाएं।" },
+    meds: [
+      { tech: "Chelated Zinc (Zn-EDTA 12%)", grp: "FCO Micronutrient", acre: 200, unit: "g", water: 200, brands: ["Chelamin (Aries)", "Librel Zn (BASF)", "IFFCO Zn-EDTA"] },
+      { tech: "Water-Soluble NPK 19:19:19 or 12:61:00", grp: "FCO WSF Grade", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 19:19:19", "Coromandel Gromor", "Mahafeed 19:19:19"] }
+    ]
+  },
+  soybean: {
+    id: "soybean_fe_s_chlorosis", kind: "deficiency", leafZone: "top", stg: "20–50 DAS", organ: "leaf",
+    organLbl: { en: "Young Trifoliate Leaves", hi: "ऊपरी तिपतिया पत्तियां" }, phi: "0d (FCO)", assetBase: "soybean-iron-chlorosis",
+    t: { en: "Iron Interveinal Chlorosis & Sulphur Oil-Protein Hunger", hi: "आयरन (लोहा) नसों के बीच पीलापन व सल्फर कमी" },
+    sym: { en: "Young upper trifoliate leaves turn bright yellow with a sharp dark-green vein network in black/calcareous soils, especially after heavy rain.", hi: "भारी काली या चूना-युक्त मिट्टी में बारिश के बाद ऊपरी नई तिपतिया पत्तियां पीली पड़ती हैं और उनकी नसें गहरी हरी जाल जैसी दिखती हैं।" },
+    ipm: { en: "10s Test: Green-vein pattern is smooth & symmetrical across rows without puckered mosaic blisters or whiteflies underneath (unlike YMV).", hi: "10-सेकंड जांच: पीलापन पूरी कतार में समान व चिकना होता है तथा पत्ती पर सिकुड़न या सफेद मक्खी नहीं होती (पीला मोज़ेक वायरस से अलग)।" },
+    look: { en: "Not Yellow Mosaic Virus (YMV creates patchy golden-yellow blotches on scattered plants spread by Whitefly).", hi: "पीला मोज़ेक वायरस (YMV) नहीं (वायरस में अनियमित सुनहरे धब्बे कुछ पौधों पर सफेद मक्खी से फैलते हैं)।" },
+    tankGuard: { en: "Tank Rule: Clear BBF drainage channels first so roots breathe, then spray Chelated Fe-EDTA in cool late-afternoon hours.", hi: "घोल नियम: पहले खेत से जल-निकासी खोलें और शाम के समय चिलेटेड आयरन (Fe-EDTA) का छिड़काव करें।" },
+    meds: [
+      { tech: "Chelated Iron (Fe-EDTA 12%) + Zn-EDTA", grp: "FCO Micronutrient", acre: 200, unit: "g", water: 200, brands: ["Ferromin (Aries)", "Librel Fe (BASF)", "Multiplex Kranti"] },
+      { tech: "Water-Soluble Sulphur 80% WDG", grp: "FCO Secondary Nutrient", acre: 500, unit: "g", water: 200, brands: ["Cosavet (Sulphur Mills)", "Thiovit Jet (Syngenta)", "IFFCO Sulphur"] }
+    ]
+  },
+  groundnut: {
+    id: "groundnut_fe_ca_pops", kind: "deficiency", leafZone: "top", stg: "25–60 DAS", organ: "leaf",
+    organLbl: { en: "Top Foliage & Pegging Zone", hi: "ऊपरी पत्तियां व सुइयां क्षेत्र" }, phi: "0d (FCO)", assetBase: "groundnut-fe-ca-def",
+    t: { en: "Top-Leaf Iron Yellowing & Calcium 'Empty Pops' Pods", hi: "ऊपरी पत्तियों में लोहा पीलापन व कैल्शियम (पोपली फली) कमी" },
+    sym: { en: "Paper-white to lemon-yellow young top leaves after irrigation; low root-zone Calcium at pegging (40–45 DAS) causes empty shrivelled pods ('pops') & dark plumule.", hi: "सिंचाई बाद ऊपरी नई पत्तियां सफेद-पीली पड़ना; सुइयां उतरते समय (40–45 दिन) मिट्टी में कैल्शियम कमी से फलियां खाली (पोपली) रह जाती हैं।" },
+    ipm: { en: "10s Test: Developing pegs absorb Calcium directly from top 5 cm soil (not from leaves)—earthing-up 200 kg Gypsum/ac at 40 DAS is mandatory.", hi: "10-सेकंड जांच: मूंगफली की सुइयां कैल्शियम पत्तियों से नहीं बल्कि ऊपरी 5 सेमी मिट्टी से सीधे सोखती हैं—40 दिन पर 200 किग्रा जिप्सम मिट्टी में दें।" },
+    look: { en: "Not Tikka Leaf Spot (Tikka starts on older lower leaves as circular dark-brown spots with yellow rings).", hi: "टिक्का रोग नहीं (टिक्का में निचली पत्तियों पर गोल काले-भूरे धब्बे बनते हैं)।" },
+    tankGuard: { en: "Tank Rule: Use foliar Fe-EDTA + Boron on leaves, and apply Gypsum directly around plant base before light hoeing.", hi: "घोल नियम: पत्तियों पर चिलेटेड आयरन+बोरॉन स्प्रे करें तथा जिप्सम पौधों की जड़ के पास भुरक कर गुड़ाई करें।" },
+    meds: [
+      { tech: "Chelated Iron (Fe-EDTA 12%) + Boron 20% (150g)", grp: "FCO Foliar Rescue", acre: 200, unit: "g", water: 200, brands: ["Ferromin (Aries)", "Librel Fe (BASF)", "Solubor 20%"] },
+      { tech: "Agricultural Gypsum (CaSO4 — Pegging Soil Dose)", grp: "FCO Soil Conditioner", acre: 200, unit: "kg", water: 0, brands: ["IFFCO Gypsum", "RSMML Gypsum", "Paradeep Gypsum"] }
+    ]
+  },
+  tomato: {
+    id: "tomato_ca_b_ber", kind: "deficiency", leafZone: "pod", stg: "40–85 DAT", organ: "pod",
+    organLbl: { en: "Fruit Bottom & Growing Tip", hi: "फल का निचला सिरा व कोंपल" }, phi: "0d (FCO)", assetBase: "tomato-calcium-ber",
+    t: { en: "Calcium Blossom-End Rot & Boron Fruit Cracking", hi: "कैल्शियम तली-गलन (BER) व बोरॉन से फल फटना" },
+    sym: { en: "Water-soaked spot at the blossom bottom of green/ripening tomatoes turning into a flat, sunken, leathery black patch; concentric shoulder cracks around stem (Boron/moisture swing).", hi: "हरे/पकते टमाटर के निचले सिरे पर धंसा हुआ चमड़े जैसा काला धब्बा (तली सड़न) तथा डंठल के पास गोल दरारें पड़कर फल फटना (बोरॉन कमी)।" },
+    ipm: { en: "10s Test: Slice black fruit bottom—lesion is dry, firm & flat without foul bacterial ooze or caterpillar bore holes/frass inside.", hi: "10-सेकंड जांच: काला भाग सूखा व चपटा होता है, उसमें बदबूदार सड़न या सुंडी का छेद व बीट नहीं होती। ड्रिप सिंचाई नियमित रखें।" },
+    look: { en: "Not Fruit Borer or Late Blight (Borer leaves circular entry hole; Late Blight makes greasy irregular brown patches on top/sides).", hi: "फल छेदक या झुलसा नहीं (सुंडी में गोल छेद होता है व झुलसा में फल के ऊपर-बगल तैलीय भूरे धब्बे बनते हैं)।" },
+    tankGuard: { en: "Tank Rule: NEVER mix Calcium Nitrate with Sulphates (MgSO4, 00:00:50) or Phosphates (00:52:34, 19:19:19)—forms instant gypsum sludge! Calcium + Boron is safe.", hi: "घोल नियम: कैल्शियम नाइट्रेट को किसी भी सल्फेट या फॉस्फेट खाद (19:19:19, 00:52:34) के साथ कभी न मिलाएं (तुरंत फट जाएगा)। कैल्शियम + बोरॉन सुरक्षित है।" },
+    meds: [
+      { tech: "Water-Soluble Calcium Nitrate + Boron 20% (200g)", grp: "FCO Ca+B Foliar", acre: 1000, unit: "g", water: 200, brands: ["YaraLiva Tropicote/Calcinit", "IFFCO Calcium Nitrate", "Solubor 20%"] },
+      { tech: "Chelated Calcium (Ca-EDTA 10%)", grp: "FCO Chelated Grade", acre: 250, unit: "g", water: 200, brands: ["Aries Calmin", "Multiplex Chelated Ca", "Mahafeed Ca-EDTA"] }
+    ]
+  },
+  potato: {
+    id: "potato_k_b_scorch", kind: "deficiency", leafZone: "old", stg: "35–75 DAS", organ: "leaf",
+    organLbl: { en: "Older Leaf Margins & Tubers", hi: "पुरानी पत्ती किनारे व कंद" }, phi: "0d (FCO)", assetBase: "potato-potash-def",
+    t: { en: "Potassium Leaf-Edge Scorch & Boron Tuber Cracking", hi: "पोटाश किनारा झुलसन व बोरॉन से कंद फटना/खोखलापन" },
+    sym: { en: "Dark bluish-green foliage turning bronzed with dry brown scorching uniformly along the outer margins of older leaves; poor tuber bulking & internal hollow heart (Boron).", hi: "कंद फूलते समय निचली पुरानी पत्तियों के बाहरी किनारे तांबे जैसे होकर सूखने लगते हैं; बोरॉन कमी से आलू फटते हैं या अंदर से खोखले रहते हैं।" },
+    ipm: { en: "10s Test: Check leaf underside at 7 AM—zero white cottony mildew ring around brown margins (rules out Late Blight).", hi: "10-सेकंड जांच: सुबह ओस में पत्ती के नीचे सफेद फफूंद का घेरा नहीं दिखता (पछेती झुलसा से अलग) और झुलसन केवल बाहरी किनारों पर समान होती है।" },
+    look: { en: "Not Late Blight (Late Blight creates water-soaked dark blotches anywhere on leaf with white fungal ring underneath in fog).", hi: "पछेती झुलसा नहीं (झुलसा में कोहरे के बाद पत्ती पर गीले काले धब्बे व नीचे सफेद फफूंद दिखती है)।" },
+    tankGuard: { en: "Tank Rule: Prefer Chloride-free SOP (00:00:50) for tuber starch & shine; do not mix SOP with Calcium Nitrate.", hi: "घोल नियम: आलू की चमक व वजन हेतु क्लोराइड-मुक्त 00:00:50 (SOP) चुनें; इसे कैल्शियम नाइट्रेट के साथ न मिलाएं।" },
+    meds: [
+      { tech: "Water-Soluble Potassium Sulphate (NPK 00:00:50)", grp: "FCO Potash Booster", acre: 1500, unit: "g", water: 200, brands: ["IFFCO 00:00:50", "Mahafeed SOP", "Haifa SOP"] },
+      { tech: "NPK 13:00:45 + Boron 20% (200g)", grp: "FCO Tuber Bulking", acre: 1200, unit: "g", water: 200, brands: ["IFFCO 13:0:45", "Solubor 20%", "Coromandel 13:0:45"] }
+    ]
+  },
+  onion: {
+    id: "onion_k_s_tipburn", kind: "deficiency", leafZone: "old", stg: "25–70 DAT", organ: "leaf",
+    organLbl: { en: "Tubular Leaf Tips & Bulb", hi: "पत्तियों की नोक व कंद" }, phi: "0d (FCO)", assetBase: "onion-tip-burn",
+    t: { en: "Potash/Nitrogen Tip-Burn & Sulphur/Zinc Bulb Hunger", hi: "पत्ती नोक सूखना (टिप-बर्न) व सल्फर-जिंक कमी" },
+    sym: { en: "Uniform pale-yellow to dry straw-coloured dieback starting strictly from top tips of older tubular leaves without purple sunken eye lesions; soft mild-flavoured bulbs (Sulphur).", hi: "पुरानी पत्तियों की ऊपरी नोक से समान रूप से पीला पड़कर सूखना (बिना बैंगनी धंसे धब्बों के); सल्फर कमी से प्याज की गांठ ढीली व कम तीखी रहती है।" },
+    ipm: { en: "10s Test: Pull central leaf axil apart—no tiny pale-yellow Thrips silvery streaks, and dry tips lack sunken purple/black fungal rings.", hi: "10-सेकंड जांच: बीच के गाभे में चांदी जैसी सफेद खुरचन (थ्रिप्स) या पत्ती के बीच बैंगनी धंसे धब्बे (पर्पल ब्लॉच) नहीं होते।" },
+    look: { en: "Not Purple Blotch / Stemphylium (fungal blight forms sunken purple-brown oval lesions mid-leaf with yellow halo).", hi: "बैंगनी धब्बा (पर्पल ब्लॉच) नहीं (रोग में पत्ती के बीच बैंगनी-काले धंसे अंडाकार धब्बे बनते हैं)।" },
+    tankGuard: { en: "Tank Rule: Always add 0.5 ml/L silicone sticker/spreader on waxy tubular onion leaves so foliar nutrients don't roll off.", hi: "घोल नियम: प्याज की चिकनी पत्तियों पर घोल टिकाने हेतु 0.5 मिली/लीटर सिलिकॉन स्टीकर (चिपको) अवश्य मिलाएं।" },
+    meds: [
+      { tech: "Water-Soluble NPK 13:00:45 + Chelated Zn-EDTA (150g)", grp: "FCO Bulb Sizing", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 13:0:45", "Chelamin Zn", "Mahafeed 13:0:45"] },
+      { tech: "Water-Soluble Sulphur 80% WDG", grp: "FCO Pungency & Storage", acre: 500, unit: "g", water: 200, brands: ["Cosavet 80% WDG", "Thiovit Jet", "Kumulus DF"] }
+    ]
+  },
+  garlic: {
+    id: "garlic_s_zn_tipburn", kind: "deficiency", leafZone: "old", stg: "30–75 DAS", organ: "leaf",
+    organLbl: { en: "Leaf Tips & Clove Bulb", hi: "पत्ती नोक व लहसुन कलियां" }, phi: "0d (FCO)", assetBase: "garlic-tip-burn",
+    t: { en: "Potash/Nitrogen Tip-Yellowing & Sulphur/Boron Clove Care", hi: "लहसुन नोक पीलापन व सल्फर-बोरॉन कली पोषण" },
+    sym: { en: "Yellowing from leaf tips downward on older leaves after cold/irrigation stress; loose small cloves & split outer skin when Sulphur, Potash & Boron run short.", hi: "ठंड या अनियमित सिंचाई से निचली पत्तियों की नोक पीली पड़कर सूखना; सल्फर व पोटाश कमी से कलियां छोटी व छिलका ढीला रहता है।" },
+    ipm: { en: "10s Test: Check leaf axils for Thrips silvery scratches and uproot 1 plant to verify white healthy basal plate (no pink root rot).", hi: "10-सेकंड जांच: गाभे में थ्रिप्स की सफेद खुरचन न हो और जड़ सफेद-स्वस्थ हो तो यह पोषक व ठंड का तनाव है।" },
+    look: { en: "Not Thrips + Purple Blotch (Thrips leave silvery rasping streaks inside central fold; Blotch forms sunken oval spots).", hi: "थ्रिप्स या झुलसा नहीं (थ्रिप्स में गाभे पर चांदी जैसे निशान व कीट दिखते हैं)।" },
+    tankGuard: { en: "Tank Rule: Add agricultural sticker on waxy garlic foliage; keep Calcium Nitrate sprays separate from Sulphate/Phosphate grades.", hi: "घोल नियम: चिकनी पत्तियों पर स्टीकर मिलाएं तथा कैल्शियम नाइट्रेट को सल्फेट खाद से अलग स्प्रे करें।" },
+    meds: [
+      { tech: "Water-Soluble NPK 00:00:50 (SOP) + Boron 20% (150g)", grp: "FCO Clove Tightening", acre: 1200, unit: "g", water: 200, brands: ["IFFCO 00:00:50", "Solubor 20%", "Mahafeed SOP"] },
+      { tech: "Water-Soluble Sulphur 80% WDG + Zn-EDTA (150g)", grp: "FCO Secondary + Micro", acre: 500, unit: "g", water: 200, brands: ["Cosavet 80% WDG", "Chelamin Zn", "IFFCO Sulphur"] }
+    ]
+  },
+  chilli: {
+    id: "chilli_zn_b_drop", kind: "deficiency", leafZone: "top", stg: "35–85 DAT", organ: "pod",
+    organLbl: { en: "Terminal Shoot, Flowers & Pods", hi: "ऊपरी कोंपल, फूल व मिर्च" }, phi: "0d (FCO)", assetBase: "chilli-micronutrient-def",
+    t: { en: "Zinc/Boron Flower Drop & Calcium Pod-Tip Rot", hi: "सूक्ष्म-पोषक फूल झड़ना व कैल्शियम फल-नोक गलन" },
+    sym: { en: "Small narrow bronzed terminal leaves with short internodes (Zinc), heavy flower/bud drop (Boron), and whitish-tan sunken leathery patch near pod tip (Calcium).", hi: "ऊपरी नई पत्तियां छोटी व संकरी रहना (जिंक), फूल व बत्तियां झड़ना (बोरॉन) तथा मिर्च की नोक के पास सफेद-भूरा धंसा दाग (कैल्शियम)।" },
+    ipm: { en: "10s Test: Tap terminal shoot over white paper—if no Thrips/Mites fall & leaves lack boat-curling, crinkling is Boron/Zinc hunger.", hi: "10-सेकंड जांच: सफेद कागज पर टहनी झाड़ने पर यदि थ्रिप्स/माइट न गिरें और पत्ती नाव जैसी न मुड़ी हो, तो यह बोरॉन-जिंक की कमी है।" },
+    look: { en: "Not Murda Thrips/Mite Curl (Thrips curl margins upward; Yellow Mites curl margins downward with bronze shiny underside).", hi: "मुरड़िया (थ्रिप्स/माइट) नहीं (थ्रिप्स में पत्ती ऊपर व माइट में नीचे उल्टी नाव जैसी मुड़ती है)।" },
+    tankGuard: { en: "Tank Rule: Spray Calcium Nitrate + Boron separately from NPK 19:19:19 / MgSO4 by a 4-day gap.", hi: "घोल नियम: कैल्शियम नाइट्रेट + बोरॉन को 19:19:19 या मैग्नीशियम सल्फेट से 4 दिन के अंतर पर अलग स्प्रे करें।" },
+    meds: [
+      { tech: "FCO Multi-Micronutrient Mixture (Zn+Fe+Mn+B Chelated)", grp: "FCO Grade Mixture", acre: 400, unit: "g", water: 200, brands: ["Agromin Max (Aries)", "Multiplex Kranti", "IFFCO Micromix"] },
+      { tech: "Calcium Nitrate + Boron 20% (200g)", grp: "FCO Flower & Pod Set", acre: 1000, unit: "g", water: 200, brands: ["YaraLiva Calcinit", "IFFCO Calcium Nitrate", "Solubor 20%"] }
+    ]
+  },
+  cauliflower: {
+    id: "cole_b_mo_whiptail", kind: "deficiency", leafZone: "top", stg: "25–60 DAT", organ: "pod",
+    organLbl: { en: "Curd, Stem Core & Inner Leaves", hi: "फूल (कर्ड), तना व भीतरी पत्तियां" }, phi: "0d (FCO)", assetBase: "cauliflower-boron-whiptail",
+    t: { en: "Boron Brown-Curd / Hollow-Stem & Molybdenum Whiptail", hi: "बोरॉन भूरा-फूल/खोखला तना व मॉलिब्डेनम व्हिपटेल" },
+    sym: { en: "Water-soaked brownish patches on white curd with hollow cracked inner stem core (Boron); young leaves grow narrow, ruffled & strap-like with only midrib ('Whiptail' — Mo).", hi: "सफेद फूल पर भूरे धब्बे व तना अंदर से खोखला होना (बोरॉन कमी); नई पत्तियां फीते जैसी संकरी होकर केवल बीच की नस बचना ('व्हिपटेल' — मॉलिब्डेनम)।" },
+    ipm: { en: "10s Test: Cut stem lengthwise—clean hollow cavity without black vascular ring or foul bacterial smell confirms Boron deficiency (not Black Rot).", hi: "10-सेकंड जांच: तना चीरने पर साफ खोखली जगह दिखे और काली नस या बदबूदार सड़न न हो तो यह बोरॉन की कमी है (ब्लैक रॉट रोग नहीं)।" },
+    look: { en: "Not Black Rot (Black Rot causes V-shaped yellow lesions at leaf edge with black veins & foul slimy curd rot).", hi: "काला सड़न (ब्लैक रॉट) नहीं (उसमें पत्ती किनारे V-आकार का पीला निशान व काली नसें दिखती हैं)।" },
+    tankGuard: { en: "Tank Rule: Dissolve Borax/Solubor + Ammonium Molybdate completely in clean water and add 0.5 ml/L spreader for waxy cole leaves.", hi: "घोल नियम: गोभी की मोमी पत्तियों पर घोल चिपकाने हेतु स्टीकर मिलाएं व फूल बनने से पहले छिड़काव पूरा करें।" },
+    meds: [
+      { tech: "Boron 20% (Solubor) + Ammonium Molybdate (80g)", grp: "FCO Cole Micronutrient", acre: 250, unit: "g", water: 200, brands: ["Solubor 20%", "Aries Boromin", "Multiplex Molybdenum"] },
+      { tech: "Calcium Nitrate (Curd Whiteness & Firmness)", grp: "FCO Secondary Nutrient", acre: 1000, unit: "g", water: 200, brands: ["YaraLiva Calcinit", "IFFCO Calcium Nitrate"] }
+    ]
+  },
+  jeera: {
+    id: "jeera_fe_k_grain", kind: "deficiency", leafZone: "top", stg: "25–65 DAS", organ: "leaf",
+    organLbl: { en: "Feathery Shoots & Umbels", hi: "ऊपरी टहनियां व छतरी दाने" }, phi: "0d (FCO)", assetBase: "jeera-micronutrient-def",
+    t: { en: "Iron/Zinc Yellowing & Potash-Boron Umbel Filling Care", hi: "आयरन-जिंक पीलापन व पोटाश-बोरॉन दाना भराव पोषण" },
+    sym: { en: "Uniform pale-yellow feathery top growth after irrigation in sandy-alkaline soils without drooping black tips; shrivelled light-weight cumin seeds at umbel stage.", hi: "सिंचाई के बाद क्षारीय-रेतीली मिट्टी में ऊपरी पत्तियों का समान पीलापन (बिना काली झुकी नोक के); छतरी बनते समय पोटाश-बोरॉन कमी से दाना हल्का रहना।" },
+    ipm: { en: "10s Test: Yellowing shoots stand upright with white firm roots (unlike Wilt where whole plant droops green, or Blight where tips turn dark brown/black after dew).", hi: "10-सेकंड जांच: पौधे सीधे खड़े रहते हैं व जड़ सफेद होती है (उकठा में पौधा मुरझाता है और झुलसा में टहनी काली पड़कर झुकती है)।" },
+    look: { en: "Not Alternaria Blight (Blight turns tips dark brown-black rapidly after cloudy/foggy weather).", hi: "जीरा झुलसा (ब्लाइट) नहीं (झुलसा में बादल-कोहरे के बाद टहनियां काली पड़कर झुक जाती हैं)।" },
+    tankGuard: { en: "Tank Rule: Spray only on clear sunny afternoons with low water mist so umbels dry before evening dew.", hi: "घोल नियम: साफ धूप वाले दिन ही छिड़काव करें ताकि शाम की ओस से पहले फसल सूख जाए।" },
+    meds: [
+      { tech: "Chelated Zn+Fe EDTA Mix + NPK 19:19:19 (800g)", grp: "FCO Vegetative Rescue", acre: 200, unit: "g", water: 180, brands: ["Agromin Max (Aries)", "IFFCO 19:19:19", "Librel Fe+Zn"] },
+      { tech: "Water-Soluble NPK 00:52:34 + Boron 20% (150g)", grp: "FCO Umbel & Seed Fill", acre: 1000, unit: "g", water: 180, brands: ["IFFCO 00:52:34", "Solubor 20%", "Mahafeed MKP"] }
+    ]
+  }
+};
+
+const CATEGORY_DEFICIENCY_TEMPLATES = {
+  "Cereals": {
+    suffix: "cereal_zn_n_def", leafZone: "mid", stg: "20–50 DAS", organ: "leaf",
+    organLbl: { en: "Middle & Lower Leaves", hi: "मध्य व निचली पत्तियां" },
+    t: { en: "Zinc Mid-Leaf Striping & Nitrogen/Potash V-Yellowing", hi: "जिंक मध्य-पत्ती धारी व नाइट्रोजन/पोटाश पीलापन" },
+    sym: { en: "Pale yellow-white bands along middle leaves with stunted tillering (Zinc); V-shaped yellowing from tip down the midrib on oldest leaves (N) or scorched outer edges (K).", hi: "बीच की पत्तियों पर पीली-सफेद धारियां व कम कल्ले (जिंक); सबसे निचली पुरानी पत्तियों की नोक से V-आकार का पीलापन (N) या किनारे झुलसना (K)।" },
+    ipm: { en: "10s Test: Rub leaf between fingers—zero rust powder & uniform across light-soil strips; top newest leaf stays healthier than old leaves in N/K hunger.", hi: "10-सेकंड जांच: अंगुली से रगड़ने पर कोई रतुआ पाउडर नहीं लगता और लक्षण खेत की हल्की मिट्टी वाली पट्टियों में समान दिखते हैं।" },
+    look: { en: "Not Foliar Blight / Rust (fungal spots have distinct brown borders or powdery pustules).", hi: "पत्ती झुलसा या रतुआ नहीं (फफूंद रोग में स्पष्ट भूरे घेरे या पाउडर वाले दाने होते हैं)।" },
+    tankGuard: { en: "Tank Rule: Use Chelated Zn-EDTA when tank-mixing with water-soluble NPK; never mix raw ZnSO4 with DAP/12:61:00.", hi: "घोल नियम: घुलनशील NPK के साथ हमेशा चिलेटेड जिंक (EDTA) ही मिलाएं; साधारण जिंक सल्फेट को DAP में न मिलाएं।" },
+    meds: [
+      { tech: "Chelated Zinc (Zn-EDTA 12%) + NPK 19:19:19 (1kg)", grp: "FCO Foliar Rescue", acre: 200, unit: "g", water: 200, brands: ["Chelamin (Aries)", "IFFCO 19:19:19", "Librel Zn"] },
+      { tech: "Water-Soluble NPK 13:00:45 (Booting & Grain Fill)", grp: "FCO WSF Grade", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 13:0:45", "Coromandel 13:0:45", "Mahafeed"] }
+    ]
+  },
+  "Oilseeds": {
+    suffix: "oilseed_s_b_def", leafZone: "top", stg: "25–60 DAS", organ: "leaf",
+    organLbl: { en: "Young Top Leaves & Capsules", hi: "ऊपरी पत्तियां व फलियां/दाने" },
+    t: { en: "Sulphur Top-Leaf Yellowing & Boron Seed-Set Deficiency", hi: "सल्फर ऊपरी पीलापन व बोरॉन दाना-भराव कमी" },
+    sym: { en: "Pale-yellow cupped young top leaves while lower canopy stays green (Sulphur); poor flower pollination, hollow heads/capsules & low oil recovery (Boron).", hi: "ऊपरी नई पत्तियां पीली पड़ना जबकि निचली पत्तियां हरी रहना (सल्फर); फूल कम टिकना व दाने/तेल प्रतिशत घटना (बोरॉन)।" },
+    ipm: { en: "10s Test: Check leaf underside—no sucking aphids/jassids or white rust pustules; yellowing is smooth across upper leaves.", hi: "10-सेकंड जांच: पत्ती के नीचे माहू/तेला या सफेद फफोले नहीं होते और ऊपरी पत्तियों में समान पीलापन दिखता है।" },
+    look: { en: "Not Sucking Pest / Phyllody (Phyllody turns flowers into leafy green brooms; aphids leave sticky honeydew).", hi: "माहू या फिलोडी रोग नहीं (फिलोडी में फूल हरी पत्तियों के गुच्छे बन जाते हैं)।" },
+    tankGuard: { en: "Tank Rule: Spray Boron + 00:52:34 in late afternoon; avoid Sulphur sprays above 34°C.", hi: "घोल नियम: फूल पूर्व शाम के समय स्प्रे करें; 34°C से अधिक तापमान में सल्फर न छिड़कें।" },
+    meds: [
+      { tech: "Water-Soluble Sulphur 80% WDG", grp: "FCO Oil Booster", acre: 500, unit: "g", water: 200, brands: ["Cosavet 80% WDG", "Thiovit Jet", "Kumulus DF"] },
+      { tech: "Boron 20% + NPK 00:52:34 (1kg Pre-Bloom)", grp: "FCO Seed Set", acre: 250, unit: "g", water: 200, brands: ["Solubor 20%", "IFFCO 00:52:34", "Boromin"] }
+    ]
+  },
+  "Pulses": {
+    suffix: "pulse_fe_b_def", leafZone: "top", stg: "22–55 DAS", organ: "leaf",
+    organLbl: { en: "Young Trifoliates & Pods", hi: "ऊपरी पत्तियां व फलियां" },
+    t: { en: "Iron/Zinc Top Chlorosis & Boron/Phosphorus Flower Drop", hi: "आयरन-जिंक पीलापन व फूल-फली झड़ने की कमी" },
+    sym: { en: "Uniform lemon-yellow upper leaflets with fine green veins after rain/irrigation (Iron/Zinc), or heavy flower drop & short pods at bloom.", hi: "बारिश या सिंचाई बाद सबसे ऊपर की नई पत्तियों में नसों के बीच पीलापन (आयरन/जिंक) तथा फूल झड़कर फलियां कम बनना।" },
+    ipm: { en: "10s Test: Symmetrical green veins across rows without puckered golden patches or Whitefly clouds distinguishes Fe deficiency from YMV virus.", hi: "10-सेकंड जांच: नसें साफ हरी व पत्ती चिकनी रहती है (पीला मोज़ेक वायरस में अनियमित सुनहरे धब्बे व सफेद मक्खी दिखती है)।" },
+    look: { en: "Not Yellow Mosaic Virus (YMV causes irregular golden-green mottling & twisted pods on scattered plants).", hi: "पीला मोज़ेक वायरस (YMV) नहीं (उसमें छिटपुट पौधों पर चितकबरे सुनहरे धब्बे बनते हैं)।" },
+    tankGuard: { en: "Tank Rule: Use Chelated EDTA micronutrients with 2% DAP / 00:52:34 at pre-flowering & pod initiation.", hi: "घोल नियम: फूल व फली बनते समय 00:52:34 के साथ चिलेटेड (EDTA) सूक्ष्म पोषक ही मिलाएं।" },
+    meds: [
+      { tech: "Chelated Fe+Zn EDTA Mix", grp: "FCO Micronutrient", acre: 200, unit: "g", water: 200, brands: ["Agromin Max (Aries)", "Librel Fe/Zn", "Multiplex Kranti"] },
+      { tech: "Water-Soluble NPK 00:52:34 + Boron 20% (150g)", grp: "FCO Pod Retention", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 00:52:34", "Solubor 20%", "Coromandel WSF"] }
+    ]
+  },
+  "Cash Crops": {
+    suffix: "cash_fe_mg_def", leafZone: "top", stg: "35–95 DAS", organ: "leaf",
+    organLbl: { en: "Young Spindle & Mature Leaves", hi: "नई पत्तियां व मुख्य कैनोपी" },
+    t: { en: "Iron Ratoon/Top Chlorosis & Magnesium-Potash Stress", hi: "लोहा (आयरन) पीलापन व मैग्नीशियम-पोटाश कमी" },
+    sym: { en: "Pale-yellow to white interveinal stripes running full length of young leaves (Iron in ratoon/calcareous soil), or orange-red blotching on older leaves (Mg/K).", hi: "नई पत्तियों में पूरी लंबाई में हरी नसों के बीच सफेद-पीली धारियां (पेड़ी/चूना मिट्टी में लोहा कमी) या पुरानी पत्तियों में लालिमा व किनारा सूखना।" },
+    ipm: { en: "10s Test: Pull central spindle gently—it stays firm & intact (unlike Early Shoot Borer dead-heart which pulls out easily with foul smell).", hi: "10-सेकंड जांच: बीच की गोभ खींचने पर मजबूती से जुड़ी रहती है (तना छेदक में गोभ आसानी से बदबू के साथ बाहर निकल आती है)।" },
+    look: { en: "Not Grassy Shoot / Wilt (Grassy shoot produces dozens of thin grassy tillers from base).", hi: "ग्रासी शूट या उकठा नहीं (उसमें जड़ से घास जैसे पतले सफेद कल्ले निकलते हैं)।" },
+    tankGuard: { en: "Tank Rule: Add 1 g/L Citric Acid + 5 g/L Urea to Ferrous Sulphate spray for rapid greening within 7 days.", hi: "घोल नियम: फेरस सल्फेट स्प्रे में 1 ग्राम/लीटर सिट्रिक एसिड व 5 ग्राम/लीटर यूरिया मिलाने से 7 दिन में हरापन लौटता है।" },
+    meds: [
+      { tech: "Chelated Iron + Zinc (EDTA Mix) or FeSO4 1kg", grp: "FCO Micronutrient", acre: 300, unit: "g", water: 200, brands: ["Ferromin (Aries)", "IFFCO FeSO4", "Multiplex Kranti"] },
+      { tech: "Water-Soluble NPK 13:00:45 + MgSO4 (1.5kg)", grp: "FCO Grand Growth", acre: 1500, unit: "g", water: 200, brands: ["IFFCO 13:0:45", "IFFCO MgSO4", "Mahafeed"] }
+    ]
+  },
+  "Vegetables": {
+    suffix: "veg_ca_b_micro", leafZone: "pod", stg: "25–70 DAT", organ: "pod",
+    organLbl: { en: "Flowers, Young Fruits & Shoot Tips", hi: "फूल, नए फल व ऊपरी कोंपल" },
+    t: { en: "Calcium-Boron Fruit Deformity/Drop & Micronutrient Chlorosis", hi: "कैल्शियम-बोरॉन फल विकृति/झड़ना व सूक्ष्म-पोषक कमी" },
+    sym: { en: "Yellowing/dropping of female flowers, crooked/cracked or tip-rotted tender fruits (Ca/B), and interveinal yellowing on young fast-growing shoots (Fe/Zn/Mg).", hi: "फूल व छोटे फल पीले पड़कर झड़ना, फल टेढ़े/फटे या नोक से काले पड़ना (कैल्शियम-बोरॉन) तथा नई पत्तियों में नसों के बीच पीलापन।" },
+    ipm: { en: "10s Test: Slice deformed/yellowing young fruit—no reddish pin-prick oviposition mark or white maggots inside (rules out Fruit Fly).", hi: "10-सेकंड जांच: टेढ़े या पीले छोटे फल को काटने पर अंदर डंक का निशान या सफेद इल्ली नहीं मिलती (फल मक्खी से अलग)।" },
+    look: { en: "Not Fruit Fly or Mosaic Virus (Fruit Fly leaves resinous pin-hole & maggots; Mosaic causes dark-green blistered leaf distortion).", hi: "फल मक्खी या मोज़ेक वायरस नहीं (फल मक्खी में गोंद जैसा डंक व अंदर इल्ली होती है)।" },
+    tankGuard: { en: "Tank Rule: Keep Calcium Nitrate + Boron in a separate spray from Sulphate/Phosphate WSF grades; 0-day PHI safe during pickings.", hi: "घोल नियम: कैल्शियम नाइट्रेट + बोरॉन को सल्फेट/फॉस्फेट खाद से अलग स्प्रे करें; तुड़ाई के दौरान 0-दिन PHI सुरक्षित है।" },
+    meds: [
+      { tech: "Calcium Nitrate + Boron 20% (200g)", grp: "FCO Fruit Quality", acre: 1000, unit: "g", water: 200, brands: ["YaraLiva Calcinit", "IFFCO Calcium Nitrate", "Solubor 20%"] },
+      { tech: "FCO Chelated Multi-Micronutrient Mixture", grp: "FCO Micronutrient", acre: 400, unit: "g", water: 200, brands: ["Agromin Max (Aries)", "Multiplex Kranti", "IFFCO Micromix"] }
+    ]
+  },
+  "Spices": {
+    suffix: "spice_zn_b_fill", leafZone: "top", stg: "25–65 DAS", organ: "leaf",
+    organLbl: { en: "Upper Foliage & Seed/Rhizome", hi: "ऊपरी पत्तियां व दाना/कंद" },
+    t: { en: "Iron/Zinc Chlorosis & Potash-Boron Seed/Rhizome Fill", hi: "आयरन-जिंक पीलापन व पोटाश-बोरॉन दाना/कंद पोषण" },
+    sym: { en: "Pale-yellow upper foliage with green veins in high-pH soils (Fe/Zn) and poor seed setting or light-weight rhizomes/seeds due to low Potash & Boron.", hi: "उच्च pH वाली मिट्टी में ऊपरी पत्तियों का नसों के बीच पीलापन (लोहा/जिंक) तथा पोटाश-बोरॉन कमी से दाना या कंद हल्का रहना।" },
+    ipm: { en: "10s Test: Roots & collar are firm white without foul wet rot or sudden drooping (distinguishes nutrient chlorosis from Rhizome/Root Rot).", hi: "10-सेकंड जांच: जड़ व तना मजबूत सफेद रहते हैं और उनमें गीली बदबूदार सड़न नहीं होती (जड़/कंद सड़न से अलग)।" },
+    look: { en: "Not Blight or Wilt (Blight creates dark brown necrotic spots rapidly after fog/rain).", hi: "झुलसा या उकठा नहीं (झुलसा में कोहरे/बारिश के बाद गहरे भूरे-काले धब्बे बनते हैं)।" },
+    tankGuard: { en: "Tank Rule: Spray on clear sunny days with sticker; avoid excess nitrogen which softens spice tissue to blight.", hi: "घोल नियम: साफ धूप में स्टीकर मिलाकर स्प्रे करें; अधिक यूरिया से बचें।" },
+    meds: [
+      { tech: "FCO Chelated Multi-Micronutrient (Zn+Fe+Mn+B)", grp: "FCO Micronutrient", acre: 300, unit: "g", water: 200, brands: ["Agromin Max (Aries)", "Librel Mix", "Multiplex Kranti"] },
+      { tech: "Water-Soluble NPK 00:52:34 + Boron 20% (150g)", grp: "FCO Seed & Oil Fill", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 00:52:34", "Solubor 20%", "Mahafeed MKP"] }
+    ]
+  },
+  "Fruits": {
+    suffix: "fruit_zn_b_crack", leafZone: "top", stg: "New Flush & Fruit Sizing", organ: "pod",
+    organLbl: { en: "New Flush & Developing Fruits", hi: "नई फूटान व बढ़ते फल" },
+    t: { en: "Zinc 'Little-Leaf' Rosetting & Boron-Calcium Fruit Cracking", hi: "जिंक 'छोटी पत्ती' पीलापन व बोरॉन-कैल्शियम फल फटना" },
+    sym: { en: "Pointed small mottled-yellow leaves on new flush with green veins ('Mottle/Little Leaf' — Zn/Fe); fruit splitting, internal browning/sponginess, or button shedding (Ca/B/K).", hi: "नई फूटान पर छोटी नुकीली चितकबरी-पीली पत्तियां (जिंक/आयरन कमी) तथा बढ़ते फलों का फटना या झड़ना (कैल्शियम, बोरॉन व पोटाश कमी)।" },
+    ipm: { en: "10s Test: Fruit crack has clean dry split skin from moisture/Ca-B swing—unlike Bacterial Blight oily dark water-soaked spots with yellow halo.", hi: "10-सेकंड जांच: पोषक कमी से फटे फल पर तैलीय काले धब्बे या पीला घेरा नहीं होता (तेलिया/बैक्टीरियल ब्लाइट से अलग)।" },
+    look: { en: "Not Citrus Psylla / Bacterial Blight (Blight forms raised dark oily lesions on fruits & twigs).", hi: "तेलिया रोग या सिल्ला कीट नहीं (तेलिया में फल पर उभरे काले तैलीय धब्बे बनते हैं)।" },
+    tankGuard: { en: "Tank Rule: Never mix Calcium Nitrate with Sulphate/Phosphate fertilisers or Copper fungicides.", hi: "घोल नियम: कैल्शियम नाइट्रेट को किसी भी सल्फेट/फॉस्फेट खाद या कॉपर फफूंदनाशक के साथ कभी न मिलाएं।" },
+    meds: [
+      { tech: "Chelated Zn+Fe+Mn Micronutrient + Boron 20% (250g)", grp: "FCO Orchard Flush", acre: 400, unit: "g", water: 200, brands: ["Agromin Max (Aries)", "Solubor 20%", "Multiplex Citrus/Fruit Special"] },
+      { tech: "Calcium Nitrate + separate NPK 00:00:50 (4d gap)", grp: "FCO Fruit Skin Strength", acre: 1200, unit: "g", water: 200, brands: ["YaraLiva Calcinit", "IFFCO 00:00:50", "Haifa SOP"] }
+    ]
+  }
+};
+
+function buildDefaultDeficiencyCardForCrop(cropObj){
+  if(!cropObj || !cropObj.id) return null;
+  if(CROP_DEFICIENCY_CARDS[cropObj.id]) return CROP_DEFICIENCY_CARDS[cropObj.id];
+  const tpl = CATEGORY_DEFICIENCY_TEMPLATES[cropObj.category] || CATEGORY_DEFICIENCY_TEMPLATES["Cereals"];
+  return {
+    id: `${cropObj.id}_${tpl.suffix}`,
+    kind: "deficiency",
+    leafZone: tpl.leafZone,
+    stg: tpl.stg,
+    organ: tpl.organ,
+    organLbl: tpl.organLbl,
+    phi: "0d (FCO)",
+    assetBase: `${cropObj.id}-nutrient-def`,
+    t: tpl.t,
+    sym: tpl.sym,
+    ipm: tpl.ipm,
+    look: tpl.look,
+    tankGuard: tpl.tankGuard,
+    meds: tpl.meds
+  };
+}
+
+function enrichCropWithDiagnosticCards(rawCrop){
+  if(!rawCrop) return null;
+  const cards = Array.isArray(rawCrop.cards) ? rawCrop.cards.slice() : [];
+  if(!rawCrop.isStub && !cards.some(s => s && s.kind === "deficiency")){
+    const defCard = buildDefaultDeficiencyCardForCrop(rawCrop);
+    if(defCard) cards.push(defCard);
+  }
+  return { ...rawCrop, cards };
+}
+
 function applyCropStateOverride(rawCrop, stCode){
   if(!rawCrop) return null;
-  const ov = rawCrop.stateOverrides && rawCrop.stateOverrides[stCode];
-  if(!ov) return rawCrop;
+  const enriched = enrichCropWithDiagnosticCards(rawCrop);
+  const ov = enriched.stateOverrides && enriched.stateOverrides[stCode];
+  if(!ov) return enriched;
   return {
-    ...rawCrop,
+    ...enriched,
     info: {
-      ...rawCrop.info,
-      var: ov.var || rawCrop.info.var,
-      win: ov.win || rawCrop.info.win
+      ...enriched.info,
+      var: ov.var || enriched.info.var,
+      win: ov.win || enriched.info.win
     }
   };
 }
@@ -565,7 +911,7 @@ function makeCatalogStubCrop(catItem){
     ferts: [
       { n: { en: "Basal NPK / DAP", hi: "बुवाई खाद" }, kg: 40, bag: 50, w: { en: "Per Soil Health Card", hi: "मृदा कार्ड अनुसार" } }
     ],
-    cards: []
+    cards: [buildDefaultDeficiencyCardForCrop(catItem)].filter(Boolean)
   };
 }
 
@@ -856,7 +1202,8 @@ function buildWholeCropPayload(cId){
     const tot = (m.acre * a).toFixed(m.acre < 1 ? 2 : 0);
     const perP = m.water ? `${Math.max(1, Math.round((m.acre * tankL) / m.water))} ${m.unit}/${tankL}L` : (lang==="en"?"Soil mix":"मिट्टी में");
     const br = (m.brands || []).slice(0, 2).join(", ");
-    return `${idx + 1}. ${s.kind==='pest'?'🐛':'🍄'} *${s.t[lang]}* (${s.stg})\n   • ${lang==="en"?"IPM":"बचाव"}: ${s.ipm[lang]}\n   • ${lang==="en"?"Rx":"दवा"}: ${m.tech} [${br}] → *${perP}* (${lang==="en"?"Total":"कुल"}: ${tot} ${m.unit} | PHI: ${s.phi})`;
+    const kIco = s.kind==='deficiency'?'🧪':(s.kind==='pest'?'🐛':'🍄');
+    return `${idx + 1}. ${kIco} *${s.t[lang]}* (${s.stg})\n   • ${s.kind==='deficiency'?(lang==="en"?"10s Check":"10s जांच"):(lang==="en"?"IPM":"बचाव")}: ${s.ipm[lang]}\n   • ${s.kind==='deficiency'?(lang==="en"?"Foliar/Soil":"पोषण सुधार"):(lang==="en"?"Rx":"दवा")}: ${m.tech} [${br}] → *${perP}* (${lang==="en"?"Total":"कुल"}: ${tot} ${m.unit} | ${s.kind==='deficiency'?'FCO Safe':'PHI: '+s.phi})`;
   }).join("\n\n");
 
   const header = lang === "en"
@@ -1138,13 +1485,13 @@ function renderFullCropGuideSheet(){
       ${(c.ferts||[]).map(f => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #cbd5e1;font-size:.81rem"><span><b>${f.n[lang]}</b> <small>• ${f.w[lang]}</small></span><b style="color:#065f46">${(f.kg*a).toFixed(0)} kg (${(f.kg*a/f.bag).toFixed(1)} ${hi?"बोरी":"bag"})</b></div>`).join("")}
     </div>
     <div class="fp-guide-sec" style="margin-bottom:2px">
-      <h4>🛡️ ${hi?`3. कीट व रोग सुरक्षा (${(c.cards||[]).length})`:`3. Stage-Wise Crop Protection (${(c.cards||[]).length})`}</h4>
+      <h4>🛡️ ${hi?`3. कीट, रोग व पोषक तत्व निदान (${(c.cards||[]).length})`:`3. Pest, Disease & Nutrient Diagnosis (${(c.cards||[]).length})`}</h4>
       ${(c.cards||[]).map((s, i) => {
         const m = s.meds[medChoice[s.id]||0] || s.meds[0];
         const tot = (m.acre * a).toFixed(m.acre < 1 ? 2 : 0);
         const pump = m.water ? `${Math.max(1, Math.round((m.acre * tankL) / m.water))} ${m.unit} / ${tankL}L` : (hi?"मिट्टी में":"Soil mix");
         return `<div class="fp-pest-item ${s.kind}">
-          <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px"><strong style="font-size:.86rem">${i+1}. ${s.kind==="pest"?"🐛":"🍄"} ${s.t[lang]}</strong><span style="font-size:.66rem;font-weight:800;background:#f1f5f9;padding:2px 7px;border-radius:99px">${s.stg} • PHI ${s.phi}</span></div>
+          <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px"><strong style="font-size:.86rem">${i+1}. ${s.kind==="deficiency"?"🧪":(s.kind==="pest"?"🐛":"🍄")} ${s.t[lang]}</strong><span style="font-size:.66rem;font-weight:800;background:#f1f5f9;padding:2px 7px;border-radius:99px">${s.stg} • ${s.kind==="deficiency"?"FCO 0d":"PHI "+s.phi}</span></div>
           <div style="font-size:.79rem;margin-bottom:3px"><b>${hi?"पहचान:":"Symptom:"}</b> ${s.sym[lang]}</div>
           <div style="font-size:.79rem;color:#166534;margin-bottom:5px"><b>IPM:</b> ${s.ipm[lang]}</div>
           <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:6px 8px;font-size:.79rem">
@@ -1481,10 +1828,10 @@ async function shareWholeCropPosterPng(){
     ctx.strokeRect(24, y, 712, 164);
 
     /* Left accent bar (orange for pest, purple for disease) */
-    ctx.fillStyle = s.kind === "pest" ? "#ea580c" : "#7c3aed";
+    ctx.fillStyle = s.kind === "deficiency" ? "#d97706" : (s.kind === "pest" ? "#ea580c" : "#7c3aed");
     ctx.fillRect(24, y, 8, 164);
 
-    ctx.fillStyle = s.kind === "pest" ? "#9a3412" : "#5b21b6";
+    ctx.fillStyle = s.kind === "deficiency" ? "#92400e" : (s.kind === "pest" ? "#9a3412" : "#5b21b6");
     ctx.font = "bold 19px sans-serif";
     ctx.fillText(`${idx + 2}. ${s.t[lang]}  [${s.stg} • PHI: ${s.phi}]`, 46, y + 29);
 
@@ -1642,7 +1989,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-24-v64.4";
+const ASSET_VERSION = "2026-12-24-v64.5";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -2873,6 +3220,7 @@ async function applyHashRouteAsync(useBootSnapshot = false){
   else if(sheetParam === "search") setTimeout(() => openSheet("searchSheet"), 120);
   else if(sheetParam === "geo") setTimeout(() => openSheet("geoSheet"), 120);
   else if(sheetParam === "merifasal" || sheetParam === "calendar") setTimeout(() => openMeriFasalFor(), 140);
+  else if(sheetParam === "diagnose" || sheetParam === "triage") setTimeout(() => openSymptomTriageStudio(), 140);
 
   const stParam = (hp.get("state") || sp.get("state") || sp.get("s") || "").toUpperCase();
   const cParam  = (hp.get("crop")  || sp.get("crop")  || sp.get("c") || "").toLowerCase();
@@ -3047,10 +3395,631 @@ function getFilteredRankedCrops(z){
 }
 
 const _missingAssets = new Set();
+const diagShotChoice = {}; // cardId -> 0 (Zone), 1 (Macro - default), 2 (vs Look-Alike)
+
 function candidatePaths(base){
   if(!base || _missingAssets.has(base)) return [];
   return [`./assets/${base}.webp`];
 }
+
+function candidateDiagPhotoUrl(cId, cardObj, shotIdx){
+  if(!cardObj) return "";
+  if(Array.isArray(cardObj.photos) && cardObj.photos[shotIdx] && !_missingAssets.has(cardObj.photos[shotIdx])){
+    return cardObj.photos[shotIdx];
+  }
+  if(window.FP_DIAG_PHOTOS && window.FP_DIAG_PHOTOS[cardObj.id] && window.FP_DIAG_PHOTOS[cardObj.id][shotIdx]){
+    const customU = window.FP_DIAG_PHOTOS[cardObj.id][shotIdx];
+    if(!_missingAssets.has(customU)) return customU;
+  }
+  if(shotIdx === 1 && cardObj.assetBase && !_missingAssets.has(cardObj.assetBase)){
+    return `./assets/${cardObj.assetBase}.webp`;
+  }
+  return "";
+}
+
+function inferLeafZoneForCard(s){
+  if(s.leafZone) return s.leafZone;
+  const hay = `${s.organ || ""} ${s.organLbl?.en || ""} ${s.t?.en || ""} ${s.sym?.en || ""}`.toLowerCase();
+  if(/pod|fruit|boll|flower|twig|panicle|ear|curd|umbel|siliqua|square|bunch/.test(hay) || s.organ === "pod") return "pod";
+  if(/root|collar|tuber|rhizome|bulb|sett|grub|termite|wilt/.test(hay) || s.organ === "root" || s.organ === "stem") return "stem";
+  if(/whorl|top|young|new|shoot|terminal|spindle|tip|curl/.test(hay) || s.organ === "whorl") return "top";
+  if(/lower|old|bottom|basal|margin|scorch/.test(hay)) return "old";
+  return "mid";
+}
+
+function inferVisualSwatchesForCard(s){
+  const hay = `${s.kind || ""} ${s.t?.en || ""} ${s.sym?.en || ""} ${s.t?.hi || ""}`.toLowerCase();
+  const out = [];
+  if(s.kind === "deficiency" || /yellow|chloros|pale|purple|red|lalya|scorch|burn|stripe|khaira|white|bleach/.test(hay)) out.push("yellow");
+  if(/spot|rust|blight|mildew|powdery|pustule|blister|blotch|blast|tikka|oily|ring|smut/.test(hay)) out.push("spots");
+  if(s.kind === "pest" || /curl|hole|borer|worm|aphid|thrips|mite|whitefly|hopper|jassid|frass|web|maggot|bug|beetle|whiptail/.test(hay)) out.push("curl");
+  if(/wilt|rot|damp|droop|dieback|hollow|crack|shed|drop|dead[-\s]?heart|pop/.test(hay)) out.push("wilt");
+  if(!out.length) out.push(s.kind === "pest" ? "curl" : "spots");
+  return out;
+}
+
+function infer10sFieldTestForCard(s){
+  if(s.kind === "deficiency") return s.ipm;
+  const hay = `${s.t?.en || ""} ${s.sym?.en || ""}`.toLowerCase();
+  if(/rust|रतुआ/.test(hay)){
+    return {
+      en: "Thumb-Rub Spore Check: Rub lesion gently—powdery yellow/orange/brown spores stain your finger (nutrient yellowing leaves zero powder).",
+      hi: "अंगूठा-रगड़ जांच: पत्ती को अंगूठे से रगड़ने पर पीला/नारंगी/भूरा पाउडर अंगुली पर लगता है (पोषक कमी में पाउडर नहीं लगता)।"
+    };
+  }
+  if(/white rust|downy|powdery|mildew|छाछ्या|सफेद रतुआ|जोगिया/.test(hay)){
+    return {
+      en: "7 AM Leaf-Flip Check: Inspect leaf underside in morning dew for raised chalky blisters or cottony/floury fungal growth.",
+      hi: "सुबह 7 बजे पत्ती-पलट जांच: ओस में पत्ती पलटकर निचली सतह पर सफेद उभरे फफोले या रुई/आटे जैसी फफूंद देखें।"
+    };
+  }
+  if(/thrips|mite|aphid|whitefly|jassid|hopper|psylla|माहू|चेपा|थ्रिप्स|माइट|तेला|मक्खी/.test(hay)){
+    return {
+      en: "White-Paper Tap & Lens Check: Tap shoot 3 times over white paper/palm—tiny live nymphs/mites crawl & honeydew feels sticky.",
+      hi: "सफेद कागज झाड़ जांच: टहनी को सफेद कागज/हथेली पर 3 बार झाड़ें—छोटे जीवित कीट/माइट चलते दिखेंगे या चिपचिपापन महसूस होगा।"
+    };
+  }
+  if(/wilt|rot|collar|उकठा|गलन|सड़न/.test(hay)){
+    return {
+      en: "Stem/Root Split Check: Slice lower stem & root lengthwise—dark brown vascular ring or soft wet rot confirms pathogen (not dry soil).",
+      hi: "तना-जड़ चीर जांच: निचले तने/जड़ को लंबाई में चीरें—अंदर भूरी-काली धारी या गीली सड़न रोग की पुष्टि करती है।"
+    };
+  }
+  if(/borer|worm|caterpillar|grub|सुंडी|इल्ली|छेदक|लट/.test(hay)){
+    return {
+      en: "Frass & Entry-Hole Check: Look for fresh moist sawdust-like pellets (frass) inside whorl, flower rosette, or pod/fruit entry hole.",
+      hi: "बीट व छेद जांच: पोंगे, मुड़े फूल या फली/फल के छेद पर ताज़ा बुरादे जैसी बीट (मल) देखकर सक्रिय सुंडी पहचानें।"
+    };
+  }
+  return {
+    en: "5-Plant Border + Inner Check: Inspect highlighted organ on 5 border & 5 inner plants; irregular haloed lesions indicate biotic infection.",
+    hi: "5+5 पौधा जांच: मेड़ व बीच के 5-5 पौधों में चिह्नित भाग देखें; पीले घेरे वाले अनियमित धब्बे रोग संक्रमण दर्शाते हैं।"
+  };
+}
+
+function detectMacroPathologySignature(s){
+  const hay = `${s.id || ""} ${s.kind || ""} ${s.t?.en || ""} ${s.sym?.en || ""}`.toLowerCase();
+  if(/blossom[-\s]?end|ber|fruit crack|pod[-\s]?tip|curd|hollow/.test(hay)) return "fruit_ber_crack";
+  if(/khaira|zinc|white[-\s]?bud|zn_/.test(hay)) return "def_zinc_stripe";
+  if(/interveinal|iron|fe_|chloros|sulphur|s_b_def/.test(hay)) return "def_interveinal";
+  if(/potash|tip[-\s]?burn|scorch|k_b_/.test(hay)) return "def_edge_scorch";
+  if(/purple|red[-\s]?leaf|lalya|mg_|p_zn/.test(hay)) return "def_purple_red";
+  if(/white rust|blister|powdery|mildew/.test(hay)) return "dis_white_pustule";
+  if(/yellow rust|brown rust|rust/.test(hay)) return "dis_rust_stripes";
+  if(/wilt|root rot|collar|rhizome/.test(hay)) return "dis_wilt_vascular";
+  if(/curl|thrips|mite|murda|mosaic|ymv|whiptail/.test(hay)) return "pest_curl_mosaic";
+  if(/aphid|chepa|jassid|hopper|whitefly|mealy|psylla/.test(hay)) return "pest_aphid_colony";
+  if(/borer|worm|bollworm|armyworm|heliothis|tuta|grub|fly/.test(hay)) return "pest_borer_frass";
+  return s.kind === "deficiency" ? "def_interveinal" : (s.kind === "pest" ? "pest_borer_frass" : "dis_target_blight");
+}
+
+function stripLeadingParenNote(txt){
+  return String(txt || "").split(/\x28/)[0].trim();
+}
+
+function buildDiagnosticPlateSvg(c, s, shotIdx = 1){
+  const hi = lang === "hi";
+  const zone = inferLeafZoneForCard(s);
+  const sig = detectMacroPathologySignature(s);
+  const uid = `${(s.id || "card").replace(/[^a-z0-9]/gi, "")}_${shotIdx}`;
+
+  /* SHOT 0: CANOPY LEAF-AGE & PLOT PATTERN LOCATOR */
+  if(shotIdx === 0){
+    const zLabels = {
+      top:  hi ? "ऊपरी नई पत्तियां (Fe, S, Ca, B / रसचूसक)" : "Young Top Leaves (Fe, S, Ca, B / Vectors)",
+      mid:  hi ? "बीच की पत्तियां (Zn खैरा / रतुआ / धब्बे)" : "Middle Mature Leaves (Zn / Rust / Blight)",
+      old:  hi ? "निचली पुरानी पत्तियां (N, P, K, Mg)" : "Oldest Lower Leaves (N, P, K, Mg)",
+      pod:  hi ? "फूल, फली, टिंडा व फल" : "Flower, Pod, Boll & Fruit Zone",
+      stem: hi ? "तना कॉलर व जड़ क्षेत्र" : "Stem Collar & Root Vascular Zone"
+    };
+    const patTxt = s.kind === "deficiency"
+      ? (hi ? "खेत पैटर्न: कतारों में समान लक्षण (Uniform Rows)" : "Plot Pattern: Uniform across soil rows")
+      : (hi ? "खेत पैटर्न: छिटपुट घेरे / मेड़ से शुरुआत (Patchy)" : "Plot Pattern: Scattered patches / border entry");
+    const hl = "#fbbf24", red = "#f87171", norm = "#22c55e";
+    return `<svg viewBox="0 0 380 156" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bg0_${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#052519"/><stop offset="100%" stop-color="#0c3b29"/></linearGradient>
+      </defs>
+      <rect width="380" height="156" fill="url(#bg0_${uid})"/>
+      <line x1="18" y1="122" x2="148" y2="122" stroke="rgba(253,224,71,.35)" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <path d="M82 122 L82 148 M82 130 L62 144 M82 133 L103 145" stroke="${zone==='stem'?red:'rgba(253,224,71,.55)'}" stroke-width="${zone==='stem'?3.8:2}" stroke-linecap="round" fill="none"/>
+      <path d="M82 122 L82 32" stroke="${zone==='stem'?red:'#34d399'}" stroke-width="${zone==='stem'?4.8:3.2}" stroke-linecap="round"/>
+      <path d="M82 106 C56 96 42 106 36 114 C52 118 68 114 82 108 Z" fill="${zone==='old'?hl:norm}" opacity=".92"/>
+      <path d="M82 106 C108 96 122 106 128 114 C112 118 96 114 82 108 Z" fill="${zone==='old'?hl:norm}" opacity=".92"/>
+      <path d="M82 78 C52 64 38 74 32 84 C50 88 68 84 82 80 Z" fill="${zone==='mid'?hl:norm}" opacity=".95"/>
+      <path d="M82 76 C112 62 126 72 132 82 C114 86 96 82 82 78 Z" fill="${zone==='mid'?hl:norm}" opacity=".95"/>
+      <path d="M82 50 C64 34 54 38 50 46 C64 52 74 52 82 50 Z" fill="${zone==='top'?hl:'#4ade80'}"/>
+      <path d="M82 46 C96 28 84 16 82 16 C78 24 78 36 82 46 Z" fill="${zone==='top'?hl:'#86efac'}"/>
+      <ellipse cx="104" cy="52" rx="7" ry="12" transform="rotate(22 104 52)" fill="${zone==='pod'?red:'#34d399'}"/>
+      ${zone==='top'?'<circle cx="78" cy="36" r="19" fill="rgba(251,191,36,.18)" stroke="#fde047" stroke-width="1.8" stroke-dasharray="3,2"/>':''}
+      ${zone==='mid'?'<circle cx="56" cy="77" r="20" fill="rgba(251,191,36,.18)" stroke="#fde047" stroke-width="1.8" stroke-dasharray="3,2"/>':''}
+      ${zone==='old'?'<circle cx="58" cy="109" r="20" fill="rgba(251,191,36,.18)" stroke="#fde047" stroke-width="1.8" stroke-dasharray="3,2"/>':''}
+      ${zone==='pod'?'<circle cx="104" cy="52" r="17" fill="rgba(248,113,113,.22)" stroke="#f87171" stroke-width="1.8"/>':''}
+      ${zone==='stem'?'<circle cx="82" cy="126" r="19" fill="rgba(248,113,113,.22)" stroke="#f87171" stroke-width="1.8"/>':''}
+      <rect x="156" y="34" width="212" height="86" rx="11" fill="rgba(0,0,0,.34)" stroke="rgba(167,243,208,.24)"/>
+      <text x="167" y="53" fill="#fde047" font-size="10.5" font-weight="800">${hi ? "📍 पौधे पर पहचान स्थान:" : "📍 WHERE TO SCOUT ON PLANT:"}</text>
+      <text x="167" y="71" fill="#ffffff" font-size="11.5" font-weight="800">${(zLabels[zone] || s.organLbl[lang]).slice(0, 34)}</text>
+      <text x="167" y="90" fill="#a7f3d0" font-size="10" font-weight="700">${patTxt}</text>
+      <text x="167" y="108" fill="#cbd5e1" font-size="9.5" font-weight="700">${hi ? "अवस्था: " : "Stage: "}${s.stg}  •  ${s.organLbl[lang]}</text>
+    </svg>`;
+  }
+
+  /* SHOT 2: SIDE-BY-SIDE VISUAL SPLIT ("✓ THIS" vs "✕ LOOK-ALIKE") */
+  if(shotIdx === 2){
+    const shortThis = (s.t[lang] || "").slice(0, 26);
+    const shortLook = stripLeadingParenNote(String(s.look[lang] || "").replace(/^(Not |नहीं |छाछ्या से अलग )/i, "")).slice(0, 26);
+    return `<svg viewBox="0 0 380 156" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <rect width="380" height="156" fill="#071d14"/>
+      <rect x="10" y="32" width="175" height="92" rx="11" fill="rgba(6,95,70,.55)" stroke="#34d399" stroke-width="1.5"/>
+      <text x="20" y="49" fill="#6ee7b7" font-size="10" font-weight="900">✓ ${hi ? "सही पहचान (यह लक्षण)" : "CONFIRMED MATCH"}</text>
+      <path d="M24 92 C48 66 96 66 126 88 C96 112 48 112 24 92 Z" fill="${s.kind==='deficiency'?'#eab308':'#16a34a'}" stroke="#a7f3d0" stroke-width="1.2"/>
+      <path d="M26 92 L122 89" stroke="#14532d" stroke-width="2"/>
+      ${s.kind==='deficiency'
+        ? '<path d="M50 91 L64 78 M74 90 L88 78 M54 92 L68 104 M78 91 L92 103" stroke="#15803d" stroke-width="1.8"/>'
+        : '<circle cx="66" cy="84" r="5" fill="#7c2d12" stroke="#fde047" stroke-width="1.2"/><circle cx="88" cy="94" r="4" fill="#7c2d12" stroke="#fde047" stroke-width="1.2"/>'}
+      <text x="20" y="117" fill="#ffffff" font-size="10" font-weight="800">${shortThis}</text>
+
+      <rect x="195" y="32" width="175" height="92" rx="11" fill="rgba(127,29,29,.42)" stroke="#f87171" stroke-width="1.5"/>
+      <text x="205" y="49" fill="#fca5a5" font-size="10" font-weight="900">✕ ${hi ? "भ्रम न करें (अलग लक्षण)" : "DON'T CONFUSE WITH"}</text>
+      <path d="M210 92 C234 70 282 68 312 88 C282 108 234 110 210 92 Z" fill="#15803d" stroke="#fca5a5" stroke-width="1.2"/>
+      <circle cx="252" cy="86" r="3" fill="#fef08a"/><circle cx="268" cy="93" r="3.5" fill="#fef08a"/><circle cx="284" cy="85" r="2.8" fill="#fef08a"/>
+      <line x1="206" y1="66" x2="316" y2="108" stroke="rgba(248,113,113,.55)" stroke-width="2" stroke-dasharray="4,3"/>
+      <text x="205" y="117" fill="#fecaca" font-size="10" font-weight="800">${shortLook || (hi ? "अन्य रोग/कीट" : "Look-Alike Disorder")}</text>
+    </svg>`;
+  }
+
+  /* SHOT 1 (DEFAULT): HIGH-REALISM MACRO PATHOLOGY CLOSE-UP PLATE */
+  let art = "";
+  let cue = "";
+  if(sig === "def_interveinal"){
+    cue = hi ? "नसें गहरी हरी • नसों के बीच पीलापन" : "Crisp green veins • Yellow interveinal lamina";
+    art = `
+      <path d="M24 84 C62 34 154 32 204 80 C154 128 62 128 24 84 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+      <path d="M26 84 Q114 81 200 80" stroke="#15803d" stroke-width="4.2" fill="none" stroke-linecap="round"/>
+      <path d="M58 83 Q78 58 102 49 M86 82 Q108 56 134 48 M116 81 Q138 58 162 54 M146 81 Q164 66 180 64" stroke="#15803d" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M58 84 Q78 106 102 114 M86 83 Q108 108 134 115 M116 82 Q138 105 162 108 M146 82 Q164 96 180 98" stroke="#15803d" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="118" cy="76" r="28" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,2"/>`;
+  } else if(sig === "def_zinc_stripe"){
+    cue = hi ? "मुख्य नस के दोनों ओर सफेद-पीली पट्टी व कत्थई धब्बे" : "Pale band beside midrib + rusty-brown Khaira blotches";
+    art = `
+      <path d="M20 96 C74 44 158 44 208 74 C156 116 74 120 20 96 Z" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+      <path d="M40 88 C90 58 148 58 188 74 C148 84 90 88 40 88 Z" fill="#fef08a" opacity=".88"/>
+      <path d="M42 94 C92 84 148 80 188 77 C148 98 92 104 42 94 Z" fill="#fde047" opacity=".85"/>
+      <path d="M22 95 Q114 82 205 74" stroke="#22c55e" stroke-width="3.2" fill="none"/>
+      <ellipse cx="96" cy="76" rx="11" ry="5" fill="#9a3412" opacity=".88"/><ellipse cx="128" cy="86" rx="13" ry="5.5" fill="#7c2d12" opacity=".9"/><ellipse cx="152" cy="74" rx="8" ry="4" fill="#9a3412" opacity=".85"/>
+      <circle cx="116" cy="81" r="28" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="4,2"/>`;
+  } else if(sig === "def_edge_scorch"){
+    cue = hi ? "पुरानी पत्ती के बाहरी किनारे व नोक झुलसना" : "Symmetrical outer leaf-margin & tip scorch";
+    art = `
+      <path d="M24 84 C62 34 154 32 204 80 C154 128 62 128 24 84 Z" fill="#b45309" stroke="#78350f" stroke-width="2"/>
+      <path d="M30 84 C64 43 144 42 184 80 C144 118 64 118 30 84 Z" fill="#eab308"/>
+      <path d="M36 84 C66 52 132 52 164 80 C132 108 66 108 36 84 Z" fill="#15803d"/>
+      <path d="M26 84 L196 80" stroke="#86efac" stroke-width="2.4"/>
+      <circle cx="176" cy="80" r="25" fill="none" stroke="#fef08a" stroke-width="2" stroke-dasharray="4,2"/>`;
+  } else if(sig === "def_purple_red"){
+    cue = hi ? "नसों के बीच बैंगनी-लाल रंग • नसें हरी" : "Purplish-red interveinal lamina • Green veins";
+    art = `
+      <path d="M24 84 C62 34 154 32 204 80 C154 128 62 128 24 84 Z" fill="#9f1239" stroke="#881337" stroke-width="2"/>
+      <path d="M38 84 C68 50 138 50 172 80 C138 110 68 110 38 84 Z" fill="#be123c" opacity=".78"/>
+      <path d="M26 84 Q114 81 200 80 M64 83 L98 52 M98 82 L134 52 M64 84 L98 112 M98 83 L134 112" stroke="#22c55e" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <circle cx="118" cy="80" r="27" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="4,2"/>`;
+  } else if(sig === "fruit_ber_crack"){
+    cue = hi ? "फल की तली पर धंसा काला दाग / डंठल दरार" : "Sunken leathery black blossom-end / shoulder crack";
+    art = `
+      <circle cx="112" cy="78" r="44" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+      <path d="M98 34 Q112 44 126 34 M112 26 L112 40" stroke="#22c55e" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M84 108 Q112 96 140 108 Q128 123 112 123 Q96 123 84 108 Z" fill="#1c1917" stroke="#fde047" stroke-width="1.5"/>
+      <path d="M124 44 Q136 54 140 66" stroke="#fef08a" stroke-width="2" fill="none"/>
+      <circle cx="112" cy="111" r="22" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="3,2"/>`;
+  } else if(sig === "dis_rust_stripes"){
+    cue = hi ? "समानांतर पीले-नारंगी पाउडर वाले रतुआ दाने" : "Parallel rows of powdery yellow-orange rust pustules";
+    art = `
+      <path d="M18 94 C72 46 156 44 208 74 C156 116 72 118 18 94 Z" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+      <g fill="#f59e0b">
+        <circle cx="62" cy="76" r="2.8"/><circle cx="74" cy="74" r="2.8"/><circle cx="86" cy="72" r="2.8"/><circle cx="98" cy="70" r="2.8"/><circle cx="110" cy="69" r="2.8"/><circle cx="122" cy="68" r="2.8"/><circle cx="134" cy="68" r="2.8"/>
+        <circle cx="68" cy="88" r="2.8"/><circle cx="80" cy="86" r="2.8"/><circle cx="92" cy="84" r="2.8"/><circle cx="104" cy="83" r="2.8"/><circle cx="116" cy="82" r="2.8"/><circle cx="128" cy="81" r="2.8"/><circle cx="140" cy="80" r="2.8"/>
+        <circle cx="82" cy="98" r="2.8"/><circle cx="94" cy="96" r="2.8"/><circle cx="106" cy="95" r="2.8"/><circle cx="118" cy="94" r="2.8"/><circle cx="130" cy="93" r="2.8"/>
+      </g>
+      <circle cx="112" cy="82" r="27" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="4,2"/>`;
+  } else if(sig === "dis_white_pustule"){
+    cue = hi ? "पत्ती पर सफेद उभरे फफोले / चूर्णी फफूंद" : "Chalky white raised blisters / powdery fungal coat";
+    art = `
+      <path d="M24 84 C62 34 154 32 204 80 C154 128 62 128 24 84 Z" fill="#166534" stroke="#14532d" stroke-width="2"/>
+      <path d="M26 84 L198 80" stroke="#4ade80" stroke-width="2.4"/>
+      <g fill="#f8fafc" stroke="#cbd5e1" stroke-width="1">
+        <circle cx="76" cy="70" r="6.5"/><circle cx="96" cy="64" r="5"/><circle cx="118" cy="72" r="7.5"/><circle cx="142" cy="68" r="5.5"/>
+        <circle cx="88" cy="94" r="6"/><circle cx="114" cy="96" r="7"/><circle cx="138" cy="91" r="5"/>
+      </g>
+      <circle cx="116" cy="78" r="28" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="4,2"/>`;
+  } else if(sig === "dis_wilt_vascular"){
+    cue = hi ? "तना चीरने पर अंदर भूरी-काली संवहनी धारी" : "Longitudinal stem split shows brown vascular ring";
+    art = `
+      <rect x="76" y="28" width="68" height="104" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/>
+      <line x1="92" y1="32" x2="92" y2="128" stroke="#78350f" stroke-width="4.5"/>
+      <line x1="128" y1="32" x2="128" y2="128" stroke="#78350f" stroke-width="4.5"/>
+      <path d="M76 112 Q110 104 144 112 L144 132 L76 132 Z" fill="#451a03" opacity=".82"/>
+      <circle cx="110" cy="84" r="28" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,2"/>`;
+  } else if(sig === "pest_curl_mosaic"){
+    cue = hi ? "नाव जैसी मुड़ी/सिकुड़ी पत्ती व चितकबरापन" : "Boat-curled / crinkled leaf margins & silvery streaks";
+    art = `
+      <path d="M26 88 C58 46 146 58 198 72 C164 114 68 118 26 88 Z" fill="#16a34a" stroke="#bbf7d0" stroke-width="2"/>
+      <path d="M36 74 C76 54 142 58 186 72 C142 68 78 66 36 74 Z" fill="#4ade80" stroke="#fde047" stroke-width="1.4"/>
+      <ellipse cx="92" cy="84" rx="10" ry="5" fill="#fde047" opacity=".75"/><ellipse cx="126" cy="88" rx="12" ry="6" fill="#fef08a" opacity=".7"/>
+      <line x1="74" y1="80" x2="84" y2="78" stroke="#f8fafc" stroke-width="2"/><line x1="108" y1="84" x2="118" y2="83" stroke="#f8fafc" stroke-width="2"/>
+      <circle cx="112" cy="78" r="28" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,2"/>`;
+  } else if(sig === "pest_aphid_colony"){
+    cue = hi ? "टहनी/पत्ती नीचे माहू-तेला कॉलोनी व चिपचिपापन" : "Dense sucking pest colony + sticky honeydew sheen";
+    art = `
+      <path d="M24 84 C62 34 154 32 204 80 C154 128 62 128 24 84 Z" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+      <path d="M26 84 L198 80" stroke="#86efac" stroke-width="3"/>
+      <g fill="#bef264" stroke="#365314" stroke-width="1">
+        <ellipse cx="86" cy="74" rx="4.5" ry="3"/><ellipse cx="97" cy="78" rx="4.5" ry="3"/><ellipse cx="108" cy="73" rx="4.5" ry="3"/>
+        <ellipse cx="118" cy="79" rx="4.5" ry="3"/><ellipse cx="102" cy="87" rx="4.5" ry="3"/><ellipse cx="114" cy="89" rx="4.5" ry="3"/>
+        <ellipse cx="127" cy="84" rx="4.5" ry="3"/><ellipse cx="91" cy="85" rx="4" ry="2.8"/>
+      </g>
+      <circle cx="108" cy="81" r="27" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="4,2"/>`;
+  } else if(sig === "pest_borer_frass"){
+    cue = hi ? "कटे छेद व ताज़ा बुरादे जैसी बीट (Frass)" : "Shot-hole / bore entry + fresh moist frass pellets";
+    art = `
+      <path d="M24 84 C62 34 154 32 204 80 C154 128 62 128 24 84 Z" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+      <path d="M26 84 L198 80" stroke="#86efac" stroke-width="2.5"/>
+      <circle cx="96" cy="72" r="10" fill="#052016" stroke="#fde047" stroke-width="1.5"/>
+      <circle cx="132" cy="90" r="8" fill="#052016" stroke="#fde047" stroke-width="1.5"/>
+      <path d="M106 78 Q118 72 128 80" stroke="#eab308" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+      <circle cx="84" cy="82" r="2.3" fill="#78350f"/><circle cx="89" cy="86" r="2" fill="#78350f"/><circle cx="116" cy="93" r="2.4" fill="#78350f"/>
+      <circle cx="112" cy="80" r="29" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,2"/>`;
+  } else {
+    cue = hi ? "पीले घेरे (Halo) वाले गोल छल्लेदार धब्बे" : "Concentric target-ring lesions with yellow halo";
+    art = `
+      <path d="M24 84 C62 34 154 32 204 80 C154 128 62 128 24 84 Z" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+      <path d="M26 84 L198 80" stroke="#4ade80" stroke-width="2.4"/>
+      <circle cx="88" cy="72" r="13" fill="#facc15" opacity=".88"/><circle cx="88" cy="72" r="8.5" fill="#78350f"/><circle cx="88" cy="72" r="4" fill="#451a03" stroke="#d97706" stroke-width="1"/>
+      <circle cx="134" cy="90" r="11" fill="#facc15" opacity=".88"/><circle cx="134" cy="90" r="7" fill="#78350f"/><circle cx="134" cy="90" r="3" fill="#451a03"/>
+      <circle cx="116" cy="64" r="7" fill="#facc15" opacity=".85"/><circle cx="116" cy="64" r="4.2" fill="#78350f"/>
+      <circle cx="110" cy="79" r="30" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,2"/>`;
+  }
+
+  const kindTag = s.kind === "deficiency"
+    ? (hi ? "🧪 पोषक तत्व लक्षण क्लोज़-अप" : "🧪 NUTRIENT SYMPTOM MACRO")
+    : (s.kind === "pest" ? (hi ? "🐛 कीट क्षति क्लोज़-अप" : "🐛 PEST DAMAGE MACRO") : (hi ? "🍄 रोग धब्बा क्लोज़-अप" : "🍄 DISEASE LESION MACRO"));
+
+  return `<svg viewBox="0 0 380 156" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="bgm_${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#051e14"/><stop offset="100%" stop-color="#0d3826"/></linearGradient>
+    </defs>
+    <rect width="380" height="156" fill="url(#bgm_${uid})"/>
+    ${art}
+    <rect x="216" y="34" width="154" height="86" rx="11" fill="rgba(0,0,0,.38)" stroke="rgba(253,224,71,.28)"/>
+    <text x="225" y="52" fill="#fde047" font-size="9.5" font-weight="900">${kindTag}</text>
+    <text x="225" y="70" fill="#ffffff" font-size="10.5" font-weight="800">${cue.slice(0, 26)}</text>
+    <text x="225" y="85" fill="#d1fae5" font-size="10" font-weight="700">${cue.slice(26, 54)}</text>
+    <text x="225" y="106" fill="#93c5fd" font-size="9.5" font-weight="800">🔍 ${hi ? "टैप कर 1.8× ज़ूम व तुलना देखें" : "Tap for 1.8× Zoom & Compare"}</text>
+  </svg>`;
+}
+
+function organHeroSvg(s){
+  const cObj = CROPS.find(x => x.id === cropId) || CROPS[0];
+  return buildDiagnosticPlateSvg(cObj, s, 1);
+}
+
+function switchCardDiagShot(ev, cardId, shotIdx){
+  if(ev && ev.stopPropagation) ev.stopPropagation();
+  diagShotChoice[cardId] = shotIdx;
+  renderAll();
+}
+
+/* =======================================================================
+   3-TAP VISUAL SYMPTOM TRIAGE & SIDE-BY-SIDE COMPARISON STUDIO
+   ======================================================================= */
+let triageCropId = "";
+let triageOrgan  = "all";
+let triageSwatch = "all";
+let activeCompareCtx = { cropId: "", cardId: "", angleIdx: 1, zoomed: false };
+
+async function openSymptomTriageStudio(prefCropId = ""){
+  triageCropId = prefCropId || cropId || "wheat";
+  await ensureCropLoaded(triageCropId, stateCode);
+  CROPS = rebuildActiveCropsListForState(stateCode);
+  openSheet("symptomTriageSheet");
+  if(window.fpAnalytics && typeof window.fpAnalytics.track === "function"){
+    window.fpAnalytics.track("symptom_triage_open", { crop: triageCropId });
+  }
+}
+
+async function onTriageCropChange(newCid){
+  triageCropId = newCid;
+  await ensureCropLoaded(newCid, stateCode);
+  CROPS = rebuildActiveCropsListForState(stateCode);
+  if(newCid !== cropId){
+    cropId = newCid;
+    curSlide = 0;
+    savePrefs();
+    renderAll();
+  }
+  renderSymptomTriageSheet();
+}
+
+function resetSymptomTriageFilters(){
+  triageOrgan = "all";
+  triageSwatch = "all";
+  renderSymptomTriageSheet();
+}
+
+function renderSymptomTriageSheet(){
+  const hi = lang === "hi";
+  if(!triageCropId) triageCropId = cropId || "wheat";
+  const c = CROPS.find(x => x.id === triageCropId) || CROPS[0];
+  triageCropId = c.id;
+
+  const dist = DISTRICTS.find(d => d.en === document.getElementById("dist")?.value) || DISTRICTS[0];
+  const z = ZONES[dist.z] || Object.values(ZONES)[0];
+  const rawArea = parseFloat(document.getElementById("area")?.value) || 1;
+  const unitSel = document.getElementById("unit")?.selectedOptions?.[0];
+  const a = rawArea * (parseFloat(unitSel?.value) || 1);
+  const unitLbl = unitSel?.getAttribute(hi ? "data-hi" : "data-en") || (hi ? "एकड़" : "Acre");
+  const tankL = parseFloat(document.getElementById("tank")?.value) || 15;
+  const mfSum = buildMeriFasalSummary(c.id);
+
+  document.getElementById("stSheetTitle").textContent = hi
+    ? "🩺 लक्षण से कीट, रोग व पोषक कमी पहचानें"
+    : "🩺 Visual Symptom & Nutrient Diagnose";
+  document.getElementById("stCropPickLbl").textContent = hi ? "फ़सल:" : "Crop:";
+  document.getElementById("stStep1Lbl").textContent = hi ? "1. प्रभावित पौधे का भाग चुनें (पत्ती की उम्र / अंग)" : "1. Tap Affected Plant Part (Leaf Age / Organ)";
+  document.getElementById("stResetBtn").textContent = hi ? "रीसेट" : "Reset";
+  document.getElementById("stStep2Lbl").textContent = hi ? "2. खेत में दिख रहा लक्षण चुनें" : "2. Tap Visual Symptom Observed";
+  document.getElementById("stStep3Lbl").textContent = hi ? `3. सटीक पहचान व ${tankL}L टंकी समाधान` : `3. Matched Diagnosis & ${tankL}L Tank Prescription`;
+  document.getElementById("stAskExpertBtnTxt").textContent = hi ? "2-फोटो विशेषज्ञ सलाह" : "2-Shot Ask Agronomist";
+  document.getElementById("stFullGuideBtnTxt").textContent = hi ? "संपूर्ण गाइड" : "Full Crop Guide";
+
+  const cSel = document.getElementById("stCropSel");
+  if(cSel){
+    cSel.innerHTML = rankCropsForLocation(z).map(cr =>
+      `<option value="${cr.id}" ${cr.id===c.id?'selected':''}>${cr.icon} ${cr.name[lang]}</option>`
+    ).join("");
+  }
+
+  const metaPill = document.getElementById("stCtxMetaPill");
+  if(metaPill){
+    const dasPart = mfSum ? (hi ? `🌱 ${mfSum.das} दिन` : `🌱 Day ${mfSum.das} DAS`) : c.season[lang];
+    metaPill.textContent = `${dasPart} • ${Math.round(wxState.current.tempC)}°C, ${wxState.current.rh}% RH`;
+  }
+
+  const organs = [
+    { id: "all",  ic: "🌿", en: "All Parts",          hi: "सभी भाग",        subEn: "Show all",      subHi: "पूरी सूची" },
+    { id: "top",  ic: "🌱", en: "Top Young Shoot",    hi: "ऊपरी नई पत्ती",  subEn: "Fe,S,B / Curl", subHi: "लोहा,सल्फर,रसचूसक" },
+    { id: "mid",  ic: "🍃", en: "Middle Leaves",      hi: "बीच की पत्ती",   subEn: "Zn / Rust",     subHi: "जिंक,रतुआ,धब्बे" },
+    { id: "old",  ic: "🍂", en: "Old Lower Leaves",   hi: "निचली पुरानी",   subEn: "N,P,K,Mg",      subHi: "नाइट्रोजन,पोटाश" },
+    { id: "stem", ic: "🪵", en: "Stem & Roots",       hi: "तना व जड़",      subEn: "Wilt / Rot",    subHi: "उकठा,जड़ गलन" },
+    { id: "pod",  ic: "🍅", en: "Flower & Pod/Fruit", hi: "फूल, फली व फल", subEn: "Borer / Ca-B",  subHi: "छेदक,तली सड़न" }
+  ];
+  document.getElementById("stOrganGrid").innerHTML = organs.map(o => `
+    <button type="button" class="st-tile ${triageOrgan===o.id?'on':''}" onclick="triageOrgan='${o.id}';renderSymptomTriageSheet()">
+      <span class="sti">${o.ic}</span>
+      <div style="min-width:0"><b>${hi?o.hi:o.en}</b><small>${hi?o.subHi:o.subEn}</small></div>
+    </button>`).join("");
+
+  const swatches = [
+    { id: "all",    ic: "✨", en: "All Symptoms",                 hi: "सभी लक्षण" },
+    { id: "yellow", ic: "🟡", en: "Yellowing / Pale Veins / Red", hi: "पीलापन / हरी नसें / लालिमा" },
+    { id: "spots",  ic: "🟤", en: "Spots / Rust / White Powder",  hi: "धब्बे / रतुआ / सफेद पाउडर" },
+    { id: "curl",   ic: "🌀", en: "Curl / Holes / Insects",       hi: "मरोड़िया / छेद / कीट" },
+    { id: "wilt",   ic: "🥀", en: "Wilting / Rot / Cracking",     hi: "मुरझाना / सड़न / फल फटना" }
+  ];
+  document.getElementById("stSwatchRail").innerHTML = swatches.map(sw => `
+    <button type="button" class="st-sw-chip ${triageSwatch===sw.id?'on':''}" onclick="triageSwatch='${sw.id}';renderSymptomTriageSheet()">
+      <span>${sw.ic}</span><span>${hi?sw.hi:sw.en}</span>
+    </button>`).join("");
+
+  const scored = (c.cards || []).map((s, idx) => {
+    const zMatch = inferLeafZoneForCard(s);
+    const swList = inferVisualSwatchesForCard(s);
+    let score = 0;
+    if(triageOrgan === "all") score += 2;
+    else if(zMatch === triageOrgan) score += 6;
+    else if(triageOrgan === "mid" && (zMatch === "top" || zMatch === "old")) score += 2;
+
+    if(triageSwatch === "all") score += 2;
+    else if(swList.includes(triageSwatch)) score += 6;
+
+    let dasMatched = false;
+    if(mfSum && mfSum.das >= 0){
+      const [ps, pe] = parseStageDayRange(s.stg, 15, 90);
+      if(mfSum.das >= (ps - 5) && mfSum.das <= (pe + 7)){ score += 3; dasMatched = true; }
+    }
+    if(s.kind === "disease" && wxState.current.rh >= 76) score += 1.5;
+
+    return { s, slideIdx: idx + 1, score, zMatch, swList, dasMatched };
+  }).filter(item => {
+    if(triageOrgan !== "all" && triageSwatch !== "all") return item.score >= 5;
+    if(triageOrgan !== "all" || triageSwatch !== "all") return item.score >= 6;
+    return true;
+  }).sort((a, b) => b.score - a.score);
+
+  const finalResults = scored.length ? scored : (c.cards || []).map((s, idx) => ({ s, slideIdx: idx + 1, score: 1, dasMatched: false }));
+
+  document.getElementById("stResultsHost").innerHTML = finalResults.map((it, rIdx) => {
+    const s = it.s;
+    const m = s.meds[medChoice[s.id] || 0] || s.meds[0];
+    const tot = (m.acre * a).toFixed(m.acre < 1 ? 2 : 0);
+    const perPump = m.water ? `${Math.max(1, Math.round((m.acre * tankL) / m.water))} ${m.unit} / ${tankL}L` : (hi ? "मिट्टी में" : "Soil apply");
+    const fTest = infer10sFieldTestForCard(s);
+    const kLbl = s.kind === "deficiency"
+      ? (hi ? "🧪 पोषक तत्व कमी" : "🧪 Nutrient Deficiency")
+      : (s.kind === "pest" ? (hi ? "🐛 कीट प्रकोप" : "🐛 Pest") : (hi ? "🍄 फफूंद/रोग" : "🍄 Disease"));
+    const photoUrl = candidateDiagPhotoUrl(c.id, s, 1);
+    const thumbInner = photoUrl
+      ? `<img src="${photoUrl}" alt="${s.t.en}" onerror="_missingAssets.add('${s.assetBase||''}');this.style.display='none';this.nextElementSibling.style.display='block'"><div style="display:none;width:100%;height:100%">${buildDiagnosticPlateSvg(c, s, 1)}</div>`
+      : buildDiagnosticPlateSvg(c, s, 1);
+
+    return `<div class="st-rcard ${rIdx===0 && (triageOrgan!=='all'||triageSwatch!=='all') ? 'top-hit' : ''}">
+      <div class="st-rcard-top">
+        <div class="st-rthumb" onclick="openDiagCompareFor('${c.id}','${s.id}',1)">
+          ${thumbInner}
+          <span class="st-rthumb-tag">🔍 ${hi?"तुलना":"Compare"}</span>
+        </div>
+        <div style="min-width:0">
+          <div class="st-rbadges">
+            <span class="st-kbadge ${s.kind}">${kLbl}</span>
+            <span style="font-size:.62rem;font-weight:800;color:#475569">${s.stg}</span>
+            ${it.dasMatched ? `<span class="st-das-hit">✓ ${hi?"आपकी फसल अवस्था":"Matches Your DAS"}</span>` : ""}
+          </div>
+          <div style="font-size:.86rem;font-weight:900;color:#0f172a;line-height:1.26;margin-bottom:3px">${s.t[lang]}</div>
+          <div style="font-size:.74rem;color:#334155;line-height:1.35">${s.sym[lang]}</div>
+        </div>
+      </div>
+      <div class="st-rbody">
+        <div class="st-ftest-line">🔬 <b>${hi?"10-सेकंड पुष्टि जांच:":"10s Confirm Check:"}</b> ${fTest[lang]}</div>
+        <div class="st-rrx-line">
+          <div style="min-width:0;flex:1">
+            <div style="font-weight:900;color:#064e3b">💊 ${formatChemDualScript(m.tech)}</div>
+            <div style="font-size:.71rem;color:#1e3a8a;font-weight:750">🪣 <b>${perPump}</b> &nbsp;•&nbsp; 📐 ${hi?"कुल":"Total"} (${rawArea} ${unitLbl}): <b>${tot} ${m.unit}</b></div>
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0">
+            <button type="button" class="dbtn" style="height:30px;padding:0 9px;font-size:.69rem;width:auto" onclick="openDiagCompareFor('${c.id}','${s.id}',2)">⚖️ ${hi?"तुलना":"vs Look-Alike"}</button>
+            <button type="button" class="dbtn share" style="height:30px;padding:0 10px;font-size:.7rem;width:auto" onclick="jumpToCropSlide('${c.id}',${it.slideIdx})">${hi?"पूरा पन्ना →":"Dose Panna →"}</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(20);
+}
+
+async function openDiagCompareFor(cId, cardId, startAngle = 1){
+  await ensureCropLoaded(cId, stateCode);
+  CROPS = rebuildActiveCropsListForState(stateCode);
+  activeCompareCtx = { cropId: cId, cardId, angleIdx: startAngle, zoomed: false };
+  openSheet("diagCompareSheet");
+  if(window.fpAnalytics && typeof window.fpAnalytics.track === "function"){
+    window.fpAnalytics.track("diag_compare_open", { crop: cId, card: cardId });
+  }
+}
+
+function toggleDiagCompareZoom(){
+  activeCompareCtx.zoomed = !activeCompareCtx.zoomed;
+  const inner = document.getElementById("dcVisualHost");
+  const btn = document.getElementById("dcZoomToggleBtn");
+  if(inner) inner.classList.toggle("zoom2x", activeCompareCtx.zoomed);
+  if(btn) btn.textContent = activeCompareCtx.zoomed
+    ? (lang === "hi" ? "🔍 1× सामान्य" : "🔍 1× Fit")
+    : (lang === "hi" ? "🔍 1.8× ज़ूम" : "🔍 1.8× Zoom");
+}
+
+function renderDiagCompareSheet(){
+  const hi = lang === "hi";
+  const c = CROPS.find(x => x.id === (activeCompareCtx.cropId || cropId)) || CROPS[0];
+  const cardIdx = (c.cards || []).findIndex(x => x.id === activeCompareCtx.cardId);
+  const s = cardIdx >= 0 ? c.cards[cardIdx] : (c.cards || [])[0];
+  if(!s) return;
+  const slideIdx = cardIdx >= 0 ? cardIdx + 1 : 1;
+
+  const rawArea = parseFloat(document.getElementById("area")?.value) || 1;
+  const unitSel = document.getElementById("unit")?.selectedOptions?.[0];
+  const a = rawArea * (parseFloat(unitSel?.value) || 1);
+  const unitLbl = unitSel?.getAttribute(hi ? "data-hi" : "data-en") || (hi ? "एकड़" : "Acre");
+  const tankL = parseFloat(document.getElementById("tank")?.value) || 15;
+  const m = s.meds[medChoice[s.id] || 0] || s.meds[0];
+  const tot = (m.acre * a).toFixed(m.acre < 1 ? 2 : 0);
+  const perPump = m.water ? `${Math.max(1, Math.round((m.acre * tankL) / m.water))} ${m.unit} / ${tankL}L` : (hi ? "मिट्टी में" : "Soil mix");
+  const fTest = infer10sFieldTestForCard(s);
+
+  document.getElementById("dcSheetTitle").textContent = `${s.kind==="deficiency"?"🧪":(s.kind==="pest"?"🐛":"🍄")} ${s.t[lang]}`;
+  document.getElementById("dcOpenPannaTxt").textContent = hi ? "खुराक पन्ना" : "Dose Panna";
+  document.getElementById("dcAskExpertTxt").textContent = hi ? "2-फोटो विशेषज्ञ पूछें" : "2-Shot Ask Expert";
+  document.getElementById("dcShareTxt").textContent     = hi ? "शेयर" : "Share";
+  document.getElementById("dcZoomToggleBtn").textContent = activeCompareCtx.zoomed
+    ? (hi ? "🔍 1× सामान्य" : "🔍 1× Fit")
+    : (hi ? "🔍 1.8× ज़ूम" : "🔍 1.8× Zoom");
+
+  const tabs = [
+    [0, hi ? "1. पौधा स्थान" : "1. Plant Zone"],
+    [1, hi ? "2. लक्षण क्लोज़-अप" : "2. Macro Symptom"],
+    [2, hi ? "3. भ्रम तुलना (✓/✕)" : "3. vs Look-Alike"]
+  ];
+  document.getElementById("dcAngleTabs").innerHTML = tabs.map(([idx, lbl]) =>
+    `<button type="button" class="dc-tab ${activeCompareCtx.angleIdx===idx?'on':''}" onclick="activeCompareCtx.angleIdx=${idx};renderDiagCompareSheet()">${lbl}</button>`
+  ).join("");
+
+  const vHost = document.getElementById("dcVisualHost");
+  vHost.classList.toggle("zoom2x", activeCompareCtx.zoomed);
+  const photoUrl = candidateDiagPhotoUrl(c.id, s, activeCompareCtx.angleIdx);
+  vHost.innerHTML = photoUrl
+    ? `<img src="${photoUrl}" alt="${s.t.en}" onerror="_missingAssets.add('${s.assetBase||''}');this.style.display='none';this.nextElementSibling.style.display='block'"><div style="display:none;width:100%;height:100%">${buildDiagnosticPlateSvg(c, s, activeCompareCtx.angleIdx)}</div>`
+    : buildDiagnosticPlateSvg(c, s, activeCompareCtx.angleIdx);
+
+  document.getElementById("dcDetailsHost").innerHTML = `
+    <div class="st-ftest-line" style="margin-bottom:8px;font-size:.77rem">
+      🔬 <b>${hi ? "10-सेकंड खेत पुष्टि जांच:" : "10-Second Field Confirmation Test:"}</b> ${fTest[lang]}
+    </div>
+
+    <div class="dc-vs-grid">
+      <div class="dc-vs-col yes">
+        <div style="font-weight:900;margin-bottom:3px">✓ ${hi ? "यह लक्षण है यदि:" : "Confirmed Match If:"}</div>
+        <div>${s.sym[lang]}</div>
+      </div>
+      <div class="dc-vs-col no">
+        <div style="font-weight:900;margin-bottom:3px">✕ ${hi ? "भ्रम न करें (अलग):" : "Don't Confuse With:"}</div>
+        <div>${s.look[lang]}</div>
+      </div>
+    </div>
+
+    <div style="background:${s.kind==='deficiency'?'#fffbeb':'#f0fdf4'};border:1.5px solid ${s.kind==='deficiency'?'#f59e0b':'#86efac'};border-radius:12px;padding:9px 11px;margin-bottom:8px;font-size:.78rem">
+      <div style="font-weight:900;color:#064e3b;margin-bottom:3px">💊 ${hi?"सटीक प्रबंधन व खुराक:":"Recommended Management & Dose:"} ${formatChemDualScript(m.tech)} <small>[${m.grp}]</small></div>
+      <div style="color:#1e3a8a;font-weight:750;font-size:.74rem;margin-bottom:4px">${hi?"ब्रांड:":"Brands:"} ${(m.brands||[]).join(" • ")}</div>
+      <div style="font-weight:850;color:#14532d">🪣 ${tankL}L ${hi?"टंकी:":"Tank:"} <b>${perPump}</b> &nbsp;|&nbsp; 📐 ${rawArea} ${unitLbl}: <b>${tot} ${m.unit}</b></div>
+      ${s.tankGuard ? `<div class="fp-tank-guard">⚠️ ${s.tankGuard[lang]}</div>` : ""}
+    </div>
+
+    <div class="dc-2shot-guide">
+      <b>📷 ${hi ? "संशय होने पर 2-फोटो नियम:" : "Still Unsure? 2-Photo Expert Rule:"}</b>
+      ${hi ? "नीचे '2-फोटो विशेषज्ञ पूछें' दबाएं और (1) प्रभावित पत्ती के ऊपर-नीचे का क्लोज़-अप तथा (2) पूरे पौधे व पास की कतार की फोटो जोड़ें।" : "Tap '2-Shot Ask Expert' below and attach (1) sharp close-up of affected leaf top/underside + (2) whole plant with neighbouring row."}
+    </div>`;
+
+  const lBtn = document.getElementById("dcListenBtn");
+  if(lBtn){
+    lBtn.textContent = hi ? "🔊 सुनें" : "🔊 Listen";
+    lBtn.classList.remove("on");
+    lBtn.onclick = () => speakCropVoice("dc_" + s.id, `${s.t[lang]}. ${s.sym[lang]}. ${fTest[lang]}. ${s.look[lang]}. ${formatChemDualScript(m.tech)}`, lBtn);
+  }
+  document.getElementById("dcOpenPannaBtn").onclick = () => jumpToCropSlide(c.id, slideIdx);
+  document.getElementById("dcAskExpertBtn").onclick = () => escalateDiagnosisToCommunity(c.id, s.id);
+  document.getElementById("dcShareBtn").onclick = () => {
+    closeSheets();
+    openShareFor(`${c.id}::${s.id}`);
+  };
+
+  if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(20);
+}
+
+function escalateDiagnosisToCommunity(cId = "", cardId = ""){
+  const hi = lang === "hi";
+  const targetCid = cId || triageCropId || cropId || "wheat";
+  const c = CROPS.find(x => x.id === targetCid) || CROPS[0];
+  const s = cardId ? (c.cards || []).find(x => x.id === cardId) : null;
+  const dist = DISTRICTS.find(d => d.en === document.getElementById("dist")?.value) || DISTRICTS[0];
+  const mfSum = buildMeriFasalSummary(c.id);
+  const ageTxt = mfSum ? (hi ? `${mfSum.das} दिन (बुवाई ${mfSum.plot.sowDate})` : `Day ${mfSum.das} DAS (Sown ${mfSum.plot.sowDate})`) : c.season[lang];
+  const wxTxt  = `${Math.round(wxState.current.tempC)}°C, RH ${wxState.current.rh}%`;
+
+  const promptTxt = hi
+    ? `🩺 खेत लक्षण पहचान सलाह — ${c.name.hi}\n📍 ${dist.hi}, ${stateCode} | 🌱 फसल आयु: ${ageTxt} | 🌦️ मौसम: ${wxTxt}\n${s ? "• संभावित मिलान: " + s.t.hi + " बनाम " + stripLeadingParenNote(s.look.hi) + "\n" : ""}\n📸 (कृपया 2 स्पष्ट फोटो जोड़ें: 1. पत्ती के ऊपर-नीचे का क्लोज़-अप, 2. पूरे पौधे व कतार की फोटो)\nकृपया सही पहचान व खुराक की पुष्टि करें। #CropDiagnosis #${c.id}`
+    : `🩺 Field Symptom Diagnosis Check — ${c.name.en}\n📍 ${dist.en}, ${stateCode} | 🌱 Crop Stage: ${ageTxt} | 🌦️ Weather: ${wxTxt}\n${s ? "• Comparing: " + s.t.en + " vs. " + stripLeadingParenNote(s.look.en) + "\n" : ""}\n📸 (Attach 2 clear field photos: 1. Close-up of affected leaf top/underside, 2. Whole plant & nearby row)\nVerified agronomists & peers, please confirm diagnosis & tank dose. #CropDiagnosis #${c.id}`;
+
+  closeSheets();
+  if(window.fpSwitchVertical) window.fpSwitchVertical("vad");
+  else if(window.fpVadSambad && window.fpVadSambad.open) window.fpVadSambad.open();
+
+  setTimeout(() => {
+    if(window.fpVadSambad && window.fpVadSambad.openComposerWithPreset){
+      window.fpVadSambad.openComposerWithPreset("text", { text: promptTxt, intent: "advice", topic: "pest" });
+    } else if(window.fpVadSambad && window.fpVadSambad.openComposer){
+      window.fpVadSambad.openComposer("text");
+    }
+  }, 140);
+}
+window.openSymptomTriageStudio = openSymptomTriageStudio;
+window.openDiagCompareFor = openDiagCompareFor;
 
 function blueprintSvg(c, seedDisp, rawArea, unitLabel){
   const seedLbl = c.info.seedUnit === "plants"
@@ -3068,40 +4037,6 @@ function blueprintSvg(c, seedDisp, rawArea, unitLabel){
       <div class="bp-kpi"><small>${seedLbl}</small><b>${seedDisp}</b></div>
       <div class="bp-kpi"><small>${lang==="en"?"Spacing":"कतार दूरी"}</small><b>${c.info.spc}</b></div>
       <div class="bp-kpi"><small>${lang==="en"?"Yield Ref":"सामान्य उपज"}</small><b>${c.info.yld[lang]}</b></div>
-    </div>
-  </div>`;
-}
-
-function organHeroSvg(s){
-  const part = s.organ;
-  const hi = "#f87171", base = "#34d399";
-  const scoutCue = lang === "en"
-    ? "Check highlighted plant zone across 5–10 border & inner plants before spraying."
-    : "स्प्रे से पूर्व खेत के किनारों व बीच के 5–10 पौधों में चिह्नित लाल भाग की जांच करें।";
-  return `<div class="organ-hero">
-    <div class="organ-svg-box">
-      <svg viewBox="22 16 124 148" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
-        <line x1="28" y1="130" x2="140" y2="130" stroke="rgba(255,255,255,0.24)" stroke-width="1.5" stroke-dasharray="3,3"/>
-        <path d="M84 130 L84 156 M84 138 L65 151 M84 141 L103 152" stroke="${part==='root'?hi:'rgba(253,224,71,0.55)'}" stroke-width="${part==='root'?4.2:2.2}" stroke-linecap="round" fill="none"/>
-        ${part==='root'?'<circle cx="84" cy="143" r="15" fill="rgba(248,113,113,.22)" stroke="#f87171" stroke-width="1.6"/>':''}
-        <path d="M84 130 L84 44" stroke="${part==='stem'?hi:base}" stroke-width="${part==='stem'?5:3.2}" stroke-linecap="round"/>
-        <path d="M84 98 Q54 86 48 101 Q64 110 84 100 Z" fill="${part==='leaf'?hi:base}" opacity=".94"/>
-        <path d="M84 80 Q114 68 120 83 Q104 92 84 82 Z" fill="${part==='leaf'?hi:base}" opacity=".94"/>
-        <path d="M84 54 Q73 33 84 24 Q95 33 84 54 Z" fill="${part==='whorl'?hi:base}"/>
-        ${part==='whorl'?'<circle cx="84" cy="38" r="15" fill="rgba(248,113,113,.22)" stroke="#f87171" stroke-width="1.6"/>':''}
-        <ellipse cx="102" cy="54" rx="6.5" ry="12" transform="rotate(20 102 54)" fill="${part==='pod'?hi:base}"/>
-        ${part==='pod'?'<circle cx="102" cy="54" r="15" fill="rgba(248,113,113,.22)" stroke="#f87171" stroke-width="1.6"/>':''}
-        ${part==='leaf'?'<circle cx="65" cy="97" r="15" fill="rgba(248,113,113,.22)" stroke="#f87171" stroke-width="1.6"/>':''}
-        ${part==='stem'?'<circle cx="84" cy="86" r="15" fill="rgba(248,113,113,.22)" stroke="#f87171" stroke-width="1.6"/>':''}
-      </svg>
-    </div>
-    <div class="organ-meta">
-      <div class="organ-target-pill">
-        <span class="organ-target-dot"></span>
-        <span>${lang==="en"?"Scout: ":"जांच भाग: "}${s.organLbl[lang]}</span>
-      </div>
-      <div class="organ-stage-line">${lang==="en"?"Crop Window: ":"अवस्था: "}${s.stg}  •  PHI ${s.phi}</div>
-      <div class="organ-scout-hint">${scoutCue}</div>
     </div>
   </div>`;
 }
@@ -3203,6 +4138,10 @@ function openSheet(id){
     renderVisualCropGrid();
   } else if(id==="meriFasalSheet"){
     renderMeriFasalSheet();
+  } else if(id==="symptomTriageSheet"){
+    renderSymptomTriageSheet();
+  } else if(id==="diagCompareSheet"){
+    renderDiagCompareSheet();
   }
   if (typeof window._fpSyncPivotUINow === "function") window._fpSyncPivotUINow();
   if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(20);
@@ -3671,7 +4610,7 @@ function resolveCropSafeZoneTip(c, zoneObj, distObj){
 }
 
 /* =======================================================================
-   FASAL PANNA v64.4 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
+   FASAL PANNA v64.5 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
    - Tracks multi-crop sowing dates in localStorage (0 MB cloud media cost)
    - Generates exact calendar-dated Irrigation, Fertiliser (kg/bags) & Pest alerts
    ======================================================================= */
@@ -3852,7 +4791,7 @@ function buildMeriFasalSummary(cId){
     const [ps, pe] = parseStageDayRange(s.stg, fbS, fbS + 22);
     const m0 = (s.meds && s.meds[0]) ? s.meds[0] : null;
     milestones.push({
-      start: ps, end: pe, kind: s.kind || "pest", icon: s.kind === "disease" ? "🍄" : "🐛", slideIdx: idx + 1,
+      start: ps, end: pe, kind: s.kind || "pest", icon: s.kind === "deficiency" ? "🧪" : (s.kind === "disease" ? "🍄" : "🐛"), slideIdx: idx + 1,
       titleEn: `Scout: ${s.t.en} (${s.stg})`,
       titleHi: `निगरानी: ${s.t.hi} (${s.stg})`,
       descEn: `${s.ipm.en}${m0 ? " • Rx if >ETL: " + m0.tech : ""}`,
@@ -3940,6 +4879,12 @@ function syncMeriFasalQuickLabels(){
     }
   }
   if(pEl) pEl.textContent = hi ? "खोलें →" : "Open →";
+  const dtEl = document.getElementById("uqdDiagTitle");
+  const dsEl = document.getElementById("uqdDiagSub");
+  const dpEl = document.getElementById("uqdDiagPill");
+  if(dtEl) dtEl.textContent = hi ? "लक्षण से रोग व पोषण पहचान" : "Visual Symptom Diagnose";
+  if(dsEl) dsEl.textContent = hi ? "3-टैप कीट, रोग व पोषक तत्व कमी निदान" : "3-Tap Pest, Disease & Nutrient Deficiency Finder";
+  if(dpEl) dpEl.textContent = hi ? "पहचानें →" : "Diagnose →";
 }
 
 async function openMeriFasalFor(targetCropId){
@@ -4334,23 +5279,35 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
   const bmKey = `${c.id}::${s.id}`;
   const saved = isBookmarked(bmKey);
   const url = makeCardUrl(c.id, s.id);
+  const isDef = s.kind === "deficiency";
 
   const mIdx = medChoice[s.id] || 0;
   const m = s.meds[mIdx] || s.meds[0];
   const tot = (m.acre * a).toFixed(m.acre < 1 ? 2 : 0);
   const perPVal = m.water ? Math.max(1, Math.round((m.acre * tankL) / m.water)) : 0;
-  const perPump = m.water ? `${perPVal} ${m.unit}` : (lang==="en"?"Soil mix":"मिट्टी में");
+  const perPump = m.water ? `${perPVal} ${m.unit}` : (lang==="en"?"Soil apply":"मिट्टी में");
   const tanksNum = m.water ? Math.max(1, Math.ceil((m.water * a) / tankL)) : 0;
-  const spoonHint = (!m.water || tankL >= 100) ? (m.water ? (lang==="en"?"Measure":"मापक") : (lang==="en"?"FYM/Sand":"गोबर/रेत")) : (m.unit==="ml" ? `~${(perPVal/5).toFixed(1)} ${lang==="en"?"tsp":"चम्मच"}` : `~${(perPVal/10).toFixed(1)} ${lang==="en"?"scoop":"स्कूप"}`);
+  const spoonHint = (!m.water || tankL >= 100) ? (m.water ? (lang==="en"?"Measure":"मापक") : (lang==="en"?"Basal/Root":"जड़ पास")) : (m.unit==="ml" ? `~${(perPVal/5).toFixed(1)} ${lang==="en"?"tsp":"चम्मच"}` : `~${(perPVal/10).toFixed(1)} ${lang==="en"?"scoop":"स्कूप"}`);
 
-  const paths = candidatePaths(s.assetBase);
-  const heroInner = paths.length
-    ? `<img id="img-${s.id}-${slideIdx}" data-base="${s.assetBase||''}" data-cid="${s.id}" data-crop="${c.id}" src="${paths[0]}" alt="${s.t.en}" onclick="openModal(this.src,'${s.t[lang].replace(/'/g,"")}')">
-       <div class="hero-grad"></div>
-       <button class="zoom-pill" onclick="openModal(document.getElementById('img-${s.id}-${slideIdx}')?.src,'${s.t[lang].replace(/'/g,"")}')">${lang==="en"?"Zoom":"बड़ा देखें"}</button>`
-    : organHeroSvg(s);
+  const shotIdx = (typeof diagShotChoice[s.id] === "number") ? diagShotChoice[s.id] : 1;
+  const photoUrl = candidateDiagPhotoUrl(c.id, s, shotIdx);
+  const plateHtml = buildDiagnosticPlateSvg(c, s, shotIdx);
+  const visualMediaHtml = photoUrl
+    ? `<img id="img-${s.id}-${slideIdx}" data-base="${s.assetBase||''}" data-shot="${shotIdx}" data-cid="${s.id}" data-crop="${c.id}" src="${photoUrl}" alt="${s.t.en}">
+       <div class="hero-grad"></div>`
+    : plateHtml;
 
-  const shareTxt = `*Fasal Panna — ${getActiveStateName("en")}*\n📍 ${dist.en} | ${c.name[lang]} (${rawArea} ${unitLabel})\n${s.kind==='pest'?'🐛':'🍄'} *${s.t[lang]}* (${s.stg})\n🔍 ${s.sym[lang]}\n🌿 IPM: ${s.ipm[lang]}\n💊 *${m.tech}* [${(m.brands||[]).slice(0,3).join(", ")}]\n• Per ${tankL}L Tank: ${perPump}\n• Total Needed: ${tot} ${m.unit} (${tanksNum||'-'} tanks)\n⏳ PHI: ${s.phi}` +
+  const heroControlsHtml = `
+    <div class="hero-shot-bar" onclick="event.stopPropagation()">
+      <button type="button" class="hshot-btn ${shotIdx===0?'on':''}" onclick="switchCardDiagShot(event,'${s.id}',0)">${lang==="en"?"1. Zone":"1. स्थान"}</button>
+      <button type="button" class="hshot-btn ${shotIdx===1?'on':''}" onclick="switchCardDiagShot(event,'${s.id}',1)">${lang==="en"?"2. Macro":"2. लक्षण"}</button>
+      <button type="button" class="hshot-btn ${shotIdx===2?'on':''}" onclick="switchCardDiagShot(event,'${s.id}',2)">${lang==="en"?"3. vs Look":"3. तुलना"}</button>
+    </div>
+    <button type="button" class="hero-cmp-pill" onclick="event.stopPropagation();openDiagCompareFor('${c.id}','${s.id}',${shotIdx})">🔍 <span>${lang==="en"?"Compare":"ज़ूम व जांच"}</span></button>`;
+
+  const kEmoji = isDef ? "🧪" : (s.kind === "pest" ? "🐛" : "🍄");
+  const fTest = infer10sFieldTestForCard(s);
+  const shareTxt = `*Fasal Panna — ${getActiveStateName("en")}*\n📍 ${dist.en} | ${c.name[lang]} (${rawArea} ${unitLabel})\n${kEmoji} *${s.t[lang]}* (${s.stg})\n🔍 ${s.sym[lang]}\n🔬 ${fTest[lang]}\n🌿 ${isDef?"Fix":"IPM"}: ${s.ipm[lang]}\n💊 *${formatChemDualScript(m.tech)}* [${(m.brands||[]).slice(0,3).join(", ")}]\n• Per ${tankL}L Tank: ${perPump}\n• Total Needed: ${tot} ${m.unit} (${tanksNum||'-'} tanks)\n⏳ ${isDef?"FCO Safe (0d PHI)":"PHI: "+s.phi}` +
     partnerFooterLine(dist.en);
 
   sharePayloads[bmKey] = {
@@ -4360,7 +5317,7 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
     slip: {
       slug: s.id,
       dist: dist.en, crop: c.name[lang], area: `${rawArea} ${unitLabel}`,
-      badge: `${c.name[lang]} • ${s.kind.toUpperCase()} (${s.stg})`,
+      badge: `${c.name[lang]} • ${isDef ? "NUTRIENT DEFICIENCY" : s.kind.toUpperCase()} (${s.stg})`,
       headline: s.t[lang],
       line1: s.sym[lang],
       line2: s.ipm[lang],
@@ -4369,31 +5326,38 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
       m1Lbl: `${tankL}L TANK`, m1Val: perPump,
       m2Lbl: "TOTAL QTY", m2Val: `${tot} ${m.unit}`,
       m3Lbl: "WATER TANKS", m3Val: tanksNum ? `${tanksNum} tanks` : "Soil",
-      phi: s.phi
+      phi: isDef ? "0d (FCO)" : s.phi
     }
   };
 
   const nextIdx = (slideIdx + 1) < totalSlides ? (slideIdx + 1) : 0;
   const isLast = (slideIdx + 1) >= totalSlides;
   const molGridCls = s.meds.length === 2 ? "cols-2" : "cols-3";
+  const kindBadgeLbl = isDef
+    ? (lang === "en" ? "🧪 Nutrient Care" : "🧪 पोषक तत्व सुधार")
+    : (s.kind === "pest" ? (lang === "en" ? "Pest Protection" : "कीट सुरक्षा") : (lang === "en" ? "Disease Care" : "रोग सुरक्षा"));
+  const ebCls = isDef ? "def-eb" : (s.kind === "pest" ? "pest-eb" : "dis-eb");
 
   return `<section class="slide ${curSlide===slideIdx?'active':''}" id="slide-${s.id}-${slideIdx}">
     <article class="scard">
       <div class="hero" id="hero-${s.id}-${slideIdx}">
-        ${heroInner}
+        <div class="hero-diag-stage" onclick="openDiagCompareFor('${c.id}','${s.id}',${shotIdx})">
+          ${visualMediaHtml}
+        </div>
         <div class="hero-top">
-          <span class="hbadge ${s.kind}">${s.kind==='pest'?(lang==="en"?"Pest Protection":"कीट सुरक्षा"):(lang==="en"?"Disease Care":"रोग सुरक्षा")} • ${s.stg}</span>
+          <span class="hbadge ${s.kind}">${kindBadgeLbl} • ${s.stg}</span>
           <span class="hbadge">${slideIdx + 1} / ${totalSlides}</span>
         </div>
+        ${heroControlsHtml}
       </div>
 
       <div class="card-head">
         <div class="meta-row">
-          <span class="meta-eyebrow ${s.kind==='pest'?'pest-eb':'dis-eb'}">${c.name[lang]} • ${s.organLbl[lang]}</span>
+          <span class="meta-eyebrow ${ebCls}">${c.name[lang]} • ${s.organLbl[lang]}</span>
           <div class="meta-pills">
             <button type="button" class="fp-mf-pill ${meriFasalPlots[c.id]?'tracked':''}" onclick="openMeriFasalFor('${c.id}')">${meriFasalPlots[c.id] ? `📅 ${lang==="hi"?computeDasFromIso(meriFasalPlots[c.id].sowDate)+"d":"D"+computeDasFromIso(meriFasalPlots[c.id].sowDate)}` : (lang==="hi"?"📅 कैलेंडर":"📅 Calendar")}</button>
             <button type="button" class="fp-voice-pill" onclick="speakSlideByIndex(${slideIdx},this)">${lang==="hi"?"🔊 सुनें":"🔊 Listen"}</button>
-            <span class="meta-chip phi">PHI ${s.phi}</span>
+            ${isDef ? `<span class="meta-chip fco-safe">${lang==="en"?"0d Safe (FCO)":"पोषक सुरक्षित"}</span>` : `<span class="meta-chip phi">PHI ${s.phi}</span>`}
           </div>
         </div>
         <h2 class="headline">${s.t[lang]}</h2>
@@ -4405,20 +5369,24 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
           <div class="insight-card">
             <div class="insight-row">
               <span class="in-dot sym">!</span>
-              <div class="insight-txt"><b>${lang==="en"?"Symptom & ETL:":"पहचान व सीमा:"}</b> ${s.sym[lang]}</div>
+              <div class="insight-txt"><b>${isDef ? (lang==="en"?"Symptom & Leaf Age:":"पत्ती स्थान व लक्षण:") : (lang==="en"?"Symptom & ETL:":"पहचान व सीमा:")}</b> ${s.sym[lang]}</div>
             </div>
+            ${!isDef ? `<div class="insight-row">
+              <span class="in-dot ftest">🔬</span>
+              <div class="insight-txt"><b>${lang==="en"?"10s Field Test:":"10-सेकंड जांच:"}</b> ${fTest[lang]}</div>
+            </div>` : ""}
             <div class="insight-row">
               <span class="in-dot ipm">✓</span>
-              <div class="insight-txt"><b>${lang==="en"?"First-Line IPM:":"प्रथम बचाव:"}</b> ${s.ipm[lang]}</div>
+              <div class="insight-txt"><b>${isDef ? (lang==="en"?"10s Test & Basal Fix:":"10s जांच व सुधार:") : (lang==="en"?"First-Line IPM:":"प्रथम बचाव:")}</b> ${s.ipm[lang]}</div>
             </div>
             <div class="insight-row">
               <span class="in-dot look">?</span>
-              <div class="insight-txt"><b>${lang==="en"?"Look-Alike:":"भ्रम न करें:"}</b> ${s.look[lang]}</div>
+              <div class="insight-txt"><b>${lang==="en"?"Look-Alike:":"भ्रम न करें:"}</b> ${s.look[lang]} <button type="button" class="fp-cmp-inline-btn" onclick="openDiagCompareFor('${c.id}','${s.id}',2)">⚖️ ${lang==="en"?"Compare":"तुलना"} ↗</button></div>
             </div>
           </div>
         </div>
 
-        <div class="dose-card">
+        <div class="dose-card ${isDef ? 'def-dose' : ''}">
           ${s.meds.length > 1 ? `<div class="mol-tabs ${molGridCls}">
             ${s.meds.map((opt, oi) => `<button class="mtab ${oi===mIdx?'on':''}" onclick="switchMed('${s.id}',${oi})">${oi+1}. ${(opt.brands&&opt.brands[0])?opt.brands[0].split(" (")[0].slice(0,14):opt.tech.split(" ")[0]}</button>`).join("")}
           </div>` : ""}
@@ -4444,6 +5412,7 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
               <i>${m.water ? Math.round(m.water*a)+"L "+(lang==="en"?"total":"कुल") : (lang==="en"?"Soil":"मिट्टी")}</i>
             </div>
           </div>
+          ${s.tankGuard ? `<div class="fp-tank-guard">⚠️ ${s.tankGuard[lang]}</div>` : ""}
         </div>
       </div>
 
@@ -4586,8 +5555,9 @@ function renderAll(){
   const catHtml = `<button type="button" class="cat-pill ${cropCategory!=='zone'?'filtered':''}" onclick="toggleCatDropdown(event)" title="Choose Crop Category">${ICO.sliders}<span>${lang==="en"?catObj.en:catObj.hi} ▾</span></button>`;
 
   const gridPillHtml = `<button type="button" class="fp-grid-pill" onclick="openSheet('cropGridSheet')">⊞ <span>${lang==="en"?"40 Crops":"40 फ़सलें"}</span></button>`;
+  const diagPillHtml = `<button type="button" class="fp-diag-pill" onclick="openSymptomTriageStudio()">🩺 <span>${lang==="en"?"Diagnose":"लक्षण पहचान"}</span></button>`;
   const cropBarEl = document.getElementById("cropBar");
-  cropBarEl.innerHTML = gridPillHtml + catHtml + sorted.map(cr => {
+  cropBarEl.innerHTML = gridPillHtml + diagPillHtml + catHtml + sorted.map(cr => {
     const isOn = viewMode === "crop" && cr.id === cropId;
     return `<button class="cpill ${isOn?"on":""}" data-cid="${cr.id}" onclick="selectCrop('${cr.id}')">
       <span class="ci">${cr.icon}</span><span>${cr.name[lang]}</span>
@@ -4658,19 +5628,20 @@ function renderAll(){
   syncUrlHashQuietly();
   if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(20);
 
-  /* Instant single-hop fallback to crisp organHeroSvg if ./assets/*.webp isn't present */
+  /* Instant single-hop fallback to crisp 3-angle buildDiagnosticPlateSvg if ./assets/*.webp isn't present */
   host.querySelectorAll("img[id^='img-']").forEach(img => {
     img.addEventListener("error", function(){
       const base = this.getAttribute("data-base");
       if(base) _missingAssets.add(base);
+      if(this.getAttribute("src")) _missingAssets.add(this.getAttribute("src"));
       const cid = this.getAttribute("data-cid");
       const crId = this.getAttribute("data-crop");
-      const crObj = CROPS.find(x => x.id === crId);
+      const shIdx = Number(this.getAttribute("data-shot") || 1);
+      const crObj = CROPS.find(x => x.id === crId) || CROPS[0];
       const cardObj = (crObj?.cards || []).find(x => x.id === cid);
-      const heroBox = this.closest(".hero");
-      if(cardObj && heroBox){
-        const topBadges = heroBox.querySelector(".hero-top")?.outerHTML || "";
-        heroBox.innerHTML = organHeroSvg(cardObj) + topBadges;
+      const stageBox = this.closest(".hero-diag-stage");
+      if(cardObj && stageBox){
+        stageBox.innerHTML = buildDiagnosticPlateSvg(crObj, cardObj, shIdx);
       }
     }, { once: true });
   });
@@ -4768,7 +5739,7 @@ function renderSearchList(){
         <strong>${h.icon} ${h.cropName} — ${h.title}</strong>
         <small>${h.brands.slice(0, 96)}${h.brands.length>96?"…":""}</small>
       </div>
-      <span class="seam-tag ${h.kind==='pest'?'':(h.kind==='seed'?'green':'blue')}" style="flex-shrink:0">${h.kind.toUpperCase()} →</span>
+      <span class="seam-tag ${h.kind==='deficiency'?'amber':(h.kind==='pest'?'':(h.kind==='seed'?'green':'blue'))}" style="flex-shrink:0">${h.kind==='deficiency'?(lang==="hi"?"पोषण →":"NUTRIENT →"):h.kind.toUpperCase()+" →"}</span>
     </div>
   `).join("")) || (peopleHtml ? "" : `<div style="padding:14px;color:var(--mut);font-size:.85rem">No matching @username, member, crop, hybrid, or pest found.</div>`);
 }

@@ -15148,9 +15148,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v58.0",
+    version: "v59.0",
     getReport: () => ({
-      version: "v58.0",
+      version: "v59.0",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15201,7 +15201,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v58.0",
+      version: "v59.0",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -19142,4 +19142,108 @@ end $$;`;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV58, 320));
   else setTimeout(bootV58, 320);
+})();
+
+/* =======================================================================
+   FASAL PANNA v59.0 — CRYPTOGRAPHIC SESSION TOKEN INJECTOR, GET-TO-POST
+   PRIVATE DM UPGRADE & DOM LINK / IFRAME XSS SANITIZER
+   ======================================================================= */
+(function initFasalPannaV59FrontendSecurityShield() {
+  const SAFE_IFRAME_RE = /^(blob:|https:\/\/(www\.youtube\.com\/embed\/|www\.youtube-nocookie\.com\/embed\/|drive\.google\.com\/|docs\.google\.com\/|view\.officeapps\.live\.com\/))/i;
+
+  function readLocalAuthCreds() {
+    try {
+      const live = (window.fpVadSambad && typeof window.fpVadSambad.getProfile === "function")
+        ? window.fpVadSambad.getProfile()
+        : null;
+      const saved = JSON.parse(localStorage.getItem("fp_vs_profile_v18") || "null") || {};
+      return {
+        uid: (live && live.uid) || saved.uid || "",
+        username: (live && live.username) || saved.username || "",
+        accountToken: (live && live.accountToken) || saved.accountToken || "",
+        pinHash: (live && live.pinHash) || saved.pinHash || ""
+      };
+    } catch (e) {
+      return { uid: "", username: "", accountToken: "", pinHash: "" };
+    }
+  }
+
+  /* 1. Upgrade vs_dm_list GET polls to authenticated POST & attach accountToken + pinHash to all GAS writes */
+  if (window.fetch && !window.fetch._v59AuthShield) {
+    const prevFetch = window.fetch.bind(window);
+    window.fetch = async function(input, init) {
+      const urlStr = typeof input === "string" ? input : (input && input.url ? input.url : "");
+      if (urlStr.includes("script.google.com")) {
+        const creds = readLocalAuthCreds();
+
+        if ((!init || !init.method || init.method.toUpperCase() === "GET") && urlStr.includes("action=vs_dm_list")) {
+          try {
+            const uObj = new URL(urlStr);
+            const epBase = `${uObj.origin}${uObj.pathname}`;
+            const postBody = {
+              action: "vs_dm_list",
+              uid: uObj.searchParams.get("uid") || creds.uid,
+              handle: uObj.searchParams.get("handle") || creds.username,
+              accountToken: creds.accountToken,
+              pinHash: creds.pinHash
+            };
+            return prevFetch(epBase, {
+              method: "POST",
+              credentials: "omit",
+              cache: "no-store",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(postBody),
+              redirect: "follow"
+            });
+          } catch (e) {}
+        }
+
+        if (init && init.method === "POST" && typeof init.body === "string") {
+          try {
+            const bodyObj = JSON.parse(init.body);
+            if (bodyObj && typeof bodyObj === "object") {
+              if (!bodyObj.accountToken && creds.accountToken) bodyObj.accountToken = creds.accountToken;
+              if (!bodyObj.pinHash && creds.pinHash) bodyObj.pinHash = creds.pinHash;
+              init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
+            }
+          } catch (e) {}
+        }
+      }
+      return prevFetch(input, init);
+    };
+    window.fetch._v59AuthShield = true;
+  }
+
+  /* 2. Block unsafe javascript:/vbscript:/data:text/html links & enforce rel="noopener noreferrer" */
+  document.addEventListener("click", e => {
+    const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    const rawHref = String(a.getAttribute("href") || "").trim();
+    if (!rawHref || rawHref === "#") return;
+    if (/^(javascript|vbscript|data:text\/html)/i.test(rawHref)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      a.removeAttribute("href");
+      return;
+    }
+    if (a.getAttribute("target") === "_blank") {
+      a.setAttribute("rel", "noopener noreferrer");
+    }
+  }, true);
+
+  /* 3. Scrub any untrusted iframe src injected into the DOM */
+  function scrubUntrustedIframes() {
+    document.querySelectorAll("iframe[src]").forEach(fr => {
+      const s = String(fr.getAttribute("src") || "").trim();
+      if (s && !SAFE_IFRAME_RE.test(s)) fr.remove();
+    });
+  }
+
+  if (typeof MutationObserver !== "undefined") {
+    let raf = 0;
+    new MutationObserver(() => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; scrubUntrustedIframes(); });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
 })();

@@ -1030,17 +1030,23 @@
     const out = [];
     const wa = String(socials.whatsapp || "").replace(/\D+/g, "").slice(-10);
     if (wa.length === 10) out.push(`<a class="${cls}" href="https://wa.me/91${wa}" target="_blank" rel="noopener">💬 WhatsApp</a>`);
+    const safeExtUrl = (raw, prefix) => {
+      const s = String(raw || "").trim();
+      if (!s || /^(javascript|vbscript|data):/i.test(s)) return "";
+      if (/^https?:\/\//i.test(s)) return s;
+      return prefix + encodeURIComponent(s.replace(/^@+/, ""));
+    };
     if (socials.linkedin) {
-      const u = socials.linkedin.startsWith("http") ? socials.linkedin : ("https://www.linkedin.com/in/" + socials.linkedin.replace(/^@/, ""));
-      out.push(`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">in LinkedIn</a>`);
+      const u = safeExtUrl(socials.linkedin, "https://www.linkedin.com/in/");
+      if (u) out.push(`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">in LinkedIn</a>`);
     }
     if (socials.youtube) {
-      const u = socials.youtube.startsWith("http") ? socials.youtube : ("https://www.youtube.com/@" + socials.youtube.replace(/^@/, ""));
-      out.push(`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">▶ YouTube</a>`);
+      const u = safeExtUrl(socials.youtube, "https://www.youtube.com/@");
+      if (u) out.push(`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">▶ YouTube</a>`);
     }
     if (socials.social) {
-      const u = socials.social.startsWith("http") ? socials.social : ("https://www.instagram.com/" + socials.social.replace(/^@/, ""));
-      out.push(`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">🌐 Link</a>`);
+      const u = safeExtUrl(socials.social, "https://www.instagram.com/");
+      if (u) out.push(`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">🌐 Link</a>`);
     }
     return out.length ? `<div class="vs-soc-strip">${out.join("")}</div>` : "";
   }
@@ -2765,24 +2771,12 @@
     }, 13000);
 
     if (!resp || isLegacyUnknownAction(resp)) {
-      await syncRemoteFeedQuiet();
-      const found = findPeerByHandleOrUid(rawH);
-      if (!found) {
-        btn.disabled = false;
-        btn.textContent = "🔑 Sign In with PIN →";
-        if (typeof showToast === "function") showToast(isHi ? "⚠️ यह @username नहीं मिला" : `⚠️ No profile found for @${rawH}`);
-        return;
+      btn.disabled = false;
+      btn.textContent = "🔑 Sign In with PIN →";
+      if (typeof showToast === "function") {
+        showToast(isHi ? "⚠️ सर्वर से संपर्क नहीं हो सका — PIN सत्यापन हेतु इंटरनेट ऑन रखें" : "⚠️ Server unreachable — connect online to verify PIN securely");
       }
-      resp = {
-        ok: true,
-        accountToken: "latk_" + pHash,
-        profile: Object.assign({}, found, {
-          username: normalizeHandle(found.username, found.name, found.uid),
-          pinHash: pHash,
-          hasPin: true,
-          locked: true
-        })
-      };
+      return;
     }
 
     btn.disabled = false;
@@ -2829,26 +2823,12 @@
     }, 14000);
 
     if (!resp || isLegacyUnknownAction(resp)) {
-      await syncRemoteFeedQuiet();
-      const idClean = ident.toLowerCase().replace(/^@+/, "");
-      const idMob = ident.replace(/\D+/g, "").slice(-10);
-      const found = collectKnownPeers().find(p => {
-        const h = normalizeHandle(p.username, p.name, p.uid);
-        const w = String(p.whatsapp || "").replace(/\D+/g, "").slice(-10);
-        return h === idClean || (idMob.length === 10 && w === idMob);
-      });
-      if (!found) {
-        btn.disabled = false;
-        btn.textContent = "Send OTP";
-        if (typeof showToast === "function") showToast(isHi ? "⚠️ इस पहचान से कोई खाता नहीं मिला" : "⚠️ No existing account found for that @username or mobile");
-        return;
+      btn.disabled = false;
+      btn.textContent = "Send OTP";
+      if (typeof showToast === "function") {
+        showToast(isHi ? "⚠️ OTP लॉगिन हेतु लाइव सर्वर कनेक्शन आवश्यक है" : "⚠️ Live server connection required to dispatch login OTP");
       }
-      const chal = createLocalOtpChallenge("login", loginOtpChannel, idClean, found.uid);
-      resp = {
-        ok: true,
-        maskedTarget: "@" + normalizeHandle(found.username, found.name, found.uid),
-        instantVerifyCode: chal.code
-      };
+      return;
     }
 
     if (!resp.ok) {
@@ -2895,33 +2875,12 @@
     }, 14000);
 
     if (!resp || isLegacyUnknownAction(resp)) {
-      const idClean = ident.toLowerCase().replace(/^@+/, "");
-      const localCheck = verifyLocalOtpChallenge("login", loginOtpChannel, idClean, code);
-      if (!localCheck.ok) {
-        btn.disabled = false;
-        btn.textContent = "Verify & Sign In ✓";
-        if (typeof showToast === "function") showToast("⚠️ " + localCheck.error);
-        return;
+      btn.disabled = false;
+      btn.textContent = "Verify & Sign In ✓";
+      if (typeof showToast === "function") {
+        showToast(isHi ? "⚠️ सर्वर से OTP सत्यापित नहीं हो सका" : "⚠️ Server connection required to verify login OTP");
       }
-      const found = findPeerByHandleOrUid(localCheck.uid || idClean);
-      if (!found) {
-        btn.disabled = false;
-        btn.textContent = "Verify & Sign In ✓";
-        if (typeof showToast === "function") showToast("⚠️ Account not found");
-        return;
-      }
-      resp = {
-        ok: true,
-        accountToken: "latk_" + hashPin(found.uid + ":" + idClean),
-        profile: Object.assign({}, found, {
-          username: normalizeHandle(found.username, found.name, found.uid),
-          verified: true,
-          otpVerified: true,
-          verifiedVia: loginOtpChannel,
-          trustTier: "verified",
-          locked: true
-        })
-      };
+      return;
     }
 
     btn.disabled = false;
@@ -5597,6 +5556,8 @@
       if (!profObj || !profObj.name) return null;
       const uid = profObj.uid || getDeviceUid();
       const handle = normalizeHandle(profObj.username || "", profObj.name, uid);
+      const prevTok = (profile && profile.accountToken) || "";
+      const prevPin = (profile && profile.pinHash) || "";
       profile = Object.assign({
         uid: uid,
         username: handle,
@@ -5607,7 +5568,12 @@
         avatar: PRESET_AVATARS[0],
         locked: true,
         prefs: { locked: true, hidePhone: false, allowDm: true }
-      }, profObj, { uid: uid, username: handle });
+      }, profObj, {
+        uid: uid,
+        username: handle,
+        accountToken: profObj.accountToken || prevTok,
+        pinHash: profObj.pinHash || prevPin
+      });
       try {
         localStorage.setItem(VS_PROFILE_KEY, JSON.stringify(profile));
         localStorage.setItem("fp_vs_uid_v17", profile.uid);

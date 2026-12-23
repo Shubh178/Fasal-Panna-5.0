@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v60.0";
-const DATA_CACHE  = "fasal-panna-data-v60.0";
+const SHELL_CACHE = "fasal-panna-shell-v61.0";
+const DATA_CACHE  = "fasal-panna-data-v61.0";
 
 const CORE_SHELL = [
   "./",
@@ -12,12 +12,12 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=60.0",
-  "./fp-icons.js?v=60.0",
-  "./fp-core.js?v=60.0",
-  "./fp-reels.js?v=60.0",
-  "./fp-community.js?v=60.0",
-  "./fp-connect.js?v=60.0"
+  "./fp-bundle.css?v=61.0",
+  "./fp-icons.js?v=61.0",
+  "./fp-core.js?v=61.0",
+  "./fp-reels.js?v=61.0",
+  "./fp-community.js?v=61.0",
+  "./fp-connect.js?v=61.0"
 ];
 
 self.addEventListener("install", event => {
@@ -127,6 +127,92 @@ self.addEventListener("fetch", event => {
         return res;
       }).catch(() => cached || Response.error());
       return cached || bgFetch;
+    })
+  );
+});
+
+/* =====================================================================
+   FASAL PANNA v61.0 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
+   1-TAP DEEP-LINK ROUTER (Android Chrome, Installed PWA, TWA & iOS 16.4+)
+   ===================================================================== */
+function fpSetSwBadge(cnt) {
+  try {
+    if (self.navigator && typeof self.navigator.setAppBadge === "function") {
+      if (cnt > 0) self.navigator.setAppBadge(cnt).catch(() => {});
+      else if (typeof self.navigator.clearAppBadge === "function") self.navigator.clearAppBadge().catch(() => {});
+    }
+  } catch (e) {}
+}
+
+/* 1. True Closed-App Web Push Wake-Up Handler (VAPID / FCM Push Payloads) */
+self.addEventListener("push", event => {
+  let payload = {};
+  if (event.data) {
+    try { payload = event.data.json(); }
+    catch (e) { payload = { title: "Fasal Panna • फ़सल पन्ना", body: event.data.text() }; }
+  }
+  const title = payload.title || "Fasal Panna • फ़सल पन्ना";
+  const options = {
+    body: payload.body || "New farming update or community message waiting for you.",
+    icon: payload.icon || "./icon-192.png",
+    badge: payload.badge || "./icon-maskable-192.png",
+    tag: payload.tag || ("fp_push_" + Date.now()),
+    renotify: true,
+    vibrate: [120, 60, 120],
+    data: {
+      url: payload.url || "./?tab=vad",
+      kind: payload.kind || "push",
+      postId: payload.postId || "",
+      actorHandle: payload.actorHandle || "",
+      actorUid: payload.actorUid || "",
+      ctaTarget: payload.ctaTarget || ""
+    }
+  };
+  fpSetSwBadge(Number(payload.unreadCount || 1));
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+/* 2. Background-Tab & Minimized-PWA Native OS Tray Bridge */
+self.addEventListener("message", event => {
+  const msg = event.data || {};
+  if (msg.type === "FP_SYNC_APP_BADGE") {
+    fpSetSwBadge(Number(msg.count || 0));
+    return;
+  }
+  if (msg.type === "FP_SHOW_NATIVE_NOTIF" && msg.title) {
+    fpSetSwBadge(Number(msg.unreadCount || 1));
+    event.waitUntil(
+      self.registration.showNotification(msg.title, {
+        body: msg.body || "",
+        icon: msg.icon || "./icon-192.png",
+        badge: "./icon-maskable-192.png",
+        tag: msg.tag || ("fp_live_" + Date.now()),
+        renotify: Boolean(msg.renotify !== false),
+        vibrate: [100, 50, 100],
+        data: msg.data || { url: "./?tab=vad" }
+      })
+    );
+  }
+});
+
+/* 3. 1-Tap Lock-Screen Notification Click -> Focus App & Deep-Link to Chat / Post / Mandi */
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const nData = event.notification.data || {};
+  const targetUrl = nData.url || "./?tab=vad";
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windowClients => {
+      for (let i = 0; i < windowClients.length; i++) {
+        const client = windowClients[i];
+        if (client.url.indexOf(self.location.origin) === 0 && "focus" in client) {
+          client.postMessage({ type: "FP_NOTIF_CLICK_JUMP", data: nData });
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
     })
   );
 });

@@ -15148,9 +15148,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v60.0",
+    version: "v61.0",
     getReport: () => ({
-      version: "v60.0",
+      version: "v61.0",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15201,7 +15201,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v60.0",
+      version: "v61.0",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -19962,4 +19962,495 @@ end $$;`;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV60, 180));
   else setTimeout(bootV60, 180);
+})();
+
+/* =======================================================================
+   FASAL PANNA v61.0 — USER MOBILE PHONE NOTIFICATIONS, APP ICON BADGING,
+   OPT-IN PREFERENCES, VAPID WEB PUSH SUBSCRIBER & DEEP-LINK HANDLER
+   ======================================================================= */
+(function initFasalPannaV61MobilePushAndAlertEngine() {
+  const PREF_KEY = "fp_mobile_push_prefs_v61";
+  const SEEN_ALERTS_KEY = "fp_seen_reg_alerts_v61";
+  let prefs = { enabled: true, dm: true, social: true, agri: true };
+  let seenAlertIds = {};
+  let lastNotifTsByTag = {};
+  let v61WsHooked = null;
+  let renderingOptInBar = false;
+
+  try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}); } catch (e) {}
+  try { seenAlertIds = JSON.parse(localStorage.getItem(SEEN_ALERTS_KEY) || "{}") || {}; } catch (e) {}
+
+  function savePrefs() {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {}
+  }
+
+  function isHi() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function isIosNonStandalone() {
+    const ua = navigator.userAgent || "";
+    const isIos = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+    const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone;
+    return Boolean(isIos && !standalone);
+  }
+
+  function hasNotifApi() {
+    return ("Notification" in window) && ("serviceWorker" in navigator);
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const pad = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const b64 = (base64String + pad).replace(/-/g, "+").replace(/_/g, "/");
+    const raw = window.atob(b64);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; ++i) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  /* 1. Sync Home-Screen App Icon Unread Badge */
+  function syncAppIconBadgeCount() {
+    const badgeEl = document.getElementById("notifUnreadBadge");
+    const cnt = (badgeEl && badgeEl.classList.contains("show"))
+      ? (parseInt(badgeEl.textContent, 10) || 1)
+      : 0;
+    try {
+      if (navigator.setAppBadge) {
+        if (cnt > 0) navigator.setAppBadge(cnt).catch(() => {});
+        else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+      }
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: "FP_SYNC_APP_BADGE", count: cnt });
+      }
+    } catch (e) {}
+    return cnt;
+  }
+
+  /* 2. Dispatch Native Mobile Notification via Service Worker */
+  async function dispatchNativeMobileNotification(opts) {
+    if (!hasNotifApi() || Notification.permission !== "granted" || !prefs.enabled) return false;
+    const o = opts || {};
+    const cat = o.category || "social"; // "dm" | "social" | "agri" | "test"
+    if (cat === "dm" && !prefs.dm) return false;
+    if (cat === "social" && !prefs.social) return false;
+    if (cat === "agri" && !prefs.agri) return false;
+
+    const appInForeground = (document.visibilityState === "visible" && document.hasFocus());
+    if (appInForeground && !o.forceForeground) return false;
+
+    const tag = o.tag || ("fp_" + cat);
+    const now = Date.now();
+    if (!o.forceForeground && lastNotifTsByTag[tag] && (now - lastNotifTsByTag[tag] < 3500)) return false;
+    lastNotifTsByTag[tag] = now;
+
+    const safeIcon = (o.icon && (/^https?:\/\//i.test(o.icon) || o.icon.indexOf("./") === 0)) ? o.icon : "./icon-192.png";
+    const payload = {
+      type: "FP_SHOW_NATIVE_NOTIF",
+      title: o.title || "Fasal Panna • फ़सल पन्ना",
+      body: o.body || "",
+      icon: safeIcon,
+      tag: tag,
+      unreadCount: Math.max(1, syncAppIconBadgeCount()),
+      data: o.data || { url: "./?tab=vad" }
+    };
+
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg && typeof reg.showNotification === "function") {
+        await reg.showNotification(payload.title, {
+          body: payload.body,
+          icon: payload.icon,
+          badge: "./icon-maskable-192.png",
+          tag: payload.tag,
+          renotify: true,
+          vibrate: [110, 55, 110],
+          data: payload.data
+        });
+        return true;
+      }
+    } catch (e) {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage(payload);
+      }
+    }
+    return false;
+  }
+
+  /* 3. Optional VAPID Web Push Subscription Sync (Supabase + Apps Script) */
+  async function subscribeDeviceToWebPushIfConfigured() {
+    if (!hasNotifApi() || Notification.permission !== "granted") return;
+    const vapidKey = String(window._fpVapidPublicKeyV61 || localStorage.getItem("fp_vapid_pub_v61") || "").trim();
+    if (vapidKey.length < 40) return;
+
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      if (!reg || !reg.pushManager) return;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidKey)
+        });
+      }
+      if (!sub) return;
+      const subJson = sub.toJSON();
+      const prof = (window.fpVadSambad && window.fpVadSambad.getProfile) ? (window.fpVadSambad.getProfile() || {}) : {};
+      const dist = document.getElementById("dist")?.value || "Jaipur";
+      const st = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
+      const platform = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ? "Installed PWA" : "Mobile Web";
+
+      const row = {
+        endpoint: subJson.endpoint,
+        p256dh: (subJson.keys && subJson.keys.p256dh) || "",
+        auth: (subJson.keys && subJson.keys.auth) || "",
+        user_uid: prof.uid || localStorage.getItem("fp_vs_uid_v17") || "anon",
+        user_handle: prof.username || "",
+        state: st,
+        district: dist,
+        platform: platform,
+        updated_at: new Date().toISOString()
+      };
+
+      const sbRaw = localStorage.getItem("fp_supabase_media_cfg_v42");
+      const sb = sbRaw ? JSON.parse(sbRaw) : null;
+      if (sb && sb.url && sb.anonKey) {
+        const hdrs = {
+          "apikey": sb.anonKey,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates"
+        };
+        if (String(sb.anonKey).startsWith("eyJ")) hdrs["Authorization"] = "Bearer " + sb.anonKey;
+        fetch(`${sb.url}/rest/v1/fp_push_subscriptions`, {
+          method: "POST", headers: hdrs, body: JSON.stringify(row)
+        }).catch(() => {});
+      }
+
+      window.fpVadSambad?.postGas?.({ action: "push_sub_save", sub: row }, 9000);
+    } catch (e) {}
+  }
+
+  /* 4. Request Permission on Explicit User Tap & Send Confirmation Tray Alert */
+  async function requestMobileAlertsOptIn() {
+    const hi = isHi();
+    if (isIosNonStandalone()) {
+      if (typeof showToast === "function") {
+        showToast(hi
+          ? "📲 iPhone पर अलर्ट पाने हेतु नीचे Share → 'Add to Home Screen' दबाएं"
+          : "📲 On iPhone, tap Share → 'Add to Home Screen' first to enable notifications");
+      }
+      return;
+    }
+    if (!hasNotifApi()) {
+      if (typeof showToast === "function") {
+        showToast(hi ? "⚠️ फ़ोन नोटिफ़िकेशन हेतु Chrome में खोलें या ऐप इंस्टॉल करें" : "⚠️ Open in Chrome or Install App for phone notifications");
+      }
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    renderOptInBannerInBellSheet();
+    syncMessengerHeaderPushBtn();
+    if (perm === "granted") {
+      prefs.enabled = true;
+      savePrefs();
+      subscribeDeviceToWebPushIfConfigured();
+      await dispatchNativeMobileNotification({
+        category: "test",
+        forceForeground: true,
+        tag: "fp_welcome_push",
+        title: hi ? "🌾 फ़सल पन्ना मोबाइल अलर्ट चालू!" : "🌾 Fasal Panna Mobile Alerts Active!",
+        body: hi
+          ? "अब नए चैट संदेश, फ़सल सवालों के जवाब और मंडी अलर्ट सीधे आपके फ़ोन पर दिखेंगे।"
+          : "You will now receive direct messages, crop replies & regional Mandi alerts on your phone.",
+        data: { url: "./?tab=vad" }
+      });
+    } else if (perm === "denied" && typeof showToast === "function") {
+      showToast(hi
+        ? "ℹ️ ब्राउज़र सेटिंग्स (🔒 URL बार आइकन) से Notifications को Allow करें"
+        : "ℹ️ Tap the 🔒 icon in your browser address bar to Allow Notifications");
+    }
+  }
+
+  /* 5. Mount Opt-In & Category Controls Inside Bell Sheet (#rtNotifSheet) & Messenger (#fpPeerHubModal) */
+  function syncMessengerHeaderPushBtn() {
+    const lhdr = document.querySelector("#fpPeerHubModal .fp-ph-lhdr > div:last-child");
+    if (!lhdr || isIosNonStandalone() || !hasNotifApi()) return;
+    let btn = document.getElementById("v61PhPushBtn");
+    if (Notification.permission === "granted") {
+      if (btn) btn.remove();
+      return;
+    }
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "v61PhPushBtn";
+      btn.className = "fp-ph-iconbtn";
+      btn.title = isHi() ? "चैट मोबाइल अलर्ट चालू करें" : "Enable Mobile Chat Alerts";
+      btn.textContent = "🔔";
+      btn.addEventListener("click", requestMobileAlertsOptIn);
+      lhdr.insertBefore(btn, lhdr.firstChild);
+    }
+  }
+
+  function renderOptInBannerInBellSheet() {
+    if (renderingOptInBar) return;
+    const paneAct = document.getElementById("rtPaneActivity");
+    if (!paneAct) return;
+    renderingOptInBar = true;
+    try {
+      const hi = isHi();
+      let box = document.getElementById("v61PhonePushBar");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "v61PhonePushBar";
+        box.style.cssText = "margin:0 0 9px;padding:9px 11px;border-radius:13px;border:1px solid #a7f3d0;background:linear-gradient(135deg,#ecfdf5,#f8fafc);font-size:.74rem";
+        paneAct.insertBefore(box, paneAct.firstChild);
+      }
+
+      const perm = hasNotifApi() ? Notification.permission : "unsupported";
+      if (isIosNonStandalone()) {
+        box.innerHTML = `<div style="font-weight:850;color:#065f46">📲 ${hi ? "iPhone होम-स्क्रीन अलर्ट:" : "iPhone Lock-Screen Alerts:"} <span style="font-weight:650;color:#334155">${hi ? "Share → Add to Home Screen से ऐप इंस्टॉल करें।" : "Tap Share → Add to Home Screen to enable push."}</span></div>`;
+        return;
+      }
+      if (perm !== "granted") {
+        box.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <div style="min-width:0;flex:1">
+              <strong style="color:#064e3b;display:block">📲 ${hi ? "मोबाइल फ़ोन नोटिफ़िकेशन चालू करें" : "Get Alerts on Your Mobile Phone"}</strong>
+              <span style="font-size:.68rem;color:#475569">${perm === "denied"
+                ? (hi ? "ब्राउज़र 🔒 आइकन से Notifications Allow करें" : "Blocked in browser — tap 🔒 in URL bar to Allow")
+                : (hi ? "नए चैट संदेश, सवालों के जवाब और मंडी/मौसम चेतावनी तुरंत पाएं" : "Instant DMs, crop question replies & regional frost/Mandi alerts")}</span>
+            </div>
+            ${(perm !== "denied" && perm !== "unsupported") ? `<button type="button" id="v61EnablePushBtn" style="height:31px;padding:0 13px;border:none;border-radius:999px;background:#059669;color:#fff;font-size:.73rem;font-weight:900;cursor:pointer;flex-shrink:0">🔔 ${hi ? "चालू करें" : "Enable"}</button>` : ""}
+          </div>`;
+        box.querySelector("#v61EnablePushBtn")?.addEventListener("click", requestMobileAlertsOptIn);
+        return;
+      }
+
+      const pillStyle = on => `height:25px;padding:0 9px;border-radius:999px;font-size:.67rem;font-weight:800;cursor:pointer;border:1px solid ${on ? "#059669" : "#cbd5e1"};background:${on ? "#059669" : "#fff"};color:${on ? "#fff" : "#475569"}`;
+      box.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <strong style="color:#065f46">🟢 ${hi ? "फ़ोन अलर्ट सक्रिय" : "Phone Alerts Active"} ${!prefs.enabled ? `(${hi ? "म्यूट" : "Muted"})` : ""}</strong>
+          <div style="display:flex;gap:5px">
+            <button type="button" id="v61TestPushBtn" style="height:25px;padding:0 9px;border-radius:999px;border:1px solid #10b981;background:#fff;color:#065f46;font-size:.67rem;font-weight:850;cursor:pointer">📲 ${hi ? "टेस्ट अलर्ट" : "Test on Phone"}</button>
+            <button type="button" id="v61MutePushBtn" style="height:25px;padding:0 8px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:.66rem;font-weight:800;cursor:pointer">${prefs.enabled ? (hi ? "म्यूट" : "Mute") : (hi ? "अनम्यूट" : "Unmute")}</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button type="button" data-v61-cat="dm" style="${pillStyle(prefs.dm)}">✉️ ${hi ? "चैट संदेश" : "Chats"}</button>
+          <button type="button" data-v61-cat="social" style="${pillStyle(prefs.social)}">💬 ${hi ? "जवाब व लाइक्स" : "Replies & Likes"}</button>
+          <button type="button" data-v61-cat="agri" style="${pillStyle(prefs.agri)}">🚨 ${hi ? "मंडी व मौसम" : "Mandi & Weather"}</button>
+        </div>`;
+
+      box.querySelector("#v61TestPushBtn")?.addEventListener("click", () => {
+        prefs.enabled = true; savePrefs();
+        dispatchNativeMobileNotification({
+          category: "test",
+          forceForeground: true,
+          tag: "fp_manual_test_" + Date.now(),
+          title: hi ? "✅ फ़सल पन्ना टेस्ट नोटिफ़िकेशन" : "✅ Fasal Panna Phone Alert Working!",
+          body: hi ? "आपका मोबाइल फ़ोन रियल-टाइम अपडेट पाने के लिए तैयार है।" : "Your phone is connected for real-time Fasal Panna activity alerts.",
+          data: { url: "./?tab=vad" }
+        });
+      });
+      box.querySelector("#v61MutePushBtn")?.addEventListener("click", () => {
+        prefs.enabled = !prefs.enabled; savePrefs(); renderOptInBannerInBellSheet();
+      });
+      box.querySelectorAll("[data-v61-cat]").forEach(b => {
+        b.addEventListener("click", () => {
+          const k = b.getAttribute("data-v61-cat");
+          prefs[k] = !prefs[k]; savePrefs(); renderOptInBannerInBellSheet();
+        });
+      });
+    } finally {
+      Promise.resolve().then(() => { renderingOptInBar = false; });
+    }
+  }
+
+  /* 6. Hook Live In-App Notifications, DMs, Regional Alerts & Admin Broadcasts */
+  function hookLiveNotificationStreams() {
+    const origPush = window.fpPushLiveNotification;
+    if (typeof origPush === "function" && !origPush._v61Wrapped) {
+      const wrapped = function(item) {
+        const res = origPush.apply(this, arguments);
+        syncAppIconBadgeCount();
+        if (item && item.id) {
+          const hi = isHi();
+          const body = hi ? (item.hi || item.en || "") : (item.en || item.hi || "");
+          const cat = item.kind === "dm" ? "dm" : (item.kind === "regional_alert" ? "agri" : "social");
+          dispatchNativeMobileNotification({
+            category: cat,
+            tag: "fp_item_" + (item.postId || item.actorHandle || item.id),
+            title: `${item.icon || "🌾"} ${item.actorName || "Fasal Panna"}`,
+            body: body,
+            icon: item.actorAvatar || "./icon-192.png",
+            data: {
+              url: item.postId ? `./?tab=vad#post=${item.postId}` : "./?tab=vad",
+              kind: item.kind || "activity",
+              postId: item.postId || "",
+              actorHandle: item.actorHandle || "",
+              actorUid: item.actorUid || ""
+            }
+          });
+        }
+        return res;
+      };
+      wrapped._v61Wrapped = true;
+      window.fpPushLiveNotification = wrapped;
+    }
+
+    const attachWs = () => {
+      const ws = window._fpPrimaryRealtimeWs;
+      if (!ws || (ws.readyState !== 0 && ws.readyState !== 1) || v61WsHooked === ws) return;
+      v61WsHooked = ws;
+      ws.addEventListener("message", ev => {
+        let pkt = null;
+        try { pkt = JSON.parse(ev.data); } catch (e) {}
+        if (!pkt || pkt.event !== "broadcast" || !pkt.payload) return;
+        const bEv = pkt.payload.event;
+        const d = pkt.payload.payload || {};
+
+        if (bEv === "dm_new" && d.msg) {
+          const me = window.fpVadSambad?.getProfile?.();
+          const fH = String(d.msg.fromHandle || "").toLowerCase().replace(/^['@]+/, "");
+          const tH = String(d.msg.toHandle || "").toLowerCase().replace(/^['@]+/, "");
+          if (me && ((me.username && tH === me.username) || (me.uid && d.msg.toUid === me.uid)) && fH !== me.username) {
+            const hi = isHi();
+            const cleanTxt = String(d.msg.text || "").startsWith("[[FP_")
+              ? (hi ? "📎 नया मीडिया/फ़सल कार्ड भेजा" : "📎 Sent an attachment")
+              : String(d.msg.text || "").slice(0, 140);
+            dispatchNativeMobileNotification({
+              category: "dm",
+              tag: "fp_dm_" + fH,
+              title: `✉️ ${d.msg.fromName || ("@" + fH)}`,
+              body: cleanTxt,
+              icon: d.msg.fromAvatar || "./icon-192.png",
+              data: { url: "./?tab=vad", kind: "dm", actorHandle: fH, actorUid: d.msg.fromUid || "" }
+            });
+          }
+        } else if (bEv === "push_broadcast_v61" && d.title) {
+          const mySt = ((typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ").toUpperCase();
+          const myDist = (document.getElementById("dist")?.value || "Jaipur").toLowerCase();
+          const stOk = !d.targetState || d.targetState === "ALL" || d.targetState.toUpperCase() === mySt;
+          const distOk = !d.targetDistricts || d.targetDistricts.toUpperCase() === "ALL" || d.targetDistricts.toLowerCase().includes(myDist);
+          if (stOk && distOk) {
+            const hi = isHi();
+            dispatchNativeMobileNotification({
+              category: "agri",
+              forceForeground: true,
+              tag: "fp_bcast_" + (d.id || Date.now()),
+              title: hi ? (d.titleHi || d.title) : d.title,
+              body: hi ? (d.bodyHi || d.body || "") : (d.body || ""),
+              data: { url: "./?tab=vad", kind: "regional_alert", ctaTarget: d.ctaTarget || "" }
+            });
+          }
+        }
+      });
+    };
+    attachWs();
+    window.addEventListener("fp-primary-ws-open", () => setTimeout(attachWs, 60));
+
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.addEventListener("message", ev => {
+        const msg = ev.data || {};
+        if (msg.type !== "FP_NOTIF_CLICK_JUMP" || !msg.data) return;
+        const d = msg.data;
+        if (d.kind === "dm" && (d.actorHandle || d.actorUid)) {
+          const peer = window.fpVadSambad?.findPeer?.(d.actorHandle || d.actorUid) || { uid: d.actorUid, username: d.actorHandle, name: "@" + d.actorHandle };
+          window.fpOpenDirectChatWith?.(peer);
+        } else if (d.postId && window.fpVadSambad?.focusPost) {
+          window.fpVadSambad.focusPost(d.postId, true);
+        } else if (d.ctaTarget && d.ctaTarget.startsWith("sheet:") && typeof openSheet === "function") {
+          openSheet(d.ctaTarget.split(":")[1]);
+        } else if (d.ctaTarget && d.ctaTarget.startsWith("crop:") && typeof selectCrop === "function") {
+          if (window.fpSwitchVertical) window.fpSwitchVertical("crop");
+          selectCrop(d.ctaTarget.split(":")[1]);
+        } else if (d.ctaTarget === "tab:news" && window.fpSwitchVertical) {
+          window.fpSwitchVertical("news");
+        }
+      });
+    }
+
+    window.addEventListener("fp-post-published-live", () => {
+      if (hasNotifApi() && Notification.permission === "default" && !sessionStorage.getItem("fp_push_nudged_v61")) {
+        sessionStorage.setItem("fp_push_nudged_v61", "1");
+        setTimeout(() => {
+          window.openUnifiedNotificationHub?.("activity");
+        }, 1400);
+      }
+    });
+  }
+
+  if (window.fetch && !window.fetch._v61PushMetaHook) {
+    const origFetch = window.fetch.bind(window);
+    window.fetch = async function(input, init) {
+      const res = await origFetch(input, init);
+      const urlStr = typeof input === "string" ? input : ((input && input.url) || "");
+      if (urlStr.includes("script.google.com") && (urlStr.includes("growth_bundle") || urlStr.includes("vs_feed"))) {
+        res.clone().json().then(j => {
+          if (j && j.vapidPublicKey) {
+            window._fpVapidPublicKeyV61 = j.vapidPublicKey;
+            try { localStorage.setItem("fp_vapid_pub_v61", j.vapidPublicKey); } catch (e) {}
+            subscribeDeviceToWebPushIfConfigured();
+          }
+          if (j && Array.isArray(j.regionalAlerts)) {
+            const mySt = ((typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ").toUpperCase();
+            const myDist = (document.getElementById("dist")?.value || "Jaipur").toLowerCase();
+            j.regionalAlerts.forEach(a => {
+              if (!a || !a.id || seenAlertIds[a.id]) return;
+              seenAlertIds[a.id] = 1;
+              try { localStorage.setItem(SEEN_ALERTS_KEY, JSON.stringify(seenAlertIds)); } catch (e) {}
+              const stOk = !a.targetState || a.targetState === "ALL" || a.targetState === mySt;
+              const distOk = !a.targetDistricts || a.targetDistricts.toUpperCase() === "ALL" || a.targetDistricts.toLowerCase().includes(myDist);
+              if (stOk && distOk && a.severity === "critical") {
+                const hi = isHi();
+                dispatchNativeMobileNotification({
+                  category: "agri",
+                  tag: "fp_reg_" + a.id,
+                  title: hi ? (a.titleHi || a.titleEn) : a.titleEn,
+                  body: hi ? (a.msgHi || a.msgEn || "") : (a.msgEn || ""),
+                  data: { url: "./?tab=vad", kind: "regional_alert", ctaTarget: a.ctaTarget || "sheet:weatherSheet" }
+                });
+              }
+            });
+          }
+        }).catch(() => {});
+      }
+      return res;
+    };
+    window.fetch._v61PushMetaHook = true;
+  }
+
+  window.fpMobileAlertsV61 = {
+    requestOptIn: requestMobileAlertsOptIn,
+    notify: dispatchNativeMobileNotification,
+    syncBadge: syncAppIconBadgeCount
+  };
+
+  function bootV61() {
+    hookLiveNotificationStreams();
+    syncAppIconBadgeCount();
+    syncMessengerHeaderPushBtn();
+    if (hasNotifApi() && Notification.permission === "granted") {
+      subscribeDeviceToWebPushIfConfigured();
+    }
+    const notifSheet = document.getElementById("rtNotifSheet");
+    if (notifSheet && typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => {
+        if (notifSheet.classList.contains("open") && !renderingOptInBar) renderOptInBannerInBellSheet();
+        syncAppIconBadgeCount();
+      }).observe(notifSheet, { attributes: true, attributeFilter: ["class"], childList: true });
+    }
+    const phModal = document.getElementById("fpPeerHubModal");
+    if (phModal && typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => {
+        if (phModal.classList.contains("open")) syncMessengerHeaderPushBtn();
+      }).observe(phModal, { attributes: true, attributeFilter: ["class"] });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV61, 260));
+  else setTimeout(bootV61, 260);
 })();

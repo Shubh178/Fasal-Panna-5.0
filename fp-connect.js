@@ -2232,8 +2232,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v64_1")) {
-          sessionStorage.setItem("fp_sw_reloaded_v64_1", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v64_2")) {
+          sessionStorage.setItem("fp_sw_reloaded_v64_2", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -3988,7 +3988,7 @@
     const bIc = (k, s) => (window.FP_UI && window.FP_UI.icon) ? window.FP_UI.icon(k, s || 19) : "";
     const leafSvg = '<svg class="fp-svg-ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.4 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6C9.5 14.5 12 13 13 12"/></svg>';
     nav.innerHTML = `
-      <button type="button" class="fp-bnav-btn on" data-bnav="vad">
+      <button type="button" class="fp-bnav-btn" data-bnav="vad">
         <span class="fp-bnav-ico">${bIc("users", 19)}</span>
         <span class="fp-bnav-lbl" id="fpBnavLblVad">Community</span>
       </button>
@@ -4179,9 +4179,11 @@
       if (vCnt) setTxt("fpBnavCntVad", vCnt);
       if (nCnt) setTxt("fpBnavCntNews", nCnt);
 
+      const mandiOpen = Boolean(document.getElementById("mandiSheet")?.classList.contains("open"));
       document.querySelectorAll("#fpBottomDock [data-bnav]").forEach(b => {
-        b.classList.toggle("on", b.getAttribute("data-bnav") === curV);
+        b.classList.toggle("on", !mandiOpen && b.getAttribute("data-bnav") === curV);
       });
+      document.getElementById("fpBnavMandiBtn")?.classList.toggle("on", mandiOpen);
 
       const dockEl = document.getElementById("fpBottomDock");
       if (dockEl) {
@@ -5081,16 +5083,38 @@
     const me = window.fpVadSambad.getProfile ? window.fpVadSambad.getProfile() : null;
     const allPosts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
     const allPeers = window.fpVadSambad.getPeers ? window.fpVadSambad.getPeers() : [];
+    const liveRealCnt = allPosts.filter(x => x && x.id && !String(x.id).startsWith("vs_seed_")).length;
 
-    /* A. Clean Uncrushed 2-Line Feed Card Author Headers (No Duplicate Header DM Icon!) */
+    /* A. Clean 2-Line Feed Author Headers + Seed Post Governance + Gated Expert Role */
     document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(card => {
+      const pid = card.getAttribute("data-post-id") || "";
+      const post = allPosts.find(x => x && x.id === pid);
+
+      if (pid.startsWith("vs_seed_")) {
+        if (liveRealCnt >= 3) {
+          card.style.display = "none";
+          return;
+        }
+        const authTop = card.querySelector(".vs-author-line, .vs-author-top, .vs-author-name")?.parentElement;
+        if (authTop && !card.querySelector(".fp-sample-tag")) {
+          const sTag = document.createElement("span");
+          sTag.className = "fp-sample-tag";
+          sTag.textContent = hi ? "📌 उदाहरण पोस्ट" : "📌 Sample Post";
+          authTop.appendChild(sTag);
+        }
+      }
+
+      if (post && String(post.role || "").toLowerCase() === "expert" && !post.verified) {
+        card.querySelectorAll(".vs-role-subtle, .vs-role-chip").forEach(rc => {
+          const lbl = hi ? "🌱 कृषि सहयोगी" : "🌱 Agri Contributor";
+          if (rc.textContent !== lbl) rc.textContent = lbl;
+          rc.classList.add("fp-contrib-tag");
+        });
+      }
+
       if (card.getAttribute("data-v37-hdr") === "1") return;
       card.setAttribute("data-v37-hdr", "1");
-
-      const pid = card.getAttribute("data-post-id");
-      const post = allPosts.find(x => x && x.id === pid);
       if (!post) return;
-      const isMe = Boolean(me && post.uid === me.uid);
 
       const subRow = card.querySelector(".vs-author-sub");
       if (subRow) {
@@ -5101,8 +5125,6 @@
           }
         });
       }
-
-      /* v57.0 Superfine Header: Author name stays uncrushed without redundant 'YOU' badge */
     });
 
     /* B. Glass Reel Author Bar with Full Name, Avatar, Role, District & 1-Tap Chat */
@@ -5127,7 +5149,7 @@
             <div class="vr-ac-name">
               <span>${esc(post.authorName || handle)}</span>
               ${post.verified ? '<span class="vs-ver-tick">✓</span>' : ""}
-              <span style="font-size:.62rem;font-weight:800;background:rgba(255,255,255,.16);padding:1px 6px;border-radius:99px">${rm.icon} ${esc(hi ? rm.hi : rm.en)}</span>
+              <span style="font-size:.62rem;font-weight:800;background:rgba(255,255,255,.16);padding:1px 6px;border-radius:99px">${(String(post.role||"").toLowerCase()==="expert"&&!post.verified)?(hi?"🌱 कृषि सहयोगी":"🌱 Agri Contributor"):`${rm.icon} ${esc(hi ? rm.hi : rm.en)}`}</span>
             </div>
             <div class="vr-ac-sub">@${esc(handle)} • 📍 ${esc(city)}</div>
           </div>
@@ -5441,6 +5463,33 @@
   }
 
   function wireSmartSignInFinder() {
+    const posInp = document.getElementById("vsInpPos");
+    if (posInp && !document.getElementById("v642ExpertCredBox")) {
+      const hi = isHi();
+      const cBox = document.createElement("div");
+      cBox.id = "v642ExpertCredBox";
+      cBox.style.cssText = "display:none;margin-top:7px;padding:9px 11px;border-radius:11px;background:#fffbeb;border:1px solid #fcd34d;font-size:.73rem;color:#92400e";
+      cBox.innerHTML = `
+        <div style="font-weight:850;margin-bottom:5px">🔬 ${hi ? "कृषि विशेषज्ञ सत्यापन: डिग्री (BSc/MSc Ag) या KVK/लाइसेंस ID लिखें (एडमिन जांच के बाद विशेषज्ञ बैज मिलेगा)" : "Expert Badge Verification: Enter Degree (BSc/MSc Ag) or KVK/License ID (badge activates after Admin review)"}</div>
+        <input type="text" id="v642ExpertCredInp" placeholder="${hi ? "उदा. BSc Agri (SKNAU) / KVK Scientist" : "e.g. MSc Agronomy / KVK Reg ID"}" style="width:100%;height:34px;border-radius:8px;border:1px solid #f59e0b;padding:0 9px;font-size:.76rem;background:#fff;color:#0f172a">
+      `;
+      posInp.parentElement?.insertAdjacentElement("afterend", cBox);
+      const syncCred = () => {
+        const actBtn = document.querySelector("#vsIdentitySheet [data-rpick].on, #vsIdentitySheet [data-role].on");
+        const rVal = actBtn ? (actBtn.getAttribute("data-rpick") || actBtn.getAttribute("data-role")) : (document.getElementById("vsInpRole")?.value || "");
+        cBox.style.display = String(rVal).toLowerCase() === "expert" ? "block" : "none";
+      };
+      document.getElementById("vsIdentitySheet")?.addEventListener("click", () => setTimeout(syncCred, 20));
+      document.getElementById("vsIdentitySheet")?.addEventListener("change", syncCred);
+      document.getElementById("vsSaveIdBtn")?.addEventListener("click", () => {
+        const cred = (document.getElementById("v642ExpertCredInp")?.value || "").trim();
+        if (cred && posInp && !posInp.value.includes("Cred:")) {
+          posInp.value = `${posInp.value ? posInp.value + " " : ""}[Cred: ${cred}]`.slice(0, 120);
+        }
+      }, true);
+      syncCred();
+    }
+
     const inp = document.getElementById("vsLoginFinderInp");
     if (!inp || inp._v38Wired) return;
     inp._v38Wired = true;
@@ -14697,7 +14746,7 @@ end $$;`;
               ${peer.verified
                 ? '<span class="vs-ver-tick" title="Verified">✓</span>'
                 : (intel.isMe ? `<button type="button" class="vs-earn-ver-chip" id="v50EarnVerBtn">🛡️ ${hi ? "ब्लू ✓ पाएं" : "Get Verified ✓"}</button>` : "")}
-              <span class="vs-role-chip role-${esc(peer.role || "farmer")}">${rm.icon} ${hi ? rm.hi : rm.en}</span>
+              <span class="vs-role-chip role-${esc(peer.role || "farmer")} ${(String(peer.role||"").toLowerCase()==="expert"&&!peer.verified)?"fp-contrib-tag":""}">${(String(peer.role||"").toLowerCase()==="expert"&&!peer.verified)?(hi?"🌱 कृषि सहयोगी (जांच लंबित)":"🌱 Agri Contributor (Verify Pending)"):`${rm.icon} ${hi ? rm.hi : rm.en}`}</span>
             </div>
 
             <div class="v50-meta-line">
@@ -15236,9 +15285,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v64.1",
+    version: "v64.2",
     getReport: () => ({
-      version: "v64.1",
+      version: "v64.2",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15289,7 +15338,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v64.1",
+      version: "v64.2",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -20558,7 +20607,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v64.1 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
+   FASAL PANNA v64.2 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
    BANNER, PROFILE UNBLOCK TOGGLE & ACCIDENTAL-HIDE CONFIRMATION GUARD
    ======================================================================= */
 (function initFasalPannaV641HiddenDataRecoveryAndBlockGuard() {

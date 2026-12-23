@@ -239,21 +239,41 @@ function evaluateWeatherIntelligence(zoneObj, activeCropObj){
 
   if(activeCropObj && activeCropObj.weatherTriggers){
     const tr = activeCropObj.weatherTriggers;
-    const rhHit = cur.rh >= (tr.rhMin - 5) || wxState.days7.some(d => d.wmo === 45 || d.rainProb >= 55);
-    const tHit  = cur.tempC >= (tr.tempMin - 3) && cur.tempC <= (tr.tempMax + 4);
-    if(rhHit && tHit){
-      const cardIdx = (activeCropObj.cards || []).findIndex(c => c.id === tr.alertCardId);
+    const cardIdx = (activeCropObj.cards || []).findIndex(c => c.id === tr.alertCardId);
+    const jumpSlide = cardIdx >= 0 ? cardIdx + 1 : 1;
+    const liveRhHit   = Number(cur.rh) >= Number(tr.rhMin);
+    const liveTempHit = Number(cur.tempC) >= Number(tr.tempMin) && Number(cur.tempC) <= Number(tr.tempMax);
+
+    if(liveRhHit && liveTempHit){
       alerts.push({
         severity: "warn",
-        chipEn: `🍄 ${activeCropObj.name.en.toUpperCase()} BIO-TRIGGER`,
-        chipHi: `🍄 ${activeCropObj.name.hi} मौसम रोग अलर्ट`,
-        titleEn: `${activeCropObj.name.en}: Micro-Climate Favours Outbreak`,
-        titleHi: `${activeCropObj.name.hi}: वर्तमान नमी-तापमान में रोग/कीट जोखिम`,
-        descEn: `${tr.msg.en} (Current: ${cur.tempC}°C, RH ${cur.rh}%). Scout lower canopy & shady borders.`,
-        descHi: `${tr.msg.hi} (वर्तमान: ${cur.tempC}°C, नमी ${cur.rh}%)। खेत के किनारों व निचली पत्तियों की जांच करें।`,
+        chipEn: `🍄 ${activeCropObj.name.en.toUpperCase()} LIVE RISK`,
+        chipHi: `🍄 ${activeCropObj.name.hi} सक्रिय रोग अलर्ट`,
+        titleEn: `${activeCropObj.name.en}: Live Weather Matches Outbreak Threshold`,
+        titleHi: `${activeCropObj.name.hi}: वर्तमान नमी-तापमान रोग सीमा के अनुकूल`,
+        descEn: `${tr.msg.en} (Live: ${cur.tempC}°C, RH ${cur.rh}% — threshold: ${tr.tempMin}–${tr.tempMax}°C & ≥${tr.rhMin}% RH).`,
+        descHi: `${tr.msg.hi} (वर्तमान: ${cur.tempC}°C, नमी ${cur.rh}% — सीमा: ${tr.tempMin}–${tr.tempMax}°C व ≥${tr.rhMin}% नमी)।`,
         jumpCropId: activeCropObj.id,
-        jumpSlideIdx: cardIdx >= 0 ? cardIdx + 1 : 1
+        jumpSlideIdx: jumpSlide
       });
+    } else {
+      const fcDay = (wxState.days7 || []).slice(1).find(d =>
+        (d.wmo === 45 || d.wmo === 48 || (d.rainProb >= 65 && d.rainMm >= 2.5)) &&
+        d.maxC >= tr.tempMin && d.minC <= tr.tempMax
+      );
+      if(fcDay){
+        alerts.push({
+          severity: "normal",
+          chipEn: `🔭 7-DAY WATCH (${fcDay.dayEn.toUpperCase()})`,
+          chipHi: `🔭 आगामी निगरानी (${fcDay.dayHi})`,
+          titleEn: `${activeCropObj.name.en}: No Active Trigger Today — Watch ${fcDay.dayEn}`,
+          titleHi: `${activeCropObj.name.hi}: आज जोखिम नहीं — ${fcDay.dayHi} को निगरानी रखें`,
+          descEn: `Live air (${cur.tempC}°C, ${cur.rh}% RH) is below the ≥${tr.rhMin}% RH trigger, but ${fcDay.dayEn} forecasts fog/rain (${fcDay.rainProb}%). Scout after moisture clears.`,
+          descHi: `अभी नमी (${cur.rh}%) रोग सीमा (${tr.rhMin}%) से कम है, पर ${fcDay.dayHi} को कोहरा/बारिश (${fcDay.rainProb}%) संभावित है।`,
+          jumpCropId: activeCropObj.id,
+          jumpSlideIdx: jumpSlide
+        });
+      }
     }
   }
 
@@ -997,11 +1017,147 @@ function openShareFor(bmKey){
   openSheet("shareSheet");
 }
 
-function openCropProfileShare(){
+let _activeSpeechKey = "";
+function stopCropVoice(){
+  _activeSpeechKey = "";
+  try { if("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch(e){}
+  document.querySelectorAll(".fp-voice-pill.on").forEach(b => {
+    b.classList.remove("on");
+    b.textContent = lang === "hi" ? "🔊 सुनें" : "🔊 Listen";
+  });
+}
+function speakCropVoice(key, txt, btn){
+  if(!("speechSynthesis" in window)){ showToast(lang==="hi"?"वॉइस सपोर्ट उपलब्ध नहीं है":"Voice unavailable on this browser"); return; }
+  if(_activeSpeechKey === key){ stopCropVoice(); return; }
+  stopCropVoice();
+  const u = new SpeechSynthesisUtterance(txt);
+  u.lang = lang === "hi" ? "hi-IN" : "en-IN";
+  u.rate = lang === "hi" ? 0.96 : 1.0;
+  _activeSpeechKey = key;
+  if(btn){ btn.classList.add("on"); btn.textContent = lang === "hi" ? "⏹ रोकें" : "⏹ Stop"; }
+  u.onend = stopCropVoice; u.onerror = stopCropVoice;
+  window.speechSynthesis.speak(u);
+}
+function speakSlideByIndex(sIdx, btn){
+  const slide = document.querySelectorAll("#slidesHost .slide")[sIdx];
+  if(!slide) return;
+  const head = slide.querySelector(".headline")?.textContent || "";
+  const body = Array.from(slide.querySelectorAll(".insight-txt")).map(x => x.textContent).join(". ");
+  const dose = slide.querySelector(".mol-title")?.textContent || "";
+  speakCropVoice(`slide_${cropId}_${sIdx}`, `${head}. ${body}. ${dose}`, btn);
+}
+
+function openCropShareSheetDirect(){
   if(viewMode === "saved") viewMode = "crop";
   shareMode = "crop";
   refreshShareSheetUI();
   openSheet("shareSheet");
+}
+
+function openCropProfileShare(){
+  openSheet("fullCropGuideSheet");
+}
+
+function renderFullCropGuideSheet(){
+  const hi = lang === "hi";
+  const activeCId = getActiveShareCropId();
+  const c = CROPS.find(x => x.id === activeCId) || CROPS[0];
+  const dist = DISTRICTS.find(d => d.en === document.getElementById("dist")?.value) || DISTRICTS[0];
+  const rawArea = parseFloat(document.getElementById("area")?.value) || 1;
+  const unitSel = document.getElementById("unit")?.selectedOptions?.[0];
+  const a = rawArea * (parseFloat(unitSel?.value) || 1);
+  const unitLabel = unitSel?.getAttribute(hi ? "data-hi" : "data-en") || (hi ? "एकड़" : "Acre");
+  const tankL = parseFloat(document.getElementById("tank")?.value) || 15;
+  const seedDisp = formatSeedDisp(c.info.seed, a, c.info.seedUnit);
+  const qM = getDistrictMandiQuote(dist.en, c.id);
+  const tip = resolveCropSafeZoneTip(c, ZONES[dist.z], dist);
+
+  const titleEl = document.getElementById("fgSheetTitle");
+  if(titleEl){
+    titleEl.textContent = hi
+      ? `${c.icon} संपूर्ण ${c.name.hi} गाइड (${rawArea} ${unitLabel})`
+      : `${c.icon} Complete ${c.name.en} Guide (${rawArea} ${unitLabel})`;
+  }
+  const lBtn = document.getElementById("fgListenBtn");
+  if(lBtn){
+    lBtn.textContent = hi ? "🔊 सुनें" : "🔊 Listen";
+    lBtn.classList.remove("on");
+    lBtn.onclick = () => speakCropVoice("fg_" + c.id, `${c.name[lang]}. ${tip}. ${(c.cards||[]).map(s=>s.t[lang]).join(", ")}`, lBtn);
+  }
+  const waBtn = document.getElementById("fgWaBtn");
+  if(waBtn){
+    waBtn.onclick = () => {
+      const p = buildWholeCropPayload(c.id);
+      window.open(`https://wa.me/?text=${encodeURIComponent(p.text + "\n🔗 " + p.url)}`, "_blank", "noopener");
+    };
+  }
+
+  const bodyEl = document.getElementById("fgSheetBody");
+  if(!bodyEl) return;
+  bodyEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 11px;background:linear-gradient(135deg,#064e3b,#047857);color:#fff;border-radius:12px;margin-bottom:10px;font-size:.77rem">
+      <span>📍 <b>${hi?dist.hi:dist.en}, ${stateCode}</b> • ${c.season[lang]} (${c.info.win})</span>
+      <span>📊 ${formatInr(qM.modal)}/Q ${qM.msp ? `(MSP ₹${qM.msp})` : ""}</span>
+    </div>
+    <div class="fp-guide-sec">
+      <h4>🌱 ${hi?"1. उन्नत किस्में, बीज दर एवं उपचार":"1. Varieties, Seed Rate & Treatment"}</h4>
+      <div style="font-size:.82rem;line-height:1.45">
+        <div><b>${hi?"किस्में:":"Varieties:"}</b> ${c.info.var}</div>
+        <div style="margin-top:4px"><b>${hi?"कुल बीज:":"Seed:"}</b> ${seedDisp} | <b>${hi?"दूरी:":"Spacing:"}</b> ${c.info.spc} | <b>${hi?"उपज:":"Yield:"}</b> ${c.info.yld[lang]}</div>
+        <div style="margin-top:4px"><b>${hi?"बीज उपचार:":"Seed Coat:"}</b> ${formatChemDualScript(c.info.treat[lang])}</div>
+        <div style="margin-top:6px;padding:6px 8px;background:#ecfdf5;border-radius:8px;color:#065f46;font-weight:700">💡 ${tip}</div>
+      </div>
+    </div>
+    <div class="fp-guide-sec">
+      <h4>🧪 ${hi?`2. खाद एवं उर्वरक (${rawArea} ${unitLabel})`:`2. Fertiliser Schedule (${rawArea} ${unitLabel})`}</h4>
+      ${(c.ferts||[]).map(f => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #cbd5e1;font-size:.81rem"><span><b>${f.n[lang]}</b> <small>• ${f.w[lang]}</small></span><b style="color:#065f46">${(f.kg*a).toFixed(0)} kg (${(f.kg*a/f.bag).toFixed(1)} ${hi?"बोरी":"bag"})</b></div>`).join("")}
+    </div>
+    <div class="fp-guide-sec" style="margin-bottom:2px">
+      <h4>🛡️ ${hi?`3. कीट व रोग सुरक्षा (${(c.cards||[]).length})`:`3. Stage-Wise Crop Protection (${(c.cards||[]).length})`}</h4>
+      ${(c.cards||[]).map((s, i) => {
+        const m = s.meds[medChoice[s.id]||0] || s.meds[0];
+        const tot = (m.acre * a).toFixed(m.acre < 1 ? 2 : 0);
+        const pump = m.water ? `${Math.max(1, Math.round((m.acre * tankL) / m.water))} ${m.unit} / ${tankL}L` : (hi?"मिट्टी में":"Soil mix");
+        return `<div class="fp-pest-item ${s.kind}">
+          <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px"><strong style="font-size:.86rem">${i+1}. ${s.kind==="pest"?"🐛":"🍄"} ${s.t[lang]}</strong><span style="font-size:.66rem;font-weight:800;background:#f1f5f9;padding:2px 7px;border-radius:99px">${s.stg} • PHI ${s.phi}</span></div>
+          <div style="font-size:.79rem;margin-bottom:3px"><b>${hi?"पहचान:":"Symptom:"}</b> ${s.sym[lang]}</div>
+          <div style="font-size:.79rem;color:#166534;margin-bottom:5px"><b>IPM:</b> ${s.ipm[lang]}</div>
+          <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:6px 8px;font-size:.79rem">
+            <div style="font-weight:850;color:#064e3b">💊 ${formatChemDualScript(m.tech)} <small>[${m.grp}]</small></div>
+            <div style="color:#1e3a8a;font-size:.74rem;margin:2px 0">${hi?"ब्रांड:":"Brands:"} ${(m.brands||[]).join(" • ")}</div>
+            <div style="font-weight:850;color:#14532d">🪣 ${pump} &nbsp;|&nbsp; 📐 ${hi?"कुल:":"Total:"} ${tot} ${m.unit}</div>
+          </div>
+        </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function renderVisualCropGrid(){
+  const hi = lang === "hi";
+  const dist = DISTRICTS.find(d => d.en === document.getElementById("dist")?.value) || DISTRICTS[0];
+  const z = ZONES[dist.z] || Object.values(ZONES)[0];
+  const qStr = (document.getElementById("cgSearchInput")?.value || "").trim().toLowerCase();
+  const titleEl = document.getElementById("cgSheetTitle");
+  if(titleEl) titleEl.textContent = hi ? "🌾 अपनी फ़सल चुनें (सभी 40 फ़सलें)" : "🌾 Choose Your Crop (All 40 Crops)";
+  const inp = document.getElementById("cgSearchInput");
+  if(inp) inp.placeholder = hi ? "फसल खोजें (मसूर, गेहूं, सरसों, जीरा, टमाटर)..." : "Search any of 40 crops (Masoor, Wheat, Mustard)...";
+
+  const catsEl = document.getElementById("cgCatChips");
+  if(catsEl){
+    catsEl.innerHTML = getActiveCropCategories().map(cat =>
+      `<button type="button" class="cat-chip-opt ${cat.id===cropCategory?'on':''}" onclick="cropCategory='${cat.id}';renderVisualCropGrid();renderAll()">${hi?cat.hi:cat.en}</button>`
+    ).join("");
+  }
+  const pool = qStr ? rankCropsForLocation(z) : getFilteredRankedCrops(z);
+  const list = pool.filter(cr => !qStr || `${cr.id} ${cr.name.en} ${cr.name.hi} ${cr.category}`.toLowerCase().includes(qStr));
+  const host = document.getElementById("cgGridHost");
+  if(host){
+    host.innerHTML = list.map(cr => {
+      const q = getDistrictMandiQuote(dist.en, cr.id);
+      const nm = String(cr.name[lang] || "").replace(/\s*\([^\x29]*\)/g, "").trim();
+      return `<button type="button" class="fp-ctile ${cr.id===cropId?'on':''}" onclick="closeSheets();selectCrop('${cr.id}')"><span class="ci">${cr.icon}</span><strong>${nm}</strong><small>${formatInr(q.modal)}/Q</small></button>`;
+    }).join("") || `<div style="grid-column:1/-1;padding:18px;text-align:center;color:var(--mut);font-size:.82rem">${hi?"कोई फ़सल नहीं मिली":"No matching crop found"}</div>`;
+  }
 }
 
 function openAppShare(){
@@ -1461,7 +1617,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-23-v64.1";
+const ASSET_VERSION = "2026-12-23-v64.2";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -2165,10 +2321,23 @@ function formatLiveIstStamp() {
 }
 let mandiSyncStamp = formatLiveIstStamp();
 
+const CALIBRATED_MANDI_REF = {
+  wheat:     { modal: 2585, min: 2440, max: 2720, delta: 25,  msp: 2425, mspSeason: "RMS MSP Ref" },
+  paddy:     { modal: 2390, min: 2280, max: 2640, delta: 20,  msp: 2369, mspSeason: "KMS Common" },
+  maize:     { modal: 2340, min: 2180, max: 2510, delta: 18,  msp: 2225, mspSeason: "KMS MSP Ref" },
+  bajra:     { modal: 2640, min: 2420, max: 2810, delta: 15,  msp: 2625, mspSeason: "KMS MSP Ref" },
+  mustard:   { modal: 6180, min: 5850, max: 6490, delta: 45,  msp: 5950, mspSeason: "RMS MSP Ref" },
+  soybean:   { modal: 4860, min: 4550, max: 5120, delta: 30,  msp: 4892, mspSeason: "KMS MSP Ref" },
+  groundnut: { modal: 6680, min: 6250, max: 7140, delta: 55,  msp: 6783, mspSeason: "KMS MSP Ref" },
+  gram:      { modal: 5840, min: 5540, max: 6120, delta: 40,  msp: 5650, mspSeason: "RMS MSP Ref" },
+  masoor:    { modal: 6520, min: 6200, max: 6850, delta: 35,  msp: 6700, mspSeason: "RMS MSP Ref" },
+  guar:      { modal: 5390, min: 5120, max: 5660, delta: -25, msp: 0,    mspSeason: "NCDEX / Spot Ref" }
+};
+
 function getCropMandiBase(cId){
   const cObj = CROPS.find(x => x.id === cId) || CROP_CATALOG.find(x => x.id === cId);
-  if(cObj && cObj.mandi) return cObj.mandi;
-  return { modal: 4500, min: 4200, max: 4850, delta: 30, msp: 0, mspSeason: "Spot Ref", yldRange: [8, 14], comm: cId };
+  const rawM = (cObj && cObj.mandi) ? cObj.mandi : { modal: 4500, min: 4200, max: 4850, delta: 30, msp: 0, mspSeason: "Spot Ref", yldRange: [8, 14], comm: cId };
+  return CALIBRATED_MANDI_REF[cId] ? { ...rawM, ...CALIBRATED_MANDI_REF[cId] } : rawM;
 }
 
 function getDistrictMandiQuote(distEn, cId){
@@ -2205,12 +2374,14 @@ function formatInr(n){
 function updateMandiHeaderTicker(dist){
   const c = CROPS.find(x => x.id === cropId) || CROPS[0];
   const q = getDistrictMandiQuote(dist.en, c.id);
-  const dShort = lang === "en" ? dist.en : dist.hi;
+  const dShort = lang === "en" ? `${dist.en} APMC` : `${dist.hi} मंडी`;
   const shortCrop = String(c.name[lang] || "").replace(/\s*\([^\x29]*\)/g, "").trim();
+  const dtShort = new Date().toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "2-digit", month: "short" });
+  const srcShort = q.isLiveApi ? "Agmarknet" : (lang === "en" ? "APMC Ref" : "मंडी संदर्भ");
   const tickerEl = document.getElementById("mandiTickerTxt");
   const deltaEl = document.getElementById("mandiTickerDelta");
   if(tickerEl){
-    tickerEl.innerHTML = `<span class="mq-loc-crop">${dShort} • <b>${shortCrop}</b></span><b class="mq-price">${formatInr(q.modal)}/Q</b>`;
+    tickerEl.innerHTML = `<span class="mq-loc-crop">${dShort} • <b>${shortCrop}</b> <small style="opacity:.8">(${dtShort} • ${srcShort})</small></span><b class="mq-price">${formatInr(q.modal)}/Q</b>`;
   }
   if(deltaEl){
     const up = q.delta >= 0;
@@ -2278,6 +2449,7 @@ function renderMandiSheet(){
         </div>
         <div class="mr-sub">${lang==="en"?"Range":"न्यूनतम–अधिकतम"}: ${formatInr(q.min)} – ${formatInr(q.max)}</div>
         ${mspHtml}
+        <div class="fp-mandi-src">📍 ${lang==="en"?q.apmcEn:q.apmcHi} • 📅 ${(mandiSyncStamp||"").split(",")[0]} • ${q.isLiveApi?(lang==="en"?"🟢 Live Agmarknet":"🟢 लाइव एगमार्कनेट"):(lang==="en"?"📊 APMC / MSP Ref":"📊 मंडी / MSP संदर्भ")}</div>
       </div>
       <div class="mr-right">
         <div class="mr-price">${formatInr(q.modal)}<small style="font-size:.65rem;font-weight:700">/Q</small></div>
@@ -2636,18 +2808,19 @@ function makeCardUrl(cId, cardId){
   const base = getCleanBaseOriginPath();
   const distEn = document.getElementById("dist")?.value || "Jaipur";
   const partner = getActivePartner(distEn);
-  let qStr = "";
+  const qp = new URLSearchParams();
+  qp.set("s", stateCode);
+  qp.set("c", cId);
   if(partner && partner.fromUrl && partner.shop){
-    const qp = new URLSearchParams();
     qp.set("shop", partner.shop);
     if(partner.phone) qp.set("phone", partner.phone);
     if(partner.loc) qp.set("loc", partner.loc);
-    qStr = "?" + qp.toString();
   }
-  return `${base}${qStr}#state=${encodeURIComponent(stateCode)}&crop=${encodeURIComponent(cId)}&card=${encodeURIComponent(cardId)}`;
+  return `${base}?${qp.toString()}#state=${encodeURIComponent(stateCode)}&crop=${encodeURIComponent(cId)}&card=${encodeURIComponent(cardId || "blueprint")}`;
 }
 
 function syncUrlHashQuietly(){
+  if(window._fpBootRoutingBusy) return;
   if(document.body.getAttribute("data-vertical") !== "crop" || document.getElementById("fpTabNewsBtn")?.classList.contains("on") || document.getElementById("fpTabVadBtn")?.classList.contains("on")) return;
   const item = currentDeckKeys[curSlide];
   if(!item) return;
@@ -2663,18 +2836,21 @@ function syncUrlHashQuietly(){
   updatePartnerBanner(distEn, title);
 }
 
-async function applyHashRouteAsync(){
-  const h = (window.location.hash || "").replace(/^#/, "");
-  if(!h) return false;
-  const params = new URLSearchParams(h);
-  const sheetParam = (params.get("sheet") || "").toLowerCase();
+async function applyHashRouteAsync(useBootSnapshot = false){
+  const rawH = ((useBootSnapshot && window._fpEntryHash) ? window._fpEntryHash : (window.location.hash || "")).replace(/^#/, "");
+  const rawS = (useBootSnapshot && window._fpEntrySearch) ? window._fpEntrySearch : (window.location.search || "");
+  if(!rawH && !rawS) return false;
+  const hp = new URLSearchParams(rawH);
+  const sp = new URLSearchParams(rawS);
+  const sheetParam = (hp.get("sheet") || sp.get("sheet") || "").toLowerCase();
   if(sheetParam === "mandi") setTimeout(() => openSheet("mandiSheet"), 120);
   else if(sheetParam === "weather") setTimeout(() => openSheet("weatherSheet"), 120);
   else if(sheetParam === "search") setTimeout(() => openSheet("searchSheet"), 120);
   else if(sheetParam === "geo") setTimeout(() => openSheet("geoSheet"), 120);
-  const stParam = (params.get("state") || "").toUpperCase();
-  const cParam = params.get("crop");
-  const kParam = params.get("card");
+
+  const stParam = (hp.get("state") || sp.get("state") || sp.get("s") || "").toUpperCase();
+  const cParam  = (hp.get("crop")  || sp.get("crop")  || sp.get("c") || "").toLowerCase();
+  const kParam  = (hp.get("card")  || sp.get("card")  || "");
 
   if(stParam && STATE_REGISTRY.some(s => s.code === stParam) && stParam !== stateCode){
     await activateStateAndDistrict(stParam, "", true);
@@ -2694,6 +2870,7 @@ async function applyHashRouteAsync(){
     const cIdx = foundCrop.cards.findIndex(s => s.id === kParam);
     curSlide = cIdx >= 0 ? cIdx + 1 : 0;
   }
+  savePrefs();
   return true;
 }
 
@@ -2942,6 +3119,14 @@ function syncChromeLanguage(){
   
   const gm = document.getElementById("lblGpsDetectMini"); if(gm) gm.textContent = lang==="en" ? "Auto-Detect GPS" : "GPS से पहचानें";
   document.getElementById("shBmTitle").textContent = lang==="en" ? "🔖 Saved Fasal Panna Pages" : "🔖 सेव किए गए फ़सल पन्ने";
+  const sHdr = document.querySelector("#searchSheet .sheet-hdr h3");
+  if(sHdr) sHdr.textContent = lang==="en" ? "🔍 All Crops, Brands, Pests & Diseases" : "🔍 सभी 40 फ़सलें, किस्में, कीट व दवा खोजें";
+  const qInp = document.getElementById("qInput");
+  if(qInp) qInp.placeholder = lang==="en" ? "Search @username, 40 crops, hybrids, molecules..." : "@username, फसल, किस्म या दवा ब्रांड खोजें...";
+  const fbHdr = document.querySelector("#feedbackSheet .sheet-hdr h3");
+  if(fbHdr) fbHdr.textContent = lang==="en" ? "💬 Ask Crop Query / Request a Crop" : "💬 फ़सल सवाल पूछें / नई फ़सल जोड़ें";
+  const dlHdr = document.querySelector("#dealerSheet .sheet-hdr h3");
+  if(dlHdr) dlHdr.textContent = lang==="en" ? "🏪 Counter Co-Branding Link Builder" : "🏪 कृषि केंद्र सह-ब्रांडेड लिंक बनाएं";
   populateStateSelectors();
   populateStateBeltsAndUnits();
   updateBookmarkBadge();
@@ -2983,11 +3168,20 @@ function openSheet(id){
     renderMandiSheet();
   } else if(id==="weatherSheet"){
     renderWeatherSheet();
+  } else if(id==="fullCropGuideSheet"){
+    renderFullCropGuideSheet();
+  } else if(id==="cropGridSheet"){
+    const cgInp = document.getElementById("cgSearchInput");
+    if(cgInp) cgInp.value = "";
+    renderVisualCropGrid();
   }
+  if (typeof window._fpSyncPivotUINow === "function") window._fpSyncPivotUINow();
   if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(20);
 }
 function closeSheets(){
+  stopCropVoice();
   document.querySelectorAll(".sheet-backdrop").forEach(s => s.classList.remove("open"));
+  if (typeof window._fpSyncPivotUINow === "function") window._fpSyncPivotUINow();
 }
 
 function openModal(src, cap){
@@ -3363,29 +3557,88 @@ function partnerFooterLine(distEn){
   return geoLine + pLine;
 }
 
-function resolveCropSafeZoneTip(c, zoneObj, distObj){
-  if(!zoneObj) return "";
-  if(zoneObj.cropTips && zoneObj.cropTips[c.id] && zoneObj.cropTips[c.id][lang]){
-    return zoneObj.cropTips[c.id][lang];
-  }
-  const rawTip = (zoneObj.tip && zoneObj.tip[lang]) ? String(zoneObj.tip[lang]) : "";
-  const enTip  = (zoneObj.tip && zoneObj.tip.en) ? String(zoneObj.tip.en).toLowerCase() : "";
-  const OTHER_CROP_RE = {
-    banana: /\b(banana|nendran|grand naine|bunch spray|केला)\b/i,
-    wheat: /\b(wheat|cri irrigation|yellow rust|गेहूं)\b/i,
-    mustard: /\b(mustard|sarson|सरसों)\b/i,
-    cotton: /\b(cotton|narma|pink bollworm|कपास)\b/i,
-    paddy: /\b(paddy|rice|transplanting|धान)\b/i,
-    groundnut: /\b(groundnut|tikka|white grub|मूंगफली)\b/i
-  };
-  const mentionsUnrelatedCrop = Object.keys(OTHER_CROP_RE).some(otherId =>
-    otherId !== c.id && OTHER_CROP_RE[otherId].test(enTip + " " + rawTip)
-  );
-  if(!mentionsUnrelatedCrop && rawTip) return rawTip;
+const CROP_TIPS_40 = {
+  wheat:{en:"Give 1st CRI irrigation at 20–25 DAS with split Urea + Zinc; scout shady borders for Yellow Rust in Jan fog.",hi:"गेहूं में 20–25 दिन (CRI अवस्था) पर पहली सिंचाई व यूरिया+जिंक दें; जनवरी कोहरे में पीला रतुआ जांचें।"},
+  paddy:{en:"Keep 2–3 cm shallow water till tillering; drain plot 3–4 days if BPH hoppers appear at stem base.",hi:"कल्ले फूटते समय 2–3 सेमी पानी रखें; तने के पास भूरा फुदका दिखने पर 3–4 दिन पानी सुखाएं।"},
+  maize:{en:"Keep plots weed-free till 35 DAS with ridge drainage; inspect inner whorls early for Fall Armyworm frass.",hi:"मक्का में 35 दिन तक खरपतवार नियंत्रण व जल-निकासी रखें; पोंगे में फॉल आर्मीवर्म की निगरानी करें।"},
+  bajra:{en:"Sow downy-mildew-tolerant hybrids, thin plants to 12–15 cm at 20 DAS, and conserve moisture by hoeing.",hi:"बाजरे में जोगिया-रोधी संकर बीज बोएं व 20 दिन पर पौधों की दूरी 12–15 सेमी रखें।"},
+  jowar:{en:"Sow promptly with monsoon onset to escape Shoot Fly and prevent seedling waterlogging.",hi:"तना मक्खी से बचाव हेतु मानसून शुरू होते ही ज्वार बोएं व जलभराव न होने दें।"},
+  barley:{en:"Barley suits saline water better than wheat; avoid excess urea to prevent lodging.",hi:"जौ लवणीय पानी सहन कर लेता है; फसल गिरने से बचाने हेतु यूरिया संतुलित रखें।"},
+  mustard:{en:"Use SSP/Sulphur for oil %, thin to 15 cm at 25 DAS, and spray for Aphids after 3:30 PM to save bees.",hi:"तेल % हेतु SSP/सल्फर दें, 25 दिन पर छंटाई करें व माहू स्प्रे शाम 3:30 बजे बाद करें।"},
+  soybean:{en:"Sow on Broad-Bed Furrows (BBF) for monsoon drainage and inoculate seed with Rhizobium + PSB.",hi:"सोयाबीन BBF विधि से बोएं ताकि जल-निकासी रहे तथा बीज में राइजोबियम+PSB टीका लगाएं।"},
+  groundnut:{en:"Apply Gypsum (200 kg/ac) at pegging (40–45 DAS) and treat seed against White Grub & collar rot.",hi:"मूंगफली में सुइयां बनते समय (40–45 दिन) 200 किग्रा/एकड़ जिप्सम दें व सफेद लट बीज उपचार करें।"},
+  sesame:{en:"Sesame fails in standing water—keep drains open and rogue out bushy phyllody plants early.",hi:"तिल जलभराव सहन नहीं करता—तुरंत जल-निकासी रखें व फिलोडी ग्रस्त पौधे उखाड़ें।"},
+  castor:{en:"Keep root zone well-drained and scout foliage for semilooper and capsule borer.",hi:"अरंडी में जड़ क्षेत्र में पानी न रुकने दें तथा सेमीलूपर व कैप्सूल बोरर की निगरानी रखें।"},
+  sunflower:{en:"Spray 0.2% Borax at ray-floret stage for head filling and avoid daytime insecticide sprays during bloom.",hi:"सूरजमुखी में पूरे दाने भरने हेतु कली अवस्था पर 0.2% बोरेक्स स्प्रे करें व दोपहर में कीटनाशक न छिड़कें।"},
+  gram:{en:"Nip top shoots at 35–40 DAS, avoid irrigation at peak bloom, and install 5 Pod Borer traps/ac.",hi:"चने में 35–40 दिन पर कोंपल खोंटें, फूल अवस्था में सिंचाई न करें व फली छेदक ट्रैप लगाएं।"},
+  tur:{en:"Sow on raised ridges against Phytophthora wilt and protect 50% flowering stage from Pod Borer.",hi:"अरहर को उठी मेड़ों पर बोएं ताकि उकठा न लगे व 50% फूल आने पर फली छेदक से बचाव करें।"},
+  moong:{en:"Install yellow sticky traps early against Whitefly (YMV vector) and keep first 30 days weed-free.",hi:"मूंग में पीला मोज़ेक रोकने हेतु सफेद मक्खी के पीले चिपचिपे ट्रैप लगाएं।"},
+  urad:{en:"Choose YMV-tolerant varieties, coat seed with fungicide + Rhizobium, and drain excess monsoon rain.",hi:"उड़द में पीला मोज़ेक प्रतिरोधी किस्म चुनें, राइजोबियम बीज उपचार करें व जल-निकासी रखें।"},
+  masoor:{en:"Avoid heavy flooding in Masoor (triggers wilt); inoculate seed with Rhizobium+PSB and spray 2% DAP at pod set.",hi:"मसूर में भारी सिंचाई न करें (उकठा का खतरा); राइजोबियम+PSB बीज उपचार व फली बनते समय 2% DAP स्प्रे करें।"},
+  guar:{en:"Avoid excess urea in Guar; foliar 1% 13:0:45 at branching & pod set mitigates dry-spell stress.",hi:"ग्वार में अधिक यूरिया न दें; शाखा व फली बनते समय 1% 13:0:45 का स्प्रे सूखा तनाव घटाता है।"},
+  cotton:{en:"Install Pink Bollworm traps at 45 DAS and avoid synthetic pyrethroids before October.",hi:"कपास में 45 दिन पर गुलाबी सुंडी फेरोमोन ट्रैप लगाएं व अक्टूबर से पूर्व पाइरेथ्रॉइड न छिड़कें।"},
+  sugarcane:{en:"Treat 2-bud setts before planting, earth-up at 90–120 DAP, and use Trichogramma cards against borers.",hi:"गन्ने में दो-आंख के टुकड़े उपचारित कर लगाएं, 90–120 दिन पर मिट्टी चढ़ाएं व ट्राइकोग्रामा कार्ड लगाएं।"},
+  tomato:{en:"Transplant on raised mulch beds, stake at 25 DAT, use Tuta traps, and spray Calcium-Boron at fruiting.",hi:"टमाटर उठी मेड़ पर लगाएं, सहारा दें, टूटा ट्रैप लगाएं व फल फटने से बचाव हेतु कैल्शियम-बोरॉन दें।"},
+  onion:{en:"Use Sulphur nutrition for bulb pungency, avoid waterlogging, and direct Thrips spray with sticker into leaf axils.",hi:"प्याज में सल्फर युक्त खाद दें, जलभराव न होने दें व थ्रिप्स स्प्रे स्टीकर सहित गाभे में करें।"},
+  potato:{en:"Complete earthing-up by 25–30 DAS to prevent green tubers and spray preventively before foggy Late Blight spells.",hi:"आलू में 25–30 दिन पर मिट्टी चढ़ाएं व कोहरे से पहले पछेती झुलसा निवारक स्प्रे करें।"},
+  chilli:{en:"Use 15 blue/yellow sticky traps/ac against Thrips-Mite leaf curl (Murda) and avoid excess nitrogen.",hi:"मिर्च में मुरड़िया (थ्रिप्स व माइट) नियंत्रण हेतु नीले/पीले चिपचिपे ट्रैप लगाएं व यूरिया सीमित रखें।"},
+  brinjal:{en:"Clip and bury drooping borer shoots twice weekly and maintain 10 Lucilure pheromone traps/ac.",hi:"बैंगन में मुरझाई तना-फल छेदक टहनियां तोड़कर दबाएं व 10 ल्यूसिल्योर ट्रैप/एकड़ लगाएं।"},
+  okra:{en:"Pick pods every 2–3 days, use YVMV-tolerant hybrids, and strictly observe short-PHI molecules during harvest.",hi:"भिंडी में हर 2–3 दिन तुड़ाई करें, YVMV-रोधी संकर चुनें व कम PHI वाली सुरक्षित दवा ही लें।"},
+  cauliflower:{en:"Apply Boron + Molybdenum against hollow-stem/whiptail and scout leaf undersides for Diamondback Moth.",hi:"गोभी में बोरॉन व मॉलिब्डेनम दें तथा निचली पत्तियों पर डायमंडबैक मोथ इल्ली जांचें।"},
+  pea:{en:"Avoid deep sowing and heavy early irrigation (prevents root rot); watch lower leaves for Powdery Mildew.",hi:"मटर में शुरुआती भारी सिंचाई से बचें तथा फली बनते समय छाछ्या रोग की निगरानी रखें।"},
+  cucurbits:{en:"Train vines on machan/trellis, hang Cue-Lure Fruit Fly traps at bloom, and spray in evening hours.",hi:"लौकी-करेला मचान पर चढ़ाएं, फल मक्खी क्यू-ल्योर ट्रैप लगाएं व शाम को ही स्प्रे करें।"},
+  melon:{en:"Silver-black mulch reduces Thrips/virus; regulate water before harvest to boost fruit sweetness (TSS).",hi:"तरबूज-खरबूज में सिल्वर-ब्लैक मल्च लगाएं व पकते समय मिठास बढ़ाने हेतु पानी नियंत्रित रखें।"},
+  jeera:{en:"Give only light irrigations in Jeera—avoid watering in cloudy/foggy spells (blight risk) and stop once seeds fill.",hi:"जीरे में हल्की सिंचाई करें—बादल/कोहरे में पानी न दें (झुलसा खतरा) व दाना भरने पर सिंचाई रोकें।"},
+  coriander:{en:"Split seeds gently before seed treatment, irrigate lightly against frost, and monitor Powdery Mildew.",hi:"धनिया बोने से पूर्व दाने को हल्का रगड़कर दो भाग करें तथा पाले व छाछ्या से बचाव रखें।"},
+  garlic:{en:"Plant bold outer cloves (>8 mm), supply Sulphur + Potash for tight bulbs, and scout Thrips in Feb.",hi:"लहसुन में बाहरी मोटी कलियां बोएं, ठोस गांठ हेतु सल्फर-पोटाश दें व थ्रिप्स जांचें।"},
+  turmeric:{en:"Plant Trichoderma-treated rhizomes on raised beds; zero waterlogging is vital against Rhizome Rot.",hi:"हल्दी को ट्राइकोडर्मा उपचारित कर उठी मेड़ पर लगाएं; कंद सड़न रोकने हेतु जल-निकासी अनिवार्य है।"},
+  methi:{en:"Treat seed with Rhizobium, avoid dense sowing, and watch lower leaves for Powdery Mildew & Aphids.",hi:"मेथी बीज राइजोबियम से उपचारित करें, घनी बुवाई से बचें व छाछ्या-माहू की निगरानी रखें।"},
+  isabgol:{en:"Sow shallow (<1.5 cm), give 3–4 light irrigations, and harvest strictly in dry sunny weather after dew clears.",hi:"ईसबगोल उथला (1–1.5 सेमी) बोएं, 3–4 हल्की सिंचाई दें व ओस सूखने पर धूप में ही कटाई करें।"},
+  pomegranate:{en:"Sanitise pruning shears between trees with Hypochlorite and maintain clean orchard floor against oily spot.",hi:"अनार में कटाई कैंची को हर पौधे के बाद कीटाणुरहित करें व तेलिया दाग से बचाव रखें।"},
+  kinnow:{en:"Apply Bordeaux paste on trunks twice yearly against gummosis and control Citrus Psylla on new flush.",hi:"किन्नू-संतरा के तने पर वर्ष में दो बार बोर्डो पेस्ट लगाएं व नई फूटान पर सिल्ला नियंत्रण करें।"},
+  mango:{en:"Band tree trunks in Dec against Mealybug and protect panicles from Mango Hopper & Powdery Mildew.",hi:"आम के तने पर दिसंबर में मिलीबग पट्टी बांधें तथा बौर पर भुनगा व दहिया रोग से सुरक्षा करें।"},
+  banana:{en:"Plant virus-free G-9 tissue-culture suckers, desucker monthly, prop bunches, and split Potash doses.",hi:"केले में प्रमाणित टिश्यू-कल्चर पौध लगाएं, मासिक अनावश्यक सकर हटाएं व पोटाश नियमित दें।"}
+};
 
+const CHEM_HI_DICT = [
+  ["Chlorantraniliprole","क्लोरैन्ट्रानिलिप्रोल"],["Cyantraniliprole","सायनट्रानिलिप्रोल"],["Emamectin Benzoate","इमामेक्टिन बेंजोएट"],
+  ["Cartap Hydrochloride","कार्टाप हाइड्रोक्लोराइड"],["Thiophanate Methyl","थायोफैनेट मिथाइल"],["Copper Oxychloride","कॉपर ऑक्सीक्लोराइड"],
+  ["Copper Hydroxide","कॉपर हाइड्रॉक्साइड"],["Lambda-Cyhalothrin","लैम्ब्डा-साइहैलोथ्रिन"],["Lambda Cyhalothrin","लैम्ब्डा-साइहैलोथ्रिन"],
+  ["Thiamethoxam","थायोमेथोक्साम"],["Imidacloprid","इमिडाक्लोप्रिड"],["Acetamiprid","एसिटामिप्रिड"],["Dinotefuran","डाइनोटेफ्यूरान"],
+  ["Flonicamid","फ्लोनिकामिड"],["Diafenthiuron","डायफेन्थियुरोन"],["Pymetrozine","पाइमेट्रोज़िन"],["Buprofezin","बुप्रोफेज़िन"],
+  ["Spiromesifen","स्पाइरोमेसिफेन"],["Spirotetramat","स्पाइरोटेट्रामैट"],["Azoxystrobin","एज़ोक्सीस्ट्रोबिन"],["Pyraclostrobin","पायराक्लोस्ट्रोबिन"],
+  ["Trifloxystrobin","ट्राइफ्लॉक्सीस्ट्रोबिन"],["Picoxystrobin","पिकोक्सीस्ट्रोबिन"],["Tebuconazole","टेबुकोनाज़ोल"],["Propiconazole","प्रोपिकोनाज़ोल"],
+  ["Difenoconazole","डाइफेनोकोनाज़ोल"],["Hexaconazole","हेक्साकोनाज़ोल"],["Tricyclazole","ट्राइसाइक्लाज़ोल"],["Myclobutanil","माइक्लोब्यूटानिल"],
+  ["Metalaxyl-M","मेटालैक्सिल-एम"],["Metalaxyl","मेटालैक्सिल"],["Mancozeb","मैंकोजेब"],["Carbendazim","कार्बेन्डाज़िम"],["Cymoxanil","साइमोक्सानिल"],
+  ["Dimethomorph","डाइमेथोमॉर्फ"],["Propineb","प्रोपिनेब"],["Zineb","ज़िनेब"],["Captan","कैप्टान"],["Thiram","थायरम"],["Carboxin","कार्बोक्सिन"],
+  ["Validamycin","वैलिडामाइसिन"],["Kasugamycin","कासुगामाइसिन"],["Streptocycline","स्ट्रेप्टोसाइक्लिन"],["Wettable Sulphur","घुलनशील सल्फर"],
+  ["Sulphur","सल्फर"],["Dimethoate","डाइमेथोएट"],["Chlorpyriphos","क्लोरपायरीफॉस"],["Profenofos","प्रोफेनोफॉस"],["Quinalphos","क्विनलफॉस"],
+  ["Malathion","मैलाथियान"],["Acephate","एसीफेट"],["Cypermethrin","साइपरमेथ्रिन"],["Deltamethrin","डेल्टामेथ्रिन"],["Bifenthrin","बाइफेन्थ्रिन"],
+  ["Indoxacarb","इंडोक्साकार्ब"],["Spinosad","स्पिनोसैड"],["Spinetoram","स्पिनेटोराम"],["Fipronil","फिप्रोनिल"],["Abamectin","एबामेक्टिन"],
+  ["Thiodicarb","थायोडिकार्ब"],["Novaluron","नोवाल्यूरॉन"],["Lufenuron","लुफेन्यूरॉन"],["Flubendiamide","फ्लुबेंडियामाइड"],["Broflanilide","ब्रोफ्लानिलाइड"],
+  ["Fluxametamide","फ्लुक्सामेटामाइड"],["Tolfenpyrad","टोल्फेनपायराड"],["Pyriproxyfen","पायरीप्रोक्सीफेन"],["Afidopyropen","एफिडोपायरोपेन"],
+  ["Azadirachtin","अज़ाडिराक्टिन (नीम)"],["Neem Oil","नीम तेल"],["Trichoderma","ट्राइकोडर्मा"],["Pseudomonas","स्यूडोमोनास"],
+  ["Pendimethalin","पेंडीमेथालिन"],["Clodinafop","क्लोडिनोफॉप"],["Sulfosulfuron","सल्फोसल्फ्यूरॉन"],["Metribuzin","मेट्रिबुज़िन"],["Imazethapyr","इमाज़ेथापायर"]
+];
+const CAT_HI_LABELS = { "Cereals":"अनाज","Oilseeds":"तिलहन","Pulses":"दलहन","Cash Crops":"नकदी फसल","Vegetables":"सब्जियां","Spices":"मसाले","Fruits":"बागवानी" };
+
+function formatChemDualScript(tech){
+  const s = String(tech || "").trim();
+  if(!s || lang !== "hi" || /[\u0900-\u097F]/.test(s)) return s;
+  let hi = s, hit = false;
+  for(const [en, dev] of CHEM_HI_DICT){
+    const re = new RegExp("\\b" + en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "gi");
+    if(re.test(hi)){ hi = hi.replace(re, dev); hit = true; }
+  }
+  return hit ? `${hi} (${s})` : s;
+}
+
+function resolveCropSafeZoneTip(c, zoneObj, distObj){
+  if(c && c.id && CROP_TIPS_40[c.id] && CROP_TIPS_40[c.id][lang]) return CROP_TIPS_40[c.id][lang];
+  if(zoneObj && zoneObj.cropTips && c && zoneObj.cropTips[c.id] && zoneObj.cropTips[c.id][lang]) return zoneObj.cropTips[c.id][lang];
   return lang === "en"
-    ? `Follow ${zoneObj.sau || stateCode + " SAU"} spacing (${c.info.spc}), raised-bed drainage & Soil Health Card basal dose for ${c.name.en} in ${distObj.en}.`
-    : `${distObj.hi} (${zoneObj.n}) में ${c.name.hi} हेतु ${c.info.spc} कतार दूरी, उचित जल-निकासी व मृदा स्वास्थ्य कार्ड अनुसार संतुलित खाद दें।`;
+    ? `Follow ${c.info.spc} row spacing, field drainage & Soil Health Card basal dose for ${c.name.en} in ${distObj.en}.`
+    : `${distObj.hi} में ${c.name.hi} हेतु ${c.info.spc} कतार दूरी, जल-निकासी व मृदा स्वास्थ्य कार्ड अनुसार संतुलित खाद दें।`;
 }
 
 function buildBlueprintSlide(c, slideIdx, totalSlides, ctxInfo){
@@ -3440,7 +3693,8 @@ function buildBlueprintSlide(c, slideIdx, totalSlides, ctxInfo){
         <div class="meta-row">
           <span class="meta-eyebrow">${c.name[lang]} • ${lang==="en"?"Day 0–45":"दिन 0–45"}</span>
           <div class="meta-pills">
-            <span class="meta-chip">${c.category}</span>
+            <button type="button" class="fp-voice-pill" onclick="speakSlideByIndex(${slideIdx},this)">${lang==="hi"?"🔊 सुनें":"🔊 Listen"}</button>
+            <span class="meta-chip">${lang==="hi"?(CAT_HI_LABELS[c.category]||c.category):c.category}</span>
           </div>
         </div>
         <h2 class="headline">${c.name[lang]}: ${lang==="en"?"Hybrids, Seed Care & Nutrition":"हाइब्रिड किस्में, बीज उपचार व खाद"}</h2>
@@ -3460,7 +3714,7 @@ function buildBlueprintSlide(c, slideIdx, totalSlides, ctxInfo){
           <div class="insight-card">
             <div class="insight-row">
               <span class="in-dot ipm">✓</span>
-              <div class="insight-txt"><b>${seedTitle} (${seedDisp}):</b> ${c.info.treat[lang]}</div>
+              <div class="insight-txt"><b>${seedTitle} (${seedDisp}):</b> ${formatChemDualScript(c.info.treat[lang])}</div>
             </div>
             <div class="insight-row">
               <span class="in-dot wx">i</span>
@@ -3557,6 +3811,7 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
         <div class="meta-row">
           <span class="meta-eyebrow ${s.kind==='pest'?'pest-eb':'dis-eb'}">${c.name[lang]} • ${s.organLbl[lang]}</span>
           <div class="meta-pills">
+            <button type="button" class="fp-voice-pill" onclick="speakSlideByIndex(${slideIdx},this)">${lang==="hi"?"🔊 सुनें":"🔊 Listen"}</button>
             <span class="meta-chip phi">PHI ${s.phi}</span>
           </div>
         </div>
@@ -3587,7 +3842,7 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
             ${s.meds.map((opt, oi) => `<button class="mtab ${oi===mIdx?'on':''}" onclick="switchMed('${s.id}',${oi})">${oi+1}. ${(opt.brands&&opt.brands[0])?opt.brands[0].split(" (")[0].slice(0,14):opt.tech.split(" ")[0]}</button>`).join("")}
           </div>` : ""}
           <div class="mol-title">
-            <span>${m.tech}</span>
+            <span>${formatChemDualScript(m.tech)}</span>
             <span class="grp">${m.grp}</span>
           </div>
           <div class="brands-inline"><span>${lang==="en"?"Brands:":"ब्रांड:"}</span> ${(m.brands||[]).join(" • ")}</div>
@@ -3749,8 +4004,9 @@ function renderAll(){
   const catObj = activeCats.find(c => c.id === cropCategory) || activeCats[0];
   const catHtml = `<button type="button" class="cat-pill ${cropCategory!=='zone'?'filtered':''}" onclick="toggleCatDropdown(event)" title="Choose Crop Category">${ICO.sliders}<span>${lang==="en"?catObj.en:catObj.hi} ▾</span></button>`;
 
+  const gridPillHtml = `<button type="button" class="fp-grid-pill" onclick="openSheet('cropGridSheet')">⊞ <span>${lang==="en"?"40 Crops":"40 फ़सलें"}</span></button>`;
   const cropBarEl = document.getElementById("cropBar");
-  cropBarEl.innerHTML = catHtml + sorted.map(cr => {
+  cropBarEl.innerHTML = gridPillHtml + catHtml + sorted.map(cr => {
     const isOn = viewMode === "crop" && cr.id === cropId;
     return `<button class="cpill ${isOn?"on":""}" data-cid="${cr.id}" onclick="selectCrop('${cr.id}')">
       <span class="ci">${cr.icon}</span><span>${cr.name[lang]}</span>
@@ -4041,23 +4297,27 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   document.body.classList.toggle("sunlight", sunlight);
   updateNetStatus();
 
-  /* 1. Immediate 0ms synchronous paint from embedded seed */
+  /* 1. Lock deep-link state/crop BEFORE first render so shared links never flash or overwrite */
+  window._fpBootRoutingBusy = true;
+  const dl = window._fpDeepLink || {};
+  if(dl.crop) cropId = dl.crop;
+  const initSt = dl.state || geoState.stateCode || prefs.stateCode || "RJ";
+  const initDist = (dl.state && dl.state !== (geoState.stateCode || prefs.stateCode)) ? "" : (geoState.distEn || prefs.dist || "");
+
   populateStateSelectors();
   populateStateBeltsAndUnits(prefs.unit || null);
-  populateDist(geoState.distEn || prefs.dist || "Jaipur");
+  populateDist(initDist || "Jaipur");
   syncChromeLanguage();
+  if(!dl.crop) renderAll();
+
+  /* 2. Fetch ONLY the user's active State pack & active/deep-linked Crop pack */
+  await activateStateAndDistrict(initSt, initDist, Boolean(dl.crop || prefs.cropId));
+
+  const routed = await applyHashRouteAsync(true);
+  window._fpBootRoutingBusy = false;
   renderAll();
-
-  /* 2. Fetch ONLY the user's active State pack & active Crop pack */
-  const initSt = geoState.stateCode || prefs.stateCode || "RJ";
-  const initDist = geoState.distEn || prefs.dist || "";
-  await activateStateAndDistrict(initSt, initDist, Boolean(prefs.cropId));
-
-  const routed = await applyHashRouteAsync();
-  if(routed){
-    renderAll();
-    if(flipMode === "snap") setTimeout(() => goToSlide(curSlide, false), 40);
-  }
+  syncUrlHashQuietly();
+  if(routed && flipMode === "snap") setTimeout(() => goToSlide(curSlide, false), 40);
 
   /* 2b. Live Mandi & Weather Real-Time Heartbeat (Boot + Tab Return + 10m Interval) */
   setTimeout(() => { if(navigator.onLine) syncLiveMandiQuotes(true); }, 1400);

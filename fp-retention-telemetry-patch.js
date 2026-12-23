@@ -1,1 +1,1 @@
-/* FASAL PANNA v64.1: Retired external patch — state, language, region, dwell telemetry & unhide recovery are unified natively inside index.html, fp-core.js & fp-connect.js */
+/* FASAL PANNA v64.2: Retired external patch — deep-link routing, calibrated agronomy, language, dwell telemetry & unhide recovery are unified natively inside index.html, fp-core.js & fp-connect.js */

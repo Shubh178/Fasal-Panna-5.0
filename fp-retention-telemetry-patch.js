@@ -1,27 +1,24 @@
 /**
  * ============================================================================
  * FASAL PANNA (fasalpanna.in) — RETENTION, HINDI-FIRST, UTILITY-FIRST &
- * 1-TAP DISTRICT / MANDI QUICK-SELECTOR PILL PATCH v62.4
+ * LANGUAGE-SYNCED 1-TAP DISTRICT / MANDI QUICK-SELECTOR PILL PATCH v62.5
  * Replace `fp-retention-telemetry-patch.js` in Fasal-Panna-5.0 with this file!
  * ============================================================================
- * What v62.4 does automatically:
- * 1. TRUE HINDI DEFAULT (`displayLang` + `fp_prefs_v12` + `selectIndianLanguage('hi')`):
- *    First-time visitors immediately see Hindi (`हिंदी`), preserving manual choices later.
- * 2. OPTION B — UTILITY-FIRST LANDING (`Crop Guide + Mandi & Weather` First):
- *    First-time visitors land directly on `Crop Guide` (`fpSwitchVertical('crop')`),
- *    with Community (`समुदाय`) 1 tap away.
- * 3. 1-TAP DISTRICT / MANDI QUICK-SELECTOR PILL BAR (NEW IN v62.4):
- *    Eliminates the "100% Default Jaipur" analytics blind spot! Shows a compact,
- *    swipeable 1-tap district bar right at the top of Crop Guide (and mobile view)
- *    for visitors who haven't confirmed their real district yet:
- *    [📍 जिला/मंडी चुनें: दौसा | जयपुर ✓ | अलवर | करौली | सवाई माधोपुर | भरतपुर | सीकर | कोटा | अन्य ▾]
- *    - 1 tap updates `geoState`, `geoSheet` dropdowns (`onStateDropdownChange` /
- *      `onManualDistrictChange`), `localStorage`, live Weather/Mandi, and logs
- *      `district_confirmed` to Google Sheets so your Admin Console shows true
- *      district demand on Day 1!
- * 4. BLOCKS LINK-PREVIEW BOTS & STARTUP DOUBLE-FIRE + RECORDS TRUE `[XXs]` EXIT DWELL.
+ * What v62.5 fixes & upgrades:
+ * 1. REAL-TIME LANGUAGE SYNC (FIXES EN vs HINDI MISMATCH IN SCREENSHOT):
+ *    Reads the true active UI language from the live DOM (`🌐 EN` / header pill,
+ *    `window.curLang`, `fp_prefs_v12`, and `displayLang`) instead of blindly reading
+ *    a stale `fp_lang="hi"` key! Also attaches a lightweight `MutationObserver` +
+ *    click listener on language toggles so switching `EN <-> हिंदी` (or any Indian
+ *    language) updates the District Quick-Selector Pill Bar in 0ms!
+ * 2. RESPECTS RETURNING LOGGED-IN / SAVED ENGLISH USERS:
+ *    Checks existing `fp_prefs_v12`, `vs_user*`, and saved profile keys BEFORE
+ *    defaulting to Hindi — so brand-new Incognito / first-time visitors get Hindi
+ *    + Crop Guide (Option B), while existing logged-in English users stay cleanly
+ *    in English with an English District Bar (`📍 Tap your District: Dausa | Jaipur...`).
+ * 3. BLOCKS LINK-PREVIEW BOTS & STARTUP DOUBLE-FIRE + RECORDS TRUE `[XXs]` EXIT DWELL.
  */
-(function initFasalPannaRetentionUtilityAndDistrictV624() {
+(function initFasalPannaRetentionUtilityAndDistrictV625() {
   "use strict";
 
   // -------------------------------------------------------------------------
@@ -35,11 +32,12 @@
   }
 
   // -------------------------------------------------------------------------
-  // 2. First-Visit Language & Utility-First Detection
+  // 2. Accurate Returning-User vs Brand-New Visitor Detection
   // -------------------------------------------------------------------------
   const USER_CHOSE_LANG_FLAG = "fp_user_explicit_lang_v623";
   const FIRST_BOOT_DONE_FLAG = "fp_utility_onboarded_v623";
   const DISTRICT_CONFIRMED_FLAG = "fp_district_confirmed_v624";
+  const V625_MIGRATED_FLAG = "fp_v625_lang_sync_fixed";
 
   const params = new URLSearchParams(window.location.search);
   const hashStr = String(window.location.hash || "").toLowerCase();
@@ -55,18 +53,58 @@
     params.has("tab") ||
     params.has("vertical");
 
+  // Detect if this browser already belongs to a returning user BEFORE our patch ever ran
+  function hasPreExistingUserFootprint() {
+    try {
+      // If user has a logged-in community profile, visitor UID from an earlier session, or saved prefs
+      const checkKeys = ["vs_user_v15", "vs_profile", "fp_lead_saved", "fp_visit_count", "fp_uid", "fp_user_uid"];
+      for (let i = 0; i < checkKeys.length; i++) {
+        if (localStorage.getItem(checkKeys[i])) return true;
+      }
+      // Check if any localStorage key starts with `vs_` (Vad Sambad logged-in profile)
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (/^(vs_user|fp_profile|fp_saved_)/i.test(k)) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  let isReturningUser = hasPreExistingUserFootprint();
   let userExplicitlyChoseLang = false;
   let isFirstVisit = true;
+
   try {
-    userExplicitlyChoseLang = localStorage.getItem(USER_CHOSE_LANG_FLAG) === "1";
-    isFirstVisit = localStorage.getItem(FIRST_BOOT_DONE_FLAG) !== "1";
+    // One-time cleanup: if v62.3/v62.4 wrote `displayLang="hi"` on an already-English returning user's browser, clean stale `fp_lang` mismatch
+    if (!localStorage.getItem(V625_MIGRATED_FLAG)) {
+      localStorage.setItem(V625_MIGRATED_FLAG, "1");
+      if (isReturningUser) {
+        // Check what fp_prefs_v12 or actual app prefs say
+        const rawPref = localStorage.getItem("fp_prefs_v12") || localStorage.getItem("fp_prefs_v14");
+        if (rawPref) {
+          try {
+            const p = JSON.parse(rawPref);
+            if (p && p.lang === "en") {
+              localStorage.setItem("displayLang", "en");
+              localStorage.setItem("fp_lang", "en");
+              localStorage.setItem("lang", "en");
+              localStorage.setItem(USER_CHOSE_LANG_FLAG, "1");
+            }
+          } catch (e2) {}
+        }
+      }
+    }
+
+    userExplicitlyChoseLang = localStorage.getItem(USER_CHOSE_LANG_FLAG) === "1" || isReturningUser;
+    isFirstVisit = localStorage.getItem(FIRST_BOOT_DONE_FLAG) !== "1" && !isReturningUser;
+
     const existingDisplayLang = localStorage.getItem("displayLang");
     if (existingDisplayLang && existingDisplayLang !== "en") {
       userExplicitlyChoseLang = true;
     }
   } catch (e) {}
 
-  const shouldForceHindi = !urlLang && !userExplicitlyChoseLang;
+  const shouldForceHindi = !urlLang && !userExplicitlyChoseLang && !isReturningUser;
   const shouldLandOnCropUtility = !explicitVerticalInUrl && isFirstVisit;
 
   if (shouldForceHindi) {
@@ -74,23 +112,7 @@
       localStorage.setItem("displayLang", "hi");
       localStorage.setItem("fp_lang", "hi");
       localStorage.setItem("lang", "hi");
-
-      ["fp_prefs_v12", "fp_prefs_v14", "fp_prefs"].forEach(pk => {
-        const raw = localStorage.getItem(pk);
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === "object") {
-              parsed.lang = "hi";
-              parsed.displayLang = "hi";
-              localStorage.setItem(pk, JSON.stringify(parsed));
-            }
-          } catch (e2) {}
-        } else if (pk === "fp_prefs_v12") {
-          localStorage.setItem(pk, JSON.stringify({ lang: "hi", displayLang: "hi", vertical: "crop" }));
-        }
-      });
-
+      localStorage.setItem("fp_prefs_v12", JSON.stringify({ lang: "hi", displayLang: "hi", vertical: "crop" }));
       document.documentElement.setAttribute("lang", "hi");
       window.__FP_DEFAULTED_HINDI__ = true;
     } catch (e) {}
@@ -105,7 +127,72 @@
   }
 
   // -------------------------------------------------------------------------
-  // 3. Enforce Hindi + Crop Guide Utility View Post-Boot
+  // 3. True Live UI Language Detector (Always Synced With Header `🌐 EN` / `हिंदी`!)
+  // -------------------------------------------------------------------------
+  function getLiveActiveLangCode() {
+    // Priority 1: Read global JS language state exposed by fp-core.js / fp-desktop-lang.js
+    try {
+      if (typeof window.curLang === "string" && window.curLang) return window.curLang.toLowerCase();
+      if (typeof curLang === "string" && curLang) return curLang.toLowerCase();
+    } catch (e) {}
+    try {
+      if (window.appState && typeof window.appState.lang === "string") return window.appState.lang.toLowerCase();
+    } catch (e) {}
+
+    // Priority 2: Inspect the actual visible Header Language Pill in the DOM (e.g. "🌐 EN" vs "🌐 हिंदी" / "HI")!
+    try {
+      const langBtns = document.querySelectorAll(
+        '#langBtn, #hdrLangBtn, #topLangBtn, .lang-btn, .lang-pill, [onclick*="Language"], [onclick*="toggleLang"], [onclick*="setLang"], [onclick*="langSheet"]'
+      );
+      for (let i = 0; i < langBtns.length; i++) {
+        const txt = (langBtns[i].textContent || "").trim();
+        if (!txt || txt.length > 28) continue;
+        if (/\bEN\b|English/i.test(txt) && !/हिंदी|हिन्दी/.test(txt)) return "en";
+        if (/हिंदी|हिन्दी|\bHI\b/i.test(txt)) return "hi";
+      }
+
+      // Also check bottom-left desktop language card ("English (English)" vs "हिन्दी (Hindi)")
+      const bodySample = document.querySelector('#desktopLangLbl, .uqd-lang-lbl, [id*="LangLbl"], [id*="langLbl"]');
+      if (bodySample) {
+        const bTxt = (bodySample.textContent || "").trim();
+        if (/^English/i.test(bTxt)) return "en";
+        if (/हिंदी|हिन्दी|Hindi/i.test(bTxt)) return "hi";
+      }
+
+      // Scan compact header buttons containing globe icon 🌐
+      const allBtns = document.querySelectorAll("header button, .topbar button, button");
+      for (let i = 0; i < Math.min(allBtns.length, 45); i++) {
+        const t = (allBtns[i].textContent || "").trim();
+        if (t.includes("🌐") && t.length <= 16) {
+          if (/\bEN\b/i.test(t)) return "en";
+          if (/हिं|HI\b/i.test(t)) return "hi";
+        }
+      }
+    } catch (e) {}
+
+    // Priority 3: Check `fp_prefs_v12` JSON & `displayLang`
+    try {
+      const rawP = localStorage.getItem("fp_prefs_v12") || localStorage.getItem("fp_prefs_v14");
+      if (rawP) {
+        const parsed = JSON.parse(rawP);
+        if (parsed && (parsed.displayLang || parsed.lang)) {
+          return String(parsed.displayLang || parsed.lang).toLowerCase();
+        }
+      }
+    } catch (e) {}
+
+    const dl = (localStorage.getItem("displayLang") || document.documentElement.getAttribute("lang") || "en").toLowerCase();
+    return dl;
+  }
+
+  function isHindiUI() {
+    const code = getLiveActiveLangCode();
+    // Show English pill bar whenever active UI is English ('en'); show Devanagari/Hindi for 'hi' (and Indic scripts)
+    return code !== "en" && !code.startsWith("en-");
+  }
+
+  // -------------------------------------------------------------------------
+  // 4. Enforce First-Visit Hindi + Crop Guide Utility View Post-Boot
   // -------------------------------------------------------------------------
   function enforceHindiAndCropLanding() {
     if (shouldForceHindi && !window.__FP_HINDI_APPLIED__) {
@@ -144,23 +231,34 @@
       }
     }
 
-    if (typeof window.selectIndianLanguage === "function" && !window.selectIndianLanguage.__fpWrapped) {
-      const origSelLang = window.selectIndianLanguage;
-      const wrapped = function() {
-        if (window.__FP_BOOT_SETTLED__) {
-          try { localStorage.setItem(USER_CHOSE_LANG_FLAG, "1"); } catch (e) {}
-        }
-        const res = origSelLang.apply(this, arguments);
-        setTimeout(refreshDistrictQuickBarUI, 60);
-        return res;
-      };
-      wrapped.__fpWrapped = true;
-      window.selectIndianLanguage = wrapped;
-    }
+    // Wrap ALL language-switching functions so manual user switches immediately re-render our District Bar!
+    ["selectIndianLanguage", "setLang", "toggleLang", "applyLanguage"].forEach(fnName => {
+      if (typeof window[fnName] === "function" && !window[fnName].__fpWrappedV625) {
+        const origFn = window[fnName];
+        const wrapped = function(arg) {
+          if (window.__FP_BOOT_SETTLED__) {
+            try {
+              localStorage.setItem(USER_CHOSE_LANG_FLAG, "1");
+              if (typeof arg === "string" && arg.length <= 5) {
+                localStorage.setItem("displayLang", arg.toLowerCase());
+                localStorage.setItem("fp_lang", arg.toLowerCase());
+                localStorage.setItem("lang", arg.toLowerCase());
+              }
+            } catch (e) {}
+          }
+          const res = origFn.apply(this, arguments);
+          setTimeout(() => refreshDistrictQuickBarUI(false), 30);
+          setTimeout(() => refreshDistrictQuickBarUI(false), 180);
+          return res;
+        };
+        wrapped.__fpWrappedV625 = true;
+        window[fnName] = wrapped;
+      }
+    });
   }
 
   // -------------------------------------------------------------------------
-  // 4. 1-Tap District / Mandi Quick-Selector Pill Bar
+  // 5. Language-Synced 1-Tap District / Mandi Quick-Selector Pill Bar
   // -------------------------------------------------------------------------
   const QUICK_DISTRICTS = [
     { state: "RJ", en: "Dausa",          hi: "दौसा" },
@@ -175,13 +273,9 @@
     { state: "RJ", en: "Sri Ganganagar", hi: "श्रीगंगानगर" }
   ];
 
-  function isHindiUI() {
-    const lg = (localStorage.getItem("displayLang") || localStorage.getItem("fp_lang") || document.documentElement.getAttribute("lang") || "hi").toLowerCase();
-    return lg !== "en";
-  }
+  let lastRenderedLangIsHi = null;
 
   function readActiveGeo() {
-    // 1. Check global `geoState` object in fp-core.js if accessible
     try {
       if (typeof geoState === "object" && geoState && geoState.district) {
         return { state: geoState.state || geoState.stateCode || "RJ", district: geoState.district };
@@ -193,7 +287,6 @@
       }
     } catch (e) {}
 
-    // 2. Check saved localStorage geo/prefs keys
     const candidateKeys = ["fp_geo_v12", "fp_geo_v14", "fp_geo", "geoState", "fp_prefs_v12", "fp_prefs_v14", "fp_region"];
     for (let i = 0; i < candidateKeys.length; i++) {
       try {
@@ -206,7 +299,6 @@
       } catch (e) {}
     }
 
-    // 3. Fallback to simple keys or default Jaipur, RJ
     return {
       state: localStorage.getItem("fp_state") || "RJ",
       district: localStorage.getItem("fp_district") || "Jaipur"
@@ -217,7 +309,6 @@
     const st = String(stateCode || "RJ").toUpperCase();
     const dist = String(districtEn || "Jaipur").trim();
 
-    // A. Persist across all Fasal Panna geo & preference storage keys
     try {
       localStorage.setItem(DISTRICT_CONFIRMED_FLAG, "1");
       localStorage.setItem("fp_state", st);
@@ -237,7 +328,6 @@
       });
     } catch (e) {}
 
-    // B. Update global `geoState` object if present
     try {
       if (typeof geoState === "object" && geoState) {
         geoState.state = st;
@@ -253,12 +343,9 @@
       }
     } catch (e) {}
 
-    // C. Sync `#geoSheet` dropdowns & trigger Fasal Panna's native region rebuilders!
-    let nativeTriggered = false;
     try {
       if (typeof window.setRegion === "function") {
         window.setRegion(st, dist);
-        nativeTriggered = true;
       }
     } catch (e) {}
 
@@ -284,7 +371,6 @@
       }
 
       if (distSel) {
-        // Match option case-insensitively or inject option if needed
         const matchOpt = Array.from(distSel.options || []).find(o =>
           o.value.toLowerCase() === dist.toLowerCase() || o.textContent.toLowerCase().includes(dist.toLowerCase())
         );
@@ -299,29 +385,27 @@
         }
         if (typeof window.onManualDistrictChange === "function") {
           window.onManualDistrictChange(distSel.value);
-          nativeTriggered = true;
         } else {
           distSel.dispatchEvent(new Event("change", { bubbles: true }));
-          nativeTriggered = true;
         }
       }
     } catch (e) {}
 
-    // D. Also update visible header location badges immediately for instant visual feedback
     try {
+      const hi = isHindiUI();
+      const matchObj = QUICK_DISTRICTS.find(d => d.en.toLowerCase() === dist.toLowerCase());
+      const dispDist = (hi && matchObj) ? matchObj.hi : dist;
       document.querySelectorAll('[onclick*="geoSheet"]').forEach(el => {
         if (el.classList.contains("uqd-tile") || el.id === "fpDistMoreBtn") return;
         const txt = el.textContent || "";
         if (/,\s*[A-Z]{2}\b/.test(txt) || /Jaipur|Dausa|Alwar|Karauli|Kota|जयपुर|दौसा/.test(txt)) {
-          // Preserve leading pin icon if simple text badge
           if (el.children.length === 0) {
-            el.textContent = `📍 ${dist}, ${st}`;
+            el.textContent = `📍 ${dispDist}, ${st}`;
           }
         }
       });
     } catch (e) {}
 
-    // E. Update our outgoing analytics base payload & send an immediate `district_confirmed` ping!
     if (lastBasePayload) {
       lastBasePayload.state = st;
       lastBasePayload.district = dist;
@@ -416,7 +500,6 @@
 
   function mountOrUpdateDistrictQuickBar() {
     if (!document.body) return;
-    // Hide bar if user explicitly dismissed it after confirming
     if (sessionStorage.getItem("fp_dqbar_dismissed") === "1") {
       const old = document.getElementById("fpDistQuickBar");
       if (old) old.style.display = "none";
@@ -432,7 +515,6 @@
       bar.setAttribute("role", "region");
       bar.setAttribute("aria-label", "Quick Mandi & District Selector");
 
-      // Insert cleanly right below main top header if found, else top of body
       const topHeader = document.querySelector("header, .topbar, .app-header, #appHeader");
       if (topHeader && topHeader.parentNode) {
         topHeader.parentNode.insertBefore(bar, topHeader.nextSibling);
@@ -448,13 +530,15 @@
     if (!bar) return;
 
     const hi = isHindiUI();
+    lastRenderedLangIsHi = hi;
+
     const cur = readActiveGeo();
     const curDistLow = String(cur.district || "Jaipur").trim().toLowerCase();
     const isConfirmed = localStorage.getItem(DISTRICT_CONFIRMED_FLAG) === "1";
 
     const promptText = isConfirmed
       ? (hi ? `📍 आपकी मंडी:` : `📍 Your Mandi:`)
-      : (hi ? `📍 सही मंडी व मौसम हेतु अपना जिला चुनें:` : `📍 Tap your District for exact Mandi & Weather:`);
+      : (hi ? `📍 सही मंडी व मौसम हेतु अपना जिला चुनें:` : `📍 Select District for exact Mandi & Weather:`);
 
     let chipsHtml = QUICK_DISTRICTS.map(d => {
       const isAct = d.en.toLowerCase() === curDistLow;
@@ -462,15 +546,14 @@
       return `<button type="button" class="fp-dq-chip${isAct ? " active" : ""}" data-fp-st="${d.state}" data-fp-dist="${d.en}">${lbl}${isAct && isConfirmed ? " ✓" : ""}</button>`;
     }).join("");
 
-    // If user selected a district outside the top 10 quick list via geoSheet, show it as active pill too!
     const inQuick = QUICK_DISTRICTS.some(d => d.en.toLowerCase() === curDistLow);
     if (!inQuick && cur.district) {
       chipsHtml = `<button type="button" class="fp-dq-chip active" data-fp-st="${cur.state}" data-fp-dist="${cur.district}">${cur.district}, ${cur.state} ✓</button>` + chipsHtml;
     }
 
-    const gpsBtnLbl = hi ? "🎯 GPS / अन्य जिले ▾" : "🎯 GPS / All Districts ▾";
+    const gpsBtnLbl = hi ? "🎯 GPS / अन्य जिले ▾" : "🎯 GPS / Other Districts ▾";
     const savedToast = justConfirmed
-      ? `<span class="fp-dq-toast">${hi ? "✓ जिला सेव हो गया!" : "✓ District updated!"}</span>`
+      ? `<span class="fp-dq-toast">${hi ? "✓ जिला सेव हो गया!" : "✓ District saved!"}</span>`
       : "";
 
     bar.innerHTML = `
@@ -514,7 +597,50 @@
     }
   }
 
-  // Also support `?district=Dausa` or `?mandi=Alwar` in WhatsApp / dealer QR share links!
+  // Watch ANY language toggle click or `<html lang="...">` / header text mutation so the District Bar always stays 100% synced!
+  function attachLiveLanguageSyncWatchers() {
+    // 1. Observe `<html lang>` attribute changes
+    try {
+      const htmlObs = new MutationObserver(() => {
+        const nowHi = isHindiUI();
+        if (nowHi !== lastRenderedLangIsHi) refreshDistrictQuickBarUI(false);
+      });
+      htmlObs.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+    } catch (e) {}
+
+    // 2. Observe header language badge (`🌐 EN` <-> `🌐 हिंदी`) text changes
+    try {
+      const hdr = document.querySelector("header, .topbar, .app-header, #appHeader");
+      if (hdr) {
+        const hdrObs = new MutationObserver(() => {
+          const nowHi = isHindiUI();
+          if (nowHi !== lastRenderedLangIsHi) refreshDistrictQuickBarUI(false);
+        });
+        hdrObs.observe(hdr, { subtree: true, childList: true, characterData: true });
+      }
+    } catch (e) {}
+
+    // 3. Global click listener: after any language button/modal click, re-check active language
+    document.addEventListener("click", (e) => {
+      const el = e.target && e.target.closest ? e.target.closest("button, a, [onclick], li, div") : null;
+      if (!el) return;
+      const hint = `${el.id || ""} ${el.className || ""} ${el.getAttribute("onclick") || ""} ${(el.textContent || "").slice(0, 32)}`;
+      if (/lang|भाषा|हिंदी|english|\bEN\b|\bHI\b|🌐/i.test(hint)) {
+        if (window.__FP_BOOT_SETTLED__) {
+          try { localStorage.setItem(USER_CHOSE_LANG_FLAG, "1"); } catch (err) {}
+        }
+        setTimeout(() => {
+          const nowHi = isHindiUI();
+          if (nowHi !== lastRenderedLangIsHi) refreshDistrictQuickBarUI(false);
+        }, 60);
+        setTimeout(() => {
+          const nowHi = isHindiUI();
+          if (nowHi !== lastRenderedLangIsHi) refreshDistrictQuickBarUI(false);
+        }, 260);
+      }
+    }, true);
+  }
+
   function applyUrlDistrictIfProvided() {
     if (!urlDist) return;
     const match = QUICK_DISTRICTS.find(d => d.en.toLowerCase() === urlDist.trim().toLowerCase());
@@ -523,7 +649,6 @@
     applyDistrictEverywhere(st, dst, "url_param");
   }
 
-  // Watch `#geoSheet` interactions so if user picks any of India's 700+ districts from the modal, we mark confirmed!
   document.addEventListener("change", (e) => {
     const t = e.target;
     if (!t || t.tagName !== "SELECT") return;
@@ -536,7 +661,7 @@
   });
 
   // -------------------------------------------------------------------------
-  // 5. Clean Analytics Interceptor + District Stamp + True `[XXs]` Exit Dwell
+  // 6. Clean Analytics Interceptor + District Stamp + True `[XXs]` Exit Dwell
   // -------------------------------------------------------------------------
   const origFetch = window.fetch;
   let lastAnalyticsUrl = "";
@@ -565,7 +690,7 @@
       card: `${dist} (${sourceTag})`,
       state: st,
       district: dist,
-      lang: isHindiUI() ? "hi" : "en"
+      lang: getLiveActiveLangCode()
     });
     try {
       origFetch(url, {
@@ -623,9 +748,8 @@
           lastEventMs = now;
           activeCardStartMs = now;
 
-          // Always stamp active displayLang ('hi'/'en') + confirmed District/State onto outgoing events!
-          const curDisplayLang = localStorage.getItem("displayLang") || (shouldForceHindi ? "hi" : bodyObj.lang);
-          if (curDisplayLang) bodyObj.lang = curDisplayLang;
+          // Stamp exact live UI language ('en' or 'hi') + confirmed District/State onto outgoing events
+          bodyObj.lang = getLiveActiveLangCode();
 
           if (localStorage.getItem(DISTRICT_CONFIRMED_FLAG) === "1") {
             const savedSt = localStorage.getItem("fp_state");
@@ -678,6 +802,7 @@
     enforceHindiAndCropLanding();
     applyUrlDistrictIfProvided();
     mountOrUpdateDistrictQuickBar();
+    attachLiveLanguageSyncWatchers();
     setTimeout(() => {
       enforceHindiAndCropLanding();
       refreshDistrictQuickBarUI(false);
@@ -686,7 +811,10 @@
       enforceHindiAndCropLanding();
       refreshDistrictQuickBarUI(false);
     }, 550);
-    setTimeout(() => { window.__FP_BOOT_SETTLED__ = true; }, 1200);
+    setTimeout(() => {
+      refreshDistrictQuickBarUI(false);
+      window.__FP_BOOT_SETTLED__ = true;
+    }, 1200);
   }
 
   if (document.readyState === "loading") {

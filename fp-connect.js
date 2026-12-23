@@ -4784,7 +4784,7 @@
 
   /* ---------------- 1. Classify & Standardize Feed Pictures & Reels ---------------- */
   function classifyImageAspect(imgEl, wrapEl, postId) {
-    if (!imgEl || !wrapEl) return;
+    if (!imgEl || !wrapEl || wrapEl.hasAttribute("data-v58-shape")) return;
     const override = postId && postRatioOverrides[postId];
     if (override && override !== "auto") {
       wrapEl.setAttribute("data-media-shape", override);
@@ -4855,10 +4855,10 @@
       }
     });
 
-    /* Composer Photo Aspect-Ratio Selector */
-    const prevBox = document.getElementById("vsMediaPrevBox");
-    const prevImg = prevBox?.querySelector("img");
-    if (prevBox && prevImg && prevBox.style.display !== "none" && !prevBox.querySelector(".vs-ratio-bar")) {
+    /* Composer Photo Aspect-Ratio Selector (superseded by v58.0 2-Step Ratio Studio) */
+    const prevBox = null;
+    const prevImg = null;
+    if (prevBox && prevImg) {
       const hi = isHi();
       const opts = [
         { id: "auto",      lbl: hi ? "ऑटो फिट" : "Auto Standard" },
@@ -5383,6 +5383,8 @@
 
   /* ---------------- 3. Upfront Standard Format & 1440px HD Quality Studio (#vsComposeSheet) ---------------- */
   function mountComposerFormatStudio() {
+    /* Superseded cleanly by v58.0 Real-Time Ratio & 2-Step Live Preview Studio */
+    return;
     const compSheet = document.getElementById("vsComposeSheet");
     const ta = document.getElementById("vsCompText");
     if (!compSheet || !ta || document.getElementById("vsFormatStudioV38")) return;
@@ -5462,6 +5464,8 @@
   }
 
   function upgradeComposerMediaPreviewFrame() {
+    /* Superseded cleanly by v58.0 Real-Time Ratio & 2-Step Live Preview Studio */
+    return;
     const prevBox = document.getElementById("vsMediaPrevBox");
     if (!prevBox || prevBox.style.display === "none") return;
     const spec = FORMAT_SPECS[activeUploadFormat] || FORMAT_SPECS.portrait;
@@ -15144,9 +15148,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v57.0",
+    version: "v58.0",
     getReport: () => ({
-      version: "v57.0",
+      version: "v58.0",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15197,7 +15201,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v57.0",
+      version: "v58.0",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -18313,4 +18317,829 @@ end $$;`;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV565, 270));
   else setTimeout(bootV565, 270);
+})();
+
+/* =======================================================================
+   FASAL PANNA v58.0 — REAL-TIME ASPECT-RATIO FRAMING STUDIO (PHOTOS & REELS),
+   2-STEP PRE-PUBLISH LIVE CARD VERIFICATION & REAL-TIME WS POST BROADCAST
+   ======================================================================= */
+(function initFasalPannaV58RatioAndTwoStepPreviewStudio() {
+  const RATIO_STORAGE_KEY = "fp_vs_media_ratios_v58";
+  const LEGACY_RATIO_KEY  = "fp_vs_media_ratios_v37";
+
+  const RATIO_SPECS = {
+    original:  { id: "original",  cssRatio: "auto",    num: 0,      fit: "cover",   en: "Original",   hi: "मूल आकार",   spec: "Native Frame",       forImg: true,  forVid: false },
+    reel916:   { id: "reel916",   cssRatio: "9 / 16",  num: 9 / 16, fit: "cover",   en: "9:16 Reel",  hi: "9:16 रील",    spec: "1080×1920 Vertical", forImg: true,  forVid: true  },
+    portrait:  { id: "portrait",  cssRatio: "4 / 5",   num: 4 / 5,  fit: "cover",   en: "4:5 Feed",   hi: "4:5 फ़ीड",    spec: "1080×1350 Portrait", forImg: true,  forVid: true  },
+    square:    { id: "square",    cssRatio: "1 / 1",   num: 1,      fit: "cover",   en: "1:1 Square", hi: "1:1 चौकोर",   spec: "1080×1080 Square",   forImg: true,  forVid: true  },
+    landscape: { id: "landscape", cssRatio: "16 / 9",  num: 16 / 9, fit: "cover",   en: "16:9 Wide",  hi: "16:9 चौड़ा",  spec: "1600×900 Wide",      forImg: true,  forVid: true  },
+    diagram:   { id: "diagram",   cssRatio: "auto",    num: 0,      fit: "contain", en: "Full Fit",   hi: "पूरा दिखाएं", spec: "Uncropped Full Fit", forImg: true,  forVid: true  }
+  };
+
+  const ROLE_LABELS = {
+    farmer:  { en: "Farmer",        hi: "किसान" },
+    expert:  { en: "Agronomist",    hi: "कृषि विशेषज्ञ" },
+    student: { en: "Agri Student",  hi: "कृषि छात्र" },
+    dealer:  { en: "Agri Supplier", hi: "कृषि विक्रेता" },
+    user:    { en: "Member",        hi: "सदस्य" }
+  };
+
+  let savedRatiosMap   = {}; // postId -> { shape, focalX, focalY }
+  let activeStep       = 1;  // 1 = Edit & Ratio (Check 1) | 2 = Final Live Preview (Check 2)
+  let previewSurface   = "feed"; // "feed" | "reel"
+  let activeShape      = "portrait";
+  let focalX           = 50;
+  let focalY           = 50;
+  let naturalMeta      = { w: 0, h: 0, dur: 0, kind: "none" };
+  let rawPickedImgFile = null;
+  let confirmedStep2   = false;
+  let activeEditPostId = "";
+  let v58Syncing       = false;
+  let v58WsAttached    = null;
+  let v58WsRef         = 18000;
+
+  try {
+    const oldMap = JSON.parse(localStorage.getItem(LEGACY_RATIO_KEY) || "{}") || {};
+    const curMap = JSON.parse(localStorage.getItem(RATIO_STORAGE_KEY) || "{}") || {};
+    Object.keys(oldMap).forEach(pid => {
+      if (!curMap[pid] && typeof oldMap[pid] === "string") {
+        curMap[pid] = { shape: oldMap[pid], focalX: 50, focalY: 50 };
+      }
+    });
+    savedRatiosMap = curMap;
+  } catch (e) { savedRatiosMap = {}; }
+
+  function persistRatiosMap() {
+    try {
+      localStorage.setItem(RATIO_STORAGE_KEY, JSON.stringify(savedRatiosMap));
+      const flat = {};
+      Object.keys(savedRatiosMap).forEach(k => { if (savedRatiosMap[k]?.shape) flat[k] = savedRatiosMap[k].shape; });
+      localStorage.setItem(LEGACY_RATIO_KEY, JSON.stringify(flat));
+    } catch (e) {}
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function isHi() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function fmtDur(sec) {
+    const s = Math.max(1, Math.round(Number(sec || 0)));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }
+
+  function formatCaptionHtml(raw) {
+    return esc(raw)
+      .replace(/\n/g, "<br>")
+      .replace(/@([a-z0-9._]{3,20})/gi, '<span class="vs-handle-tag">@$1</span>')
+      .replace(/(#[A-Za-z0-9_\u0900-\u097F]+)/g, '<span class="vs-hash">$1</span>');
+  }
+
+  /* Expose ratio getter & recorder to fp-community.js publishPostFromModal */
+  window.fpGetChosenPostRatioMeta = function() {
+    return { shape: activeShape, focalX: focalX, focalY: focalY };
+  };
+  window.fpRecordChosenPostRatio = function(postId) {
+    if (postId && !String(postId).startsWith("vs_seed_")) {
+      savedRatiosMap[postId] = { shape: activeShape, focalX: focalX, focalY: focalY };
+      persistRatiosMap();
+    }
+    setTimeout(applySavedRatiosToFeedCards, 30);
+  };
+
+  /* ---------------- 1. Real-Time WebSocket Post & Ratio Broadcast Across Connected Devices ---------------- */
+  function attachLivePostWsV58() {
+    const ws = window._fpPrimaryRealtimeWs;
+    if (!ws || (ws.readyState !== 0 && ws.readyState !== 1) || v58WsAttached === ws) return;
+    v58WsAttached = ws;
+
+    ws.addEventListener("message", ev => {
+      let pkt = null;
+      try { pkt = JSON.parse(ev.data); } catch (e) {}
+      if (!pkt || pkt.topic !== "realtime:fp_community_social_v50" || pkt.event !== "broadcast") return;
+      if (pkt.payload?.event === "post_live_v58" && pkt.payload?.payload?.post) {
+        const d = pkt.payload.payload;
+        const p = d.post;
+        if (p.mediaShape) {
+          savedRatiosMap[p.id] = { shape: p.mediaShape, focalX: p.focalX ?? 50, focalY: p.focalY ?? 50 };
+          persistRatiosMap();
+        }
+        window.fpVadSambad?.ingestLivePostWs?.(d.op || "create", p);
+        setTimeout(applySavedRatiosToFeedCards, 50);
+      }
+    });
+  }
+
+  function broadcastPublishedPostLive(op, postObj) {
+    const ws = window._fpPrimaryRealtimeWs;
+    if (!ws || ws.readyState !== 1 || !postObj || !postObj.id) return;
+    const mUrl = String(postObj.mediaUrl || "");
+    /* Only broadcast safe remote URLs or compact inline thumbnails over WebSocket */
+    if (mUrl.startsWith("blob:") || mUrl.length > 24000) return;
+    try {
+      const slim = Object.assign({}, postObj, {
+        authorAvatar: (postObj.authorAvatar && postObj.authorAvatar.length < 16000) ? postObj.authorAvatar : ""
+      });
+      ws.send(JSON.stringify({
+        topic: "realtime:fp_community_social_v50",
+        event: "broadcast",
+        payload: { type: "broadcast", event: "post_live_v58", payload: { op: op, post: slim } },
+        ref: String(++v58WsRef)
+      }));
+    } catch (e) {}
+  }
+
+  /* ---------------- 2. Bake Chosen Aspect Ratio & Focal Crop Into New Photo Uploads ---------------- */
+  function cropImageSourceToFile(srcOrBlob, shapeId, fxPct, fyPct) {
+    return new Promise(resolve => {
+      const spec = RATIO_SPECS[shapeId];
+      if (!spec || !spec.num || spec.fit === "contain") { resolve(null); return; }
+
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      let objUrl = "";
+      im.onload = () => {
+        try {
+          const sw = im.naturalWidth, sh = im.naturalHeight;
+          if (!sw || !sh) { if (objUrl) URL.revokeObjectURL(objUrl); resolve(null); return; }
+          const srcRatio = sw / sh;
+          const tgtRatio = spec.num;
+          let cw = sw, ch = sh;
+          if (srcRatio > tgtRatio) { cw = Math.round(sh * tgtRatio); ch = sh; }
+          else { cw = sw; ch = Math.round(sw / tgtRatio); }
+
+          const maxX = Math.max(0, sw - cw);
+          const maxY = Math.max(0, sh - ch);
+          const sx = Math.round((Math.max(0, Math.min(100, fxPct)) / 100) * maxX);
+          const sy = Math.round((Math.max(0, Math.min(100, fyPct)) / 100) * maxY);
+
+          const scale = Math.min(1, 1600 / Math.max(cw, ch));
+          const dw = Math.max(1, Math.round(cw * scale));
+          const dh = Math.max(1, Math.round(ch * scale));
+
+          const cv = document.createElement("canvas");
+          cv.width = dw; cv.height = dh;
+          cv.getContext("2d").drawImage(im, sx, sy, cw, ch, 0, 0, dw, dh);
+          cv.toBlob(blob => {
+            if (objUrl) URL.revokeObjectURL(objUrl);
+            if (!blob) { resolve(null); return; }
+            const croppedFile = new File([blob], `fp_${shapeId}_${Date.now()}.jpg`, { type: "image/jpeg" });
+            resolve({ file: croppedFile });
+          }, "image/jpeg", 0.91);
+        } catch (err) {
+          if (objUrl) URL.revokeObjectURL(objUrl);
+          resolve(null);
+        }
+      };
+      im.onerror = () => { if (objUrl) URL.revokeObjectURL(objUrl); resolve(null); };
+      if (srcOrBlob instanceof Blob) {
+        objUrl = URL.createObjectURL(srcOrBlob);
+        im.src = objUrl;
+      } else {
+        im.src = String(srcOrBlob || "");
+      }
+    });
+  }
+
+  /* ---------------- 3. View 1 (Step 1) — Real-Time Ratio & Focal-Crop Studio Inside #vsMediaPrevBox ---------------- */
+  function getAttachedMediaElement() {
+    const box = document.getElementById("vsMediaPrevBox");
+    if (!box || box.style.display === "none") return null;
+    return box.querySelector("video, iframe, img");
+  }
+
+  function detectDefaultShapeFromMedia(el) {
+    if (!el) return "portrait";
+    if (el.tagName === "VIDEO" || el.tagName === "IFRAME") {
+      const vw = el.videoWidth || 0, vh = el.videoHeight || 0;
+      if (vw && vh && vw > vh * 1.15) return "landscape";
+      return "reel916";
+    }
+    const iw = el.naturalWidth || 0, ih = el.naturalHeight || 0;
+    if (!iw || !ih) return "portrait";
+    const r = iw / ih;
+    if (r > 1.85) return "diagram";
+    if (r > 1.18) return "landscape";
+    if (r >= 0.92) return "square";
+    return "portrait";
+  }
+
+  function applyLiveFramingToView1() {
+    const box = document.getElementById("vsMediaPrevBox");
+    const mediaEl = getAttachedMediaElement();
+    if (!box || !mediaEl) return;
+    const hi = isHi();
+    const isVid = (mediaEl.tagName === "VIDEO" || mediaEl.tagName === "IFRAME");
+
+    if (isVid && activeShape === "original") activeShape = "reel916";
+
+    if (!box.querySelector(".v58-frame-stage")) {
+      const clrBtn  = document.getElementById("vsClrMediaBtn");
+      const muteBtn = document.getElementById("vsCompVidMuteBtn");
+
+      const stageOuter = document.createElement("div");
+      stageOuter.className = "v58-stage-outer";
+      const frameStage = document.createElement("div");
+      frameStage.className = "v58-frame-stage";
+      stageOuter.appendChild(frameStage);
+
+      const ratioStrip = document.createElement("div");
+      ratioStrip.className = "v58-ratio-strip";
+
+      const focusBar = document.createElement("div");
+      focusBar.className = "v58-focus-bar";
+
+      const topRow = box.firstElementChild;
+      if (topRow) {
+        topRow.className = "v58-mhead";
+        if (!topRow.querySelector(".v58-mspec")) {
+          const sp = document.createElement("span");
+          sp.className = "v58-mspec";
+          topRow.insertBefore(sp, clrBtn || null);
+        }
+      }
+
+      const oldParent = mediaEl.parentElement;
+      frameStage.appendChild(mediaEl);
+      if (muteBtn) frameStage.appendChild(muteBtn);
+      if (oldParent && oldParent !== box && oldParent.children.length === 0) oldParent.remove();
+
+      box.appendChild(ratioStrip);
+      box.appendChild(stageOuter);
+      box.appendChild(focusBar);
+
+      /* Interactive Pointer Drag-to-Pan Crop Focus Directly on Media */
+      let dragging = false, sx = 0, sy = 0, startFx = 50, startFy = 50;
+      frameStage.addEventListener("pointerdown", ev => {
+        const curSpec = RATIO_SPECS[activeShape] || RATIO_SPECS.portrait;
+        if (ev.target.closest("button") || curSpec.fit === "contain" || !curSpec.num) return;
+        dragging = true; sx = ev.clientX; sy = ev.clientY; startFx = focalX; startFy = focalY;
+        try { frameStage.setPointerCapture(ev.pointerId); } catch (e) {}
+      });
+      frameStage.addEventListener("pointermove", ev => {
+        if (!dragging) return;
+        const rect = frameStage.getBoundingClientRect();
+        const dx = ((ev.clientX - sx) / Math.max(80, rect.width)) * -85;
+        const dy = ((ev.clientY - sy) / Math.max(80, rect.height)) * -85;
+        focalX = Math.round(Math.max(0, Math.min(100, startFx + dx)));
+        focalY = Math.round(Math.max(0, Math.min(100, startFy + dy)));
+        mediaEl.style.objectPosition = `${focalX}% ${focalY}%`;
+      });
+      const stopDrag = () => { dragging = false; };
+      frameStage.addEventListener("pointerup", stopDrag);
+      frameStage.addEventListener("pointercancel", stopDrag);
+
+      if (mediaEl.tagName === "IMG" && !mediaEl._v58MetaHook) {
+        mediaEl._v58MetaHook = true;
+        const readImg = () => {
+          naturalMeta = { w: mediaEl.naturalWidth || 1080, h: mediaEl.naturalHeight || 1350, dur: 0, kind: "image" };
+          updateView1ControlsText(box, mediaEl, isVid, hi);
+        };
+        if (mediaEl.complete && mediaEl.naturalWidth) readImg();
+        else mediaEl.addEventListener("load", readImg, { once: true });
+      } else if (mediaEl.tagName === "VIDEO" && !mediaEl._v58MetaHook) {
+        mediaEl._v58MetaHook = true;
+        const readVid = () => {
+          naturalMeta = { w: mediaEl.videoWidth || 1080, h: mediaEl.videoHeight || 1920, dur: mediaEl.duration || 0, kind: "video" };
+          updateView1ControlsText(box, mediaEl, isVid, hi);
+        };
+        if (mediaEl.readyState >= 1) readVid();
+        else mediaEl.addEventListener("loadedmetadata", readVid, { once: true });
+      }
+    }
+
+    updateView1ControlsText(box, mediaEl, isVid, hi);
+  }
+
+  function updateView1ControlsText(box, mediaEl, isVid, hi) {
+    const spec = RATIO_SPECS[activeShape] || RATIO_SPECS.portrait;
+    const frameStage = box.querySelector(".v58-frame-stage");
+    const ratioStrip = box.querySelector(".v58-ratio-strip");
+    const focusBar   = box.querySelector(".v58-focus-bar");
+    const specBadge  = box.querySelector(".v58-mspec");
+
+    if (frameStage) frameStage.setAttribute("data-shape", activeShape);
+    mediaEl.style.objectFit = spec.fit;
+    mediaEl.style.objectPosition = `${focalX}% ${focalY}%`;
+
+    if (specBadge) {
+      const dims = (naturalMeta.w && naturalMeta.h) ? `${naturalMeta.w}×${naturalMeta.h}px` : spec.spec;
+      const durTxt = (isVid && naturalMeta.dur > 0) ? ` • ${fmtDur(naturalMeta.dur)}` : "";
+      specBadge.textContent = `${hi ? spec.hi : spec.en} • ${dims}${durTxt}`;
+    }
+
+    const rSig = `${isVid}|${hi}|${activeShape}`;
+    if (ratioStrip && ratioStrip.getAttribute("data-sig") !== rSig) {
+      ratioStrip.setAttribute("data-sig", rSig);
+      const opts = Object.values(RATIO_SPECS).filter(o => isVid ? o.forVid : o.forImg);
+      ratioStrip.innerHTML = opts.map(o =>
+        `<button type="button" class="v58-rpill ${o.id === activeShape ? "on" : ""}" data-v58-pick="${o.id}">📐 ${esc(hi ? o.hi : o.en)}</button>`
+      ).join("");
+      ratioStrip.querySelectorAll("[data-v58-pick]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          activeShape = btn.getAttribute("data-v58-pick") || "portrait";
+          applyLiveFramingToView1();
+          if (activeStep === 2) renderStep2LivePreview();
+        });
+      });
+    }
+
+    const canCrop = spec.num > 0 && spec.fit === "cover" && mediaEl.tagName !== "IFRAME";
+    const fBucket = focalY <= 28 ? "top" : (focalY >= 72 ? "bot" : "mid");
+    const fSig = `${canCrop}|${hi}|${fBucket}`;
+    if (focusBar && focusBar.getAttribute("data-sig") !== fSig) {
+      focusBar.setAttribute("data-sig", fSig);
+      focusBar.innerHTML = canCrop ? `
+        <div class="v58-focus-grp">
+          <span class="v58-drag-hint">${hi ? "फोकस:" : "Crop Focus:"}</span>
+          <button type="button" class="v58-fpill ${fBucket === "top" ? "on" : ""}" data-v58-fy="18">⬆️ ${hi ? "ऊपर" : "Top"}</button>
+          <button type="button" class="v58-fpill ${fBucket === "mid" ? "on" : ""}" data-v58-fy="50">🎯 ${hi ? "बीच में" : "Center"}</button>
+          <button type="button" class="v58-fpill ${fBucket === "bot" ? "on" : ""}" data-v58-fy="82">⬇️ ${hi ? "नीचे" : "Bottom"}</button>
+        </div>
+        <span class="v58-drag-hint">✋ ${hi ? "खिसकाकर सेट करें" : "Drag media to frame"}</span>
+      ` : `<span class="v58-drag-hint">✓ ${hi ? "पूरा फ्रेम बिना कटे दिखेगा" : "Full uncropped frame active"}</span>`;
+
+      focusBar.querySelectorAll("[data-v58-fy]").forEach(b => {
+        b.addEventListener("click", e => {
+          e.stopPropagation();
+          focalY = Number(b.getAttribute("data-v58-fy") || 50);
+          focalX = 50;
+          applyLiveFramingToView1();
+        });
+      });
+    }
+  }
+
+  /* ---------------- 4. View 2 (Step 2) — Live Community Feed Card & 9:16 Reel Verification ---------------- */
+  function setComposerStep(stepNum) {
+    const sheetModal = document.getElementById("vsComposeSheet");
+    if (!sheetModal) return;
+    const hi = isHi();
+
+    if (stepNum === 2) {
+      const txt = (document.getElementById("vsCompText")?.value || "").trim();
+      const mediaEl = getAttachedMediaElement();
+      const linkVal = (document.getElementById("vsVidLinkInp")?.value || "").trim();
+      const pollOn  = document.getElementById("vsPollBuilderBox")?.style.display !== "none";
+      const songOn  = Boolean(document.getElementById("vsMusicPrevBox")?.innerHTML.trim());
+      if (!txt && !mediaEl && !linkVal && !pollOn && !songOn) {
+        if (typeof showToast === "function") {
+          showToast(hi ? "प्रीव्यू देखने से पहले संदेश, फ़ोटो या रील जोड़ें" : "Write a caption or attach a Photo / Reel first");
+        }
+        return;
+      }
+      if (!((mediaEl && (mediaEl.tagName === "VIDEO" || mediaEl.tagName === "IFRAME")) || linkVal)) {
+        previewSurface = "feed";
+      }
+    }
+
+    activeStep = stepNum;
+    sheetModal.classList.toggle("v58-step2-active", stepNum === 2);
+    document.querySelectorAll("#v58TopStepper [data-v58-step]").forEach(b => {
+      b.classList.toggle("on", Number(b.getAttribute("data-v58-step")) === stepNum);
+    });
+
+    if (stepNum === 2) renderStep2LivePreview();
+    sheetModal.querySelector(".sheet")?.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderStep2LivePreview() {
+    const pane = document.getElementById("v58Step2Pane");
+    if (!pane) return;
+    const hi = isHi();
+    const prof = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : {};
+    const myName = prof?.name || "Community Member";
+    const myH = (window.fpVadSambad?.normalizeHandle)
+      ? window.fpVadSambad.normalizeHandle(prof?.username, myName, prof?.uid)
+      : (prof?.username || "member");
+    const myAv = prof?.avatar || "./icon-192.png";
+    const roleKey = String(prof?.role || "farmer").toLowerCase();
+    const roleLbl = (ROLE_LABELS[roleKey] || ROLE_LABELS.farmer)[hi ? "hi" : "en"];
+    const locShort = String(prof?.location || document.getElementById("dist")?.value || "Jaipur").split(",")[0].trim();
+
+    const txt = (document.getElementById("vsCompText")?.value || "").trim();
+    const cropSel = document.getElementById("vsCompCrop");
+    const cropTxt = (cropSel && cropSel.value) ? (cropSel.options[cropSel.selectedIndex]?.textContent || "").replace(/\s*\([^)]*\)/g, "").trim() : "";
+    const topicSel = document.getElementById("vsCompTopic");
+    const topicTxt = topicSel ? (topicSel.options[topicSel.selectedIndex]?.textContent || "").trim() : "";
+    const intentVal = document.getElementById("vsCompIntent")?.value || "hack";
+    const isEditing = Boolean(activeEditPostId);
+
+    const mediaEl = getAttachedMediaElement();
+    const linkVal = (document.getElementById("vsVidLinkInp")?.value || "").trim();
+    const isVid = Boolean((mediaEl && (mediaEl.tagName === "VIDEO" || mediaEl.tagName === "IFRAME")) || (!mediaEl && linkVal));
+    const hasImg = Boolean(mediaEl && mediaEl.tagName === "IMG");
+    const spec = RATIO_SPECS[activeShape] || RATIO_SPECS.portrait;
+
+    const songTitle = document.querySelector("#vsMusicPrevBox strong, #vsMusicPrevBox .vs-song-only-title")?.textContent?.trim() || "";
+    const pollOn = document.getElementById("vsPollBuilderBox")?.style.display !== "none";
+    const pollQ = pollOn ? (document.getElementById("vsPollQInp")?.value || "").trim() : "";
+    const pollOpts = pollOn
+      ? ["vsPollOpt1", "vsPollOpt2", "vsPollOpt3", "vsPollOpt4"].map(id => (document.getElementById(id)?.value || "").trim()).filter(Boolean)
+      : [];
+
+    const ratioChoices = (hasImg || isVid)
+      ? Object.values(RATIO_SPECS).filter(o => isVid ? o.forVid : o.forImg).map(o =>
+          `<button type="button" class="v58-fpill ${o.id === activeShape ? "on" : ""}" data-v58-s2ratio="${o.id}">${esc(hi ? o.hi : o.en)}</button>`
+        ).join("")
+      : "";
+
+    let mediaCardHtml = "";
+    if (hasImg && mediaEl) {
+      const boxStyle = spec.cssRatio !== "auto"
+        ? `aspect-ratio:${spec.cssRatio};max-width:${activeShape === "reel916" ? "240px" : (activeShape === "portrait" ? "305px" : "100%")};margin:4px auto 10px;`
+        : `margin:4px 12px 10px;`;
+      const imgStyle = spec.cssRatio !== "auto"
+        ? `width:100%;height:100%;object-fit:cover;object-position:${focalX}% ${focalY}%;display:block`
+        : `width:100%;height:auto;max-height:330px;object-fit:${spec.fit};display:block`;
+      mediaCardHtml = `<div style="border-radius:14px;overflow:hidden;background:#07111e;${boxStyle}"><img src="${esc(mediaEl.src)}" alt="" style="${imgStyle}"></div>`;
+    } else if (isVid) {
+      const vSrc = mediaEl ? (mediaEl.getAttribute("src") || "") : linkVal;
+      const isIframe = (mediaEl && mediaEl.tagName === "IFRAME") || /youtube\.com|youtu\.be|drive\.google\.com/i.test(vSrc);
+      const boxStyle = spec.cssRatio !== "auto"
+        ? `aspect-ratio:${spec.cssRatio};max-width:${activeShape === "reel916" ? "235px" : (activeShape === "portrait" ? "300px" : "100%")};margin:4px auto 10px;`
+        : `margin:4px 12px 10px;`;
+      mediaCardHtml = `
+        <div style="position:relative;border-radius:14px;overflow:hidden;background:#040b16;${boxStyle}">
+          ${isIframe
+            ? `<iframe src="${esc(vSrc)}" style="width:100%;height:100%;min-height:220px;border:none" allow="autoplay; encrypted-media"></iframe>`
+            : `<video id="v58Step2Vid" src="${esc(vSrc)}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:${spec.fit};object-position:${focalX}% ${focalY}%;display:block"></video>
+               <button type="button" id="v58Step2MuteBtn" style="position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 10px;font-size:.67rem;font-weight:800;cursor:pointer">🔇 ${hi ? "आवाज़ सुनें" : "Check Sound"}</button>`}
+          <span style="position:absolute;left:8px;top:8px;background:rgba(11,34,24,.82);color:#6ee7b7;border-radius:999px;padding:2px 8px;font-size:.63rem;font-weight:900">🎬 ${esc(hi ? spec.hi : spec.en)}</span>
+        </div>`;
+    }
+
+    const reelFullPlayerHtml = isVid ? `
+      <div class="v58-reel-sim">
+        ${(mediaEl && mediaEl.tagName === "VIDEO")
+          ? `<video id="v58Step2Vid" src="${esc(mediaEl.src)}" autoplay loop muted playsinline style="object-fit:${spec.fit};object-position:${focalX}% ${focalY}%"></video>`
+          : `<iframe src="${esc(mediaEl ? mediaEl.src : linkVal)}" style="border:none"></iframe>`}
+        <div class="v58-reel-sim-ov">
+          <div style="font-size:.76rem;font-weight:900">@${esc(myH)} • <span style="font-weight:700;color:#cbd5e1">${esc(locShort)}</span></div>
+          ${txt ? `<div style="font-size:.71rem;line-height:1.35;margin-top:3px;color:#f8fafc;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(txt)}</div>` : ""}
+          ${songTitle ? `<div style="font-size:.66rem;color:#6ee7b7;margin-top:5px;font-weight:800">🎵 ${esc(songTitle)}</div>` : ""}
+        </div>
+      </div>` : "";
+
+    const feedCardPreviewHtml = `
+      <div class="v58-live-card-box">
+        <div class="v58-lc-eyebrow">
+          <span>👁️ ${hi ? "लाइव समुदाय फ़ीड प्रीव्यू (जाँच 2/2)" : "LIVE COMMUNITY FEED PREVIEW (CHECK 2/2)"}</span>
+          <span>${esc((hasImg || isVid) ? (hi ? spec.hi : spec.en) : (hi ? "टेक्स्ट पोस्ट" : "Text Post"))}</span>
+        </div>
+        <div style="padding:11px 13px 6px;display:flex;align-items:center;gap:9px">
+          <img src="${esc(myAv)}" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #10b981">
+          <div style="min-width:0;flex:1">
+            <div style="display:flex;align-items:center;gap:5px">
+              <strong style="font-size:.86rem;color:#0f172a">${esc(myName)}</strong>
+              ${prof?.verified ? '<span style="color:#059669;font-weight:900;font-size:.76rem">✓</span>' : ""}
+              ${intentVal === "advice" ? `<span style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:.61rem;font-weight:850;padding:1px 7px;border-radius:999px">${hi ? "सवाल" : "Q&A"}</span>` : ""}
+            </div>
+            <div style="font-size:.7rem;color:#64748b">@${esc(myH)} · ${esc(roleLbl)} · ${esc(locShort)} · ${hi ? "अभी" : "Just now"}${cropTxt ? ` · ${esc(cropTxt)}` : ""}</div>
+          </div>
+        </div>
+        ${txt ? `<div style="padding:4px 13px 9px;font-size:.84rem;line-height:1.5;color:#0f172a">${formatCaptionHtml(txt)}</div>` : ""}
+        ${mediaCardHtml}
+        ${songTitle ? `<div style="margin:0 12px 9px;padding:6px 10px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:.73rem;font-weight:850;color:#065f46">🎵 ${esc(songTitle)}</div>` : ""}
+        ${pollQ ? `<div style="margin:0 12px 10px;padding:9px 11px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe">
+          <div style="font-size:.78rem;font-weight:850;color:#1e3a8a;margin-bottom:6px">📊 ${esc(pollQ)}</div>
+          ${pollOpts.map(o => `<div style="padding:6px 9px;margin-bottom:4px;border-radius:8px;background:#fff;border:1px solid #cbd5e1;font-size:.74rem;font-weight:750;color:#1e293b">${esc(o)}</div>`).join("")}
+        </div>` : ""}
+        <div style="padding:7px 13px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;font-size:.72rem;font-weight:800;color:#64748b">
+          <span>❤️ ${hi ? "पसंद" : "Like"} &nbsp;·&nbsp; 💬 ${hi ? "जवाब" : "Reply"} &nbsp;·&nbsp; 🔖 ${hi ? "सेव" : "Save"}</span>
+          <span>👁️ ${hi ? "लाइव रीच तैयार" : "Ready for Live Feed"}</span>
+        </div>
+      </div>`;
+
+    pane.innerHTML = `
+      ${(hasImg || isVid) ? `
+      <div class="v58-surf-toggle">
+        <div class="v58-focus-grp" style="flex-wrap:wrap">${ratioChoices}</div>
+        ${isVid ? `
+        <div class="v58-surf-btns">
+          <button type="button" class="v58-stbtn ${previewSurface === "feed" ? "on" : ""}" data-v58-surf="feed">📱 ${hi ? "फ़ीड कार्ड" : "Feed Card"}</button>
+          <button type="button" class="v58-stbtn ${previewSurface === "reel" ? "on" : ""}" data-v58-surf="reel">🎬 ${hi ? "9:16 रील" : "9:16 Reel"}</button>
+        </div>` : ""}
+      </div>` : ""}
+
+      ${(isVid && previewSurface === "reel") ? reelFullPlayerHtml : feedCardPreviewHtml}
+
+      <div class="v58-sat-box">
+        <strong>✨ ${hi ? "प्रकाशन-पूर्व जाँच पूरी — पोस्ट लाइव जाने को तैयार!" : "Pre-Publish Check Complete — Ready to Go Live!"}</strong>
+        <div class="v58-sat-checks">
+          <span>✓ ${(hasImg || isVid) ? `${hi ? "आकार सेट:" : "Ratio Set:"} ${hi ? spec.hi : spec.en}` : (hi ? "टेक्स्ट फॉर्मेटिंग स्पष्ट" : "Clean Text Formatting")}</span>
+          <span>✓ ${esc(cropTxt || (hi ? "सभी फ़सलें" : "All Crops"))} · ${esc(topicTxt)}</span>
+          <span>✓ ${hi ? "रियल-टाइम फ़ीड सिंक" : "Real-Time Feed Sync"}</span>
+        </div>
+      </div>
+
+      <div class="v58-act-row">
+        <button type="button" class="v58-back-btn" id="v58BackToEditBtn">← ${hi ? "बदलाव करें" : "Back to Edit"}</button>
+        <button type="button" class="v58-confirm-btn" id="v58FinalConfirmBtn">${isEditing
+          ? (hi ? "✨ पुष्टि करें व अपडेट करें" : "✨ Confirm & Update Live")
+          : (isVid ? (hi ? "🎬 रील लाइव प्रकाशित करें" : "🎬 Publish Reel Live") : (hi ? "🚀 पुष्टि करें व पोस्ट करें" : "🚀 Confirm & Publish Live"))}</button>
+      </div>
+    `;
+
+    pane.querySelectorAll("[data-v58-s2ratio]").forEach(b => {
+      b.addEventListener("click", () => {
+        activeShape = b.getAttribute("data-v58-s2ratio") || "portrait";
+        applyLiveFramingToView1();
+        renderStep2LivePreview();
+      });
+    });
+    pane.querySelectorAll("[data-v58-surf]").forEach(b => {
+      b.addEventListener("click", () => {
+        previewSurface = b.getAttribute("data-v58-surf") || "feed";
+        renderStep2LivePreview();
+      });
+    });
+    document.getElementById("v58Step2MuteBtn")?.addEventListener("click", function() {
+      const v = document.getElementById("v58Step2Vid");
+      if (!v) return;
+      v.muted = !v.muted;
+      if (!v.muted) v.play().catch(() => {});
+      this.textContent = v.muted ? `🔇 ${hi ? "आवाज़ सुनें" : "Check Sound"}` : "🔊 Sound ON";
+    });
+    document.getElementById("v58BackToEditBtn")?.addEventListener("click", () => setComposerStep(1));
+    document.getElementById("v58FinalConfirmBtn")?.addEventListener("click", executeVerifiedPublish);
+  }
+
+  async function executeVerifiedPublish() {
+    const confirmBtn = document.getElementById("v58FinalConfirmBtn");
+    const hi = isHi();
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = hi ? "☁️ फ्रेम व HD मीडिया तैयार हो रहा है..." : "☁️ Applying Ratio & Publishing Live...";
+    }
+
+    const mediaEl = getAttachedMediaElement();
+    if (mediaEl && mediaEl.tagName === "IMG" && RATIO_SPECS[activeShape]?.num > 0) {
+      const srcToCrop = rawPickedImgFile || mediaEl.getAttribute("src");
+      const cropped = await cropImageSourceToFile(srcToCrop, activeShape, focalX, focalY);
+      if (cropped && cropped.file && typeof DataTransfer !== "undefined") {
+        const picInp = document.getElementById("vsPicInp");
+        if (picInp) {
+          const dt = new DataTransfer();
+          dt.items.add(cropped.file);
+          picInp.files = dt.files;
+          picInp._v58InternalCrop = true;
+          picInp.dispatchEvent(new Event("change", { bubbles: true }));
+          await new Promise(r => setTimeout(r, 220));
+          picInp._v58InternalCrop = false;
+        }
+      }
+    }
+
+    if (activeEditPostId) {
+      savedRatiosMap[activeEditPostId] = { shape: activeShape, focalX: focalX, focalY: focalY };
+      persistRatiosMap();
+    }
+
+    confirmedStep2 = true;
+    document.getElementById("vsPublishBtn")?.click();
+    setTimeout(() => {
+      confirmedStep2 = false;
+      applySavedRatiosToFeedCards();
+    }, 350);
+  }
+
+  /* ---------------- 5. Apply Saved Ratios & Focal Positions to Live Community Feed Cards ---------------- */
+  function applySavedRatiosToFeedCards() {
+    const posts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+    const byId = {};
+    posts.forEach(p => {
+      if (!p || !p.id) return;
+      byId[p.id] = p;
+      if (p.mediaShape && !savedRatiosMap[p.id]) {
+        savedRatiosMap[p.id] = { shape: p.mediaShape, focalX: p.focalX ?? 50, focalY: p.focalY ?? 50 };
+      }
+    });
+
+    document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(card => {
+      const pid = card.getAttribute("data-post-id");
+      const wrap = card.querySelector(".vs-media-wrap");
+      if (!pid || !wrap) return;
+
+      const p = byId[pid];
+      const metaShape = (p && p.mediaShape) ? { shape: p.mediaShape, focalX: p.focalX ?? 50, focalY: p.focalY ?? 50 } : null;
+      const rInfo = savedRatiosMap[pid] || metaShape;
+      if (!rInfo || !rInfo.shape || rInfo.shape === "original" || rInfo.shape === "auto") {
+        wrap.removeAttribute("data-v58-shape");
+        return;
+      }
+
+      if (wrap.getAttribute("data-v58-shape") !== rInfo.shape) {
+        wrap.setAttribute("data-v58-shape", rInfo.shape);
+        wrap.setAttribute("data-media-shape", rInfo.shape);
+      }
+      const mediaNode = wrap.querySelector("img.vs-post-img, video");
+      if (mediaNode) {
+        const nextPos = `${rInfo.focalX ?? 50}% ${rInfo.focalY ?? 50}%`;
+        if (mediaNode.style.objectPosition !== nextPos) mediaNode.style.objectPosition = nextPos;
+      }
+    });
+  }
+
+  /* ---------------- 6. Mount 2-Step Shell & Wire Edit / Upload / Link Hooks ---------------- */
+  function mountTwoStepComposerShell() {
+    const sheetModal = document.getElementById("vsComposeSheet");
+    const box = sheetModal?.querySelector(".sheet");
+    const pubBtn = document.getElementById("vsPublishBtn");
+    if (!sheetModal || !box || !pubBtn || sheetModal.classList.contains("vs-v58-ready")) return;
+    sheetModal.classList.add("vs-v58-ready");
+
+    const hi = isHi();
+    const hdr = box.querySelector(".sheet-hdr");
+    const stepper = document.createElement("div");
+    stepper.id = "v58TopStepper";
+    stepper.className = "v58-stepper";
+    stepper.innerHTML = `
+      <button type="button" class="v58-sbtn on" data-v58-step="1"><i>1</i> <span id="v58Step1Lbl">${hi ? "लिखें व आकार चुनें" : "Edit & Ratio"}</span></button>
+      <button type="button" class="v58-sbtn" data-v58-step="2"><i>2</i> <span id="v58Step2Lbl">${hi ? "फाइनल प्रीव्यू" : "Final Preview"}</span></button>
+    `;
+    if (hdr) hdr.insertAdjacentElement("afterend", stepper);
+
+    stepper.querySelectorAll("[data-v58-step]").forEach(btn => {
+      btn.addEventListener("click", () => setComposerStep(Number(btn.getAttribute("data-v58-step"))));
+    });
+
+    const reviewBtn = document.createElement("button");
+    reviewBtn.type = "button";
+    reviewBtn.id = "v58GoStep2Btn";
+    reviewBtn.className = "v58-review-cta";
+    reviewBtn.textContent = hi ? "👁️ फाइनल पोस्ट प्रीव्यू देखें (जाँच 2/2) →" : "👁️ Review Final Post (Check 2/2) →";
+    pubBtn.style.display = "none";
+    pubBtn.insertAdjacentElement("beforebegin", reviewBtn);
+    reviewBtn.addEventListener("click", () => setComposerStep(2));
+
+    pubBtn.addEventListener("click", e => {
+      if (!confirmedStep2) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        setComposerStep(2);
+      }
+    }, true);
+
+    const step2Pane = document.createElement("div");
+    step2Pane.id = "v58Step2Pane";
+    step2Pane.className = "v58-step2-pane";
+    box.appendChild(step2Pane);
+
+    document.getElementById("vsPicInp")?.addEventListener("change", e => {
+      if (e.target._v58InternalCrop) return;
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      rawPickedImgFile = f;
+      focalX = 50; focalY = 50;
+      const u = URL.createObjectURL(f);
+      const im = new Image();
+      im.onload = () => {
+        naturalMeta = { w: im.naturalWidth, h: im.naturalHeight, dur: 0, kind: "image" };
+        const r = im.naturalWidth / Math.max(1, im.naturalHeight);
+        activeShape = r > 1.85 ? "diagram" : (r > 1.18 ? "landscape" : (r >= 0.92 ? "square" : "portrait"));
+        URL.revokeObjectURL(u);
+        setTimeout(applyLiveFramingToView1, 70);
+      };
+      im.src = u;
+    }, true);
+
+    document.getElementById("vsVidInp")?.addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      rawPickedImgFile = null;
+      focalX = 50; focalY = 50;
+      activeShape = "reel916";
+      const u = URL.createObjectURL(f);
+      const vd = document.createElement("video");
+      vd.preload = "metadata";
+      vd.onloadedmetadata = () => {
+        naturalMeta = { w: vd.videoWidth || 1080, h: vd.videoHeight || 1920, dur: vd.duration || 0, kind: "video" };
+        if (vd.videoWidth > vd.videoHeight * 1.15) activeShape = "landscape";
+        URL.revokeObjectURL(u);
+        setTimeout(applyLiveFramingToView1, 140);
+      };
+      vd.src = u;
+    }, true);
+
+    /* Live-Preview External YouTube / Shorts / Drive / .mp4 Links Right Inside View 1! */
+    let lnkDebounce = null;
+    document.getElementById("vsVidLinkInp")?.addEventListener("input", e => {
+      clearTimeout(lnkDebounce);
+      const val = (e.target.value || "").trim();
+      lnkDebounce = setTimeout(() => {
+        if (/shorts/i.test(val)) activeShape = "reel916";
+        else if (/youtube\.com\/watch|youtu\.be/i.test(val)) activeShape = "landscape";
+        window.fpVadSambad?.previewExternalVideoLink?.(val);
+        setTimeout(applyLiveFramingToView1, 60);
+      }, 220);
+    });
+
+    const preloadEditRatio = postObjOrId => {
+      const posts = window.fpVadSambad?.getPosts ? window.fpVadSambad.getPosts() : [];
+      const ep = (typeof postObjOrId === "object" && postObjOrId) ? postObjOrId : posts.find(x => x && x.id === postObjOrId);
+      activeEditPostId = ep ? ep.id : (typeof postObjOrId === "string" ? postObjOrId : "");
+      rawPickedImgFile = null;
+      const saved = activeEditPostId ? savedRatiosMap[activeEditPostId] : null;
+      if (saved && saved.shape) {
+        activeShape = saved.shape;
+        focalX = saved.focalX ?? 50;
+        focalY = saved.focalY ?? 50;
+      } else if (ep && ep.mediaShape) {
+        activeShape = ep.mediaShape;
+        focalX = ep.focalX ?? 50;
+        focalY = ep.focalY ?? 50;
+      } else if (ep) {
+        activeShape = ep.mediaType === "video" ? "reel916" : "portrait";
+        focalX = 50; focalY = 50;
+      }
+    };
+
+    if (window.fpVadSambad && typeof window.fpVadSambad.openComposerWithPreset === "function" && !window.fpVadSambad._v58EditHooked) {
+      window.fpVadSambad._v58EditHooked = true;
+      const origPreset = window.fpVadSambad.openComposerWithPreset;
+      window.fpVadSambad.openComposerWithPreset = function(mode, preset) {
+        if (preset && preset.editPost) preloadEditRatio(preset.editPost);
+        else { activeEditPostId = ""; rawPickedImgFile = null; }
+        return origPreset.apply(this, arguments);
+      };
+    }
+
+    document.addEventListener("click", e => {
+      const edBtn = e.target.closest("[data-edit-post]");
+      if (edBtn) {
+        preloadEditRatio(edBtn.getAttribute("data-edit-post"));
+      } else if (e.target.closest("#vsQuickTextTrigger, #vsQuickPostCta, #vsQuickPhotoBtn, #vsQuickAskBtn, #fpBnavPostBtn, #fpdComposeBtn")) {
+        activeEditPostId = "";
+        rawPickedImgFile = null;
+      }
+    }, true);
+
+    let wasOpen = false;
+    new MutationObserver(() => {
+      if (v58Syncing) return;
+      v58Syncing = true;
+      requestAnimationFrame(() => {
+        try {
+          const isOpen = sheetModal.classList.contains("open");
+          const hiNow = isHi();
+          const s1 = document.getElementById("v58Step1Lbl");
+          const s2 = document.getElementById("v58Step2Lbl");
+          if (s1) s1.textContent = hiNow ? "लिखें व आकार चुनें" : "Edit & Ratio";
+          if (s2) s2.textContent = hiNow ? "फाइनल प्रीव्यू" : "Final Preview";
+
+          if (isOpen && !wasOpen) {
+            setComposerStep(1);
+            const mEl = getAttachedMediaElement();
+            if (mEl && !activeEditPostId) activeShape = detectDefaultShapeFromMedia(mEl);
+          }
+          wasOpen = isOpen;
+          if (isOpen) {
+            applyLiveFramingToView1();
+            const isVidNow = Boolean(document.querySelector("#vsMediaPrevBox video, #vsMediaPrevBox iframe")) || Boolean((document.getElementById("vsVidLinkInp")?.value || "").trim());
+            reviewBtn.textContent = activeEditPostId
+              ? (hiNow ? "👁️ अपडेटेड पोस्ट प्रीव्यू देखें (2/2) →" : "👁️ Review Updated Post (Check 2/2) →")
+              : (isVidNow
+                ? (hiNow ? "👁️ फाइनल रील प्रीव्यू देखें (2/2) →" : "👁️ Review Final Reel (Check 2/2) →")
+                : (hiNow ? "👁️ फाइनल पोस्ट प्रीव्यू देखें (2/2) →" : "👁️ Review Final Post (Check 2/2) →"));
+          }
+        } finally {
+          v58Syncing = false;
+        }
+      });
+    }).observe(sheetModal, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
+  }
+
+  function bootV58() {
+    mountTwoStepComposerShell();
+    attachLivePostWsV58();
+    applySavedRatiosToFeedCards();
+
+    window.addEventListener("fp-primary-ws-open", () => setTimeout(attachLivePostWsV58, 70));
+    window.addEventListener("fp-post-published-live", ev => {
+      const d = ev && ev.detail;
+      if (d && d.post) broadcastPublishedPostLive(d.op || "create", d.post);
+    });
+
+    const stage = document.getElementById("vadSambadStage");
+    if (stage && typeof MutationObserver !== "undefined") {
+      let raf = 0;
+      new MutationObserver(() => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => { raf = 0; applySavedRatiosToFeedCards(); });
+      }).observe(stage, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV58, 320));
+  else setTimeout(bootV58, 320);
 })();

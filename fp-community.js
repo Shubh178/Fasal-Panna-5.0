@@ -278,6 +278,9 @@
       if (p.quote.poll && !p.poll) p.poll = p.quote.poll;
       if (p.quote.authorHandle && !p.username) p.username = p.quote.authorHandle;
       if (p.quote.musicTrack && !p.musicTrack) p.musicTrack = p.quote.musicTrack;
+      if (p.quote.mediaShape && !p.mediaShape) p.mediaShape = p.quote.mediaShape;
+      if (p.quote.focalX != null && p.focalX == null) p.focalX = Number(p.quote.focalX);
+      if (p.quote.focalY != null && p.focalY == null) p.focalY = Number(p.quote.focalY);
       if (p.quote.edited) p.edited = true;
       p.quote = p.quote.quote || null;
     }
@@ -484,7 +487,15 @@
           }
           cur.updatedAt = p.updatedAt || p.createdAt || cur.updatedAt;
           cur.createdAt = p.createdAt || cur.createdAt;
+          if (p.mediaShape) cur.mediaShape = p.mediaShape;
+          if (p.focalX != null) cur.focalX = p.focalX;
+          if (p.focalY != null) cur.focalY = p.focalY;
           if (p.edited) cur.edited = true;
+        }
+        if (!cur.mediaShape && p.mediaShape) {
+          cur.mediaShape = p.mediaShape;
+          cur.focalX = p.focalX;
+          cur.focalY = p.focalY;
         }
         cur.impressions = Math.max(Number(cur.impressions || 0), Number(p.impressions || 0));
         cur.likes = Math.max(Number(cur.likes || 0), Number(p.likes || 0));
@@ -3459,7 +3470,7 @@
     const isHi = getLang() === "hi";
     const txt = document.getElementById("vsCompText").value.trim();
     const extVid = document.getElementById("vsVidLinkInp").value.trim();
-    if (extVid && (compMedia.type === "none" || (compMedia.type === "video" && (!compMedia.url || String(compMedia.url).startsWith("blob:"))))) {
+    if (extVid && (compMedia.type === "none" || (compMedia.type === "video" && (!compMedia.url || String(compMedia.url).startsWith("blob:") || compMedia.fromLinkInput)))) {
       const emb = parseExternalReelEmbed(extVid);
       compMedia = Object.assign({}, compMedia, {
         type: "video",
@@ -3610,6 +3621,12 @@
         target.embedUrl = finalEmbedUrl;
         target.mediaThumb = safeRemoteThumb || finalThumb;
         target.videoSec = compMedia.videoSec || 0;
+        const ratioEditMeta = (typeof window.fpGetChosenPostRatioMeta === "function") ? window.fpGetChosenPostRatioMeta() : null;
+        if (ratioEditMeta && target.mediaType !== "none") {
+          target.mediaShape = ratioEditMeta.shape;
+          target.focalX = ratioEditMeta.focalX;
+          target.focalY = ratioEditMeta.focalY;
+        }
         target.poll = pollObj;
         target.musicTrack = musicSnap;
         target.edited = true;
@@ -3617,6 +3634,7 @@
         saveLocalPosts();
         if (typeof window.fpPersistPostToOutbox === "function") window.fpPersistPostToOutbox(target);
         if (typeof window.fpRecordChosenPostRatio === "function") window.fpRecordChosenPostRatio(target.id);
+        try { window.dispatchEvent(new CustomEvent("fp-post-published-live", { detail: { op: "edit", post: target } })); } catch (e) {}
         const editedId = editingPostId;
         closeComposer();
         activeFilter = "all";
@@ -3626,11 +3644,14 @@
         focusPublishedCardTop(editedId);
         btn.disabled = false;
         btn.textContent = isHi ? "🚀 प्रकाशित करें" : "🚀 Publish Post";
-        if (typeof showToast === "function") showToast(isHi ? "✓ पोस्ट अपडेट होकर फ़ीड में सबसे ऊपर आ गई!" : "✓ Post updated & live at top of feed!");
+        if (typeof showToast === "function") showToast(isHi ? "✓ पोस्ट नए आकार व अपडेट के साथ लाइव हो गई!" : "✓ Post & media ratio updated live at top of feed!");
 
         const metaEnvelope = JSON.stringify({
           kind: "v18_meta", authorHandle: myHandle, edited: true,
-          quote: quoteSnap, poll: pollObj, musicTrack: musicSnap
+          quote: quoteSnap, poll: pollObj, musicTrack: musicSnap,
+          mediaShape: target.mediaShape || undefined,
+          focalX: target.focalX != null ? target.focalX : undefined,
+          focalY: target.focalY != null ? target.focalY : undefined
         });
         postGas({
           action: "vs_post_edit",
@@ -3647,6 +3668,7 @@
     }
 
     /* CASE B: CREATE NEW POST */
+    const ratioNewMeta = (typeof window.fpGetChosenPostRatioMeta === "function") ? window.fpGetChosenPostRatioMeta() : null;
     const newPost = {
       id: "vsp_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
       createdAt: nowIstStr,
@@ -3669,6 +3691,9 @@
       embedUrl: finalEmbedUrl,
       mediaThumb: safeRemoteThumb || finalThumb,
       videoSec: compMedia.videoSec || 0,
+      mediaShape: (ratioNewMeta && compMedia.type !== "none") ? ratioNewMeta.shape : "",
+      focalX: (ratioNewMeta && compMedia.type !== "none") ? ratioNewMeta.focalX : 50,
+      focalY: (ratioNewMeta && compMedia.type !== "none") ? ratioNewMeta.focalY : 50,
       quote: quoteSnap,
       poll: pollObj,
       musicTrack: musicSnap,
@@ -3682,6 +3707,7 @@
     saveLocalPosts();
     if (typeof window.fpPersistPostToOutbox === "function") window.fpPersistPostToOutbox(newPost);
     if (typeof window.fpRecordChosenPostRatio === "function") window.fpRecordChosenPostRatio(newPost.id);
+    try { window.dispatchEvent(new CustomEvent("fp-post-published-live", { detail: { op: "create", post: newPost } })); } catch (e) {}
     updateTabCount();
     closeComposer();
     activeFilter = "all";
@@ -3693,11 +3719,14 @@
     btn.disabled = false;
     btn.textContent = isHi ? "🚀 प्रकाशित करें" : "🚀 Publish Post";
     if (typeof window._fpClearComposerDraftV49 === "function") window._fpClearComposerDraftV49();
-    if (typeof showToast === "function") showToast(isHi ? "🚀 आपकी पोस्ट प्रकाशित हो गई!" : "🚀 Published to top of Community!");
+    if (typeof showToast === "function") showToast(isHi ? "🚀 आपकी पोस्ट लाइव फ़ीड में प्रकाशित हो गई!" : "🚀 Published live to top of Community!");
 
     const metaEnvelope = JSON.stringify({
       kind: "v18_meta", authorHandle: myHandle,
-      quote: quoteSnap, poll: pollObj, musicTrack: musicSnap
+      quote: quoteSnap, poll: pollObj, musicTrack: musicSnap,
+      mediaShape: newPost.mediaShape || undefined,
+      focalX: newPost.mediaShape ? newPost.focalX : undefined,
+      focalY: newPost.mediaShape ? newPost.focalY : undefined
     });
 
     postGas({
@@ -4527,10 +4556,16 @@
     ` : "";
 
     let mediaHtml = "";
+    const hasCustomShape = Boolean(p.mediaShape && p.mediaShape !== "original" && p.mediaShape !== "auto");
+    const shapeAttrStr = hasCustomShape ? ` data-v58-shape="${esc(p.mediaShape)}" data-media-shape="${esc(p.mediaShape)}"` : "";
+    const focalStyleStr = (p.focalX != null || p.focalY != null)
+      ? ` style="object-position:${Number(p.focalX != null ? p.focalX : 50)}% ${Number(p.focalY != null ? p.focalY : 50)}%"`
+      : "";
+
     if (p.mediaType === "image" && p.mediaUrl) {
       mediaHtml = `
-        <div class="vs-media-wrap vs-dbl-zone" data-dbl-like="${esc(p.id)}">
-          <img class="vs-post-img" src="${esc(p.mediaUrl)}" alt="" loading="lazy" data-zoom-img="${esc(p.mediaUrl)}">
+        <div class="vs-media-wrap vs-dbl-zone"${shapeAttrStr} data-dbl-like="${esc(p.id)}">
+          <img class="vs-post-img" src="${esc(p.mediaUrl)}" alt="" loading="lazy"${focalStyleStr} data-zoom-img="${esc(p.mediaUrl)}">
         </div>`;
     } else if (p.mediaType === "video" && p.mediaUrl) {
       const vSec = Math.min(180, Number(p.videoSec || 60) || 60);
@@ -4540,7 +4575,7 @@
       if (String(p.mediaUrl).startsWith("canvas_reel://")) {
         const rKind = p.mediaUrl.replace("canvas_reel://", "");
         mediaHtml = `
-          <div class="vs-media-wrap is-reel-frame vs-dbl-zone" data-dbl-like="${esc(p.id)}">
+          <div class="vs-media-wrap is-reel-frame vs-dbl-zone"${shapeAttrStr} data-dbl-like="${esc(p.id)}">
             <div class="vs-reel-box">
               <canvas width="540" height="675" data-reel="${esc(rKind)}" data-sec="${vSec}"></canvas>
               <div class="vs-reel-top">
@@ -4553,18 +4588,18 @@
             </div>
           </div>`;
       } else if (extEmb) {
-        const isShorts = /shorts/i.test(String(p.mediaUrl || p.embedUrl || ""));
+        const isShorts = p.mediaShape === "reel916" || (!p.mediaShape && /shorts/i.test(String(p.mediaUrl || p.embedUrl || "")));
         mediaHtml = `
-          <div class="vs-media-wrap ${isShorts ? "is-reel-frame" : "is-wide-embed"}">
+          <div class="vs-media-wrap ${isShorts ? "is-reel-frame" : "is-wide-embed"}"${shapeAttrStr}>
             <div class="vs-reel-box">
               <iframe src="${esc(extEmb)}" allow="autoplay; encrypted-media" allowfullscreen></iframe>
             </div>
           </div>`;
       } else {
         mediaHtml = `
-          <div class="vs-media-wrap is-reel-frame vs-dbl-zone" data-dbl-like="${esc(p.id)}">
+          <div class="vs-media-wrap is-reel-frame vs-dbl-zone"${shapeAttrStr} data-dbl-like="${esc(p.id)}">
             <div class="vs-reel-box">
-              <video src="${esc(p.mediaUrl)}" data-vs-vid="1" data-max-sec="${vSec}" data-embed-fallback="${esc(p.embedUrl || "")}" muted loop autoplay playsinline></video>
+              <video src="${esc(p.mediaUrl)}" data-vs-vid="1" data-max-sec="${vSec}" data-embed-fallback="${esc(p.embedUrl || "")}"${focalStyleStr} muted loop autoplay playsinline></video>
               <div class="vs-reel-top">
                 <span class="vs-reel-pill">🎬 REEL • ${durClock}</span>
                 <span class="vs-reel-timer">0:00</span>
@@ -5583,6 +5618,48 @@
       renderFilterRail();
       renderFeed();
       return profile;
+    },
+    previewExternalVideoLink: rawUrl => {
+      const u = String(rawUrl || "").trim();
+      if (!u) {
+        if (compMedia && compMedia.fromLinkInput) {
+          compMedia = { type: "none", url: "", thumb: "", base64: "", mime: "", fileName: "", videoSec: 0 };
+          renderCompMediaPreview();
+        }
+        return;
+      }
+      if (compMedia.type === "none" || compMedia.fromLinkInput) {
+        const emb = parseExternalReelEmbed(u);
+        if (emb || /\.(mp4|webm|mov)(\?|$)/i.test(u)) {
+          compMedia = {
+            type: "video", url: u, embedUrl: emb, thumb: "",
+            base64: "", mime: "video/mp4", fileName: "", videoSec: 60,
+            fromLinkInput: true
+          };
+          renderCompMediaPreview();
+        }
+      }
+    },
+    ingestLivePostWs: (op, incomingPost) => {
+      if (!incomingPost || !incomingPost.id || deletedIds.includes(incomingPost.id)) return;
+      const cleanP = unpackPostEnvelope(Object.assign({}, incomingPost));
+      const idx = posts.findIndex(x => x && x.id === cleanP.id);
+      if (idx >= 0) {
+        posts[idx] = Object.assign({}, posts[idx], cleanP);
+      } else {
+        posts.unshift(cleanP);
+      }
+      saveLocalPosts();
+      updateTabCount();
+      if (isVadActive) {
+        const stg = document.getElementById("vadSambadStage");
+        const activeTag = document.activeElement?.tagName || "";
+        const busyModal = (activeTag === "INPUT" || activeTag === "TEXTAREA") || Boolean(document.querySelector(".sheet-backdrop.open"));
+        if (!busyModal && (!stg || stg.scrollTop < 70)) {
+          renderFilterRail();
+          renderFeed();
+        }
+      }
     },
     postGas: postGas
   };

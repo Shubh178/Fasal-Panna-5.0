@@ -489,9 +489,13 @@
       } else if (p.mediaType === "video" && extEmb) {
         visualStageHtml = `<iframe class="vr-media-el" src="${esc(extEmb)}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
       } else if (p.mediaType === "video") {
-        visualStageHtml = `<video class="vr-media-el" src="${esc(p.mediaUrl)}" loop playsinline webkit-playsinline muted></video>`;
+        const rFit = p.mediaShape === "diagram" ? "contain" : "cover";
+        const rPos = `${Number(p.focalX != null ? p.focalX : 50)}% ${Number(p.focalY != null ? p.focalY : 50)}%`;
+        visualStageHtml = `<video class="vr-media-el" src="${esc(p.mediaUrl)}" style="object-fit:${rFit};object-position:${rPos}" loop playsinline webkit-playsinline muted></video>`;
       } else {
-        visualStageHtml = `<img class="vr-media-el vr-kenburns" src="${esc(p.mediaUrl)}" alt="">`;
+        const iFit = p.mediaShape === "diagram" ? "contain" : "cover";
+        const iPos = `${Number(p.focalX != null ? p.focalX : 50)}% ${Number(p.focalY != null ? p.focalY : 50)}%`;
+        visualStageHtml = `<img class="vr-media-el vr-kenburns" src="${esc(p.mediaUrl)}" style="object-fit:${iFit};object-position:${iPos}" alt="">`;
       }
 
       const exprBtnsHtml = EXPRESSIONS.map(ex => {

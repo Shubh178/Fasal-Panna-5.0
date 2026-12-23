@@ -2232,8 +2232,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v64_2")) {
-          sessionStorage.setItem("fp_sw_reloaded_v64_2", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v64_3")) {
+          sessionStorage.setItem("fp_sw_reloaded_v64_3", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -3096,7 +3096,8 @@
         ".sheet-backdrop.open .sheet-hdr h3",
         "#mandiSheet.open #mandiYardLbl", "#mandiSheet.open #mandiEstSub", "#mandiSheet.open .mr-name span:first-child", "#mandiSheet.open .mr-sub", "#mandiSheet.open .mr-msp-tag",
         "#weatherSheet.open #wxCondSub", "#weatherSheet.open #wxSprayBadge", "#weatherSheet.open #wxSprayReason", "#weatherSheet.open .wx-kpi small", "#weatherSheet.open #lblRainChartTitle", "#weatherSheet.open #wxRainAdvice",
-        "#geoSheet.open #geoSheetHeadline", "#geoSheet.open #geoSheetSub", "#geoSheet.open #geoIntelTitle", "#geoSheet.open #geoIntelWatch"
+        "#geoSheet.open #geoSheetHeadline", "#geoSheet.open #geoSheetSub", "#geoSheet.open #geoIntelTitle", "#geoSheet.open #geoIntelWatch",
+        "#meriFasalSheet.open .mf-step-title", "#meriFasalSheet.open .mf-step-desc", "#stageWrap .fp-mf-strip-top span", "#stageWrap .fp-mf-strip-sub"
       ], meta, jobs);
 
       if (curVert === "crop" && jobs.length < 22) queueCropScope("#stageWrap .slide:not(.active)", meta, jobs);
@@ -3516,7 +3517,9 @@
           }));
         } else {
           const savedCnt = document.getElementById("lblSavedBtn")?.textContent || "0";
-          subHost.innerHTML = `<div class="fpd-sec-lbl">${esc(dict.wHdr)}</div><div class="fpd-sub-list"><button type="button" class="fpd-sbtn" onclick="openSheet('mandiSheet')">📊 <span>${esc(dict.mandi)}</span></button><button type="button" class="fpd-sbtn" onclick="openSheet('weatherSheet')">🌦️ <span>${esc(dict.wx7)}</span></button><button type="button" class="fpd-sbtn" onclick="onSavedToolbarTap()">🔖 <span>${esc(dict.sDeck)} (${esc(savedCnt)})</span></button><button type="button" class="fpd-sbtn" onclick="openUnifiedNotificationHub()">🔔 <span>${esc(dict.alerts)}</span></button><button type="button" class="fpd-sbtn" onclick="toggleSun()">☀️ <span>${esc(dict.contrast)}</span></button></div>`;
+          const mfCnt = (window.fpMeriFasal && window.fpMeriFasal.getAllSummaries) ? window.fpMeriFasal.getAllSummaries().length : 0;
+          const mfLbl = meta.base === "hi" ? "मेरी फ़सल कैलेंडर" : "Meri Fasal Calendar";
+          subHost.innerHTML = `<div class="fpd-sec-lbl">${esc(dict.wHdr)}</div><div class="fpd-sub-list"><button type="button" class="fpd-sbtn" onclick="window.openMeriFasalFor&&window.openMeriFasalFor()">🌱 <span>${esc(mfLbl)}${mfCnt ? " ("+mfCnt+")" : ""}</span></button><button type="button" class="fpd-sbtn" onclick="openSheet('mandiSheet')">📊 <span>${esc(dict.mandi)}</span></button><button type="button" class="fpd-sbtn" onclick="openSheet('weatherSheet')">🌦️ <span>${esc(dict.wx7)}</span></button><button type="button" class="fpd-sbtn" onclick="onSavedToolbarTap()">🔖 <span>${esc(dict.sDeck)} (${esc(savedCnt)})</span></button><button type="button" class="fpd-sbtn" onclick="openUnifiedNotificationHub()">🔔 <span>${esc(dict.alerts)}</span></button><button type="button" class="fpd-sbtn" onclick="toggleSun()">☀️ <span>${esc(dict.contrast)}</span></button></div>`;
         }
       }
 
@@ -15285,9 +15288,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v64.2",
+    version: "v64.3",
     getReport: () => ({
-      version: "v64.2",
+      version: "v64.3",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15338,7 +15341,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v64.2",
+      version: "v64.3",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -16339,9 +16342,23 @@ end $$;`;
       const advTitle   = document.getElementById("npAlertTitle")?.textContent || (hi ? "क्षेत्रीय फ़सल व मौसम सलाह" : "Regional Crop & Weather Advisory");
       const advDesc    = document.getElementById("npAlertDesc")?.innerHTML || "";
 
+      const mfSummaries = (window.fpMeriFasal && window.fpMeriFasal.getAllSummaries) ? window.fpMeriFasal.getAllSummaries() : [];
+      const mfBellCardHtml = mfSummaries.length ? `
+        <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1.5px solid #34d399;border-radius:14px;padding:10px 12px;margin-bottom:9px;cursor:pointer" id="v643BellOpenMf">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <span style="font-size:.65rem;font-weight:900;color:#065f46;text-transform:uppercase">🌱 ${hi ? "मेरी फ़सल चरण अलर्ट" : "MERI FASAL STAGE TRACKER"} (${mfSummaries.length})</span>
+            <span style="font-size:.68rem;font-weight:850;color:#059669">${hi ? "कैलेंडर →" : "Calendar →"}</span>
+          </div>
+          ${mfSummaries.slice(0, 2).map(s => {
+            const act = s.dueMilestone || s.nextMilestone;
+            return `<div style="font-size:.78rem;font-weight:800;color:#064e3b;margin-top:3px">${s.crop.icon} ${esc(hi ? s.crop.name.hi : s.crop.name.en)} (${hi ? s.das + " दिन" : "Day " + s.das}) — <span style="color:${s.dueMilestone ? "#b45309" : "#047857"}">${esc(act ? (hi ? act.titleHi : act.titleEn) : "")}</span></div>`;
+          }).join("")}
+        </div>` : "";
+
       const wxHost = document.getElementById("rtWeatherHost");
       if (wxHost) {
         wxHost.innerHTML = `
+          ${mfBellCardHtml}
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px">
             <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:13px;padding:10px;cursor:pointer" id="v53BellOpenMandi">
               <div style="font-size:.63rem;font-weight:850;color:#047857;text-transform:uppercase">${hi ? "मंडी भाव व MSP" : "LIVE APMC MANDI"}</div>
@@ -16365,6 +16382,7 @@ end $$;`;
             <button type="button" class="dbtn" id="v53WxTab2">📈 ${hi ? "मंडी व MSP" : "Mandi & MSP"}</button>
           </div>
         `;
+        document.getElementById("v643BellOpenMf")?.addEventListener("click", () => { sheet.classList.remove("open"); if (typeof window.openMeriFasalFor === "function") window.openMeriFasalFor(); });
         document.getElementById("v53BellOpenMandi")?.addEventListener("click", () => { sheet.classList.remove("open"); if (typeof openSheet === "function") openSheet("mandiSheet"); });
         document.getElementById("v53BellOpenWx")?.addEventListener("click", () => { sheet.classList.remove("open"); if (typeof openSheet === "function") openSheet("weatherSheet"); });
         [0, 1, 2].forEach(idx => {
@@ -20607,7 +20625,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v64.2 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
+   FASAL PANNA v64.3 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
    BANNER, PROFILE UNBLOCK TOGGLE & ACCIDENTAL-HIDE CONFIRMATION GUARD
    ======================================================================= */
 (function initFasalPannaV641HiddenDataRecoveryAndBlockGuard() {

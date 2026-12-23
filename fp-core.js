@@ -1617,7 +1617,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-23-v64.2";
+const ASSET_VERSION = "2026-12-23-v64.3";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -2381,7 +2381,7 @@ function updateMandiHeaderTicker(dist){
   const tickerEl = document.getElementById("mandiTickerTxt");
   const deltaEl = document.getElementById("mandiTickerDelta");
   if(tickerEl){
-    tickerEl.innerHTML = `<span class="mq-loc-crop">${dShort} • <b>${shortCrop}</b> <small style="opacity:.8">(${dtShort} • ${srcShort})</small></span><b class="mq-price">${formatInr(q.modal)}/Q</b>`;
+    tickerEl.innerHTML = `<span class="mq-loc-crop">${dShort} • <b>${shortCrop}</b> <small style="opacity:.8">(${dtShort} • ${srcShort})</small> </span><b class="mq-price">${formatInr(q.modal)}/Q</b>`;
   }
   if(deltaEl){
     const up = q.delta >= 0;
@@ -2847,6 +2847,7 @@ async function applyHashRouteAsync(useBootSnapshot = false){
   else if(sheetParam === "weather") setTimeout(() => openSheet("weatherSheet"), 120);
   else if(sheetParam === "search") setTimeout(() => openSheet("searchSheet"), 120);
   else if(sheetParam === "geo") setTimeout(() => openSheet("geoSheet"), 120);
+  else if(sheetParam === "merifasal" || sheetParam === "calendar") setTimeout(() => openMeriFasalFor(), 140);
 
   const stParam = (hp.get("state") || sp.get("state") || sp.get("s") || "").toUpperCase();
   const cParam  = (hp.get("crop")  || sp.get("crop")  || sp.get("c") || "").toLowerCase();
@@ -3127,6 +3128,7 @@ function syncChromeLanguage(){
   if(fbHdr) fbHdr.textContent = lang==="en" ? "💬 Ask Crop Query / Request a Crop" : "💬 फ़सल सवाल पूछें / नई फ़सल जोड़ें";
   const dlHdr = document.querySelector("#dealerSheet .sheet-hdr h3");
   if(dlHdr) dlHdr.textContent = lang==="en" ? "🏪 Counter Co-Branding Link Builder" : "🏪 कृषि केंद्र सह-ब्रांडेड लिंक बनाएं";
+  syncMeriFasalQuickLabels();
   populateStateSelectors();
   populateStateBeltsAndUnits();
   updateBookmarkBadge();
@@ -3174,6 +3176,8 @@ function openSheet(id){
     const cgInp = document.getElementById("cgSearchInput");
     if(cgInp) cgInp.value = "";
     renderVisualCropGrid();
+  } else if(id==="meriFasalSheet"){
+    renderMeriFasalSheet();
   }
   if (typeof window._fpSyncPivotUINow === "function") window._fpSyncPivotUINow();
   if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(20);
@@ -3641,6 +3645,551 @@ function resolveCropSafeZoneTip(c, zoneObj, distObj){
     : `${distObj.hi} में ${c.name.hi} हेतु ${c.info.spc} कतार दूरी, जल-निकासी व मृदा स्वास्थ्य कार्ड अनुसार संतुलित खाद दें।`;
 }
 
+/* =======================================================================
+   FASAL PANNA v64.3 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
+   - Tracks multi-crop sowing dates in localStorage (0 MB cloud media cost)
+   - Generates exact calendar-dated Irrigation, Fertiliser (kg/bags) & Pest alerts
+   ======================================================================= */
+const MERI_FASAL_KEY = "fp_meri_fasal_v643";
+let meriFasalPlots = safeParseJSON(safeGetRaw("local", MERI_FASAL_KEY), {}) || {};
+let activeMfCropId = "";
+
+const CROP_IRRIGATION_PROFILES = {
+  wheat: { dur: 125, ops: [
+    [20, 25, "irr", "1st Irrigation — CRI Stage (Most Critical)", "पहली सिंचाई — मुकुट जड़ (CRI) अवस्था (सबसे महत्वपूर्ण)", "Give medium irrigation at 20–25 DAS; delay reduces productive tillers by up to 25%.", "20–25 दिन पर पहली सिंचाई अवश्य करें; देरी से कल्लों व उपज में सीधी कमी आती है।"],
+    [40, 45, "irr", "2nd Irrigation — Active Tillering", "दूसरी सिंचाई — कल्ले फूटने की अवस्था", "Irrigate lightly and keep shady borders under watch for early Yellow Rust.", "कल्ले बनते समय सिंचाई करें व छायादार मेड़ों के पास पीला रतुआ की जांच करें।"],
+    [60, 66, "irr", "3rd Irrigation — Late Jointing", "तीसरी सिंचाई — गांठ बनने की अवस्था", "Maintain soil moisture as stem internodes elongate rapidly.", "तने में गांठ बनते समय नमी बनाए रखें।"],
+    [80, 86, "irr", "4th Irrigation — Flowering / Booting", "चौथी सिंचाई — गभोट व बाली निकलने पर", "Critical moisture for pollen viability & full spikelet setting; avoid windy afternoon watering.", "बाली निकलते समय नमी जरूरी है; फसल गिरने से बचाने हेतु शांत हवा में ही पानी दें।"],
+    [100, 108, "irr", "5th Irrigation — Milking & Grain Fill", "पांचवीं सिंचाई — दुग्धावस्था व दाना भराव", "Protects against March heat/terminal stress; foliar 2% 13:0:45 boosts grain weight.", "दाना सिकुड़ने व पछुवा हवा से बचाव हेतु हल्की सिंचाई व 2% 13:0:45 स्प्रे लाभकारी।"]
+  ]},
+  mustard: { dur: 120, ops: [
+    [20, 26, "ops", "Plant Thinning (12–15 cm Spacing)", "पौधों की छंटाई / विरलीकरण (12–15 सेमी)", "Remove crowded seedlings so sunlight reaches lower branches and reduces White Rust.", "घने पौधों को छांटकर 12–15 सेमी दूरी करें ताकि धूप-हवा लगे व सफेद रतुआ घटे।"],
+    [30, 36, "irr", "1st Irrigation — Pre-Flowering Branching", "पहली सिंचाई — फूल आने से पूर्व शाखा अवस्था", "Give 1st irrigation at 30–35 DAS along with remaining Urea + Sulphur check.", "30–35 दिन पर फूल से पहले पहली सिंचाई व यूरिया की खुराक दें।"],
+    [60, 70, "irr", "2nd Irrigation — Siliqua (Pod) Filling & Frost Shield", "दूसरी सिंचाई — फली में दाना भराव व पाला सुरक्षा", "Light evening irrigation fills oil-rich seeds and shields crop from Jan night frost.", "फली में दाना भरते समय शाम को हल्की सिंचाई तेल प्रतिशत बढ़ाती है व पाले से बचाती है।"]
+  ]},
+  gram: { dur: 115, ops: [
+    [32, 40, "ops", "Nipping Top Shoots (Chana Khontna) + Traps", "ऊपरी कोंपल खोंटना + फली छेदक ट्रैप", "Nip terminal buds at 35–40 DAS to boost lateral pod-bearing branches; install 5 pheromone traps/ac.", "अधिक शाखाओं हेतु 35–40 दिन पर ऊपर की कोंपल खोंटें व 5 फेरोमोन ट्रैप/एकड़ लगाएं।"],
+    [40, 45, "irr", "Pre-Flowering Light Irrigation (If Soil Dry)", "फूल से पूर्व हल्की सिंचाई (यदि खेत सूखा हो)", "Irrigate ONLY before flowering; strictly avoid watering during active bloom (50–65 DAS) to prevent wilt.", "केवल फूल से पहले हल्की सिंचाई करें; पूरे फूल पर (50–65 दिन) पानी बिल्कुल न दें।"],
+    [72, 82, "irr", "Pod-Filling Light Irrigation", "फली में दाना बनते समय हल्की सिंचाई", "One light sprinkler/border irrigation at pod set improves bold seed weight without waterlogging.", "फली बनते समय बिना जलभराव हल्की/फव्वारा सिंचाई दाने का वजन बढ़ाती है।"]
+  ]},
+  masoor: { dur: 115, ops: [
+    [35, 42, "irr", "Pre-Flowering Light Moisture Check", "फूल आने से पूर्व हल्की नमी प्रबंधन", "Give light sprinkler irrigation only if winter rain (Mawath) fails; never flood Masoor plots (triggers wilt).", "मावठ न होने पर ही हल्की सिंचाई करें; मसूर में भारी पानी भरने से उकठा रोग फैलता है।"],
+    [65, 75, "ops", "Pod Initiation + 2% DAP Foliar Spray", "फली बनते समय 2% DAP पर्णीय छिड़काव", "Foliar spray of 2% DAP (or 13:0:45) at pod initiation lifts pod retention & lentil grain boldness.", "फली बनते समय 2% DAP या 13:0:45 का छिड़काव दाने की चमक व उपज बढ़ाता है।"]
+  ]},
+  cotton: { dur: 155, ops: [
+    [30, 38, "irr", "Square Initiation & Inter-Row Weeding", "पुड़िया (स्क्वेयर) शुरुआत व निराई-गुड़ाई", "Keep rows weed-free and maintain light moisture as floral squares begin forming.", "पुड़िया बनते समय खेत खरपतवार मुक्त रखें व संतुलित नमी दें।"],
+    [44, 50, "ops", "Install 5 Pink Bollworm Pheromone Traps/Acre", "गुलाबी सुंडी हेतु 5 फेरोमोन ट्रैप/एकड़ लगाएं", "Mandatory at 45 DAS; inspect rosette flowers weekly and avoid synthetic pyrethroids before October.", "45 दिन पर फेरोमोन ट्रैप लगाएं, रोज़ेट फूल तोड़कर नष्ट करें व अक्टूबर से पूर्व पाइरेथ्रॉइड न छिड़कें।"],
+    [70, 95, "irr", "Peak Flowering & Boll Development Irrigation", "फूल व टिंडे बनते समय सिंचाई + MgSO4 स्प्रे", "Prevent moisture stress during boll set (stops square shedding); spray 1% MgSO4 + 13:0:45 against leaf reddening.", "टिंडे बनते समय नमी की कमी न होने दें तथा लाल पत्ती रोकने हेतु 1% मैग्नीशियम सल्फेट स्प्रे करें।"]
+  ]},
+  paddy: { dur: 125, ops: [
+    [15, 25, "irr", "Active Tillering Shallow Water (2–3 cm)", "कल्ले फूटते समय उथला पानी (2–3 सेमी)", "Maintain thin 2–3 cm water layer so sunlight warms the root crown for maximum tillers.", "अधिक कल्लों हेतु खेत में केवल 2–3 सेमी उथला पानी रखें।"],
+    [45, 55, "ops", "Mid-Season Alleyway & 3-Day Drainage", "तना आधार जांच व 3-दिन जल निकासी", "Drain field for 3–4 days to aerate roots and suppress Brown Planthopper (BPH) buildup.", "भूरा फुदका (BPH) व जड़ सड़न रोकने हेतु 3–4 दिन खेत का पानी सुखाकर धूप दिखाएं।"],
+    [65, 78, "irr", "Panicle Initiation & Flowering Moisture", "गभोट व बाली निकलते समय पर्याप्त नमी", "Critical moisture stage—keep 4–5 cm standing water; drain completely 12 days before harvest.", "गभोट अवस्था पर नमी की कमी न होने दें; कटाई से 12 दिन पूर्व पानी बंद करें।"]
+  ]},
+  jeera: { dur: 112, ops: [
+    [8, 11, "irr", "Germination Light Irrigation (Pawan Pani)", "अंकुरण हेतु दूसरी हल्की सिंचाई", "Give gentle shallow irrigation at 8–10 DAS so delicate cumin sprouts emerge through crust.", "अंकुरण सुगम करने हेतु 8–10 दिन पर बहुत हल्की सिंचाई करें।"],
+    [30, 36, "irr", "Vegetative Branching Light Irrigation", "शाखा बनते समय हल्की सिंचाई व निराई", "Keep beds completely weed-free and irrigate lightly on a clear sunny day.", "साफ धूप वाले दिन ही हल्की सिंचाई करें व खरपतवार निकालें।"],
+    [55, 75, "ops", "Umbel Flowering & Seed Fill (Cloudy-Day Hold)", "फूल व दाना भराव (बादल/कोहरे में सिंचाई वर्जित)", "Never irrigate Jeera during cloudy, foggy, or dewy weather (triggers Alternaria blight overnight).", "बादल या कोहरे वाले मौसम में जीरे में पानी बिल्कुल न दें (झुलसा रोग का तीव्र खतरा)।"]
+  ]},
+  potato: { dur: 100, ops: [
+    [24, 30, "ops", "Earthing-Up Ridges + Urea Top-Dress", "मेड़ों पर मिट्टी चढ़ाना व टॉप-ड्रेसिंग", "Complete earthing-up by 25–30 DAS so developing stolons/tubers never turn green in sunlight.", "25–30 दिन पर मिट्टी चढ़ाएं ताकि आलू के कंद धूप से हरे न पड़ें।"],
+    [45, 65, "irr", "Tuber Bulking Light Irrigations (7–10d Interval)", "कंद फूलने की अवस्था — नियमित हल्की सिंचाई", "Keep ridges moist (never submerge ridge tops) and maintain preventive Late Blight watch in fog.", "मेड़ की आधी ऊंचाई तक ही पानी दें तथा कोहरे में पछेती झुलसा की निगरानी रखें।"]
+  ]},
+  onion: { dur: 115, ops: [
+    [20, 28, "irr", "Vegetative Establishment & Thrips Trap Setup", "वनस्पतिक वृद्धि व थ्रिप्स चिपचिपे ट्रैप", "Keep shallow root zone evenly moist and install blue/yellow sticky traps early.", "उथली जड़ों में समान नमी रखें व थ्रिप्स नियंत्रण हेतु चिपचिपे ट्रैप लगाएं।"],
+    [55, 80, "irr", "Bulb Initiation & Sizing (Sulphur/Potash Boost)", "कंद (गांठ) बनना व आकार वृद्धि", "Avoid dry-wet shocks (causes bulb splitting); withhold irrigation 12–15 days before neck-fall harvest.", "अनियमित सिंचाई से गांठ फटती है—समान नमी रखें व खुदाई से 15 दिन पहले पानी रोकें।"]
+  ]},
+  tomato: { dur: 115, ops: [
+    [20, 28, "ops", "Bamboo/Wire Staking & Pheromone Traps", "पौधों को सहारा (स्टेकिंग) व टूटा/फल छेदक ट्रैप", "Stake indeterminate hybrids at 25 DAT to keep foliage off wet soil and install Tuta traps.", "25 दिन पर पौधों को तार-बांस से बांधें व टूटा/फल छेदक ट्रैप लगाएं।"],
+    [45, 75, "irr", "Flowering & Fruit Set + Calcium-Boron Spray", "फूल व फल बनते समय सिंचाई + कैल्शियम-बोरॉन", "Maintain uniform drip/furrow moisture and foliar Ca-B to prevent blossom-end rot & fruit cracking.", "फल फटने व सड़न रोकने हेतु समान नमी और कैल्शियम-बोरॉन का छिड़काव करें।"]
+  ]}
+};
+
+const CATEGORY_DEFAULT_PROFILES = {
+  "Cereals":    { dur: 110, ops: [[20,25,"irr","Crown Root / Early Vegetative Irrigation","प्रारंभिक वनस्पतिक सिंचाई व निराई","Keep first 30 days weed-free and maintain root-zone moisture.","प्रारंभिक 30 दिन खरपतवार मुक्त रखें व समय पर सिंचाई करें।"],[55,65,"irr","Flowering / Tasseling / Panicle Moisture","फूल / सिट्टा निकलते समय क्रांतिक सिंचाई","Avoid moisture stress during flowering and grain pollination.","फूल व दाना बनते समय खेत में नमी की कमी न होने दें।"]] },
+  "Oilseeds":   { dur: 112, ops: [[22,28,"ops","Thinning, Weeding & Drainage Check","पौध छंटाई, निराई व जल-निकासी","Maintain optimum plant spacing and open drainage channels in monsoon oilseeds.","उचित पौध दूरी रखें व बारिश वाली तिलहन में जल-निकासी खुला रखें।"],[42,55,"irr","Flowering & Pod/Pegging Critical Stage","फूल व फली/सुइयां बनने की क्रांतिक अवस्था","Ensure Sulphur/Gypsum availability and spray strictly after 3:30 PM to protect pollinators.","सल्फर/जिप्सम पोषण पूरा रखें व परागण हेतु शाम 3:30 बाद ही स्प्रे करें।"]] },
+  "Pulses":     { dur: 100, ops: [[22,30,"ops","30-Day Weed-Free Window & Sticky Traps","30-दिन खरपतवार नियंत्रण व ट्रैप","Keep pulse plots weed-free early and avoid standing water around collar roots.","दलहन में शुरुआती 30 दिन खरपतवार हटाएं व जड़ों के पास पानी न भरने दें।"],[45,58,"irr","Pod Initiation Light Moisture / 2% DAP Foliar","फली बनते समय हल्की नमी व 2% DAP स्प्रे","Avoid heavy flood irrigation at peak bloom; foliar 2% DAP at pod set lifts grain yield.","पूरे फूल पर भारी पानी न दें; फली बनते समय 2% DAP स्प्रे से उपज बढ़ती है।"]] },
+  "Cash Crops": { dur: 180, ops: [[30,40,"ops","Inter-Cultivation, Weeding & Trap Setup","निराई-गुड़ाई व फेरोमोन ट्रैप स्थापना","Keep rows clean and install pest monitoring traps early.","कतारों में गुड़ाई करें व कीट निगरानी ट्रैप समय पर लगाएं।"],[75,105,"irr","Grand Growth / Earthing-Up & Split Nutrition","तीव्र वृद्धि, मिट्टी चढ़ाना व संतुलित पोषण","Maintain consistent irrigation and balanced Potash/Micronutrient splits.","नियमित सिंचाई व पोटाश/सूक्ष्म पोषक तत्वों का संतुलन रखें।"]] },
+  "Vegetables": { dur: 95,  ops: [[18,25,"ops","Weeding, Earthing/Trellis & Sticky Traps","निराई, सहारा/मचान व चिपचिपे ट्रैप","Support vines/stems and install 12–15 yellow/blue sticky traps/acre against sucking vectors.","बेल/पौधों को सहारा दें व रसचूसक कीटों हेतु चिपचिपे ट्रैप लगाएं।"],[42,65,"irr","Flowering & Fruit-Sizing Uniform Moisture","फूल व फल वृद्धि — समान नमी व कम-PHI सुरक्षा","Irrigate evenly without waterlogging and strictly observe PHI waiting days during pickings.","जलभराव के बिना समान नमी रखें व तुड़ाई के दौरान PHI दिनों का पालन करें।"]] },
+  "Spices":     { dur: 115, ops: [[20,28,"ops","Hand Weeding & Light Sunny-Day Irrigation","निराई व साफ धूप में हल्की सिंचाई","Spices are highly sensitive to waterlogging—give light irrigations only on clear days.","मसाला फसलों में जलभराव न होने दें—साफ धूप वाले दिन ही हल्की सिंचाई करें।"],[55,75,"irr","Flowering / Bulb-Rhizome Sizing Care","फूल / कंद वृद्धि एवं झुलसा सतर्कता","Monitor morning dew/fog closely and stop irrigation once seed/bulb matures.","ओस व कोहरे में झुलसा रोग की निगरानी रखें।"]] },
+  "Fruits":     { dur: 165, ops: [[15,25,"ops","Orchard Sanitation, Pruning Paste & Basin Ring","बाग सफाई, बोर्डो पेस्ट व थाला प्रबंधन","Keep trunk union clear of wet soil and sanitise pruning tools.","तने के पास पानी न लगने दें व कटाई औजार कीटाणुरहित रखें।"],[55,90,"irr","Flowering Flush & Fruit-Set Potash/Micronutrients","बहार फूल व फल सेटिंग — पोटाश व सूक्ष्म पोषण","Maintain regulated drip irrigation and protect new flush/panicles from hoppers & blight.","नियंत्रित ड्रिप सिंचाई रखें व नई फूटान/बौर को कीट-रोग से बचाएं।"]] }
+};
+
+function saveMeriFasalLedger(){
+  safeSetRaw("local", MERI_FASAL_KEY, JSON.stringify(meriFasalPlots));
+  syncMeriFasalQuickLabels();
+  if (typeof window._fpSyncPivotUINow === "function") window._fpSyncPivotUINow();
+}
+
+function toIsoDateLocal(dt){
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function addDaysToIso(isoStr, offsetDays){
+  const parts = String(isoStr || "").split("-").map(Number);
+  if(parts.length !== 3 || !parts[0]) return new Date();
+  const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+  dt.setDate(dt.getDate() + offsetDays);
+  return dt;
+}
+
+function fmtShortCalDate(dt, isHi){
+  return dt.toLocaleDateString(isHi ? "hi-IN" : "en-IN", { day: "2-digit", month: "short" });
+}
+
+function computeDasFromIso(isoStr){
+  const parts = String(isoStr || "").split("-").map(Number);
+  if(parts.length !== 3 || !parts[0]) return 0;
+  const sowMid = new Date(parts[0], parts[1] - 1, parts[2]).getTime();
+  const now = new Date();
+  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return Math.round((todayMid - sowMid) / 86400000);
+}
+
+function parseStageDayRange(rawStr, fallbackStart, fallbackEnd){
+  const s = String(rawStr || "");
+  if(/(basal|sowing|planting|बुवाई|रोपाई|गड्ढा)/i.test(s) && !/\d+\s*[–\-to]+\s*\d+/i.test(s)){
+    return [0, 3];
+  }
+  const rangeM = s.match(/(\d{1,3})\s*(?:[–\-]|to|&|,)\s*(\d{1,3})/i);
+  if(rangeM){
+    const d1 = parseInt(rangeM[1], 10), d2 = parseInt(rangeM[2], 10);
+    return [Math.min(d1, d2), Math.max(d1, d2)];
+  }
+  const singleM = s.match(/(\d{1,3})\s*(?:DAS|DAT|DAP|दिन|d)/i);
+  if(singleM){
+    const d = parseInt(singleM[1], 10);
+    return [Math.max(0, d - 2), d + 4];
+  }
+  if(/seedling|early|vegetative|tillering|अंकुरण|शुरुआती|कल्ले/i.test(s)) return [15, 35];
+  if(/square|branch|joint|pegging|शाखा|पुड़िया/i.test(s)) return [32, 52];
+  if(/flower|bloom|panicle|tassel|umbel|फूल|बौर|गभोट/i.test(s)) return [48, 72];
+  if(/pod|boll|fruit|bulb|tuber|grain|फली|टिंडे|दाना|कंद/i.test(s)) return [65, 95];
+  return [fallbackStart, fallbackEnd];
+}
+
+function buildMeriFasalSummary(cId){
+  const plot = meriFasalPlots[cId];
+  const c = CROPS.find(x => x.id === cId) || CROP_CATALOG.find(x => x.id === cId);
+  if(!plot || !plot.sowDate || !c) return null;
+
+  const prof = CROP_IRRIGATION_PROFILES[cId] || CATEGORY_DEFAULT_PROFILES[c.category] || CATEGORY_DEFAULT_PROFILES["Cereals"];
+  const totalDays = prof.dur || 115;
+  const das = computeDasFromIso(plot.sowDate);
+  const pct = Math.max(2, Math.min(100, Math.round((Math.max(0, das) / totalDays) * 100)));
+
+  const rawArea = Number(plot.area) || parseFloat(document.getElementById("area")?.value) || 1;
+  const unitMult = Number(plot.unitVal) || parseFloat(document.getElementById("unit")?.value) || 1;
+  const a = rawArea * unitMult;
+  const unitEn = plot.unitEn || "Acre";
+  const unitHi = plot.unitHi || "एकड़";
+
+  const milestones = [];
+
+  /* 1. Day 0 Foundation & Seed Treatment */
+  const seedDisp = c.info ? formatSeedDisp(c.info.seed, a, c.info.seedUnit) : "";
+  milestones.push({
+    start: 0, end: 2, kind: "sow", icon: "🌱", slideIdx: 0,
+    titleEn: `${c.name.en} Sowing & Seed Treatment`,
+    titleHi: `${c.name.hi} बुवाई एवं बीज उपचार`,
+    descEn: c.info ? `Seed: ${seedDisp} (${c.info.spc}). Coat: ${c.info.treat.en}` : "Certified seed treatment & line sowing.",
+    descHi: c.info ? `बीज: ${seedDisp} (${c.info.spc})। उपचार: ${formatChemDualScript(c.info.treat.hi)}` : "प्रमाणित बीज उपचार व कतार बुवाई।"
+  });
+
+  /* 2. Fertiliser Split Milestones from c.ferts */
+  (c.ferts || []).forEach((f, fi) => {
+    const [fs, fe] = parseStageDayRange(f.w.en + " " + f.w.hi, fi === 0 ? 0 : 28, fi === 0 ? 3 : 35);
+    const kg = (f.kg * a).toFixed(0);
+    const bags = (f.kg * a / f.bag).toFixed(1);
+    milestones.push({
+      start: fs, end: fe, kind: "fert", icon: "🧪", slideIdx: 0,
+      titleEn: `Fertiliser: ${f.n.en} — ${kg} kg (${bags} bag)`,
+      titleHi: `खाद खुराक: ${f.n.hi} — ${kg} kg (${bags} बोरी)`,
+      descEn: `For ${rawArea} ${unitEn} • Stage: ${f.w.en} (adjust per Soil Health Card).`,
+      descHi: `${rawArea} ${unitHi} हेतु • समय: ${f.w.hi} (मृदा स्वास्थ्य कार्ड अनुसार)।`
+    });
+  });
+
+  /* 3. Crop-Specific Irrigations & Agronomic Operations */
+  (prof.ops || []).forEach(op => {
+    milestones.push({
+      start: op[0], end: op[1], kind: op[2], icon: op[2] === "irr" ? "💧" : "✂️", slideIdx: 0,
+      titleEn: op[3], titleHi: op[4], descEn: op[5], descHi: op[6]
+    });
+  });
+
+  /* 4. Stage-Wise Pest & Disease Scouting Windows from c.cards */
+  (c.cards || []).forEach((s, idx) => {
+    const fbS = 25 + idx * 20;
+    const [ps, pe] = parseStageDayRange(s.stg, fbS, fbS + 22);
+    const m0 = (s.meds && s.meds[0]) ? s.meds[0] : null;
+    milestones.push({
+      start: ps, end: pe, kind: s.kind || "pest", icon: s.kind === "disease" ? "🍄" : "🐛", slideIdx: idx + 1,
+      titleEn: `Scout: ${s.t.en} (${s.stg})`,
+      titleHi: `निगरानी: ${s.t.hi} (${s.stg})`,
+      descEn: `${s.ipm.en}${m0 ? " • Rx if >ETL: " + m0.tech : ""}`,
+      descHi: `${s.ipm.hi}${m0 ? " • सीमा पार पर दवा: " + formatChemDualScript(m0.tech) : ""}`
+    });
+  });
+
+  /* 5. Harvest & Mandi MSP Check */
+  milestones.push({
+    start: totalDays - 5, end: totalDays + 10, kind: "harvest", icon: "🌾", slideIdx: -1,
+    titleEn: `Maturity, Harvest & Mandi / MSP Check`,
+    titleHi: `कटाई तैयारी एवं मंडी भाव / MSP तुलना`,
+    descEn: `Withhold final irrigation 10–12 days before harvest, observe spray PHI, and compare local APMC rate vs MSP.`,
+    descHi: `कटाई से 10–12 दिन पूर्व सिंचाई बंद करें, दवा PHI अवधि पूरी करें व मंडी भाव तथा सरकारी MSP की तुलना करें।`
+  });
+
+  milestones.sort((x, y) => (x.start - y.start) || (x.end - y.end));
+
+  let dueItem = null;
+  let nextItem = null;
+  milestones.forEach(m => {
+    m.startDate = addDaysToIso(plot.sowDate, m.start);
+    m.endDate   = addDaysToIso(plot.sowDate, m.end);
+    if(das >= (m.start - 2) && das <= m.end){
+      m.status = "due";
+      if(!dueItem || (m.kind !== "sow" && dueItem.kind === "sow")) dueItem = m;
+    } else if(das > m.end){
+      m.status = "done";
+    } else {
+      if(!nextItem){
+        m.status = "next";
+        nextItem = m;
+      } else {
+        m.status = "future";
+      }
+    }
+  });
+
+  return {
+    cropId: cId,
+    crop: c,
+    plot,
+    das,
+    totalDays,
+    pct,
+    rawArea,
+    unitEn,
+    unitHi,
+    dueMilestone: dueItem,
+    nextMilestone: nextItem,
+    milestones
+  };
+}
+
+function getAllMeriFasalSummaries(){
+  return Object.keys(meriFasalPlots)
+    .map(cid => buildMeriFasalSummary(cid))
+    .filter(Boolean)
+    .sort((a, b) => {
+      const aDue = a.dueMilestone ? 1 : 0;
+      const bDue = b.dueMilestone ? 1 : 0;
+      if(aDue !== bDue) return bDue - aDue;
+      return (b.plot.updatedAt || 0) - (a.plot.updatedAt || 0);
+    });
+}
+
+function syncMeriFasalQuickLabels(){
+  const hi = lang === "hi";
+  const all = getAllMeriFasalSummaries();
+  const tEl = document.getElementById("uqdMfTitle");
+  const sEl = document.getElementById("uqdMfSub");
+  const pEl = document.getElementById("uqdMfPill");
+  if(tEl) tEl.textContent = hi
+    ? `मेरी फ़सल कैलेंडर${all.length ? " ("+all.length+")" : ""}`
+    : `Meri Fasal Calendar${all.length ? " ("+all.length+")" : ""}`;
+  if(sEl){
+    if(all.length){
+      const top = all[0];
+      const act = top.dueMilestone || top.nextMilestone;
+      sEl.textContent = hi
+        ? `${top.crop.name.hi} (${top.das} दिन) • ${act ? act.titleHi : "ट्रैकिंग सक्रिय"}`
+        : `${top.crop.name.en} (Day ${top.das}) • ${act ? act.titleEn : "Tracking active"}`;
+    } else {
+      sEl.textContent = hi ? "बुवाई तारीख से सिंचाई, खाद व रोग अलर्ट पाएं" : "Sowing date, irrigation, खाद & pest alerts";
+    }
+  }
+  if(pEl) pEl.textContent = hi ? "खोलें →" : "Open →";
+}
+
+async function openMeriFasalFor(targetCropId){
+  const cid = targetCropId || cropId || "wheat";
+  activeMfCropId = cid;
+  await ensureCropLoaded(cid, stateCode);
+  CROPS = rebuildActiveCropsListForState(stateCode);
+  openSheet("meriFasalSheet");
+  if(window.fpAnalytics && typeof window.fpAnalytics.track === "function"){
+    window.fpAnalytics.track("meri_fasal_open", { crop: cid });
+  }
+}
+
+function setMeriFasalQuickOffset(daysAgo){
+  const dt = new Date();
+  dt.setDate(dt.getDate() - Number(daysAgo || 0));
+  const inp = document.getElementById("mfSowDateInp");
+  if(inp) inp.value = toIsoDateLocal(dt);
+  saveActiveMeriFasalPlot();
+}
+
+function saveActiveMeriFasalPlot(){
+  const hi = lang === "hi";
+  const cid = activeMfCropId || cropId;
+  const inp = document.getElementById("mfSowDateInp");
+  const sowVal = (inp?.value || "").trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(sowVal)){
+    showToast(hi ? "कृपया बुवाई / रोपाई की तारीख चुनें" : "Please pick a sowing / transplanting date");
+    return;
+  }
+  const rawArea = parseFloat(document.getElementById("area")?.value) || 1;
+  const unitSel = document.getElementById("unit")?.selectedOptions?.[0];
+  const unitVal = parseFloat(unitSel?.value) || 1;
+  const unitEn  = unitSel?.getAttribute("data-en") || "Acre";
+  const unitHi  = unitSel?.getAttribute("data-hi") || "एकड़";
+
+  meriFasalPlots[cid] = {
+    cropId: cid,
+    sowDate: sowVal,
+    area: rawArea,
+    unitVal,
+    unitEn,
+    unitHi,
+    updatedAt: Date.now()
+  };
+  saveMeriFasalLedger();
+  renderAll();
+  renderMeriFasalSheet();
+
+  const cr = CROPS.find(x => x.id === cid) || CROP_CATALOG.find(x => x.id === cid);
+  const das = computeDasFromIso(sowVal);
+  showToast(hi
+    ? `🌱 ${cr ? cr.name.hi : cid} कैलेंडर सेव (${das >= 0 ? das + " दिन" : "आगामी बुवाई"})`
+    : `🌱 ${cr ? cr.name.en : cid} calendar saved (${das >= 0 ? "Day " + das + " DAS" : "Planned sowing"})`);
+
+  if(window.fpAnalytics && typeof window.fpAnalytics.track === "function"){
+    window.fpAnalytics.track("meri_fasal_set", { crop: cid, card: `das_${das}`, q: sowVal });
+  }
+}
+
+function clearActiveMeriFasalPlot(){
+  const hi = lang === "hi";
+  const cid = activeMfCropId || cropId;
+  delete meriFasalPlots[cid];
+  saveMeriFasalLedger();
+  renderAll();
+  renderMeriFasalSheet();
+  showToast(hi ? "बुवाई तारीख हटा दी गई" : "Removed crop sowing date");
+}
+
+function renderMeriFasalSheet(){
+  const hi = lang === "hi";
+  if(!activeMfCropId) activeMfCropId = cropId;
+  const c = CROPS.find(x => x.id === activeMfCropId) || CROPS[0];
+  activeMfCropId = c.id;
+
+  const rawArea = parseFloat(document.getElementById("area")?.value) || 1;
+  const unitSel = document.getElementById("unit")?.selectedOptions?.[0];
+  const curUnitLbl = unitSel?.getAttribute(hi ? "data-hi" : "data-en") || (hi ? "एकड़" : "Acre");
+
+  document.getElementById("mfSheetTitle").textContent = hi
+    ? `🌱 मेरी फ़सल कैलेंडर — ${c.name.hi}`
+    : `🌱 Meri Fasal Calendar — ${c.name.en}`;
+  document.getElementById("mfDateLbl").textContent = hi
+    ? `📅 ${c.name.hi} बुवाई / रोपाई की तारीख`
+    : `📅 ${c.name.en} Sowing / Transplanting Date`;
+  document.getElementById("mfSaveBtnTxt").textContent = hi ? "सेव करें" : "Save Date";
+  document.getElementById("mfWaBtnTxt").textContent   = hi ? "WhatsApp शेड्यूल" : "WhatsApp Plan";
+  document.getElementById("mfMandiBtnTxt").textContent= hi ? "मंडी व MSP" : "Mandi & MSP";
+  document.getElementById("mfWxBtnTxt").textContent   = hi ? "7-दिन मौसम" : "7d Weather";
+
+  /* 1. Multi-Plot Switcher Strip */
+  const trackedList = getAllMeriFasalSummaries();
+  const railEl = document.getElementById("mfPlotsRail");
+  const chips = [];
+  trackedList.forEach(sum => {
+    const isAct = sum.cropId === c.id;
+    const dTag = sum.das >= 0 ? (hi ? `${sum.das}d` : `D${sum.das}`) : (hi ? "आगामी" : "Plan");
+    const dueDot = sum.dueMilestone ? " 🔔" : "";
+    chips.push(`<button type="button" class="mf-plot-chip ${isAct?'on':''}" onclick="openMeriFasalFor('${sum.cropId}')">${sum.crop.icon} <span>${sum.crop.name[lang]} • ${dTag}${dueDot}</span></button>`);
+  });
+  if(!meriFasalPlots[c.id]){
+    chips.unshift(`<button type="button" class="mf-plot-chip on">${c.icon} <span>+ ${c.name[lang]}</span></button>`);
+  }
+  chips.push(`<button type="button" class="mf-plot-chip" onclick="closeSheets();openSheet('cropGridSheet')">⊞ <span>${hi?"अन्य फ़सल चुनें":"Add Another Crop"}</span></button>`);
+  if(railEl) railEl.innerHTML = chips.join("");
+
+  /* 2. Date Picker & 1-Tap Quick-Offset Presets */
+  const existingPlot = meriFasalPlots[c.id];
+  const inp = document.getElementById("mfSowDateInp");
+  if(inp) inp.value = existingPlot ? existingPlot.sowDate : toIsoDateLocal(addDaysToIso(toIsoDateLocal(new Date()), -21));
+  const clrBtn = document.getElementById("mfClearBtn");
+  if(clrBtn) clrBtn.style.display = existingPlot ? "inline-flex" : "none";
+  const areaBadge = document.getElementById("mfAreaBadge");
+  if(areaBadge){
+    areaBadge.textContent = existingPlot
+      ? `📐 ${existingPlot.area} ${hi ? existingPlot.unitHi : existingPlot.unitEn}`
+      : `📐 ${rawArea} ${curUnitLbl}`;
+  }
+
+  const presets = [
+    [0,  hi ? "आज (0d)" : "Today"],
+    [10, hi ? "10 दिन पहले" : "10d ago"],
+    [21, hi ? "21 दिन (CRI)" : "21d ago"],
+    [35, hi ? "35 दिन पहले" : "35d ago"],
+    [50, hi ? "50 दिन पहले" : "50d ago"],
+    [75, hi ? "75 दिन पहले" : "75d ago"]
+  ];
+  const qBar = document.getElementById("mfQuickDaysBar");
+  if(qBar){
+    const curDas = existingPlot ? computeDasFromIso(existingPlot.sowDate) : -999;
+    qBar.innerHTML = presets.map(([d, lbl]) =>
+      `<button type="button" class="mf-qbtn ${curDas===d?'on':''}" onclick="setMeriFasalQuickOffset(${d})">${lbl}</button>`
+    ).join("");
+  }
+
+  /* 3. Preview or Saved Summary + Full Stage Timeline */
+  const sum = existingPlot ? buildMeriFasalSummary(c.id) : (() => {
+    const tempDate = inp?.value || toIsoDateLocal(new Date());
+    meriFasalPlots[c.id] = { cropId: c.id, sowDate: tempDate, area: rawArea, unitVal: parseFloat(unitSel?.value)||1, unitEn: unitSel?.getAttribute("data-en")||"Acre", unitHi: unitSel?.getAttribute("data-hi")||"एकड़" };
+    const preview = buildMeriFasalSummary(c.id);
+    delete meriFasalPlots[c.id];
+    return preview;
+  })();
+
+  const heroHost = document.getElementById("mfHeroHost");
+  const tlHost   = document.getElementById("mfTimelineHost");
+  const lBtn     = document.getElementById("mfListenBtn");
+  if(!sum || !heroHost || !tlHost) return;
+
+  const sowDtStr = fmtShortCalDate(addDaysToIso(sum.plot.sowDate, 0), hi);
+  const harvDtStr= fmtShortCalDate(addDaysToIso(sum.plot.sowDate, sum.totalDays), hi);
+  const topTask  = sum.dueMilestone || sum.nextMilestone;
+  const ageHeadline = sum.das >= 0
+    ? (hi ? `${sum.das} दिन की फ़सल (कुल ~${sum.totalDays} दिन)` : `Day ${sum.das} After Sowing (~${sum.totalDays}d cycle)`)
+    : (hi ? `${Math.abs(sum.das)} दिन बाद बुवाई प्रस्तावित` : `Planned Sowing in ${Math.abs(sum.das)} Days`);
+
+  heroHost.innerHTML = `
+    <div class="mf-hero-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:.66rem;font-weight:850;color:#a7f3d0;text-transform:uppercase;letter-spacing:.4px">${existingPlot ? (hi ? "🟢 सक्रिय मेरी फ़सल ट्रैकर" : "🟢 ACTIVE MERI FASAL TRACKER") : (hi ? "👁️ प्रीव्यू — ऊपर 'सेव करें' दबाएं" : "👁️ PREVIEW — TAP 'SAVE DATE' ABOVE")}</div>
+          <div style="font-size:1.02rem;font-weight:900;margin-top:2px">${c.icon} ${ageHeadline}</div>
+        </div>
+        <span style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);padding:3px 9px;border-radius:99px;font-size:.71rem;font-weight:850">${hi ? wxState.spray.badgeHi : wxState.spray.badgeEn}</span>
+      </div>
+      <div class="mf-prog-track"><div class="mf-prog-fill" style="width:${sum.pct}%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:.71rem;color:#d1fae5;font-weight:750">
+        <span>🌱 ${hi?"बुवाई:":"Sown:"} ${sowDtStr}</span>
+        <span>${sum.pct}% ${hi?"पूर्ण":"complete"}</span>
+        <span>🌾 ${hi?"अनुमानित कटाई:":"Est. Harvest:"} ${harvDtStr}</span>
+      </div>
+      ${topTask ? `<div style="margin-top:8px;background:rgba(0,0,0,.22);border:1px solid rgba(253,224,71,.38);border-radius:10px;padding:7px 10px;font-size:.77rem;line-height:1.36">
+        <b style="color:#fde047">${sum.dueMilestone ? (hi?"🔔 इस सप्ताह जरूरी कार्य:":"🔔 Action Due Now:") : (hi?"⏳ अगला चरण:":"⏳ Next Milestone:")}</b>
+        ${hi ? topTask.titleHi : topTask.titleEn} (${fmtShortCalDate(topTask.startDate, hi)})
+      </div>` : ""}
+    </div>`;
+
+  tlHost.innerHTML = sum.milestones.map(m => {
+    const winDates = m.start === m.end
+      ? fmtShortCalDate(m.startDate, hi)
+      : `${fmtShortCalDate(m.startDate, hi)} – ${fmtShortCalDate(m.endDate, hi)}`;
+    const stLbl = m.status === "due"
+      ? (hi ? `🔔 अभी करें • ${winDates}` : `🔔 DUE NOW • ${winDates}`)
+      : (m.status === "done"
+        ? (hi ? `✓ पूर्ण (दिन ${m.start})` : `✓ Done (Day ${m.start})`)
+        : `${hi ? "दिन" : "Day"} ${m.start}–${m.end} • ${winDates}`);
+
+    let jumpBtn = "";
+    if(m.slideIdx > 0){
+      jumpBtn = `<button type="button" class="np-cta" style="margin-top:6px;height:27px;font-size:.69rem" onclick="jumpToCropSlide('${c.id}',${m.slideIdx})">${hi?"सुरक्षा व दवा खुराक पन्ना खोलें →":"Open Spray Dose Panna →"}</button>`;
+    } else if(m.kind === "harvest"){
+      jumpBtn = `<button type="button" class="np-cta" style="margin-top:6px;height:27px;font-size:.69rem" onclick="closeSheets();selectCrop('${c.id}');openSheet('mandiSheet')">${hi?"मंडी भाव व MSP तुलना देखें →":"Compare Live Mandi & MSP →"}</button>`;
+    }
+
+    return `<div class="mf-step ${m.status}">
+      <div class="mf-step-hdr">
+        <div class="mf-step-title">${m.icon} ${hi ? m.titleHi : m.titleEn}</div>
+        <span class="mf-step-date">${stLbl}</span>
+      </div>
+      <div class="mf-step-desc">${hi ? m.descHi : m.descEn}</div>
+      ${jumpBtn}
+    </div>`;
+  }).join("");
+
+  if(lBtn){
+    lBtn.textContent = hi ? "🔊 सुनें" : "🔊 Listen";
+    lBtn.classList.remove("on");
+    const voiceSummary = hi
+      ? `${c.name.hi} मेरी फ़सल कैलेंडर। ${ageHeadline}। बुवाई ${sowDtStr}, अनुमानित कटाई ${harvDtStr}। ${topTask ? "प्रमुख कार्य: " + topTask.titleHi + "। " + topTask.descHi : ""}`
+      : `${c.name.en} Meri Fasal Calendar. ${ageHeadline}. Sown ${sowDtStr}, estimated harvest ${harvDtStr}. ${topTask ? "Priority action: " + topTask.titleEn + ". " + topTask.descEn : ""}`;
+    lBtn.onclick = () => speakCropVoice("mf_" + c.id, voiceSummary, lBtn);
+  }
+}
+
+function shareMeriFasalWhatsApp(){
+  const hi = lang === "hi";
+  const cid = activeMfCropId || cropId;
+  const c = CROPS.find(x => x.id === cid) || CROPS[0];
+  let sum = buildMeriFasalSummary(c.id);
+  if(!sum){
+    saveActiveMeriFasalPlot();
+    sum = buildMeriFasalSummary(c.id);
+  }
+  if(!sum) return;
+  const dist = DISTRICTS.find(d => d.en === document.getElementById("dist")?.value) || DISTRICTS[0];
+  const sowStr = fmtShortCalDate(addDaysToIso(sum.plot.sowDate, 0), hi);
+  const lines = sum.milestones.map(m => {
+    const dt = `${fmtShortCalDate(m.startDate, hi)}`;
+    const flag = m.status === "due" ? "🔔 *" : (m.status === "done" ? "✅ " : "🗓️ ");
+    const endFlag = m.status === "due" ? "*" : "";
+    return `${flag}[${dt} | Day ${m.start}] ${hi ? m.titleHi : m.titleEn}${endFlag}`;
+  }).join("\n");
+
+  const hdr = hi
+    ? `*फ़सल पन्ना — मेरी फ़सल कार्य-कैलेंडर* 🌱\n🌾 *फ़सल:* ${c.name.hi} (${sum.rawArea} ${sum.unitHi})\n📍 *क्षेत्र:* ${dist.hi}, ${getActiveStateName("hi")}\n📅 *बुवाई:* ${sowStr} (आज *${sum.das} दिन* पूर्ण)\n\n`
+    : `*Fasal Panna — Meri Fasal Stage Calendar* 🌱\n🌾 *Crop:* ${c.name.en} (${sum.rawArea} ${sum.unitEn})\n📍 *Region:* ${dist.en}, ${getActiveStateName("en")}\n📅 *Sown:* ${sowStr} (*Day ${sum.das} DAS* today)\n\n`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(hdr + lines + "\n\n🔗 " + makeCardUrl(c.id, "blueprint"))}`, "_blank", "noopener");
+}
+
+function buildInCardMeriFasalStripHtml(c){
+  const hi = lang === "hi";
+  const sum = buildMeriFasalSummary(c.id);
+  if(!sum){
+    return `<div class="fp-mf-strip unset" onclick="openMeriFasalFor('${c.id}')">
+      <div class="fp-mf-strip-l">
+        <div class="fp-mf-strip-top">🌱 ${hi ? "मेरी फ़सल कैलेंडर (सिंचाई, खाद व रोग अलर्ट)" : "Meri Fasal Calendar (Irrigation, Fert & Pest Alerts)"}</div>
+        <div class="fp-mf-strip-sub">${hi ? `अपनी ${c.name.hi} बुवाई तारीख जोड़कर चरणबद्ध रिमाइंडर पाएं` : `Set your ${c.name.en} sowing date for stage-wise dates`}</div>
+      </div>
+      <span class="fp-mf-cta">${hi ? "📅 तारीख जोड़ें" : "📅 Set Date"}</span>
+    </div>`;
+  }
+  const act = sum.dueMilestone || sum.nextMilestone;
+  const actTxt = act
+    ? `${sum.dueMilestone ? (hi ? "🔔 अभी करें: " : "🔔 Due Now: ") : (hi ? "⏳ अगला: " : "⏳ Next: ")}${hi ? act.titleHi : act.titleEn} (${fmtShortCalDate(act.startDate, hi)})`
+    : (hi ? "सभी चरण ट्रैक हो रहे हैं" : "All stages tracked");
+  return `<div class="fp-mf-strip" onclick="openMeriFasalFor('${c.id}')">
+    <div class="fp-mf-strip-l">
+      <div class="fp-mf-strip-top">
+        <span>🌱 ${sum.das >= 0 ? (hi ? `${sum.das} दिन की फ़सल` : `Day ${sum.das} DAS`) : (hi ? `${Math.abs(sum.das)} दिन बाद बुवाई` : `Sowing in ${Math.abs(sum.das)}d`)}</span>
+        <small style="font-weight:750;color:#047857">• ${hi ? "बुवाई" : "Sown"} ${fmtShortCalDate(addDaysToIso(sum.plot.sowDate, 0), hi)} (${sum.pct}%)</small>
+      </div>
+      <div class="fp-mf-strip-sub">${actTxt}</div>
+    </div>
+    <span class="fp-mf-cta">${hi ? "कैलेंडर →" : "Calendar →"}</span>
+  </div>`;
+}
+
+window.fpMeriFasal = {
+  getPlots: () => meriFasalPlots,
+  getSummary: buildMeriFasalSummary,
+  getAllSummaries: getAllMeriFasalSummaries,
+  open: openMeriFasalFor
+};
+
 function buildBlueprintSlide(c, slideIdx, totalSlides, ctxInfo){
   const { dist, rawArea, unitLabel, a } = ctxInfo;
   const bmKey = `${c.id}::blueprint`;
@@ -3693,6 +4242,7 @@ function buildBlueprintSlide(c, slideIdx, totalSlides, ctxInfo){
         <div class="meta-row">
           <span class="meta-eyebrow">${c.name[lang]} • ${lang==="en"?"Day 0–45":"दिन 0–45"}</span>
           <div class="meta-pills">
+            <button type="button" class="fp-mf-pill ${meriFasalPlots[c.id]?'tracked':''}" onclick="openMeriFasalFor('${c.id}')">${meriFasalPlots[c.id] ? `📅 ${lang==="hi"?computeDasFromIso(meriFasalPlots[c.id].sowDate)+" दिन":"Day "+computeDasFromIso(meriFasalPlots[c.id].sowDate)}` : (lang==="hi"?"📅 मेरी फ़सल":"📅 Meri Fasal")}</button>
             <button type="button" class="fp-voice-pill" onclick="speakSlideByIndex(${slideIdx},this)">${lang==="hi"?"🔊 सुनें":"🔊 Listen"}</button>
             <span class="meta-chip">${lang==="hi"?(CAT_HI_LABELS[c.category]||c.category):c.category}</span>
           </div>
@@ -3702,6 +4252,8 @@ function buildBlueprintSlide(c, slideIdx, totalSlides, ctxInfo){
 
       <div class="cbody">
         <div class="cbody-top">
+
+          ${buildInCardMeriFasalStripHtml(c)}
 
           <div class="bp-var-card">
             <div class="bp-var-hdr">
@@ -3811,6 +4363,7 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
         <div class="meta-row">
           <span class="meta-eyebrow ${s.kind==='pest'?'pest-eb':'dis-eb'}">${c.name[lang]} • ${s.organLbl[lang]}</span>
           <div class="meta-pills">
+            <button type="button" class="fp-mf-pill ${meriFasalPlots[c.id]?'tracked':''}" onclick="openMeriFasalFor('${c.id}')">${meriFasalPlots[c.id] ? `📅 ${lang==="hi"?computeDasFromIso(meriFasalPlots[c.id].sowDate)+"d":"D"+computeDasFromIso(meriFasalPlots[c.id].sowDate)}` : (lang==="hi"?"📅 कैलेंडर":"📅 Calendar")}</button>
             <button type="button" class="fp-voice-pill" onclick="speakSlideByIndex(${slideIdx},this)">${lang==="hi"?"🔊 सुनें":"🔊 Listen"}</button>
             <span class="meta-chip phi">PHI ${s.phi}</span>
           </div>

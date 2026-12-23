@@ -1,1 +1,1 @@
-/* FASAL PANNA v64.2: Retired external patch — deep-link routing, calibrated agronomy, language, dwell telemetry & unhide recovery are unified natively inside index.html, fp-core.js & fp-connect.js */
+/* FASAL PANNA v64.3: Retired external patch — Meri Fasal sowing calendar, deep-link routing, calibrated agronomy, language, telemetry & unhide recovery are unified natively inside index.html, fp-core.js & fp-connect.js */

@@ -36,7 +36,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./fp-bundle.css?v=64.2">
+<link rel="stylesheet" href="./fp-bundle.css?v=64.3">
 <style id="fpCoreLayoutFixesV64">
   /* 1. Never truncate live Mandi ₹/Q price digits on narrow screens */
   .mandi-quote { display:inline-flex; align-items:center; gap:5px; overflow:hidden; max-width:100%; }
@@ -68,7 +68,7 @@
   /* Hide any cached legacy quick-bar node */
   #fpDistQuickBar { display:none !important; }
 
-  /* v64.2 Native Readability, 40-Crop Visual Grid & Full Guide Reader */
+  /* v64.3 Native Readability, Meri Fasal Calendar, 40-Crop Visual Grid & Full Guide Reader */
   #slidesHost .headline { font-size:1.06rem; line-height:1.3; }
   #slidesHost .insight-txt { font-size:.84rem; line-height:1.45; }
   #slidesHost .bp-var-card b, #slidesHost .fert-name, #slidesHost .fert-val { font-size:.82rem; }
@@ -78,10 +78,71 @@
   #slidesHost .cbody { gap:7px; }
 
   .fp-grid-pill {
+    position:sticky; left:0; z-index:4;
     height:30px; padding:0 11px; border-radius:999px; flex-shrink:0; white-space:nowrap;
     background:linear-gradient(135deg,#fde047,#facc15); color:#052e16; border:1px solid #eab308;
     font-size:.73rem; font-weight:900; display:inline-flex; align-items:center; gap:5px; cursor:pointer;
+    box-shadow:6px 0 12px rgba(5,37,25,.68), 0 2px 6px rgba(0,0,0,.22);
   }
+  .fp-mf-pill {
+    border:1px solid #fcd34d; background:#fffbeb; color:#92400e; padding:2px 8px;
+    border-radius:999px; font-size:.68rem; font-weight:850; cursor:pointer;
+    display:inline-flex; align-items:center; gap:3px; white-space:nowrap;
+  }
+  .fp-mf-pill.tracked { border-color:#34d399; background:#065f46; color:#ecfdf5; }
+  .fp-mf-strip {
+    background:linear-gradient(135deg,#f0fdf4,#ecfdf5); border:1px solid #86efac;
+    border-radius:11px; padding:7px 10px; display:flex; align-items:center;
+    justify-content:space-between; gap:8px; cursor:pointer;
+  }
+  .fp-mf-strip.unset { background:linear-gradient(135deg,#fffbeb,#fef3c7); border-color:#fcd34d; }
+  .fp-mf-strip-l { min-width:0; flex:1; }
+  .fp-mf-strip-top { font-size:.76rem; font-weight:900; color:#064e3b; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .fp-mf-strip.unset .fp-mf-strip-top { color:#78350f; }
+  .fp-mf-strip-sub { font-size:.72rem; font-weight:700; color:#047857; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px; }
+  .fp-mf-strip.unset .fp-mf-strip-sub { color:#92400e; }
+  .fp-mf-cta {
+    background:#059669; color:#fff; border:none; border-radius:8px; padding:4px 9px;
+    font-size:.69rem; font-weight:850; flex-shrink:0; white-space:nowrap; cursor:pointer;
+  }
+  .fp-mf-strip.unset .fp-mf-cta { background:#d97706; }
+
+  /* Meri Fasal Sheet (#meriFasalSheet) */
+  .mf-plots-rail { display:flex; gap:6px; overflow-x:auto; padding:1px 1px 8px; scrollbar-width:none; }
+  .mf-plots-rail::-webkit-scrollbar { display:none; }
+  .mf-plot-chip {
+    height:30px; padding:0 11px; border-radius:999px; border:1.5px solid #cbd5e1;
+    background:#f8fafc; color:#1e293b; font-size:.73rem; font-weight:800;
+    display:inline-flex; align-items:center; gap:5px; white-space:nowrap; cursor:pointer; flex-shrink:0;
+  }
+  .mf-plot-chip.on { border-color:#059669; background:#065f46; color:#fff; }
+  .mf-editor-box { background:#f8fafc; border:1px solid #cbd5e1; border-radius:13px; padding:10px 12px; margin-bottom:10px; }
+  .mf-qdays { display:flex; gap:5px; flex-wrap:wrap; margin-top:7px; }
+  .mf-qbtn {
+    border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:999px;
+    padding:3px 9px; font-size:.68rem; font-weight:800; cursor:pointer;
+  }
+  .mf-qbtn:hover, .mf-qbtn.on { border-color:#059669; background:#ecfdf5; color:#065f46; }
+  .mf-hero-box {
+    background:linear-gradient(135deg,#064e3b,#047857); color:#fff;
+    border-radius:14px; padding:12px 13px; margin-bottom:10px;
+  }
+  .mf-prog-track { height:6px; background:rgba(255,255,255,.2); border-radius:99px; overflow:hidden; margin:7px 0 6px; }
+  .mf-prog-fill { height:100%; background:linear-gradient(90deg,#fde047,#34d399); border-radius:99px; }
+  .mf-tl-list { display:flex; flex-direction:column; gap:8px; padding-bottom:6px; }
+  .mf-step {
+    background:#fff; border:1.5px solid #e2e8f0; border-left:4px solid #94a3b8;
+    border-radius:12px; padding:9px 11px; position:relative;
+  }
+  .mf-step.done { background:#f8fafc; border-left-color:#10b981; opacity:.84; }
+  .mf-step.due { background:#f0fdf4; border-color:#34d399; border-left:5px solid #059669; box-shadow:0 4px 12px rgba(5,150,105,.12); }
+  .mf-step.next { background:#fffbeb; border-color:#fcd34d; border-left:5px solid #d97706; }
+  .mf-step-hdr { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:3px; }
+  .mf-step-title { font-size:.83rem; font-weight:900; color:#0f172a; line-height:1.28; }
+  .mf-step-date { font-size:.66rem; font-weight:850; padding:2px 7px; border-radius:99px; background:#f1f5f9; color:#334155; white-space:nowrap; flex-shrink:0; }
+  .mf-step.due .mf-step-date { background:#059669; color:#fff; }
+  .mf-step.next .mf-step-date { background:#d97706; color:#fff; }
+  .mf-step-desc { font-size:.77rem; color:#334155; line-height:1.4; }
   .fp-voice-pill {
     border:1px solid #a7f3d0; background:#ecfdf5; color:#065f46; padding:2px 8px;
     border-radius:999px; font-size:.68rem; font-weight:850; cursor:pointer;
@@ -214,7 +275,7 @@
 
   /* 4. Canonical Domain Store shared by fp-core.js, fp-community.js & fp-connect.js */
   window.FPStore = {
-    version: "v64.2",
+    version: "v64.3",
     state: window._fpDeepLink.state || "RJ",
     district: "Jaipur",
     districtHi: "जयपुर",
@@ -345,6 +406,14 @@ try {
           <small id="uqdInstallSub">1-Tap Home Screen • Fast &amp; Offline Ready</small>
         </div>
         <span class="uqd-inst-pill" id="uqdInstallPill">Install ↓</span>
+      </button>
+      <button type="button" class="uqd-install-cta" id="uqdMeriFasalBanner" onclick="closeUpperQuickDrawer();openMeriFasalFor()" style="display:flex;background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-color:#6ee7b7;color:#064e3b;margin-bottom:7px">
+        <span class="uqd-inst-ico">🌱</span>
+        <div style="min-width:0;flex:1;text-align:left">
+          <strong id="uqdMfTitle" style="color:#064e3b">Meri Fasal — Crop Calendar</strong>
+          <small id="uqdMfSub" style="color:#047857">Sowing date, irrigation, खाद &amp; pest alerts</small>
+        </div>
+        <span class="uqd-inst-pill" id="uqdMfPill" style="background:#059669;color:#fff">Open →</span>
       </button>
       <div class="uqd-grid">
         <button type="button" class="uqd-tile" onclick="closeUpperQuickDrawer();openGlobalIdentityHub()">
@@ -899,6 +968,45 @@ try {
   </div>
 </div>
 
+<!-- 14. Native "Meri Fasal" Sowing-Date Calendar & Stage Tracker Sheet -->
+<div class="sheet-backdrop" id="meriFasalSheet" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet" style="max-height:90dvh;display:flex;flex-direction:column;padding:14px 14px 12px">
+    <div class="sheet-hdr" style="margin-bottom:6px;flex-shrink:0">
+      <h3 id="mfSheetTitle" style="font-size:.96rem">🌱 Meri Fasal — Crop Calendar</h3>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" class="fp-voice-pill" id="mfListenBtn">🔊 Listen</button>
+        <button class="close-x" onclick="closeSheets()">✕</button>
+      </div>
+    </div>
+
+    <div class="mf-plots-rail" id="mfPlotsRail" style="flex-shrink:0"></div>
+
+    <div id="mfScrollBody" style="overflow-y:auto;flex:1;padding-right:2px">
+      <div class="mf-editor-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+          <label id="mfDateLbl" style="font-size:.74rem;font-weight:850;color:#0f172a;margin:0">📅 Sowing / Transplanting Date</label>
+          <span id="mfAreaBadge" style="font-size:.69rem;font-weight:800;color:#047857;background:#ecfdf5;padding:2px 8px;border-radius:99px;border:1px solid #a7f3d0">1 Acre</span>
+        </div>
+        <div style="display:flex;gap:7px;align-items:center">
+          <input type="date" id="mfSowDateInp" style="flex:1;height:36px;border-radius:9px;border:1.5px solid #94a3b8;padding:0 10px;font-size:.82rem;font-weight:750;background:#fff;color:#0f172a">
+          <button type="button" class="dbtn share" style="height:36px;padding:0 13px;width:auto;flex-shrink:0" onclick="saveActiveMeriFasalPlot()">✓ <span id="mfSaveBtnTxt">Save Date</span></button>
+          <button type="button" class="dbtn" id="mfClearBtn" style="height:36px;padding:0 10px;width:auto;flex-shrink:0;display:none" onclick="clearActiveMeriFasalPlot()" title="Remove plot">🗑️</button>
+        </div>
+        <div class="mf-qdays" id="mfQuickDaysBar"></div>
+      </div>
+
+      <div id="mfHeroHost"></div>
+      <div class="mf-tl-list" id="mfTimelineHost"></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.2fr .9fr .9fr;gap:7px;padding-top:9px;border-top:1px solid #e2e8f0;flex-shrink:0">
+      <button type="button" class="dbtn share" style="height:38px" onclick="shareMeriFasalWhatsApp()">💬 <span id="mfWaBtnTxt">WhatsApp Plan</span></button>
+      <button type="button" class="dbtn bm-on" style="height:38px" onclick="closeSheets();openSheet('mandiSheet')">📊 <span id="mfMandiBtnTxt">Mandi &amp; MSP</span></button>
+      <button type="button" class="dbtn" style="height:38px" onclick="closeSheets();openSheet('weatherSheet')">🌦️ <span id="mfWxBtnTxt">7d Weather</span></button>
+    </div>
+  </div>
+</div>
+
 <!-- Photo Zoom Modal -->
 <div class="modal" id="imgModal" onclick="closeModal()">
   <button class="modal-close" onclick="closeModal()">✕ Close</button>
@@ -907,10 +1015,10 @@ try {
 </div>
 
 <!-- v64.0 Unified Domain-Driven Core Architecture (Zero External Patch Race Conditions) -->
-<script defer src="./fp-icons.js?v=64.2"></script>
-<script defer src="./fp-core.js?v=64.2"></script>
-<script defer src="./fp-reels.js?v=64.2"></script>
-<script defer src="./fp-community.js?v=64.2"></script>
-<script defer src="./fp-connect.js?v=64.2"></script>
+<script defer src="./fp-icons.js?v=64.3"></script>
+<script defer src="./fp-core.js?v=64.3"></script>
+<script defer src="./fp-reels.js?v=64.3"></script>
+<script defer src="./fp-community.js?v=64.3"></script>
+<script defer src="./fp-connect.js?v=64.3"></script>
 </body>
 </html>

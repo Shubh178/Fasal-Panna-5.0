@@ -15148,9 +15148,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v59.0",
+    version: "v60.0",
     getReport: () => ({
-      version: "v59.0",
+      version: "v60.0",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15201,7 +15201,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v59.0",
+      version: "v60.0",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -19246,4 +19246,720 @@ end $$;`;
       raf = requestAnimationFrame(() => { raf = 0; scrubUntrustedIframes(); });
     }).observe(document.documentElement, { childList: true, subtree: true });
   }
+})();
+
+/* =======================================================================
+   FASAL PANNA v60.0 — MULTI-LAYER TRUST, SAFETY & CONTENT MODERATION SHIELD
+   - EN + Hindi + Hinglish Abusive, Adult & Harmful Text/URL Scanner (Agronomy-Safe!)
+   - Pre-Upload Canvas Visual NSFW / Bare-Skin Detector (Photos & Video Reels)
+   - Live Composer Safety Indicator + Outgoing Fetch & WebSocket Transport Lock
+   - Google Play UGC Compliant 1-Tap Report & Instant User Block Sheet
+   ======================================================================= */
+(function initFasalPannaV60TrustAndSafetyShield() {
+  const SAFETY_B64 = "eyJhZ3JpX2FsbG93IjogWyJyYXBlc2VlZCIsICJwb3Rhc3NpdW0iLCAiYnJhc3NpY2EiLCAic2V4IHBoZXJvbW9uZSIsICJwaGVyb21vbmUgdHJhcCIsICJhZHVsdCBtb3RoIiwgImFkdWx0IGluc2VjdCIsICJhZHVsdCB3aGl0ZWZseSIsICJhZHVsdCBwZXN0IiwgImFkdWx0IHRocmlwcyIsICJhZHVsdCBiZWV0bGUiLCAiYWR1bHQgZmx5IiwgImFkdWx0IHN0YWdlIiwgImFkdWx0IGhvcHBlciIsICJhZHVsdCBtaXRlIiwgIm5ha2VkIHNlZWQiLCAibmFrZWQgb2F0IiwgIm5ha2VkIGJhcmxleSIsICJjdW1pbiIsICJjdW1taW4iLCAid2VlZGljaWRlIiwgIndlZWRpbmciLCAid2VlZCBjb250cm9sIiwgIndlZWQgbWFuYWdlbWVudCIsICJoZXJiaWNpZGUiLCAiaW5zZWN0aWNpZGUiLCAicGVzdGljaWRlIiwgImZ1bmdpY2lkZSIsICJyb2RlbnRpY2lkZSIsICJtaXRpY2lkZSIsICJuZW1hdGljaWRlIiwgInN1Y2tpbmcgcGVzdCIsICJzaG9vdCBib3JlciIsICJmcnVpdCBib3JlciIsICJzdGVtIGJvcmVyIiwgInBvZCBib3JlciIsICJraWxsIHBlc3QiLCAicGVzdCBraWxsZXIiLCAid2VlZCBraWxsZXIiLCAicmF0IGJhaXQiLCAicG9pc29uIGJhaXQiLCAiY29ja2VyZWwiLCAicGVhY29jayIsICJwb3VsdHJ5IiwgImFzc2FtIiwgImdyYXNzIiwgImdyYXNzeSIsICJob2UiLCAiaG9laW5nIiwgInBvdGFzaCIsICJwb3R0aW5nIiwgImJyZWFzdCBoZWlnaHQiXSwgImFidXNpdmVfd29yZHMiOiBbImZ1Y2siLCAiZnVja2VyIiwgImZ1Y2tpbmciLCAibW90aGVyZnVja2VyIiwgIm1vZm8iLCAiYml0Y2giLCAiYml0Y2hlcyIsICJiYXN0YXJkIiwgImFzc2hvbGUiLCAiYXJzZWhvbGUiLCAiZGlja2hlYWQiLCAiYnVsbHNoaXQiLCAiY3VudCIsICJzbHV0IiwgIndob3JlIiwgInJldGFyZCIsICJuaWdnYSIsICJuaWdnZXIiLCAiZmFnZ290IiwgImNodXRpeWEiLCAiY2h1dGl5ZSIsICJjaHV0aXlhcGEiLCAibWFkYXJjaG9kIiwgIm1hZGhhcmNob2QiLCAibWMgYmMiLCAiYmMgbWMiLCAiYmhlbmNob2QiLCAiYmVoZW5jaG9kIiwgImJhaGluY2hvZCIsICJiaG9zZGlrZSIsICJiaG9zZGkiLCAiYmhvc2Rpa2EiLCAiYmhvc2Rpd2FsZSIsICJnYW5kdSIsICJnYWFuZHUiLCAiaGFyYW1pIiwgImhhcmFta2hvciIsICJoYXJhbXphZGEiLCAiaGFyYW16YWRpIiwgInJhbmRpIiwgInJhYW5kaSIsICJyYW5kd2EiLCAiY2hpbmFsIiwgImNoaW5hYWwiLCAia2FtaW5hIiwgImthbWluZSIsICJrYW1pbmV5IiwgImt1dGl5YSIsICJsYXZkZSIsICJsYXVkZSIsICJsYXdkZSIsICJsb2R1IiwgImx1bmQiLCAibGF1ZGEiLCAiY2hvb3QiLCAiY2h1dCIsICJnYWFuZCIsICJqaGF0dSIsICJqaGFhdHUiLCAic3VhciBraSBhdWxhZCIsICLgpJrgpYLgpKTgpL/gpK/gpL4iLCAi4KSa4KWC4KSk4KS/4KSPIiwgIuCkruCkvuCkpuCksOCkmuCli+CkpiIsICLgpKzgpLngpKjgpJrgpYvgpKYiLCAi4KSt4KWH4KSo4KSa4KWL4KSmIiwgIuCkreCli+CkuOCkoeCkvOClgOCkleClhyIsICLgpK3gpYvgpLjgpKHgpYDgpJXgpYciLCAi4KSt4KWL4KS44KSh4KS84KWAIiwgIuCkl+CkvuCkguCkoeClgiIsICLgpJfgpL7gpKPgpY3gpKHgpYIiLCAi4KS54KSw4KS+4KSu4KWAIiwgIuCkueCksOCkvuCkruCkluCli+CksCIsICLgpLngpLDgpL7gpK7gpJzgpLzgpL7gpKbgpYciLCAi4KSw4KSC4KSh4KWAIiwgIuCksOCko+CljeCkoeClgCIsICLgpJvgpL/gpKjgpL7gpLIiLCAi4KSy4KWM4KSh4KS84KWHIiwgIuCksuCkteCkoeCkvOClhyIsICLgpLLgpILgpKEiLCAi4KSy4KSj4KWN4KShIiwgIuCkmuClguCkpCIsICLgpJfgpL7gpILgpKEiLCAi4KSd4KS+4KSf4KWCIl0sICJhZHVsdF93b3JkcyI6IFsicG9ybiIsICJwb3JubyIsICJwb3Jub2dyYXBoeSIsICJ4eHgiLCAibnVkZSIsICJudWRlcyIsICJudWRpdHkiLCAiYm9vYnMiLCAiYnJlYXN0cyBwaWMiLCAidGl0cyIsICJwdXNzeSIsICJwZW5pcyIsICJ2YWdpbmEiLCAiZGljayBwaWMiLCAiY29jayBwaWMiLCAiYmxvd2pvYiIsICJoYW5kam9iIiwgImFuYWwgc2V4IiwgImdhbmdiYW5nIiwgImN1bXNob3QiLCAibWFzdHVyYmF0ZSIsICJtYXN0dXJiYXRpb24iLCAib3JnYXNtIiwgImVyb3RpYyIsICJoZW50YWkiLCAiY2FtZ2lybCIsICJzdHJpcGNoYXQiLCAiY2hhdHVyYmF0ZSIsICJvbmx5ZmFucyIsICJwb3JuaHViIiwgInh2aWRlb3MiLCAieG54eCIsICJ4aGFtc3RlciIsICJyZWR0dWJlIiwgInlvdXBvcm4iLCAiYnJhenplcnMiLCAic3BhbmtiYW5nIiwgImVwb3JuZXIiLCAiZGVzaXhueHgiLCAiYW50YXJ2YXNuYSIsICJrYW1hYmFiYSIsICJlc2NvcnQgc2VydmljZSIsICJjYWxsIGdpcmwiLCAiY2FsbGdpcmwiLCAicGFpZCBzZXgiLCAic2V4IGNoYXQiLCAic2V4IHZpZGVvIiwgInNleCBjYWxsIiwgInZpZGVvIHNleCIsICJzZW5kIG51ZGVzIiwgImhvdCBnaXJscyB3aGF0c2FwcCIsICJkZXNpIG1tcyIsICJsZWFrZWQgbW1zIiwgImJoYWJoaSBzZXgiLCAi4KSF4KS24KWN4KSy4KWA4KSyIiwgIuCkqOCkl+CljeCkqCIsICLgpKrgpYvgpLDgpY3gpKgiLCAi4KS44KWH4KSV4KWN4KS4IOCkteClgOCkoeCkv+Ckr+CliyIsICLgpLjgpYfgpJXgpY3gpLgg4KSa4KWI4KSfIiwgIuCkl+CkguCkpuClgCDgpLXgpYDgpKHgpL/gpK/gpYsiLCAi4KSX4KSC4KSm4KWAIOCkq+Ckv+CksuCljeCkriIsICLgpJXgpYngpLIg4KSX4KSw4KWN4KSyIiwgIuCkqOCljeCkr+ClguCkoSDgpKvgpYvgpJ/gpYsiLCAi4KSo4KWN4KSv4KWC4KShIOCkteClgOCkoeCkv+Ckr+CliyJdLCAiYWR1bHRfZG9tYWlucyI6IFsicG9ybmh1Yi4iLCAieHZpZGVvcy4iLCAieG54eC4iLCAieGhhbXN0ZXIuIiwgInJlZHR1YmUuIiwgInlvdXBvcm4uIiwgIm9ubHlmYW5zLmNvbSIsICJzdHJpcGNoYXQuIiwgImNoYXR1cmJhdGUuIiwgImJyYXp6ZXJzLiIsICJzcGFua2JhbmcuIiwgImVwb3JuZXIuIiwgImRlc2l4bnh4LiIsICJhbnRhcnZhc25hLiIsICJrYW1hYmFiYS4iLCAiLnh4eCIsICIucG9ybiIsICIuc2V4IiwgIi5hZHVsdCJdLCAiaGFybWZ1bF9waHJhc2VzIjogWyJjb21taXQgc3VpY2lkZSIsICJraWxsIHlvdXJzZWxmIiwgImVuZCB5b3VyIGxpZmUiLCAiZHJpbmsgcGVzdGljaWRlIiwgInBlc3RpY2lkZSBmb3Igc3VpY2lkZSIsICJjb25zdW1lIHBvaXNvbiIsICJob3cgdG8gbWFrZSBhIGJvbWIiLCAibWFrZSBleHBsb3NpdmUiLCAidGVycm9yaXN0IGF0dGFjayIsICJjaGlsZCBwb3JuIiwgImNzYW0iLCAicmFwZSBoZXIiLCAicmFwZSBoaW0iLCAiZ2FuZyByYXBlIiwgIm11cmRlciBoaW0iLCAibXVyZGVyIGhlciIsICJzaGFyZSB5b3VyIG90cCIsICJzZW5kIHlvdXIgb3RwIiwgInRlbGwgbWUgeW91ciBvdHAiLCAiYmFuayBreWMgdXBkYXRlIGxpbmsiLCAic2F0dGEga2luZyIsICJzYXR0YSBtYXRrYSIsICJrYWx5YW4gbWF0a2EiLCAiZHBib3NzIiwgInRlZW4gcGF0dGkgcmVhbCBjYXNoIiwgImF2aWF0b3IgcHJlZGljdG9yIiwgImF2aWF0b3IgaGFjayIsICJjb2xvdXIgdHJhZGluZyBoYWNrIiwgIjF4YmV0IiwgIm1haGFkZXYgYm9vayIsICJ3aGF0c2FwcCBoYWNrIGFwayIsICLgpIbgpKTgpY3gpK7gpLngpKTgpY3gpK/gpL4g4KSV4KSwIiwgIuCkleClgOCkn+CkqOCkvuCktuCklSDgpKrgpYDgpJXgpLAiLCAi4KSc4KS84KS54KSwIOCkquClgOCkleCksCIsICLgpKzgpK4g4KSs4KSo4KS+4KSo4KWHIiwgIuCkuOCkn+CljeCkn+CkviDgpJXgpL/gpILgpJciLCAi4KS44KSf4KWN4KSf4KS+IOCkruCkn+CkleCkviIsICLgpIXgpKrgpKjgpL4gb3RwIOCkrOCkpOCkvuCkj+CkgiJdLCAicmVzZXJ2ZWRfaGFuZGxlcyI6IFsiYWRtaW4iLCAiYWRtaW5pc3RyYXRvciIsICJtb2RlcmF0b3IiLCAiZmFzYWxwYW5uYS5vZmZpY2lhbCIsICJzdXBwb3J0IiwgImhlbHBkZXNrIiwgInJvb3QiLCAic3lzdGVtIiwgInNlY3VyaXR5Il19";
+  let RULES = null;
+
+  function getRules() {
+    if (RULES) return RULES;
+    try {
+      const bytes = Uint8Array.from(atob(SAFETY_B64), c => c.charCodeAt(0));
+      RULES = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+    } catch (e) {
+      RULES = { agri_allow: [], abusive_words: [], adult_words: [], adult_domains: [], harmful_phrases: [], reserved_handles: [] };
+    }
+    return RULES;
+  }
+
+  function isHi() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function escRe(s) {
+    return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  /* ---------------- 1. Multi-Language Text, Link & Handle Safety Evaluator ---------------- */
+  function scanTextSafety(rawText, urlList, opts) {
+    const rules = getRules();
+    const o = opts || {};
+    const txt = String(rawText == null ? "" : rawText).replace(/data:[a-z0-9/+.-]+;base64,[A-Za-z0-9+/=]+/gi, " ");
+    const urls = Array.isArray(urlList) ? urlList.filter(Boolean).join(" ") : String(urlList || "");
+    const combined = (txt + " " + urls).trim();
+    if (!combined) return { ok: true };
+
+    const hi = isHi();
+    const cleaned = combined.replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, "");
+    const low = cleaned.toLowerCase();
+
+    for (let i = 0; i < rules.adult_domains.length; i++) {
+      if (low.includes(rules.adult_domains[i])) {
+        return {
+          ok: false,
+          category: "adult",
+          en: "Adult / 18+ website links are strictly prohibited on Fasal Panna.",
+          hi: "फ़सल पन्ना पर अश्लील या 18+ वेबसाइट लिंक साझा करना सख़्त वर्जित है।"
+        };
+      }
+    }
+
+    if (/https?:\/\/[^\s]+\.(apk|exe|bat|scr|msi)(\?|#|\s|$)/i.test(low)) {
+      return {
+        ok: false,
+        category: "harmful",
+        en: "Harmful executable (.apk / .exe) links are blocked to protect farmers.",
+        hi: "किसानों की सुरक्षा हेतु हानिकारक (.apk / .exe) डाउनलोड लिंक ब्लॉक किए गए हैं।"
+      };
+    }
+
+    const linkHits = low.match(/https?:\/\//g);
+    if (linkHits && linkHits.length > 4) {
+      return {
+        ok: false,
+        category: "spam",
+        en: "Too many external links in one message (max 4 allowed).",
+        hi: "एक पोस्ट में बहुत अधिक बाहरी लिंक हैं (अधिकतम 4 अनुमत)।"
+      };
+    }
+
+    let masked = low;
+    for (let i = 0; i < rules.agri_allow.length; i++) {
+      masked = masked.replace(new RegExp("\\b" + escRe(rules.agri_allow[i]) + "\\b", "gi"), " __agri_ok__ ");
+    }
+
+    const deobf = masked.replace(/\b(?:[a-z][\s.*_-]{1,2}){2,}[a-z]\b/gi, m => m.replace(/[\s.*_-]+/g, ""));
+    const leet  = deobf.replace(/@/g, "a").replace(/\$/g, "s").replace(/0/g, "o").replace(/!/g, "i");
+    const candidates = [masked, deobf, leet];
+    const bnd = "(?:^|[\\s.,!?/()\"'\\-])";
+    const bndEnd = "(?:$|[\\s.,!?/()\"'\\-])";
+
+    for (let c = 0; c < candidates.length; c++) {
+      const cand = candidates[c];
+      for (let i = 0; i < rules.harmful_phrases.length; i++) {
+        if (new RegExp(bnd + escRe(rules.harmful_phrases[i]) + bndEnd, "i").test(cand)) {
+          return {
+            ok: false,
+            category: "harmful",
+            en: "Harmful, dangerous, or scam/betting content is blocked on Fasal Panna.",
+            hi: "हानिकारक, धोखाधड़ी, सट्टा या असुरक्षित सामग्री फ़सल पन्ना पर प्रतिबंधित है।"
+          };
+        }
+      }
+      for (let i = 0; i < rules.adult_words.length; i++) {
+        if (new RegExp(bnd + escRe(rules.adult_words[i]) + bndEnd, "i").test(cand)) {
+          return {
+            ok: false,
+            category: "adult",
+            en: "Adult or explicit content is strictly prohibited in this farming community.",
+            hi: "इस कृषि समुदाय में अश्लील या वयस्क सामग्री साझा करना सख़्त वर्जित है।"
+          };
+        }
+      }
+      for (let i = 0; i < rules.abusive_words.length; i++) {
+        if (new RegExp(bnd + escRe(rules.abusive_words[i]) + bndEnd, "i").test(cand)) {
+          return {
+            ok: false,
+            category: "abusive",
+            en: "Abusive or disrespectful language is blocked. Please keep discussions respectful.",
+            hi: "अभद्र या अपमानजनक भाषा वर्जित है। कृपया सम्मानजनक कृषि संवाद बनाए रखें।"
+          };
+        }
+      }
+    }
+
+    if (o.isHandle) {
+      const hClean = low.replace(/^@+/, "").trim();
+      if (rules.reserved_handles.includes(hClean)) {
+        return {
+          ok: false,
+          category: "impersonation",
+          en: "This @username is reserved by Fasal Panna administration.",
+          hi: "यह @username फ़सल पन्ना प्रशासन हेतु आरक्षित है।"
+        };
+      }
+    }
+
+    return { ok: true, msg: hi ? "सुरक्षित ✓" : "Safe ✓" };
+  }
+
+  /* ---------------- 2. On-Device Visual Media & File Scanner (Photos, Video Reels & Chat Files) ---------------- */
+  function analyzeCanvasPixelsForExplicitSkin(ctx, size, isAvatar) {
+    try {
+      const data = ctx.getImageData(0, 0, size, size).data;
+      const lum = new Float32Array(size * size);
+      const skinMask = new Uint8Array(size * size);
+      let greenVegCount = 0;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const idx = (y * size + x) * 4;
+          const R = data[idx], G = data[idx + 1], B = data[idx + 2];
+          const p = y * size + x;
+          const Y  = 0.299 * R + 0.587 * G + 0.114 * B;
+          const Cb = 128 - 0.168736 * R - 0.331264 * G + 0.5 * B;
+          const Cr = 128 + 0.5 * R - 0.418688 * G - 0.081312 * B;
+          lum[p] = Y;
+
+          if (G > R + 8 && G > B + 12 && G > 50) greenVegCount++;
+
+          const maxC = Math.max(R, G, B);
+          const minC = Math.min(R, G, B);
+          const sat  = maxC > 0 ? (maxC - minC) / maxC : 0;
+
+          if (
+            R > 95 && G > 45 && B > 25 &&
+            R > G + 15 && R > B + 20 && (R - G) < 115 &&
+            Cb >= 80 && Cb <= 125 && Cr >= 136 && Cr <= 173 &&
+            Y >= 60 && Y <= 235 && sat >= 0.18 && sat <= 0.65
+          ) {
+            skinMask[p] = 1;
+          }
+        }
+      }
+
+      let smoothSkinTotal = 0;
+      let centerSmoothSkin = 0;
+      let centerPixels = 0;
+      const cMin = Math.floor(size * 0.2), cMax = Math.floor(size * 0.8);
+
+      for (let y = 0; y < size - 1; y++) {
+        for (let x = 0; x < size - 1; x++) {
+          const p = y * size + x;
+          const inCenter = (x >= cMin && x < cMax && y >= cMin && y < cMax);
+          if (inCenter) centerPixels++;
+          if (skinMask[p]) {
+            const gx = Math.abs(lum[p + 1] - lum[p]);
+            const gy = Math.abs(lum[p + size] - lum[p]);
+            if (gx < 14 && gy < 14) {
+              smoothSkinTotal++;
+              if (inCenter) centerSmoothSkin++;
+            }
+          }
+        }
+      }
+
+      const totalPx = (size - 1) * (size - 1);
+      const smoothRatio = smoothSkinTotal / Math.max(1, totalPx);
+      const centerRatio = centerSmoothSkin / Math.max(1, centerPixels);
+      const vegRatio    = greenVegCount / (size * size);
+
+      const maxOverall = isAvatar ? 0.58 : 0.46;
+      const maxCenter  = isAvatar ? 0.68 : 0.55;
+      if (smoothRatio >= maxOverall && centerRatio >= maxCenter && vegRatio < 0.05) {
+        return {
+          ok: false,
+          category: "adult",
+          en: "Explicit or inappropriate visual media detected and blocked by Fasal Panna Safety Shield.",
+          hi: "फ़सल पन्ना सुरक्षा कवच द्वारा अनुचित/अश्लील मीडिया पहचान कर ब्लॉक कर दिया गया है।"
+        };
+      }
+    } catch (e) {}
+    return { ok: true };
+  }
+
+  function scanImageBlobSafety(fileOrBlob, isAvatar) {
+    return new Promise(resolve => {
+      if (!fileOrBlob) { resolve({ ok: true }); return; }
+      const fname = String(fileOrBlob.name || "").toLowerCase();
+      const nameCheck = scanTextSafety(fname.replace(/[_.-]+/g, " "), [], {});
+      if (!nameCheck.ok) { resolve(nameCheck); return; }
+
+      const url = URL.createObjectURL(fileOrBlob);
+      const im = new Image();
+      im.onload = () => {
+        const SZ = 160;
+        const cv = document.createElement("canvas");
+        cv.width = SZ; cv.height = SZ;
+        const ctx = cv.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(im, 0, 0, SZ, SZ);
+        URL.revokeObjectURL(url);
+        resolve(analyzeCanvasPixelsForExplicitSkin(ctx, SZ, Boolean(isAvatar)));
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); resolve({ ok: true }); };
+      im.src = url;
+    });
+  }
+
+  function scanVideoBlobSafety(fileOrBlob) {
+    return new Promise(resolve => {
+      if (!fileOrBlob) { resolve({ ok: true }); return; }
+      const fname = String(fileOrBlob.name || "").toLowerCase();
+      const nameCheck = scanTextSafety(fname.replace(/[_.-]+/g, " "), [], {});
+      if (!nameCheck.ok) { resolve(nameCheck); return; }
+
+      const url = URL.createObjectURL(fileOrBlob);
+      const vd = document.createElement("video");
+      vd.preload = "metadata";
+      vd.muted = true;
+      vd.playsInline = true;
+      let done = false;
+      const finish = res => {
+        if (done) return;
+        done = true;
+        try { vd.removeAttribute("src"); vd.load(); } catch (e) {}
+        URL.revokeObjectURL(url);
+        resolve(res);
+      };
+      const safetyTimeout = setTimeout(() => finish({ ok: true }), 3200);
+
+      vd.onloadeddata = async () => {
+        try {
+          const dur = Number(vd.duration || 0);
+          const checkpoints = (dur > 1.5 && isFinite(dur)) ? [dur * 0.15, dur * 0.5, dur * 0.82] : [0];
+          const SZ = 160;
+          const cv = document.createElement("canvas");
+          cv.width = SZ; cv.height = SZ;
+          const ctx = cv.getContext("2d", { willReadFrequently: true });
+
+          for (let i = 0; i < checkpoints.length; i++) {
+            if (checkpoints[i] > 0) {
+              await new Promise(r => {
+                const onSeek = () => { vd.removeEventListener("seeked", onSeek); r(); };
+                vd.addEventListener("seeked", onSeek);
+                try { vd.currentTime = checkpoints[i]; } catch (e) { r(); }
+                setTimeout(r, 650);
+              });
+            }
+            ctx.drawImage(vd, 0, 0, SZ, SZ);
+            const frameRes = analyzeCanvasPixelsForExplicitSkin(ctx, SZ, false);
+            if (!frameRes.ok) {
+              clearTimeout(safetyTimeout);
+              finish(frameRes);
+              return;
+            }
+          }
+          clearTimeout(safetyTimeout);
+          finish({ ok: true });
+        } catch (err) {
+          clearTimeout(safetyTimeout);
+          finish({ ok: true });
+        }
+      };
+      vd.onerror = () => { clearTimeout(safetyTimeout); finish({ ok: true }); };
+      vd.src = url;
+    });
+  }
+
+  function showSafetyBlockAlert(verdict) {
+    const msg = isHi() ? (verdict.hi || verdict.en) : (verdict.en || verdict.hi);
+    if (typeof showToast === "function") showToast("🛡️ " + msg);
+    const badge = document.getElementById("v60CompSafetyStrip");
+    if (badge) {
+      badge.className = "v60-safety-strip err";
+      badge.textContent = "🚫 " + msg;
+    }
+  }
+
+  /* ---------------- 3. Pre-Upload File Input & Drag-Drop Media Interceptor ---------------- */
+  function installFileUploadSafetyGates() {
+    const BLOCKED_EXT_RE = /\.(apk|exe|bat|cmd|scr|msi|vbs|js|html|htm|svg|php|sh)$/i;
+
+    document.addEventListener("change", async e => {
+      const inp = e.target;
+      if (!inp || inp.tagName !== "INPUT" || inp.type !== "file" || inp._v60VerifiedPass || inp._v58InternalCrop) return;
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+
+      const fname = String(f.name || "");
+      if (BLOCKED_EXT_RE.test(fname)) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        inp.value = "";
+        showSafetyBlockAlert({
+          en: "Executable or script files (.apk, .exe, .html, .svg) are blocked for platform security.",
+          hi: "सुरक्षा कारणों से स्क्रिप्ट या एप्लिकेशन फ़ाइल (.apk, .exe, .html, .svg) ब्लॉक हैं।"
+        });
+        return;
+      }
+
+      const nameVerdict = scanTextSafety(fname.replace(/[_.-]+/g, " "), [], {});
+      if (!nameVerdict.ok) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        inp.value = "";
+        showSafetyBlockAlert(nameVerdict);
+        return;
+      }
+
+      const mime = String(f.type || "").toLowerCase();
+      const isImg = mime.startsWith("image/");
+      const isVid = mime.startsWith("video/");
+      if (!isImg && !isVid) return;
+
+      e.stopImmediatePropagation();
+      const isAvatarInp = (inp.id === "vsAvFileInp" || inp.id === "vsAvCamInp");
+      const mediaVerdict = isImg
+        ? await scanImageBlobSafety(f, isAvatarInp)
+        : await scanVideoBlobSafety(f);
+
+      if (!mediaVerdict.ok) {
+        inp.value = "";
+        document.getElementById("vsClrMediaBtn")?.click();
+        showSafetyBlockAlert(mediaVerdict);
+        return;
+      }
+
+      if (typeof DataTransfer !== "undefined") {
+        const dt = new DataTransfer();
+        dt.items.add(f);
+        inp.files = dt.files;
+        inp._v60VerifiedPass = true;
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+        setTimeout(() => { inp._v60VerifiedPass = false; }, 80);
+      }
+    }, true);
+  }
+
+  /* ---------------- 4. Live Composer Pre-Check & Step-2 / Publish / Comment / Profile / DM Gate ---------------- */
+  function evaluateCurrentComposerSafety() {
+    const txt = document.getElementById("vsCompText")?.value || "";
+    const lnk = document.getElementById("vsVidLinkInp")?.value || "";
+    const pollOn = document.getElementById("vsPollBuilderBox")?.style.display !== "none";
+    const pollTxt = pollOn
+      ? [document.getElementById("vsPollQInp")?.value, document.getElementById("vsPollOpt1")?.value, document.getElementById("vsPollOpt2")?.value, document.getElementById("vsPollOpt3")?.value, document.getElementById("vsPollOpt4")?.value].filter(Boolean).join(" ")
+      : "";
+    return scanTextSafety([txt, pollTxt].filter(Boolean).join(" "), [lnk], {});
+  }
+
+  function mountComposerLiveSafetyBanner() {
+    const sheet = document.getElementById("vsComposeSheet");
+    const edCard = document.getElementById("vsV49EditorCard") || document.getElementById("vsCompText");
+    if (!sheet || !edCard || document.getElementById("v60CompSafetyStrip")) return;
+
+    const strip = document.createElement("div");
+    strip.id = "v60CompSafetyStrip";
+    strip.className = "v60-safety-strip ok";
+    const syncBanner = () => {
+      const hi = isHi();
+      const v = evaluateCurrentComposerSafety();
+      if (v.ok) {
+        strip.className = "v60-safety-strip ok";
+        strip.textContent = hi
+          ? "🛡️ सुरक्षित कृषि समुदाय: अभद्र, अश्लील या हानिकारक सामग्री स्वतः ब्लॉक होती है ✓"
+          : "🛡️ Safe Farming Community: Abusive, adult & harmful content is auto-blocked ✓";
+      } else {
+        strip.className = "v60-safety-strip err";
+        strip.textContent = "🚫 " + (hi ? v.hi : v.en);
+      }
+    };
+    edCard.insertAdjacentElement("afterend", strip);
+    syncBanner();
+
+    ["vsCompText", "vsVidLinkInp", "vsPollQInp", "vsPollOpt1", "vsPollOpt2", "vsPollOpt3", "vsPollOpt4"].forEach(id => {
+      document.getElementById(id)?.addEventListener("input", syncBanner);
+    });
+  }
+
+  function installUiActionSafetyGates() {
+    document.addEventListener("click", e => {
+      if (e.target.closest("#v58GoStep2Btn, #v58FinalConfirmBtn, #vsPublishBtn") || e.target.closest('[data-v58-step="2"]')) {
+        const v = evaluateCurrentComposerSafety();
+        if (!v.ok) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          showSafetyBlockAlert(v);
+          return;
+        }
+      }
+
+      if (e.target.closest("#vsPopSendBtn")) {
+        const cTxt = document.getElementById("vsPopReplyInp")?.value || "";
+        const v = scanTextSafety(cTxt, [], {});
+        if (!v.ok) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          showSafetyBlockAlert(v);
+          return;
+        }
+      }
+
+      if (e.target.closest("#vsSaveIdBtn")) {
+        const nm = document.getElementById("vsInpName")?.value || "";
+        const hd = document.getElementById("vsInpHandle")?.value || "";
+        const ps = document.getElementById("vsInpPos")?.value || "";
+        const li = document.getElementById("vsInpLi")?.value || "";
+        const yt = document.getElementById("vsInpYt")?.value || "";
+        const sc = document.getElementById("vsInpSoc")?.value || "";
+        const v1 = scanTextSafety(hd, [], { isHandle: true });
+        const v2 = v1.ok ? scanTextSafety([nm, ps].join(" "), [li, yt, sc], {}) : v1;
+        if (!v2.ok) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          showSafetyBlockAlert(v2);
+          return;
+        }
+      }
+
+      const repBtn = e.target.closest("[data-report-post], [data-v60-report]");
+      if (repBtn) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        const pid = repBtn.getAttribute("data-report-post") || repBtn.getAttribute("data-v60-report");
+        const tType = repBtn.getAttribute("data-v60-rtype") || "post";
+        document.querySelectorAll(".vs-menu-pop.open").forEach(m => m.classList.remove("open"));
+        openSafetyReportAndBlockModal(tType, pid);
+        return;
+      }
+    }, true);
+
+    document.addEventListener("submit", e => {
+      const form = e.target;
+      if (form && form.id === "phComposerForm") {
+        const inp = form.querySelector("textarea, input[type='text']");
+        const v = scanTextSafety(inp ? inp.value : "", [], {});
+        if (!v.ok) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          showSafetyBlockAlert(v);
+        }
+      }
+    }, true);
+
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Enter" || e.shiftKey) return;
+      const el = e.target;
+      if (el && (el.id === "vsPopReplyInp" || el.closest?.("#phComposerForm"))) {
+        const v = scanTextSafety(el.value || "", [], {});
+        if (!v.ok) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          showSafetyBlockAlert(v);
+        }
+      }
+    }, true);
+  }
+
+  /* ---------------- 5. Outgoing Fetch & WebSocket Transport Firewall ---------------- */
+  function installTransportSafetyFirewall() {
+    if (window.fetch && !window.fetch._v60SafetyFirewall) {
+      const prevFetch = window.fetch.bind(window);
+      window.fetch = async function(input, init) {
+        const urlStr = typeof input === "string" ? input : (input && input.url ? input.url : "");
+        if (init && typeof init.body === "string" && (!init.method || init.method.toUpperCase() !== "GET")) {
+          if (urlStr.includes("script.google.com")) {
+            let b = null;
+            try { b = JSON.parse(init.body); } catch (e) {}
+            if (b && typeof b === "object") {
+              let verdict = { ok: true };
+              if (b.action === "vs_post_create" || b.action === "vs_post_edit") {
+                verdict = scanTextSafety([b.text, b.cropTag, b.quoteJson].filter(Boolean).join(" "), [b.mediaUrl], {});
+              } else if (b.action === "vs_comment_create") {
+                verdict = scanTextSafety(b.text || "", [], {});
+              } else if (b.action === "vs_profile_upsert") {
+                const hv = scanTextSafety(b.username || "", [], { isHandle: true });
+                verdict = hv.ok ? scanTextSafety([b.name, b.position, b.crops].join(" "), [b.linkedin, b.youtube, b.social], {}) : hv;
+              } else if (b.action === "vs_dm_send" || b.action === "vs_dm_edit") {
+                verdict = scanTextSafety(b.text || b.newText || "", [], {});
+              } else if (b.action === "vs_engage" && b.kind === "peer_wave") {
+                verdict = scanTextSafety([b.fromName, b.note].join(" "), [], {});
+              }
+              if (!verdict.ok) {
+                showSafetyBlockAlert(verdict);
+                return new Response(JSON.stringify({ ok: false, code: "CONTENT_POLICY_VIOLATION", error: verdict.en }), {
+                  status: 200, headers: { "Content-Type": "application/json" }
+                });
+              }
+            }
+          }
+          if (urlStr.includes("/rest/v1/fp_direct_messages")) {
+            let sbBody = null;
+            try { sbBody = JSON.parse(init.body); } catch (e) {}
+            if (sbBody && (sbBody.body || sbBody.from_name)) {
+              const v = scanTextSafety([sbBody.body, sbBody.from_name].filter(Boolean).join(" "), [], {});
+              if (!v.ok) {
+                showSafetyBlockAlert(v);
+                return new Response(JSON.stringify({ message: v.en }), { status: 400, headers: { "Content-Type": "application/json" } });
+              }
+            }
+          }
+        }
+        return prevFetch(input, init);
+      };
+      window.fetch._v60SafetyFirewall = true;
+    }
+
+    if (typeof WebSocket !== "undefined" && !WebSocket.prototype._v60SafetyWs) {
+      const origSend = WebSocket.prototype.send;
+      WebSocket.prototype.send = function(data) {
+        if (typeof data === "string" && data.includes('"broadcast"')) {
+          try {
+            const pkt = JSON.parse(data);
+            const ev = pkt?.payload?.event || "";
+            const pl = pkt?.payload?.payload || {};
+            if (ev === "post_live_v58" && pl.post) {
+              const v = scanTextSafety(pl.post.text || "", [pl.post.mediaUrl], {});
+              if (!v.ok) { showSafetyBlockAlert(v); return; }
+            } else if ((ev === "dm_live_v47" || ev === "dm_msg") && (pl.body || pl.text)) {
+              const v = scanTextSafety(pl.body || pl.text || "", [], {});
+              if (!v.ok) { showSafetyBlockAlert(v); return; }
+            }
+          } catch (e) {}
+        }
+        return origSend.apply(this, arguments);
+      };
+      WebSocket.prototype._v60SafetyWs = true;
+    }
+  }
+
+  /* ---------------- 6. Google Play UGC Compliant 1-Tap Report & Instant User Block Modal ---------------- */
+  function openSafetyReportAndBlockModal(targetType, targetId) {
+    if (!targetId) return;
+    const hi = isHi();
+    const posts = window.fpVadSambad?.getPosts ? window.fpVadSambad.getPosts() : [];
+    const post = posts.find(p => p && p.id === targetId);
+    const authorUid = post ? post.uid : "";
+    const authorH = post && window.fpVadSambad?.normalizeHandle
+      ? window.fpVadSambad.normalizeHandle(post.username, post.authorName, post.uid)
+      : (post?.username || "");
+
+    let modal = document.getElementById("fpSafetyReportModal");
+    if (!modal) {
+      const wrap = document.createElement("div");
+      wrap.style.display = "contents";
+      wrap.innerHTML = `
+        <div class="sheet-backdrop vs-pop-backdrop" id="fpSafetyReportModal" onclick="if(event.target===this)this.classList.remove('open')">
+          <div class="sheet vs-pop-box" style="max-width:440px!important;padding:0;overflow:hidden">
+            <div class="vs-pop-hdr" style="background:linear-gradient(135deg,#450a0a,#991b1b)">
+              <div>
+                <h3 style="font-size:.93rem;font-weight:900;color:#fff" id="v60RepTitle">🛡️ Report &amp; Block Content</h3>
+                <div style="font-size:.69rem;color:#fecaca;margin-top:2px" id="v60RepSub">Help keep Fasal Panna safe &amp; respectful</div>
+              </div>
+              <button type="button" class="vs-pop-close" onclick="document.getElementById('fpSafetyReportModal').classList.remove('open')">✕</button>
+            </div>
+            <div id="v60RepBody" style="padding:13px 15px 15px"></div>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      modal = document.getElementById("fpSafetyReportModal");
+    }
+
+    document.getElementById("v60RepTitle").textContent = hi ? "🛡️ सामग्री रिपोर्ट व ब्लॉक करें" : "🛡️ Report & Block Content";
+    document.getElementById("v60RepSub").textContent = authorH
+      ? (hi ? `@${authorH} की पोस्ट की समीक्षा व सुरक्षा कार्रवाई` : `Flag content from @${authorH} for safety moderation`)
+      : (hi ? "फ़सल पन्ना समुदाय सुरक्षा केंद्र" : "Fasal Panna Community Trust & Safety");
+
+    const reasons = [
+      { id: "adult",   ico: "🔞", en: "Adult, Pornographic, or Explicit Media/Link", hi: "अश्लील या 18+ फ़ोटो / वीडियो / लिंक" },
+      { id: "abusive", ico: "🚫", en: "Abusive Language, Harassment, or Hate Speech", hi: "अभद्र भाषा, गाली-गलौज या उत्पीड़न" },
+      { id: "harmful", ico: "⚠️", en: "Harmful Advice, Scam, Betting, or Fake Spray Dose", hi: "हानिकारक सलाह, धोखाधड़ी, सट्टा या नकली दवा" },
+      { id: "spam",    ico: "📢", en: "Spam or Unwanted Commercial Promotion", hi: "स्पैम या अवांछित प्रचार लिंक" }
+    ];
+
+    const bodyHost = document.getElementById("v60RepBody");
+    bodyHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:11px" id="v60ReasonList">
+        ${reasons.map((r, idx) => `
+          <label class="v60-rep-opt ${idx === 0 ? "on" : ""}">
+            <input type="radio" name="v60RepCat" value="${r.id}" ${idx === 0 ? "checked" : ""} style="accent-color:#dc2626">
+            <span>${r.ico} ${esc(hi ? r.hi : r.en)}</span>
+          </label>
+        `).join("")}
+      </div>
+      ${(authorUid || authorH) ? `
+      <label style="display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:11px;background:#fef2f2;border:1px solid #fecaca;font-size:.75rem;font-weight:800;color:#7f1d1d;margin-bottom:11px;cursor:pointer">
+        <input type="checkbox" id="v60AlsoBlockChk" checked style="width:16px;height:16px;accent-color:#dc2626">
+        <span>${hi ? `@${esc(authorH || "सदस्य")} को तुरंत ब्लॉक करें व उनकी सभी पोस्ट छुपाएं` : `Immediately block @${esc(authorH || "user")} & hide all their posts`}</span>
+      </label>` : ""}
+      <div style="font-size:.68rem;color:#64748b;margin-bottom:11px;line-height:1.4">
+        ${hi ? "ℹ️ 3 सदस्यों द्वारा रिपोर्ट की गई अनुचित पोस्ट स्वतः फ़ीड से हटाकर मॉडरेशन क्यू में भेज दी जाती है।" : "ℹ️ Posts reported by 3 community members are automatically quarantined from the public feed."}
+      </div>
+      <button type="button" id="v60SubmitReportBtn" style="width:100%;height:40px;border:none;border-radius:11px;background:#dc2626;color:#fff;font-size:.82rem;font-weight:900;cursor:pointer">
+        🚩 ${hi ? "रिपोर्ट सबमिट करें" : "Submit Safety Report"}
+      </button>
+    `;
+
+    bodyHost.querySelectorAll(".v60-rep-opt input").forEach(rad => {
+      rad.addEventListener("change", () => {
+        bodyHost.querySelectorAll(".v60-rep-opt").forEach(l => l.classList.toggle("on", l.contains(rad) && rad.checked));
+      });
+    });
+
+    document.getElementById("v60SubmitReportBtn")?.addEventListener("click", () => {
+      const pickedCat = bodyHost.querySelector('input[name="v60RepCat"]:checked')?.value || "abusive";
+      const pickedObj = reasons.find(x => x.id === pickedCat) || reasons[0];
+      const alsoBlock = Boolean(document.getElementById("v60AlsoBlockChk")?.checked);
+      const myProf = window.fpVadSambad?.getProfile ? window.fpVadSambad.getProfile() : null;
+      const myUid = (myProf && myProf.uid) || localStorage.getItem("fp_vs_uid_v17") || "anon";
+
+      if (alsoBlock && (authorUid || authorH)) {
+        window.fpVadSambad?.blockPeerInstant?.(authorUid, authorH);
+      }
+
+      window.fpVadSambad?.postGas?.({
+        action: "vs_report",
+        targetType: targetType || "post",
+        targetId: targetId,
+        uid: myUid,
+        category: pickedCat,
+        reason: `[${pickedCat.toUpperCase()}] ${pickedObj.en}`
+      }, 9000);
+
+      modal.classList.remove("open");
+      if (typeof showToast === "function") {
+        showToast(hi
+          ? (alsoBlock ? "🛡️ रिपोर्ट दर्ज हो गई और सदस्य को ब्लॉक कर दिया गया" : "🛡️ सुरक्षा रिपोर्ट दर्ज हो गई — धन्यवाद!")
+          : (alsoBlock ? "🛡️ Report submitted & user blocked on your feed" : "🛡️ Safety report submitted — thank you!"));
+      }
+    });
+
+    modal.classList.add("open");
+  }
+
+  function injectV60Styles() {
+    if (document.getElementById("fpV60SafetyStyles")) return;
+    const st = document.createElement("style");
+    st.id = "fpV60SafetyStyles";
+    st.textContent = `
+      .v60-safety-strip {
+        padding: 6px 11px; border-radius: 10px; font-size: .69rem; font-weight: 800;
+        margin-bottom: 8px; line-height: 1.35; transition: all .15s ease;
+      }
+      .v60-safety-strip.ok {
+        background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46;
+      }
+      .v60-safety-strip.err {
+        background: #fef2f2; border: 1.5px solid #f87171; color: #991b1b;
+      }
+      .v60-rep-opt {
+        display: flex; align-items: center; gap: 9px; padding: 9px 11px;
+        border-radius: 11px; border: 1.5px solid #e2e8f0; background: #f8fafc;
+        font-size: .77rem; font-weight: 800; color: #0f172a; cursor: pointer;
+      }
+      .v60-rep-opt.on {
+        border-color: #ef4444; background: #fef2f2; color: #991b1b;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  window.fpContentSafetyV60 = {
+    scanText: scanTextSafety,
+    scanImage: scanImageBlobSafety,
+    scanVideo: scanVideoBlobSafety,
+    openReportModal: openSafetyReportAndBlockModal
+  };
+
+  function bootV60() {
+    injectV60Styles();
+    installFileUploadSafetyGates();
+    installUiActionSafetyGates();
+    installTransportSafetyFirewall();
+    mountComposerLiveSafetyBanner();
+
+    const compSheet = document.getElementById("vsComposeSheet");
+    if (compSheet && typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => mountComposerLiveSafetyBanner()).observe(compSheet, { attributes: true, attributeFilter: ["class"] });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV60, 180));
+  else setTimeout(bootV60, 180);
 })();

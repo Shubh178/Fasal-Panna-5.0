@@ -4160,6 +4160,8 @@
   function countForFilter(fid) {
     return posts.filter(p => {
       if (!p || blockedUids.includes(p.uid)) return false;
+      const authorHForBlk = normalizeHandle(p.username, p.authorName, p.uid);
+      if (authorHForBlk && blockedUids.includes("@" + authorHForBlk)) return false;
       if (fid === "peers" || fid === "inbox" || fid === "all" || fid === "latest") return true;
       if (fid === "music") return Boolean(p.musicTrack);
       if (fid === "polls")  return Boolean(p.poll);
@@ -4257,6 +4259,8 @@
 
     const filtered = posts.filter(p => {
       if (!p || blockedUids.includes(p.uid)) return false;
+      const authorHForBlk = normalizeHandle(p.username, p.authorName, p.uid);
+      if (authorHForBlk && blockedUids.includes("@" + authorHForBlk)) return false;
       if (filterMemberUid) {
         const pH = normalizeHandle(p.username, p.authorName, p.uid);
         if (p.uid !== filterMemberUid && (!filterHandle || pH !== filterHandle)) return false;
@@ -5626,6 +5630,18 @@
           renderFeed();
         }
       }
+    },
+    blockPeerInstant: (uid, handle) => {
+      const cleanUid = String(uid || "").trim();
+      const cleanHnd = String(handle || "").trim().toLowerCase().replace(/^@+/, "");
+      if (cleanUid && !blockedUids.includes(cleanUid)) blockedUids.push(cleanUid);
+      if (cleanHnd && !blockedUids.includes("@" + cleanHnd)) blockedUids.push("@" + cleanHnd);
+      try { localStorage.setItem(VS_BLOCKED_KEY, JSON.stringify(blockedUids)); } catch (e) {}
+      if (isVadActive) { renderFilterRail(); renderFeed(); }
+    },
+    isBlockedPeer: (uid, handle) => {
+      const cleanHnd = String(handle || "").trim().toLowerCase().replace(/^@+/, "");
+      return Boolean((uid && blockedUids.includes(uid)) || (cleanHnd && blockedUids.includes("@" + cleanHnd)));
     },
     postGas: postGas
   };

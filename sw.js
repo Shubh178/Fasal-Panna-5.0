@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v59.0";
-const DATA_CACHE  = "fasal-panna-data-v59.0";
+const SHELL_CACHE = "fasal-panna-shell-v60.0";
+const DATA_CACHE  = "fasal-panna-data-v60.0";
 
 const CORE_SHELL = [
   "./",
@@ -12,12 +12,12 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=59.0",
-  "./fp-icons.js?v=59.0",
-  "./fp-core.js?v=59.0",
-  "./fp-reels.js?v=59.0",
-  "./fp-community.js?v=59.0",
-  "./fp-connect.js?v=59.0"
+  "./fp-bundle.css?v=60.0",
+  "./fp-icons.js?v=60.0",
+  "./fp-core.js?v=60.0",
+  "./fp-reels.js?v=60.0",
+  "./fp-community.js?v=60.0",
+  "./fp-connect.js?v=60.0"
 ];
 
 self.addEventListener("install", event => {

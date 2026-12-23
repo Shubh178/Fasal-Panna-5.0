@@ -36,22 +36,176 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./fp-bundle.css?v=61.0">
+<link rel="stylesheet" href="./fp-bundle.css?v=64.0">
+<style id="fpCoreLayoutFixesV64">
+  /* 1. Never truncate live Mandi ₹/Q price digits on narrow screens */
+  .mandi-quote { display:inline-flex; align-items:center; gap:5px; overflow:hidden; max-width:100%; }
+  .mandi-quote .mq-loc-crop { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1 1 auto; }
+  .mandi-quote .mq-price { flex-shrink:0; font-weight:800; color:#ffffff; white-space:nowrap; }
+
+  /* 2. Allow 2-line readable specs in Hero KPI boxes (Spacing / Yield Ref) */
+  .bp-kpi b {
+    white-space:normal !important;
+    overflow:hidden;
+    display:-webkit-box !important;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    font-size:.76rem !important;
+    line-height:1.22 !important;
+  }
+  .hero { min-height:116px !important; max-height:152px !important; height:auto !important; }
+
+  /* 3. Clear bottom scroll space so Fertilizer Schedule & Dose cards never slice behind sticky bars */
+  body.fp-bnav-ready .stage-wrap .slide { padding-bottom:10px; }
+  body.fp-bnav-ready .scard .cbody {
+    overflow-y:auto !important;
+    padding-bottom:16px !important;
+    -webkit-overflow-scrolling:touch;
+  }
+  body.fp-bnav-ready .scard .fert-strip,
+  body.fp-bnav-ready .scard .dose-card { margin-top:4px; flex-shrink:0; }
+
+  /* Hide any cached legacy quick-bar node */
+  #fpDistQuickBar { display:none !important; }
+</style>
 <script>
-window._fpEntryHash = location.hash || "";
-window._fpEntrySearch = location.search || "";
-window._fpEntryVertical = (/tab=crop|crop=|card=|sheet=/i.test(window._fpEntryHash + "&" + window._fpEntrySearch))
-  ? "crop"
-  : (/tab=news/i.test(window._fpEntryHash + "&" + window._fpEntrySearch) ? "news" : "vad");
-window.fpGoHome = function() {
-  if (window.fpSwitchVertical) window.fpSwitchVertical("vad");
-  else if (window.fpVadSambad) window.fpVadSambad.open();
-};
+(function initFPStoreZeroMs() {
+  /* 1. Purge legacy external-patch keys so stale RJ/GJ state never bleeds across states */
+  [
+    "fp_state", "fp_district", "fp_region_v630",
+    "fp_manual_geo_locked_v628", "fp_manual_lang_locked_v628",
+    "fp_user_explicit_lang_v623", "fp_utility_onboarded_v623",
+    "fp_district_confirmed_v624", "fp_dqbar_dismissed"
+  ].forEach(function(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {} });
+
+  var h = location.hash || "";
+  var s = location.search || "";
+  var combined = h + "&" + s;
+  window._fpEntryHash = h;
+  window._fpEntrySearch = s;
+
+  /* 2. Reconcile language & geo ONCE before defer scripts boot (heals stuck split-brain state!) */
+  var HI_BASE_CODES = { hi: 1, mai: 1, ne: 1, sa: 1, doi: 1, brx: 1 };
+  var initLang = "hi";
+  var hasReturningProfile = false;
+  try {
+    hasReturningProfile = Boolean(
+      localStorage.getItem("fp_vs_profile_v18") ||
+      localStorage.getItem("fp_vs_profile_v17") ||
+      localStorage.getItem("fp_user_profile_v14")
+    );
+    var p12 = JSON.parse(localStorage.getItem("fp_prefs_v12") || "null");
+    var g12 = JSON.parse(localStorage.getItem("fp_geo_v12") || "null");
+
+    /* One-time v64 migration: heal stale Gujarati/EN mismatch & cross-state district drift */
+    if (!localStorage.getItem("fp_v64_unified_migrated")) {
+      localStorage.setItem("fp_v64_unified_migrated", "1");
+      if (p12 && p12.lang && !p12.displayLang) {
+        var oldDisp = localStorage.getItem("fp_display_lang_v30") || "";
+        if (oldDisp && oldDisp !== p12.lang) {
+          localStorage.setItem("fp_display_lang_v30", p12.lang);
+        }
+      }
+      if (g12 && p12 && g12.stateCode && p12.stateCode && g12.stateCode !== p12.stateCode) {
+        p12.stateCode = g12.stateCode;
+        p12.dist = g12.distEn || "";
+      }
+    }
+
+    var qLang = (new URLSearchParams(s).get("lang") || new URLSearchParams(h.replace(/^#/, "")).get("lang") || "").trim();
+    var savedDisp = localStorage.getItem("fp_display_lang_v30") || "";
+
+    if (qLang) {
+      initLang = qLang;
+    } else if (savedDisp) {
+      initLang = savedDisp;
+    } else if (p12 && (p12.displayLang || p12.lang)) {
+      initLang = p12.displayLang || p12.lang;
+    } else {
+      initLang = "hi";
+    }
+
+    var baseLang = HI_BASE_CODES[initLang] ? "hi" : "en";
+    localStorage.setItem("fp_display_lang_v30", initLang);
+    var mergedPrefs = Object.assign({}, p12 || {}, { lang: baseLang, displayLang: initLang });
+    localStorage.setItem("fp_prefs_v12", JSON.stringify(mergedPrefs));
+    document.documentElement.setAttribute("lang", initLang);
+  } catch (e) {}
+
+  /* 3. Utility-first entry vertical: Crop Guide first for new visitors unless URL deep-links elsewhere */
+  var entryVert = "crop";
+  if (/tab=crop|crop=|card=|sheet=/i.test(combined)) {
+    entryVert = "crop";
+  } else if (/tab=news|story=/i.test(combined)) {
+    entryVert = "news";
+  } else if (/tab=vad|tab=community|tab=vadsambad|post=|member=/i.test(combined) || /^#@[a-z0-9._]+/i.test(h)) {
+    entryVert = "vad";
+  } else {
+    try {
+      var onboarded = localStorage.getItem("fp_utility_onboarded_v64") === "1";
+      if (!onboarded && !hasReturningProfile) {
+        localStorage.setItem("fp_utility_onboarded_v64", "1");
+        entryVert = "crop";
+      } else {
+        entryVert = localStorage.getItem("fp_last_vertical_v64") || (hasReturningProfile ? "vad" : "crop");
+      }
+    } catch (e) { entryVert = "crop"; }
+  }
+  window._fpEntryVertical = entryVert;
+
+  /* 4. Canonical Domain Store shared by fp-core.js, fp-community.js & fp-connect.js */
+  window.FPStore = {
+    version: "v64.0",
+    state: "RJ",
+    district: "Jaipur",
+    districtHi: "जयपुर",
+    agroZone: "IIIA",
+    lang: initLang,
+    baseLang: HI_BASE_CODES[initLang] ? "hi" : "en",
+    vertical: entryVert,
+    cropId: "mustard",
+    _subs: [],
+    subscribe: function(fn) {
+      if (typeof fn === "function" && this._subs.indexOf(fn) === -1) this._subs.push(fn);
+    },
+    publish: function(reason, patch) {
+      if (patch && typeof patch === "object") Object.assign(this, patch);
+      var snap = {
+        reason: reason || "sync",
+        state: this.state,
+        district: this.district,
+        districtHi: this.districtHi,
+        agroZone: this.agroZone,
+        lang: this.lang,
+        baseLang: this.baseLang,
+        vertical: this.vertical,
+        cropId: this.cropId
+      };
+      for (var i = 0; i < this._subs.length; i++) {
+        try { this._subs[i](snap); } catch (err) {}
+      }
+      try {
+        window.dispatchEvent(new CustomEvent("fp:storechange", { detail: snap }));
+        if (reason === "region" || reason === "boot") {
+          window.dispatchEvent(new CustomEvent("fp:statechange", { detail: snap }));
+        }
+        if (reason === "lang") {
+          window.dispatchEvent(new CustomEvent("fp:langchange", { detail: snap }));
+        }
+      } catch (err2) {}
+    }
+  };
+
+  window.fpGoHome = function() {
+    if (window.fpSwitchVertical) window.fpSwitchVertical("vad");
+    else if (window.fpVadSambad) window.fpVadSambad.open();
+  };
+})();
 </script>
 </head>
-<body data-vertical="vad">
+<body data-vertical="crop">
 <script>
-document.body.setAttribute("data-vertical", window._fpEntryVertical || "vad");
+document.body.setAttribute("data-vertical", window._fpEntryVertical || "crop");
 try {
   if (
     (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches || window.matchMedia("(display-mode: window-controls-overlay)").matches)) ||
@@ -661,13 +815,11 @@ try {
   <div class="modal-cap" id="modalCap"></div>
 </div>
 
-<!-- v24.0 Detachable Flat-Root Component Architecture (Fast Upload • Independent Updates) -->
-<script defer src="./fp-icons.js?v=61.0"></script>
-<script src="./fp-retention-telemetry-patch.js?v=63.0"></script>
-  
-<script defer src="./fp-core.js?v=61.0"></script>
-<script defer src="./fp-reels.js?v=61.0"></script>
-<script defer src="./fp-community.js?v=61.0"></script>
-<script defer src="./fp-connect.js?v=61.0"></script>
+<!-- v64.0 Unified Domain-Driven Core Architecture (Zero External Patch Race Conditions) -->
+<script defer src="./fp-icons.js?v=64.0"></script>
+<script defer src="./fp-core.js?v=64.0"></script>
+<script defer src="./fp-reels.js?v=64.0"></script>
+<script defer src="./fp-community.js?v=64.0"></script>
+<script defer src="./fp-connect.js?v=64.0"></script>
 </body>
 </html>

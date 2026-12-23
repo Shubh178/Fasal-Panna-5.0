@@ -1461,7 +1461,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-23-v61.0";
+const ASSET_VERSION = "2026-12-23-v64.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -1660,9 +1660,22 @@ function populateDist(preferredDistEn = ""){
   const prev = preferredDistEn || sel.value || prefs.dist || DISTRICTS[0]?.en || "Jaipur";
   const list = DISTRICTS.filter(d => belt === "all" || d.b === belt);
   const finalList = list.length ? list : DISTRICTS;
-  sel.innerHTML = finalList.map(d => `<option value="${d.en}">${lang==="en"?d.en:d.hi} (${d.z})</option>`).join("");
+  const optsHtml = finalList.map(d => `<option value="${d.en}">${lang==="en"?d.en:d.hi} (${d.z})</option>`).join("");
+  sel.innerHTML = optsHtml;
   if(finalList.some(d => d.en === prev)) sel.value = prev;
   else sel.selectedIndex = 0;
+
+  /* Heal cross-state district drift & mirror options to #v53GeoDistSel inside #geoSheet at 0ms */
+  const validDistEn = sel.value || finalList[0]?.en || "";
+  if(validDistEn){
+    if(geoState && (!geoState.stateCode || geoState.stateCode === stateCode)) geoState.distEn = validDistEn;
+    if(prefs) prefs.dist = validDistEn;
+  }
+  const gDistSel = document.getElementById("v53GeoDistSel");
+  if(gDistSel){
+    gDistSel.innerHTML = optsHtml;
+    gDistSel.value = validDistEn;
+  }
 }
 
 async function activateStateAndDistrict(targetStateCode, targetDistEn = "", preserveCrop = false){
@@ -1674,9 +1687,12 @@ async function activateStateAndDistrict(targetStateCode, targetDistEn = "", pres
   DISTRICT_APMC_MAP = pack.apmc || {};
   CROPS = rebuildActiveCropsListForState(stateCode);
 
+  /* Discard targetDistEn if it does not belong to targetStateCode's own districts */
+  const validTargetDist = (targetDistEn && DISTRICTS.some(d => d.en === targetDistEn)) ? targetDistEn : "";
+
   populateStateSelectors();
   populateStateBeltsAndUnits(prefs.unit || null);
-  populateDist(targetDistEn);
+  populateDist(validTargetDist);
 
   const dist = DISTRICTS.find(d => d.en === document.getElementById("dist")?.value) || DISTRICTS[0];
   const z = ZONES[dist.z] || Object.values(ZONES)[0];
@@ -1690,6 +1706,18 @@ async function activateStateAndDistrict(targetStateCode, targetDistEn = "", pres
   CROPS = rebuildActiveCropsListForState(stateCode);
 
   renderAll();
+  if(document.getElementById("geoSheet")?.classList.contains("open")) refreshGeoSheetUI();
+
+  if(window.FPStore){
+    window.FPStore.publish("region", {
+      state: stateCode,
+      district: dist.en,
+      districtHi: dist.hi || dist.en,
+      agroZone: dist.z,
+      cropId: cropId,
+      baseLang: lang
+    });
+  }
 
   /* Trigger Live Weather + 30-Day Rainfall fetch for active GPS or District coordinates */
   const wLat = (typeof geoState.lat === "number" && geoState.stateCode === stateCode) ? geoState.lat : dist.lat;
@@ -1886,6 +1914,18 @@ async function onManualDistrictChange(){
     CROPS = rebuildActiveCropsListForState(stateCode);
   }
   saveAndRebuild();
+  if(document.getElementById("geoSheet")?.classList.contains("open")) refreshGeoSheetUI();
+
+  if(window.FPStore){
+    window.FPStore.publish("region", {
+      state: stateCode,
+      district: dist.en,
+      districtHi: dist.hi || dist.en,
+      agroZone: dist.z,
+      cropId: cropId,
+      baseLang: lang
+    });
+  }
 
   const activeCropObj = CROPS.find(c => c.id === cropId) || CROPS[0];
   fetchLiveAgroWeather(dist.lat, dist.lon, z, activeCropObj).then(() => {
@@ -2166,9 +2206,12 @@ function updateMandiHeaderTicker(dist){
   const c = CROPS.find(x => x.id === cropId) || CROPS[0];
   const q = getDistrictMandiQuote(dist.en, c.id);
   const dShort = lang === "en" ? dist.en : dist.hi;
+  const shortCrop = String(c.name[lang] || "").replace(/\s*\([^\x29]*\)/g, "").trim();
   const tickerEl = document.getElementById("mandiTickerTxt");
   const deltaEl = document.getElementById("mandiTickerDelta");
-  if(tickerEl) tickerEl.innerHTML = `${dShort} • <b>${c.name[lang]} ${formatInr(q.modal)}/Q</b>`;
+  if(tickerEl){
+    tickerEl.innerHTML = `<span class="mq-loc-crop">${dShort} • <b>${shortCrop}</b></span><b class="mq-price">${formatInr(q.modal)}/Q</b>`;
+  }
   if(deltaEl){
     const up = q.delta >= 0;
     deltaEl.className = `m-trend ${up ? "up" : "dn"}`;
@@ -2545,8 +2588,9 @@ function sendFeedbackGitHub(){
 
 function savePrefs(){
   const dEl = document.getElementById("dist");
+  const activeDispLang = (window.fpIndicLang && window.fpIndicLang.getCode) ? window.fpIndicLang.getCode() : (window.FPStore?.lang || lang);
   prefs = {
-    lang, stateCode, belt, cropId, sunlight, flipMode,
+    lang, displayLang: activeDispLang, stateCode, belt, cropId, sunlight, flipMode,
     dist: dEl ? dEl.value : "Jaipur",
     area: document.getElementById("area").value,
     unit: document.getElementById("unit").value,
@@ -2889,7 +2933,10 @@ function toggleSun(){
 }
 
 function syncChromeLanguage(){
-  document.getElementById("langBtn").textContent = lang==="en" ? "हिं" : "EN";
+  if(!window.fpIndicLang){
+    const lb = document.getElementById("langBtn");
+    if(lb) lb.textContent = lang==="en" ? "हिं" : "EN";
+  }
   document.getElementById("appTitle").textContent = lang==="en" ? APP_CONFIG.appNameEn : APP_CONFIG.appNameHi;
   const mi = document.getElementById("lblMiniInstall"); if(mi) mi.textContent = lang==="en" ? "Install App" : "ऐप इंस्टॉल";
   
@@ -2908,6 +2955,15 @@ function toggleLang(){
   populateDist();
   saveAndRebuild();
 }
+window.fpSetCoreBaseLang = function(targetBase){
+  const cleanBase = targetBase === "hi" ? "hi" : "en";
+  if(lang !== cleanBase){
+    lang = cleanBase;
+  }
+  syncChromeLanguage();
+  populateDist();
+  saveAndRebuild();
+};
 
 function openSheet(id){
   closeCatDropdown();
@@ -3307,6 +3363,31 @@ function partnerFooterLine(distEn){
   return geoLine + pLine;
 }
 
+function resolveCropSafeZoneTip(c, zoneObj, distObj){
+  if(!zoneObj) return "";
+  if(zoneObj.cropTips && zoneObj.cropTips[c.id] && zoneObj.cropTips[c.id][lang]){
+    return zoneObj.cropTips[c.id][lang];
+  }
+  const rawTip = (zoneObj.tip && zoneObj.tip[lang]) ? String(zoneObj.tip[lang]) : "";
+  const enTip  = (zoneObj.tip && zoneObj.tip.en) ? String(zoneObj.tip.en).toLowerCase() : "";
+  const OTHER_CROP_RE = {
+    banana: /\b(banana|nendran|grand naine|bunch spray|केला)\b/i,
+    wheat: /\b(wheat|cri irrigation|yellow rust|गेहूं)\b/i,
+    mustard: /\b(mustard|sarson|सरसों)\b/i,
+    cotton: /\b(cotton|narma|pink bollworm|कपास)\b/i,
+    paddy: /\b(paddy|rice|transplanting|धान)\b/i,
+    groundnut: /\b(groundnut|tikka|white grub|मूंगफली)\b/i
+  };
+  const mentionsUnrelatedCrop = Object.keys(OTHER_CROP_RE).some(otherId =>
+    otherId !== c.id && OTHER_CROP_RE[otherId].test(enTip + " " + rawTip)
+  );
+  if(!mentionsUnrelatedCrop && rawTip) return rawTip;
+
+  return lang === "en"
+    ? `Follow ${zoneObj.sau || stateCode + " SAU"} spacing (${c.info.spc}), raised-bed drainage & Soil Health Card basal dose for ${c.name.en} in ${distObj.en}.`
+    : `${distObj.hi} (${zoneObj.n}) में ${c.name.hi} हेतु ${c.info.spc} कतार दूरी, उचित जल-निकासी व मृदा स्वास्थ्य कार्ड अनुसार संतुलित खाद दें।`;
+}
+
 function buildBlueprintSlide(c, slideIdx, totalSlides, ctxInfo){
   const { dist, rawArea, unitLabel, a } = ctxInfo;
   const bmKey = `${c.id}::blueprint`;
@@ -3383,7 +3464,7 @@ function buildBlueprintSlide(c, slideIdx, totalSlides, ctxInfo){
             </div>
             <div class="insight-row">
               <span class="in-dot wx">i</span>
-              <div class="insight-txt"><b>${lang==="en"?(dist.en+" Zone Tip"):(dist.hi+" क्षेत्रीय सलाह")}:</b> ${ZONES[dist.z].tip[lang]}</div>
+              <div class="insight-txt"><b>${lang==="en"?(dist.en+" Zone Tip"):(dist.hi+" क्षेत्रीय सलाह")}:</b> ${resolveCropSafeZoneTip(c, ZONES[dist.z], dist)}</div>
             </div>
           </div>
         </div>
@@ -4017,6 +4098,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
    - Play-Store-safe, skippable Farmer / Agri-Dealer profile drawer
    ======================================================================= */
 (function initFasalPannaAnalytics() {
+  if (/WhatsApp|TelegramBot|facebookexternalhit|Facebot|Twitterbot|Instagram.*Crawler|bot|crawler|spider|prerender/i.test(navigator.userAgent || "")) return;
   const UID_KEY   = "fp_uid_v14";
   const SID_KEY   = "fp_sid_v14";
   const TWA_KEY   = "fp_is_twa_v14";
@@ -4087,7 +4169,9 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const st = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
     const distEl = document.getElementById("dist");
     const dist = (distEl && distEl.value) ? distEl.value : ((typeof geoState !== "undefined" && geoState.distEn) || "Jaipur");
-    const lg = (typeof lang !== "undefined" && lang) ? lang : "en";
+    const lg = (window.fpIndicLang && typeof window.fpIndicLang.getCode === "function")
+      ? window.fpIndicLang.getCode()
+      : ((window.FPStore && window.FPStore.lang) || ((typeof lang !== "undefined" && lang) ? lang : "hi"));
     const cr = (typeof cropId !== "undefined" && cropId) ? cropId : "wheat";
     const areaVal = document.getElementById("area")?.value || "1";
     const unitOpt = document.getElementById("unit")?.selectedOptions?.[0];
@@ -4115,6 +4199,22 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   let sessionSent = false;
   let engagementSteps = 0;
 
+  let activeCardEnteredMs = Date.now();
+  let lastEventSig = "";
+  let lastEventMs = 0;
+  let humanTouched = false;
+  let maxScrollPct = 0;
+  let lastFlushedDwellSec = 0;
+
+  function markHumanActivity() {
+    humanTouched = true;
+    const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    maxScrollPct = Math.max(maxScrollPct, Math.min(100, Math.round((window.scrollY / docH) * 100)));
+  }
+  window.addEventListener("scroll", markHumanActivity, { passive: true });
+  window.addEventListener("pointerdown", markHumanActivity, { passive: true });
+  window.addEventListener("keydown", markHumanActivity, { passive: true });
+
   function persistQueue() {
     if (queue.length > 60) queue = queue.slice(-60);
     safeSetRaw("local", QUEUE_KEY, JSON.stringify(queue));
@@ -4122,19 +4222,32 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
   function trackFpEvent(eventName, extra) {
     const meta = getContextMeta();
+    const ev = String(eventName || "view");
+    const cr = (extra && extra.crop) || meta.crop;
+    const cd = (extra && extra.card) || "";
+    const qr = (extra && extra.q) || "";
+    const now = Date.now();
+    const sig = `${ev}|${cr}|${cd}|${qr}`;
+    if (ev !== "session_dwell" && sig === lastEventSig && (now - lastEventMs < 2500)) return;
+    lastEventSig = sig;
+    lastEventMs = now;
+    if (ev !== "session_dwell") {
+      activeCardEnteredMs = now;
+      lastFlushedDwellSec = 0;
+    }
     const item = {
       ts: nowIstString(),
-      e: String(eventName || "view"),
-      crop: (extra && extra.crop) || meta.crop,
-      card: (extra && extra.card) || "",
-      q: (extra && extra.q) || "",
+      e: ev,
+      crop: cr,
+      card: cd,
+      q: qr,
       st: (extra && extra.state) || meta.state,
       dist: (extra && extra.district) || meta.district,
       lang: meta.lang
     };
     queue.push(item);
     persistQueue();
-    scheduleFlush(eventName === "app_open" ? 1800 : 6500);
+    scheduleFlush(ev === "app_open" ? 1800 : 6500);
   }
 
   function scheduleFlush(delayMs) {
@@ -4521,11 +4634,30 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     }
   }
 
-  /* Flush queue reliably on backgrounding or reconnect */
+  /* Record real [XXs] single-card reading dwell & flush queue reliably on backgrounding or exit */
+  function recordExitDwellAndFlush() {
+    if (humanTouched) {
+      const dwellSec = Math.min(600, Math.round((Date.now() - activeCardEnteredMs) / 1000));
+      if (dwellSec >= 3 && (dwellSec - lastFlushedDwellSec) >= 3) {
+        lastFlushedDwellSec = dwellSec;
+        const curV = document.body?.getAttribute("data-vertical") || "crop";
+        const dk = (typeof currentDeckKeys !== "undefined" && Array.isArray(currentDeckKeys) && typeof curSlide === "number")
+          ? currentDeckKeys[curSlide]
+          : null;
+        const baseCard = curV === "crop" ? (dk?.cardId || "blueprint") : curV;
+        trackFpEvent("session_dwell", {
+          crop: curV === "crop" ? (dk?.cropId || (typeof cropId !== "undefined" ? cropId : "mustard")) : curV,
+          card: `${baseCard} [${dwellSec}s]`,
+          q: `scroll:${maxScrollPct}%`
+        });
+      }
+    }
+    flushQueue(true);
+  }
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") flushQueue(true);
+    if (document.visibilityState === "hidden") recordExitDwellAndFlush();
   });
-  window.addEventListener("pagehide", () => flushQueue(true));
+  window.addEventListener("pagehide", recordExitDwellAndFlush);
   window.addEventListener("online", () => {
     flushQueue(false);
     retryPendingLead();

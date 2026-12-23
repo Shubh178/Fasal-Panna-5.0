@@ -985,6 +985,10 @@
   }
 
   window.fpSwitchVertical = function(target) {
+    try {
+      if (target) localStorage.setItem("fp_last_vertical_v64", target);
+      if (window.FPStore) window.FPStore.publish("vertical", { vertical: target });
+    } catch (e) {}
     window.closeUpperQuickDrawer();
     if (target === "crop") {
       document.getElementById("fpTabCropBtn")?.click();
@@ -2228,8 +2232,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v46_0")) {
-          sessionStorage.setItem("fp_sw_reloaded_v46_0", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v64_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v64_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -2573,9 +2577,28 @@
     try { transCache = JSON.parse(localStorage.getItem(TRANS_CACHE_KEY) || "{}") || {}; } catch (e) { transCache = {}; }
     try {
       const saved = localStorage.getItem(DISPLAY_LANG_KEY);
-      if (saved && INDIAN_LANGUAGES.some(l => l.code === saved)) { displayLang = saved; return; }
       const p12 = JSON.parse(localStorage.getItem("fp_prefs_v12") || "{}");
-      if (p12 && (p12.lang === "hi" || p12.lang === "en")) displayLang = p12.lang;
+      if (saved && INDIAN_LANGUAGES.some(l => l.code === saved)) {
+        displayLang = saved;
+      } else if (p12 && (p12.displayLang || p12.lang) && INDIAN_LANGUAGES.some(l => l.code === (p12.displayLang || p12.lang))) {
+        displayLang = p12.displayLang || p12.lang;
+        localStorage.setItem(DISPLAY_LANG_KEY, displayLang);
+      } else {
+        displayLang = "hi";
+        localStorage.setItem(DISPLAY_LANG_KEY, "hi");
+      }
+      const meta = getLangMeta(displayLang);
+      const base = meta.base === "hi" ? "hi" : "en";
+      if (typeof window.fpSetCoreBaseLang === "function") {
+        window.fpSetCoreBaseLang(base);
+      } else if (typeof lang !== "undefined" && lang !== base) {
+        lang = base;
+        if (typeof savePrefs === "function") savePrefs();
+      }
+      if (window.FPStore) {
+        window.FPStore.lang = displayLang;
+        window.FPStore.baseLang = base;
+      }
     } catch (e) {}
   }
 
@@ -2717,9 +2740,10 @@
     beginMutationGuard();
     try {
       const btn = document.getElementById("langBtn");
-      if (btn && btn.getAttribute("data-cur-lang") !== meta.code) {
+      const expectedBtnLbl = meta.code === "en" ? "EN" : meta.native.split(" ")[0].slice(0, 6);
+      if (btn && (btn.getAttribute("data-cur-lang") !== meta.code || btn.querySelector("span")?.textContent !== expectedBtnLbl)) {
         btn.setAttribute("data-cur-lang", meta.code);
-        btn.innerHTML = `${ic("globe", 12)} <span>${esc(meta.code === "en" ? "EN" : meta.native.split(" ")[0].slice(0, 6))}</span>`;
+        btn.innerHTML = `${ic("globe", 12)} <span>${esc(expectedBtnLbl)}</span>`;
         btn.title = `Language: ${meta.en}`;
       }
 
@@ -2738,10 +2762,58 @@
       });
       setTextIfChanged(document.querySelector("#vsQuickPostCta span"), dict.post);
 
+      /* Sync Community Composer, Filter Chips & Card Action Chrome for ALL 23 Languages (including EN & HI!) */
+      const compTrig = document.getElementById("vsQuickTextTrigger");
+      if (compTrig && dict.compPrompt) setTextIfChanged(compTrig, dict.compPrompt);
+      const askQuickBtn = document.getElementById("vsQuickAskBtn");
+      if (askQuickBtn && !askQuickBtn.querySelector("svg")) {
+        setTextIfChanged(askQuickBtn, meta.base === "hi" ? "सवाल" : "Ask");
+      }
+      document.querySelectorAll("#vadSambadStage .vs-sf-chip[data-vs-sf]").forEach(chip => {
+        const sf = chip.getAttribute("data-vs-sf");
+        if (sf === "all") setTextIfChanged(chip, dict.allPosts);
+        else if (sf === "qa") setTextIfChanged(chip, meta.code === "en" ? "Q&A" : dict.qa.replace(/^❓\s*/, ""));
+        else if (sf === "polls") setTextIfChanged(chip, dict.polls);
+        else if (sf === "music") setTextIfChanged(chip, dict.music);
+        else if (sf === "following") setTextIfChanged(chip, dict.following);
+        else if (sf === "mine") {
+          const cntM = chip.textContent.match(/\(\d+\)/);
+          const myLbl = meta.base === "hi" ? "मेरी पोस्ट" : "My Posts";
+          setTextIfChanged(chip, `${myLbl}${cntM ? " " + cntM[0] : ""}`);
+        } else if (sf === "mycrop" && typeof CROPS !== "undefined" && typeof cropId !== "undefined") {
+          const crObj = CROPS.find(x => x.id === cropId);
+          if (crObj) {
+            const cName = (meta.code !== "en" && meta.code !== "hi" && CROP_NAMES_INDIC[cropId]?.[meta.code])
+              ? CROP_NAMES_INDIC[cropId][meta.code]
+              : (meta.base === "hi" ? crObj.name.hi : crObj.name.en);
+            setTextIfChanged(chip, `${crObj.icon} ${cName}`);
+          }
+        }
+      });
+      const folChip = document.querySelector('#vadSambadStage [data-v565-chip="following"]');
+      if (folChip) setTextIfChanged(folChip, meta.code === "en" ? "🤝 Following" : `🤝 ${dict.following}`);
+      const nearChip = document.querySelector('#vadSambadStage [data-v565-chip="nearby"], #vadSambadStage [data-vs-sf="nearby"]');
+      if (nearChip && typeof DISTRICTS !== "undefined") {
+        const dVal = document.getElementById("dist")?.value || "";
+        const dObj = DISTRICTS.find(d => d.en === dVal) || DISTRICTS[0];
+        if (dObj) setTextIfChanged(nearChip, `📍 ${meta.base === "hi" ? (dObj.hi || dObj.en) : dObj.en}`);
+      }
+      document.querySelectorAll("#vadSambadStage .vs-follow-clean:not(.following)").forEach(fb => setTextIfChanged(fb, dict.follow));
+      document.querySelectorAll("#vadSambadStage .vs-read-more").forEach(rb => setTextIfChanged(rb, dict.readMore));
+      document.querySelectorAll("#vadSambadStage .vs-sbtn.discuss span").forEach(sp => {
+        if (!/^\d/.test(sp.textContent.trim())) setTextIfChanged(sp, dict.reply);
+      });
+      document.querySelectorAll("#vadSambadStage .vs-sbtn.trans span").forEach(sp => {
+        const tBtn = sp.closest(".vs-sbtn.trans");
+        setTextIfChanged(sp, tBtn?.classList.contains("on") ? dict.orig : dict.tr);
+      });
+
       /* Clean any raw &amp; entities in 60w News titles */
       document.querySelectorAll("#newsSlidesHost .nheadline, #newsSlidesHost .nsummary").forEach(el => {
         if (/&amp;|&quot;|&#39;/i.test(el.textContent)) setTextIfChanged(el, decodeEntities(el.textContent));
       });
+
+      if (typeof window._fpSyncPivotUINow === "function") window._fpSyncPivotUINow();
 
       if (meta.code !== "en" && meta.code !== "hi") {
         const sumEl = document.getElementById("setupSummary");
@@ -3147,27 +3219,41 @@
     displayLang = meta.code;
     translatingBusy = false;
     translateQueued = false;
-    try { localStorage.setItem(DISPLAY_LANG_KEY, displayLang); } catch (e) {}
+    const desiredBase = meta.base === "hi" ? "hi" : "en";
+
+    try {
+      localStorage.setItem(DISPLAY_LANG_KEY, displayLang);
+      const p12 = JSON.parse(localStorage.getItem("fp_prefs_v12") || "{}");
+      p12.lang = desiredBase;
+      p12.displayLang = displayLang;
+      localStorage.setItem("fp_prefs_v12", JSON.stringify(p12));
+    } catch (e) {}
 
     restoreOriginalDomNodes();
 
-    const desiredBase = meta.base === "hi" ? "hi" : "en";
     try {
-      if (typeof lang !== "undefined" && lang !== desiredBase && typeof window.origToggleLangV30 === "function") {
+      if (typeof window.fpSetCoreBaseLang === "function") {
+        window.fpSetCoreBaseLang(desiredBase);
+      } else if (typeof lang !== "undefined" && lang !== desiredBase && typeof window.origToggleLangV30 === "function") {
         window.origToggleLangV30();
-      } else {
-        if (typeof renderAll === "function") renderAll();
-        if (window.fpLiveNews && document.getElementById("fpTabNewsBtn")?.classList.contains("on")) window.fpLiveNews.open();
-        if (window.fpVadSambad && document.getElementById("fpTabVadBtn")?.classList.contains("on")) {
-          window.fpVadSambad.openFilter(window.fpVadSambad.getActiveFilter ? window.fpVadSambad.getActiveFilter() : "all");
-        }
+      } else if (typeof renderAll === "function") {
+        renderAll();
+      }
+      /* Always refresh 60w News & Community when active so all 3 verticals switch together! */
+      if (window.fpLiveNews && (document.getElementById("fpTabNewsBtn")?.classList.contains("on") || document.body.getAttribute("data-vertical") === "news")) {
+        window.fpLiveNews.open();
+      }
+      if (window.fpVadSambad && (document.getElementById("fpTabVadBtn")?.classList.contains("on") || document.body.getAttribute("data-vertical") === "vad")) {
+        window.fpVadSambad.openFilter(window.fpVadSambad.getActiveFilter ? window.fpVadSambad.getActiveFilter() : "all");
       }
     } catch (e) {}
 
     document.getElementById("fpLangSheet")?.classList.remove("open");
     renderLangPickerGrid();
     applyInstantGlossaryPass(meta);
+    if (typeof window._fpSyncPivotUINow === "function") window._fpSyncPivotUINow();
     syncDesktopSidebars();
+    if (window.FPStore) window.FPStore.publish("lang", { lang: displayLang, baseLang: desiredBase });
     scheduleViewportTranslation(20);
 
     if (typeof showToast === "function") showToast(`🌐 ${meta.native} (${meta.en})`);
@@ -4109,6 +4195,8 @@
       Promise.resolve().then(() => { syncBusy = false; });
     }
   }
+  window._fpSyncPivotUINow = syncPivotUI;
+  window.addEventListener("fp:storechange", () => syncPivotUI());
 
   function bootPivotAndSmartInstallV35() {
     ensureSmartInstallModalDOM();
@@ -15148,9 +15236,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v61.0",
+    version: "v64.0",
     getReport: () => ({
-      version: "v61.0",
+      version: "v64.0",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15201,7 +15289,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v61.0",
+      version: "v64.0",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -16718,11 +16806,12 @@ end $$;`;
           <select id="v53GeoDistSel"></select>
         `;
         geoStateSel.parentElement?.insertAdjacentElement("afterend", geoDistWrap);
-        document.getElementById("v53GeoDistSel")?.addEventListener("change", e => {
+        document.getElementById("v53GeoDistSel")?.addEventListener("change", async e => {
           if (mainDistSel) {
             mainDistSel.value = e.target.value;
-            if (typeof onManualDistrictChange === "function") onManualDistrictChange();
-            setTimeout(runPlatformActivitySyncV53, 80);
+            if (typeof onManualDistrictChange === "function") await onManualDistrictChange();
+            if (typeof refreshGeoSheetUI === "function") refreshGeoSheetUI();
+            runPlatformActivitySyncV53();
           }
         });
       }
@@ -16935,6 +17024,18 @@ end $$;`;
         el.addEventListener("change", () => scheduleSyncV53(60));
       }
     });
+    if (!window._v64StoreWired) {
+      window._v64StoreWired = true;
+      window.addEventListener("fp:storechange", ev => {
+        healGeoSheetAndInlineDistrictV53();
+        const nearChip = document.querySelector('#vadSambadStage [data-v565-chip="nearby"], #vadSambadStage [data-vs-sf="nearby"]');
+        if (nearChip && ev?.detail?.district) {
+          const isHi = getLangState().isHiBase;
+          nearChip.textContent = `📍 ${isHi ? (ev.detail.districtHi || ev.detail.district) : ev.detail.district}`;
+        }
+        scheduleSyncV53(20);
+      });
+    }
   }
 
   function bootV53() {

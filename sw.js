@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v61.0";
-const DATA_CACHE  = "fasal-panna-data-v61.0";
+const SHELL_CACHE = "fasal-panna-shell-v64.0";
+const DATA_CACHE  = "fasal-panna-data-v64.0";
 
 const CORE_SHELL = [
   "./",
@@ -132,7 +132,7 @@ self.addEventListener("fetch", event => {
 });
 
 /* =====================================================================
-   FASAL PANNA v61.0 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
+   FASAL PANNA v64.0 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
    1-TAP DEEP-LINK ROUTER (Android Chrome, Installed PWA, TWA & iOS 16.4+)
    ===================================================================== */
 function fpSetSwBadge(cnt) {

@@ -2224,7 +2224,7 @@
    ======================================================================= */
 (function initFasalPannaPanIndiaAndDesktopV33() {
   const DISPLAY_LANG_KEY = "fp_display_lang_v30";
-  const TRANS_CACHE_KEY  = "fp_indic_cache_v646";
+  const TRANS_CACHE_KEY  = "fp_indic_cache_v647";
 
   /* 0ms All-Zone Agronomic UI Tokens for Crop Cards, Meri Fasal Calendar, Tickers & Rails */
   const AGRO_UI_INDIC = {
@@ -2253,8 +2253,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v64_6")) {
-          sessionStorage.setItem("fp_sw_reloaded_v64_6", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v64_7")) {
+          sessionStorage.setItem("fp_sw_reloaded_v64_7", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -3238,7 +3238,7 @@
       `${scopeSel} .meta-eyebrow`, `${scopeSel} .meta-chip:not(.phi)`, `${scopeSel} h2.headline`,
       `${scopeSel} .fp-mf-strip.unset .fp-mf-strip-top`, `${scopeSel} .fp-mf-strip-top span`, `${scopeSel} .fp-mf-strip-top small`, `${scopeSel} .fp-mf-strip-sub`, `${scopeSel} .fp-mf-cta`,
       `${scopeSel} .bp-var-hdr small`, `${scopeSel} .fert-hdr span`, `${scopeSel} .shc-tag`, `${scopeSel} .fert-name small`, `${scopeSel} .fert-val`,
-      `${scopeSel} .mbox small`, `${scopeSel} .mbox i`, `${scopeSel} .fp-tank-guard`, `${scopeSel} .hshot-btn`, `${scopeSel} .bp-box small`, `${scopeSel} .bp-box b`
+      `${scopeSel} .hero-marker-tag`, `${scopeSel} .fp-rx-protocol`, `${scopeSel} .mbox small`, `${scopeSel} .mbox i`, `${scopeSel} .fp-tank-guard`, `${scopeSel} .bp-box small`, `${scopeSel} .bp-box b`
     ], meta, jobs);
 
     document.querySelectorAll(`${scopeSel} .insight-txt, ${scopeSel} .fert-name`).forEach(box => {
@@ -15555,9 +15555,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v64.6",
+    version: "v64.7",
     getReport: () => ({
-      version: "v64.6",
+      version: "v64.7",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15608,7 +15608,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v64.6",
+      version: "v64.7",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -20898,7 +20898,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v64.6 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
+   FASAL PANNA v64.7 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
    BANNER, PROFILE UNBLOCK TOGGLE & ACCIDENTAL-HIDE CONFIRMATION GUARD
    ======================================================================= */
 (function initFasalPannaV641HiddenDataRecoveryAndBlockGuard() {

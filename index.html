@@ -36,7 +36,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./fp-bundle.css?v=64.6">
+<link rel="stylesheet" href="./fp-bundle.css?v=64.7">
 <style id="fpCoreLayoutFixesV64">
   /* 1. Never truncate live Mandi ₹/Q price digits on narrow screens */
   .mandi-quote { display:inline-flex; align-items:center; gap:5px; overflow:hidden; max-width:100%; }
@@ -69,7 +69,7 @@
   /* Hide any cached legacy quick-bar node */
   #fpDistQuickBar { display:none !important; }
 
-  /* v64.6 Native Readability, Real HD Field Photos, Minimal Diagnostic Studio & 22-Language All-Zone Support, 40-Crop Visual Grid & Full Guide Reader */
+  /* v64.7 Native Readability, Real HD Field Photos, Minimal Diagnostic Studio & 22-Language All-Zone Support, 40-Crop Visual Grid & Full Guide Reader */
   #slidesHost .headline { font-size:1.06rem; line-height:1.3; }
   #slidesHost .insight-txt { font-size:.84rem; line-height:1.45; }
   #slidesHost .bp-var-card b, #slidesHost .fert-name, #slidesHost .fert-val { font-size:.82rem; }
@@ -168,7 +168,7 @@
   .fp-sample-tag { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-size:.61rem; font-weight:900; padding:1px 7px; border-radius:999px; margin-left:5px; }
   .fp-contrib-tag { background:#f1f5f9 !important; color:#334155 !important; border:1px solid #cbd5e1 !important; }
 
-  /* v64.6 Real HD Field Photos & De-Cluttered Minimal Diagnostic Studio */
+  /* v64.7 Real HD Field Photos & De-Cluttered Minimal Diagnostic Studio */
   .fp-diag-pill {
     height:30px; padding:0 11px; border-radius:999px; flex-shrink:0; white-space:nowrap;
     background:linear-gradient(135deg,#ecfdf5,#a7f3d0); color:#064e3b; border:1px solid #34d399;
@@ -182,6 +182,20 @@
   .dose-card.def-dose .mol-title { color:#78350f !important; }
   .dose-card.def-dose .grp { background:#fde68a !important; color:#78350f !important; border-color:#f59e0b !important; }
   .fp-tank-guard { font-size:.71rem; font-weight:800; color:#9a3412; background:rgba(255,255,255,.78); border:1px dashed #f59e0b; border-radius:8px; padding:3.5px 8px; margin-top:4px; line-height:1.32; }
+  .fp-rx-protocol {
+    display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;
+    background:rgba(6,95,70,.08); border:1px solid rgba(5,150,105,.24); border-radius:8px;
+    padding:4px 8px; margin:4px 0 5px; font-size:.72rem; font-weight:800; color:#064e3b; line-height:1.32;
+  }
+  .dose-card.def-dose .fp-rx-protocol {
+    background:rgba(217,119,6,.11); border-color:rgba(217,119,6,.34); color:#78350f;
+  }
+  .hero-marker-tag {
+    position:absolute; left:10px; bottom:8px; z-index:3; max-width:64%;
+    font-size:.61rem; font-weight:800; color:#ecfdf5; background:rgba(6,24,17,.76);
+    border:1px solid rgba(167,243,208,.28); padding:2.5px 8.5px; border-radius:999px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; backdrop-filter:blur(6px); pointer-events:none;
+  }
   .fp-pest-item.deficiency { border-left-color:#d97706 !important; background:#fffdf7; }
   .seam-tag.amber { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
 
@@ -379,7 +393,7 @@
 
   /* 4. Canonical Domain Store shared by fp-core.js, fp-community.js & fp-connect.js */
   window.FPStore = {
-    version: "v64.6",
+    version: "v64.7",
     state: window._fpDeepLink.state || "RJ",
     district: "Jaipur",
     districtHi: "जयपुर",
@@ -1178,10 +1192,10 @@ try {
 </div>
 
 <!-- v64.0 Unified Domain-Driven Core Architecture (Zero External Patch Race Conditions) -->
-<script defer src="./fp-icons.js?v=64.6"></script>
-<script defer src="./fp-core.js?v=64.6"></script>
-<script defer src="./fp-reels.js?v=64.6"></script>
-<script defer src="./fp-community.js?v=64.6"></script>
-<script defer src="./fp-connect.js?v=64.6"></script>
+<script defer src="./fp-icons.js?v=64.7"></script>
+<script defer src="./fp-core.js?v=64.7"></script>
+<script defer src="./fp-reels.js?v=64.7"></script>
+<script defer src="./fp-community.js?v=64.7"></script>
+<script defer src="./fp-connect.js?v=64.7"></script>
 </body>
 </html>

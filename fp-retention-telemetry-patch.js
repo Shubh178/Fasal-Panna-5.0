@@ -1,26 +1,30 @@
 /**
  * ============================================================================
- * FASAL PANNA (fasalpanna.in) — RETENTION, HINDI-FIRST & TRUE DWELL PATCH v62.2
- * Drop into fasalpanna.in <head> or end of fp-core.js (Zero Code.gs changes!)
+ * FASAL PANNA (fasalpanna.in) — RETENTION, HINDI-FIRST & UTILITY-FIRST PATCH v62.3
+ * Replace `fp-retention-telemetry-patch.js` in Fasal-Panna-5.0 with this file!
  * ============================================================================
- * Solves all 4 root causes uncovered in the 23-Dec-2026 56-session live audit:
- * 1. HINDI-FIRST LANDING FOR MOBILE VISITORS: First-time visitors arriving from
- *    WhatsApp/Instagram/Mobile without an explicit saved language get Hindi ('hi')
- *    instead of English ('en'), eliminating the 2-second language bounce.
- * 2. FILTERS LINK-PREVIEW BOTS & STARTUP DOUBLE-FIRE: Blocks headless preview
- *    crawlers (WhatsApp/Telegram/Facebook/Instagram preview bots) and suppresses
- *    duplicate `community_open` + `app_open` auto-fires within the first 2.5s.
- * 3. TRUE SINGLE-CARD READ TIME (EXIT & SCROLL DWELL): Even if a farmer reads one
- *    crop card for 35 seconds and closes Chrome without a 2nd click, flushes
- *    `session_dwell` with `[35s]` via `keepalive` on tab hide/close — natively
- *    parsed by Admin Console v62.2 with ZERO Google Apps Script schema changes!
- * 4. SOFT DISTRICT CONFIRMATION PILL: Marks default 'Jaipur' vs confirmed district
- *    and nudges engaged readers (after 8s) to pick their real mandi/district.
+ * What v62.3 does automatically for brand-new visitors:
+ * 1. TRUE HINDI DEFAULT (`displayLang` + `fp_prefs_v12` + `selectIndianLanguage('hi')`):
+ *    Matches Fasal Panna's exact language engine in `fp-desktop-lang.js` & `fp-core.js`
+ *    so Incognito / first-time visitors immediately see Hindi (`हिंदी`) instead of English (`EN`),
+ *    while preserving manual language choices whenever a user switches languages later.
+ * 2. OPTION B — UTILITY-FIRST LANDING (`Crop Guide + Mandi & Weather` First):
+ *    First-time visitors (especially mobile / social link clicks without `#tab=vad` or `#tab=news`)
+ *    land directly on `Crop Guide` (`fpSwitchVertical('crop')` / `body[data-vertical="crop"]`),
+ *    where live Mandi Bhav, 7-Day Spray Weather, and Crop Blueprints are front-and-center,
+ *    with Community (`समुदाय`) 1 tap away.
+ * 3. BLOCKS LINK-PREVIEW BOTS & STARTUP DOUBLE-FIRE:
+ *    Stops WhatsApp/Instagram/Telegram/Facebook link-preview bots and collapses the
+ *    1-second `community_open` + `app_open` boot loop so Admin metrics stay 100% clean.
+ * 4. TRUE SINGLE-CARD READ DWELL (`[XXs]` Flush on Tab Hide / Exit):
+ *    Captures real reading time even when a farmer reads 1 card for 35s and closes Chrome.
  */
-(function initFasalPannaRetentionAndTelemetryPatch() {
+(function initFasalPannaRetentionAndUtilityFirstV623() {
   "use strict";
 
-  // 1. Block Social App Link-Preview Crawlers from Polluting Farmer Analytics
+  // -------------------------------------------------------------------------
+  // 1. Block Social App Link-Preview Crawlers from Polluting Analytics
+  // -------------------------------------------------------------------------
   const ua = navigator.userAgent || "";
   const isPreviewBot = /WhatsApp|TelegramBot|facebookexternalhit|Facebot|Twitterbot|Instagram.*Crawler|bot|crawler|spider|prerender/i.test(ua);
   if (isPreviewBot) {
@@ -28,25 +32,157 @@
     return;
   }
 
-  // 2. Hindi-First Default for New Rural / Social Visitors (Only if user hasn't chosen yet)
-  const LANG_KEYS = ["fp_lang", "lang", "fasal_lang", "fp_user_lang"];
-  const hasSavedLang = LANG_KEYS.some(k => {
-    try { return Boolean(localStorage.getItem(k)); } catch (e) { return false; }
-  });
-  const urlLang = new URLSearchParams(window.location.search).get("lang");
+  // -------------------------------------------------------------------------
+  // 2. Detect Genuine First-Time Visitor vs Returning User Who Chose Settings
+  // -------------------------------------------------------------------------
+  const USER_CHOSE_LANG_FLAG = "fp_user_explicit_lang_v623";
+  const FIRST_BOOT_DONE_FLAG = "fp_utility_onboarded_v623";
 
-  if (!hasSavedLang && !urlLang) {
+  const params = new URLSearchParams(window.location.search);
+  const hashStr = String(window.location.hash || "").toLowerCase();
+  const urlLang = params.get("lang");
+  const explicitVerticalInUrl =
+    hashStr.includes("vad") ||
+    hashStr.includes("community") ||
+    hashStr.includes("news") ||
+    hashStr.includes("crop") ||
+    params.has("tab") ||
+    params.has("vertical");
+
+  let userExplicitlyChoseLang = false;
+  let isFirstVisit = true;
+  try {
+    userExplicitlyChoseLang = localStorage.getItem(USER_CHOSE_LANG_FLAG) === "1";
+    isFirstVisit = localStorage.getItem(FIRST_BOOT_DONE_FLAG) !== "1";
+
+    // Also respect if an existing returning user previously chose a non-English Indian language (e.g. 'mr', 'gu', 'te', 'hi')
+    const existingDisplayLang = localStorage.getItem("displayLang");
+    if (existingDisplayLang && existingDisplayLang !== "en") {
+      userExplicitlyChoseLang = true;
+    }
+  } catch (e) {}
+
+  const shouldForceHindi = !urlLang && !userExplicitlyChoseLang;
+  const shouldLandOnCropUtility = !explicitVerticalInUrl && isFirstVisit;
+
+  // Pre-seed ALL storage keys BEFORE `fp-core.js` and `fp-desktop-lang.js` execute
+  if (shouldForceHindi) {
     try {
+      localStorage.setItem("displayLang", "hi");
       localStorage.setItem("fp_lang", "hi");
       localStorage.setItem("lang", "hi");
+
+      // Patch JSON preferences object (`fp_prefs_v12` or any `fp_prefs*` key) so fp-core boots in Hindi
+      const prefKeys = ["fp_prefs_v12", "fp_prefs_v14", "fp_prefs"];
+      prefKeys.forEach(pk => {
+        const raw = localStorage.getItem(pk);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              parsed.lang = "hi";
+              parsed.displayLang = "hi";
+              localStorage.setItem(pk, JSON.stringify(parsed));
+            }
+          } catch (e2) {}
+        } else if (pk === "fp_prefs_v12") {
+          localStorage.setItem(pk, JSON.stringify({ lang: "hi", displayLang: "hi", vertical: "crop" }));
+        }
+      });
+
       document.documentElement.setAttribute("lang", "hi");
       window.__FP_DEFAULTED_HINDI__ = true;
     } catch (e) {}
   }
 
-  // 3. Intercept fetch() to Google Apps Script Analytics Endpoint:
-  //    - Deduplicate 1-second startup double-fires (`community_open` + `app_open`)
-  //    - Attach real reading dwell `[XXs]` on card transitions & tab exit!
+  if (shouldLandOnCropUtility) {
+    try {
+      localStorage.setItem("fp_active_vertical", "crop");
+      localStorage.setItem("fp_vertical", "crop");
+      localStorage.setItem("activeVertical", "crop");
+    } catch (e) {}
+  }
+
+  // -------------------------------------------------------------------------
+  // 3. Apply Hindi UI + Crop Guide Utility View Once Core Scripts Finish Booting
+  // -------------------------------------------------------------------------
+  function enforceHindiAndCropLanding() {
+    // A. Switch UI to Hindi via Fasal Panna's native language functions
+    if (shouldForceHindi && !window.__FP_HINDI_APPLIED__) {
+      let applied = false;
+      if (typeof window.selectIndianLanguage === "function") {
+        try { window.selectIndianLanguage("hi"); applied = true; } catch (e) {}
+      } else if (typeof window.setLang === "function") {
+        try { window.setLang("hi"); applied = true; } catch (e) {}
+      } else if (typeof window.applyLanguage === "function") {
+        try { window.applyLanguage("hi"); applied = true; } catch (e) {}
+      }
+      if (applied) {
+        window.__FP_HINDI_APPLIED__ = true;
+      }
+    }
+
+    // B. Option B: Switch Landing Vertical from Community ('vad') -> Crop Guide ('crop')
+    if (shouldLandOnCropUtility && !window.__FP_CROP_APPLIED__) {
+      let switched = false;
+      if (typeof window.fpSwitchVertical === "function") {
+        try {
+          window.fpSwitchVertical("crop");
+          switched = true;
+        } catch (e) {}
+      }
+      if (!switched && document.body) {
+        // Fallback: trigger the Crop Guide nav button directly if present
+        const cropBtn = document.querySelector(
+          '[onclick*="fpSwitchVertical(\'crop\')"], [onclick*="fpSwitchVertical(\\"crop\\")"], [data-vertical-btn="crop"], [data-tab="crop"]'
+        );
+        if (cropBtn && typeof cropBtn.click === "function") {
+          try { cropBtn.click(); switched = true; } catch (e) {}
+        } else {
+          document.body.setAttribute("data-vertical", "crop");
+          if (typeof window.syncDesktopSidebars === "function") {
+            try { window.syncDesktopSidebars(); } catch (e) {}
+          }
+        }
+      }
+      if (switched) {
+        window.__FP_CROP_APPLIED__ = true;
+        try { localStorage.setItem(FIRST_BOOT_DONE_FLAG, "1"); } catch (e) {}
+      }
+    }
+
+    // C. Hook manual language selector so if a user later clicks English or Marathi, we remember it!
+    if (typeof window.selectIndianLanguage === "function" && !window.selectIndianLanguage.__fpWrapped) {
+      const origSelLang = window.selectIndianLanguage;
+      const wrapped = function(langCode) {
+        if (window.__FP_BOOT_SETTLED__) {
+          try { localStorage.setItem(USER_CHOSE_LANG_FLAG, "1"); } catch (e) {}
+        }
+        return origSelLang.apply(this, arguments);
+      };
+      wrapped.__fpWrapped = true;
+      window.selectIndianLanguage = wrapped;
+    }
+  }
+
+  // Run at DOMContentLoaded + short post-boot checkpoints (beats async script overrides cleanly)
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      enforceHindiAndCropLanding();
+      setTimeout(enforceHindiAndCropLanding, 120);
+      setTimeout(enforceHindiAndCropLanding, 450);
+      setTimeout(() => { window.__FP_BOOT_SETTLED__ = true; }, 1200);
+    });
+  } else {
+    enforceHindiAndCropLanding();
+    setTimeout(enforceHindiAndCropLanding, 120);
+    setTimeout(enforceHindiAndCropLanding, 450);
+    setTimeout(() => { window.__FP_BOOT_SETTLED__ = true; }, 1200);
+  }
+
+  // -------------------------------------------------------------------------
+  // 4. Clean Analytics Interceptor: Stop Boot Double-Fire + Record True Exit Dwell
+  // -------------------------------------------------------------------------
   const origFetch = window.fetch;
   let lastAnalyticsUrl = "";
   let lastBasePayload = null;
@@ -82,43 +218,42 @@
           lastAnalyticsUrl = urlStr;
           const now = Date.now();
 
-          // A. Collapse the 1-second boot double-fire (`community_open` + `app_open`)
-          if ((evName === "app_open" || evName === "community_open") && !humanInteracted) {
-            if (bootOpenSent && (now - activeCardStartMs < 3500)) {
-              // Suppress the redundant 2nd boot event!
-              return Promise.resolve(new Response(JSON.stringify({ ok: true, deduped: true }), { status: 200 }));
+          // Suppress automatic `community_open` during the first 3.5s when redirecting new visitors to Crop Guide!
+          if (!humanInteracted && (now - activeCardStartMs < 3500)) {
+            if (evName === "community_open" && shouldLandOnCropUtility) {
+              return Promise.resolve(new Response(JSON.stringify({ ok: true, skippedBootCommunity: true }), { status: 200 }));
             }
-            bootOpenSent = true;
+            if ((evName === "app_open" || evName === "community_open") && bootOpenSent) {
+              return Promise.resolve(new Response(JSON.stringify({ ok: true, dedupedBoot: true }), { status: 200 }));
+            }
+            if (evName === "app_open" || evName === "community_open") {
+              bootOpenSent = true;
+            }
           }
 
-          // B. Suppress identical rapid double-taps within 2.5 seconds
+          // Suppress identical rapid double-fires within 2.5s
           const sig = `${evName}|${bodyObj.crop || ""}|${bodyObj.card || ""}|${bodyObj.query || ""}`;
           if (sig === lastEventSig && (now - lastEventMs < 2500)) {
             return Promise.resolve(new Response(JSON.stringify({ ok: true, deduped: true }), { status: 200 }));
           }
           lastEventSig = sig;
           lastEventMs = now;
-
-          // C. Stamp previous card's read duration if user stayed >= 3s before clicking next item
-          const elapsedSec = Math.round((now - activeCardStartMs) / 1000);
           activeCardStartMs = now;
-          lastBasePayload = Object.assign({}, bodyObj);
 
-          // Ensure Hindi default is reflected in payload if defaulted
-          if (window.__FP_DEFAULTED_HINDI__ && bodyObj.lang === "en" && !localStorage.getItem("fp_user_switched_en")) {
-            bodyObj.lang = "hi";
+          // Stamp active displayLang ('hi') accurately on outgoing analytics payload
+          const curDisplayLang = localStorage.getItem("displayLang") || (shouldForceHindi ? "hi" : bodyObj.lang);
+          if (curDisplayLang) {
+            bodyObj.lang = curDisplayLang;
             init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
           }
+          lastBasePayload = Object.assign({}, bodyObj);
         }
       }
-    } catch (e) {
-      // Never break normal network calls
-    }
+    } catch (e) {}
     return origFetch.apply(this, arguments);
   };
 
-  // 4. Flush True Reading Time (`session_dwell`) When Farmer Minimizes Chrome / Locks Phone
-  //    Uses Admin v62.2's `[XXs]` card-tag parser so Code.gs requires ZERO column edits!
+  // Flush True Reading Time (`session_dwell` with `[XXs]`) on Tab Minimize / Phone Lock
   let lastFlushedSec = 0;
   function flushExitDwell() {
     if (!lastAnalyticsUrl || !lastBasePayload || !humanInteracted) return;
@@ -126,7 +261,7 @@
     if (dwellSec < 3 || (dwellSec - lastFlushedSec) < 3) return;
     lastFlushedSec = dwellSec;
 
-    const baseCard = String(lastBasePayload.card || lastBasePayload.event || "home").replace(/\s*\[\d+s\]/i, "").trim();
+    const baseCard = String(lastBasePayload.card || lastBasePayload.event || "crop_guide").replace(/\s*\[\d+s\]/i, "").trim();
     const dwellPayload = Object.assign({}, lastBasePayload, {
       event: "session_dwell",
       card: `${baseCard} [${dwellSec}s]`,

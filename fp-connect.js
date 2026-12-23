@@ -2232,8 +2232,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v64_0")) {
-          sessionStorage.setItem("fp_sw_reloaded_v64_0", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v64_1")) {
+          sessionStorage.setItem("fp_sw_reloaded_v64_1", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -15236,9 +15236,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v64.0",
+    version: "v64.1",
     getReport: () => ({
-      version: "v64.0",
+      version: "v64.1",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15289,7 +15289,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v64.0",
+      version: "v64.1",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -19966,7 +19966,7 @@ end $$;`;
       </div>
       ${(authorUid || authorH) ? `
       <label style="display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:11px;background:#fef2f2;border:1px solid #fecaca;font-size:.75rem;font-weight:800;color:#7f1d1d;margin-bottom:11px;cursor:pointer">
-        <input type="checkbox" id="v60AlsoBlockChk" checked style="width:16px;height:16px;accent-color:#dc2626">
+        <input type="checkbox" id="v60AlsoBlockChk" style="width:16px;height:16px;accent-color:#dc2626">
         <span>${hi ? `@${esc(authorH || "सदस्य")} को तुरंत ब्लॉक करें व उनकी सभी पोस्ट छुपाएं` : `Immediately block @${esc(authorH || "user")} & hide all their posts`}</span>
       </label>` : ""}
       <div style="font-size:.68rem;color:#64748b;margin-bottom:11px;line-height:1.4">
@@ -20554,4 +20554,508 @@ end $$;`;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV61, 260));
   else setTimeout(bootV61, 260);
+})();
+
+
+/* =======================================================================
+   FASAL PANNA v64.1 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
+   BANNER, PROFILE UNBLOCK TOGGLE & ACCIDENTAL-HIDE CONFIRMATION GUARD
+   ======================================================================= */
+(function initFasalPannaV641HiddenDataRecoveryAndBlockGuard() {
+  const SAFE_ENG_SUBS = new Set([
+    "liked", "pinned", "followed", "saved", "voted",
+    "polls", "commentLikes", "cmtLiked", "reactions"
+  ]);
+  const LEDGER_KEY  = "fp_hidden_ledger_v641";
+  const RESYNC_FLAG = "fp_force_cloud_resync_v641";
+
+  function isHi() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function normHandle(raw) {
+    return String(raw || "").trim().toLowerCase().replace(/^@+/, "");
+  }
+
+  function getEngageKeysInStorage() {
+    const keys = new Set(["fp_vs_engaged_v18", "fp_vs_engaged_v17"]);
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (/^fp_vs_engaged/i.test(k)) keys.add(k);
+      }
+    } catch (e) {}
+    return Array.from(keys);
+  }
+
+  /* Build a rich lookup of known peers from Directory, Likes, Views, Posts & DMs */
+  function buildKnownPeerLookup() {
+    const byId = {};
+    const register = (uid, handle, name, avatar, role, loc) => {
+      const u = String(uid || "").trim();
+      const h = normHandle(handle);
+      if (!u && !h) return;
+      const rec = {
+        uid: u,
+        handle: h,
+        name: String(name || (h ? "@" + h : u) || "Community Member").trim(),
+        avatar: String(avatar || "./icon-192.png"),
+        role: String(role || "Member"),
+        location: String(loc || "")
+      };
+      if (u) {
+        if (!byId[u] || byId[u].name.startsWith("@") || byId[u].name === u) byId[u] = rec;
+      }
+      if (h) {
+        if (!byId[h] || byId[h].name.startsWith("@") || byId[h].name === h) byId[h] = rec;
+      }
+    };
+
+    try {
+      const ledger = JSON.parse(localStorage.getItem(LEDGER_KEY) || "{}") || {};
+      Object.values(ledger).forEach(p => p && register(p.uid, p.handle, p.name, p.avatar, p.role, p.location));
+    } catch (e) {}
+
+    const peers = (window.fpVadSambad && window.fpVadSambad.getPeers) ? window.fpVadSambad.getPeers() : [];
+    (peers || []).forEach(p => p && register(p.uid, p.username, p.name, p.avatar, p.role, p.location));
+
+    try {
+      const dir = JSON.parse(localStorage.getItem("fp_vs_directory_v26") || "[]") || [];
+      dir.forEach(p => p && register(p.uid, p.username, p.name, p.avatar, p.role, p.location));
+    } catch (e) {}
+
+    const posts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+    (posts || []).forEach(p => {
+      if (p) register(p.uid, p.username, p.authorName, p.authorAvatar, p.role, p.location);
+      (p?.comments || []).forEach(c => c && register(c.uid, c.username, c.authorName, c.authorAvatar, c.role, ""));
+    });
+
+    ["fp_post_likes_map_v54", "fp_post_views_map_v56"].forEach(k => {
+      try {
+        const mp = JSON.parse(localStorage.getItem(k) || "{}") || {};
+        Object.values(mp).forEach(postMap => {
+          Object.values(postMap || {}).forEach(actor => {
+            if (actor && !actor.isGuest) {
+              register(actor.uid, actor.handle || actor.key, actor.name, actor.avatar, actor.role, actor.district);
+            }
+          });
+        });
+      } catch (e) {}
+    });
+
+    try {
+      const dms = JSON.parse(localStorage.getItem("fp_vs_dms_v22") || "[]") || [];
+      dms.forEach(m => {
+        if (m) {
+          register(m.fromUid, m.fromHandle, m.fromName, m.fromAvatar, "Member", "");
+          register(m.toUid, m.toHandle, m.toName, "", "Member", "");
+        }
+      });
+    } catch (e) {}
+
+    return byId;
+  }
+
+  /* Scan all localStorage structures where fp-community.js stores hidden/blocked users or posts */
+  function scanHiddenItems() {
+    const lookup = buildKnownPeerLookup();
+    const userTokens = new Set();
+    const postTokens = new Set();
+
+    const classifyToken = (tok, keyHint) => {
+      const clean = String(tok || "").trim();
+      if (!clean || clean === "sentinel") return;
+      const isPostId = /^vs_p|^post_|^p_/i.test(clean) || (/post|deleted/i.test(keyHint) && !/^vsu_|^fp_u/i.test(clean) && !clean.includes("."));
+      if (isPostId) postTokens.add(clean);
+      else userTokens.add(clean);
+    };
+
+    getEngageKeysInStorage().forEach(ek => {
+      try {
+        const eng = JSON.parse(localStorage.getItem(ek) || "{}") || {};
+        Object.keys(eng).forEach(sub => {
+          if (SAFE_ENG_SUBS.has(sub)) return;
+          const val = eng[sub];
+          if (Array.isArray(val)) {
+            val.forEach(v => classifyToken(v, sub));
+          } else if (val && typeof val === "object") {
+            Object.keys(val).forEach(id => { if (val[id]) classifyToken(id, sub); });
+          }
+        });
+      } catch (e) {}
+    });
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (k === "fp_bi_ignored_uids_v62" || k === LEDGER_KEY) continue;
+        if (/^fp_(?:vs_)?[a-z0-9_]*(?:block|blocked|hide|hidden|mute|muted|quarantin|suppress)/i.test(k)) {
+          const parsed = JSON.parse(localStorage.getItem(k) || "null");
+          if (Array.isArray(parsed)) parsed.forEach(v => classifyToken(v, k));
+          else if (parsed && typeof parsed === "object") {
+            Object.keys(parsed).forEach(id => { if (parsed[id]) classifyToken(id, k); });
+          }
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const delArr = JSON.parse(localStorage.getItem("fp_vs_deleted_v22") || "[]") || [];
+      delArr.forEach(pid => { if (pid) postTokens.add(String(pid)); });
+    } catch (e) {}
+
+    const groupedUsers = [];
+    const seenCanonical = new Set();
+    userTokens.forEach(tok => {
+      const cleanH = normHandle(tok);
+      const info = lookup[tok] || lookup[cleanH] || null;
+      const canon = info ? (info.uid || info.handle || tok) : tok;
+      if (seenCanonical.has(canon)) {
+        const ex = groupedUsers.find(g => g.canon === canon);
+        if (ex && !ex.tokens.includes(tok)) ex.tokens.push(tok);
+        return;
+      }
+      seenCanonical.add(canon);
+      const allToks = Array.from(new Set([
+        tok,
+        cleanH,
+        cleanH ? "@" + cleanH : "",
+        info?.uid || "",
+        info?.handle || "",
+        info?.handle ? "@" + info.handle : ""
+      ].filter(Boolean)));
+      groupedUsers.push({
+        canon: canon,
+        tokens: allToks,
+        name: info?.name || (cleanH ? "@" + cleanH : tok),
+        handle: info?.handle || cleanH,
+        avatar: info?.avatar || "./icon-192.png",
+        role: info?.role || "Member",
+        location: info?.location || ""
+      });
+    });
+
+    return {
+      users: groupedUsers,
+      posts: Array.from(postTokens),
+      total: groupedUsers.length + postTokens.size
+    };
+  }
+
+  function isPeerHidden(uid, handle) {
+    const st = scanHiddenItems();
+    const u = String(uid || "").trim();
+    const h = normHandle(handle);
+    return st.users.some(item =>
+      item.tokens.some(t => (u && t === u) || (h && normHandle(t) === h))
+    );
+  }
+
+  /* Non-destructively unhide a specific user, hidden posts, or ALL hidden items */
+  function restoreHiddenData(opts) {
+    const o = opts || { all: true };
+    const matchTok = raw => {
+      if (o.all) return true;
+      const s = String(raw || "").trim();
+      const sh = normHandle(s);
+      return (o.tokens || []).some(t => t === s || (normHandle(t) && normHandle(t) === sh));
+    };
+
+    getEngageKeysInStorage().forEach(ek => {
+      try {
+        const eng = JSON.parse(localStorage.getItem(ek) || "{}") || {};
+        Object.keys(eng).forEach(sub => {
+          if (SAFE_ENG_SUBS.has(sub)) return;
+          const val = eng[sub];
+          if (Array.isArray(val)) {
+            eng[sub] = val.filter(v => !matchTok(v));
+          } else if (val && typeof val === "object") {
+            Object.keys(val).forEach(id => { if (matchTok(id)) delete val[id]; });
+          }
+        });
+        localStorage.setItem(ek, JSON.stringify(eng));
+      } catch (e) {}
+    });
+
+    try {
+      const lsKeys = [];
+      for (let i = 0; i < localStorage.length; i++) lsKeys.push(localStorage.key(i) || "");
+      lsKeys.forEach(k => {
+        if (k === "fp_bi_ignored_uids_v62" || k === LEDGER_KEY) return;
+        if (!/^fp_(?:vs_)?[a-z0-9_]*(?:block|blocked|hide|hidden|mute|muted|quarantin|suppress)/i.test(k)) return;
+        if (o.all) { localStorage.removeItem(k); return; }
+        const parsed = JSON.parse(localStorage.getItem(k) || "null");
+        if (Array.isArray(parsed)) {
+          localStorage.setItem(k, JSON.stringify(parsed.filter(v => !matchTok(v))));
+        } else if (parsed && typeof parsed === "object") {
+          Object.keys(parsed).forEach(id => { if (matchTok(id)) delete parsed[id]; });
+          localStorage.setItem(k, JSON.stringify(parsed));
+        }
+      });
+    } catch (e) {}
+
+    if (o.all || o.restorePosts) {
+      try {
+        if (o.all || !o.postId) localStorage.removeItem("fp_vs_deleted_v22");
+        else {
+          const delArr = JSON.parse(localStorage.getItem("fp_vs_deleted_v22") || "[]") || [];
+          localStorage.setItem("fp_vs_deleted_v22", JSON.stringify(delArr.filter(id => id !== o.postId)));
+        }
+      } catch (e) {}
+    }
+
+    /* Purge filtered local post snapshot so fresh cloud feed restores every hidden post */
+    try {
+      localStorage.removeItem("fp_vs_posts_v26");
+      sessionStorage.setItem(RESYNC_FLAG, "1");
+    } catch (e) {}
+
+    window.location.hash = "#tab=vad";
+    window.location.reload();
+  }
+
+  function openHiddenRecoveryModal() {
+    const hi = isHi();
+    const st = scanHiddenItems();
+    let modal = document.getElementById("fpHiddenRecoverySheet");
+    if (!modal) {
+      const wrap = document.createElement("div");
+      wrap.style.display = "contents";
+      wrap.innerHTML = `
+        <div class="sheet-backdrop vs-pop-backdrop" id="fpHiddenRecoverySheet" onclick="if(event.target===this)this.classList.remove('open')">
+          <div class="sheet vs-pop-box" style="max-width:440px!important;padding:0;overflow:hidden">
+            <div class="vs-pop-hdr" style="background:linear-gradient(135deg,#064e3b,#047857)">
+              <div>
+                <h3 style="font-size:.93rem;font-weight:900;color:#fff" id="v641RecTitle">👁️ Hidden Users &amp; Posts</h3>
+                <div style="font-size:.69rem;color:#a7f3d0;margin-top:2px" id="v641RecSub">Restore hidden members or posts to your feed</div>
+              </div>
+              <button type="button" class="vs-pop-close" onclick="document.getElementById('fpHiddenRecoverySheet').classList.remove('open')">✕</button>
+            </div>
+            <div id="v641RecBody" style="padding:13px 14px 15px;max-height:68vh;overflow-y:auto"></div>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      modal = document.getElementById("fpHiddenRecoverySheet");
+    }
+
+    document.getElementById("v641RecTitle").textContent = hi ? "👁️ छुपे हुए सदस्य व पोस्ट (Unhide)" : "👁️ Hidden Users & Posts";
+    document.getElementById("v641RecSub").textContent = hi
+      ? "गलती से हाइड किए गए सदस्य और उनकी सभी पोस्ट वापस लाएं"
+      : "Restore accidentally hidden members and all their posts";
+
+    const body = document.getElementById("v641RecBody");
+    const usersHtml = st.users.map((u, idx) => `
+      <div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:7px;background:#f8fafc">
+        <img src="${esc(u.avatar)}" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1.5px solid #10b981;flex-shrink:0">
+        <div style="min-width:0;flex:1">
+          <strong style="display:block;font-size:.82rem;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.name)}</strong>
+          <small style="display:block;font-size:.69rem;color:#2563eb;font-weight:750">${u.handle ? "@" + esc(u.handle) : esc(u.canon)}${u.location ? " • " + esc(u.location) : ""}</small>
+        </div>
+        <button type="button" data-v641-unhide-idx="${idx}" style="height:31px;padding:0 11px;border:none;border-radius:9px;background:#059669;color:#fff;font-size:.73rem;font-weight:850;cursor:pointer;flex-shrink:0">
+          👁️ ${hi ? "अनहाइड" : "Unhide"}
+        </button>
+      </div>
+    `).join("");
+
+    const postsHtml = st.posts.length ? `
+      <div style="margin-top:8px;padding:9px 11px;border:1px solid #fde68a;background:#fffbeb;border-radius:11px;font-size:.74rem;color:#92400e;display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span>📝 ${st.posts.length} ${hi ? "छुपी/लोकल हटाई गई पोस्ट मिलीं" : "locally hidden post(s) found"}</span>
+        <button type="button" id="v641RestorePostsOnlyBtn" style="height:28px;padding:0 10px;border:1px solid #f59e0b;border-radius:8px;background:#fff;color:#92400e;font-weight:850;font-size:.71rem;cursor:pointer">↺ ${hi ? "वापस लाएं" : "Restore"}</button>
+      </div>` : "";
+
+    body.innerHTML = `
+      ${st.users.length ? usersHtml : `<div style="padding:14px;text-align:center;color:#64748b;font-size:.78rem;background:#f8fafc;border-radius:11px;border:1px dashed #cbd5e1">${hi ? "लोकल ब्लॉक सूची साफ़ है — नीचे बटन से क्लाउड की सभी पोस्ट री-सिंक करें।" : "No locally blocked @username listed — tap below to force-resync all live cloud posts."}</div>`}
+      ${postsHtml}
+      <button type="button" id="v641RestoreAllBtn" style="margin-top:12px;width:100%;height:41px;border:none;border-radius:11px;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:.82rem;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(5,150,105,.24)">
+        ↺ ${hi ? "सभी छुपे सदस्य वापस लाएं व लाइव फ़ीड सिंक करें" : "Unhide All Users & Resync Live Cloud Feed"}
+      </button>
+    `;
+
+    body.querySelectorAll("[data-v641-unhide-idx]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const item = st.users[Number(btn.getAttribute("data-v641-unhide-idx"))];
+        if (item) restoreHiddenData({ all: false, tokens: item.tokens });
+      });
+    });
+    document.getElementById("v641RestorePostsOnlyBtn")?.addEventListener("click", () => {
+      restoreHiddenData({ all: false, tokens: [], restorePosts: true });
+    });
+    document.getElementById("v641RestoreAllBtn")?.addEventListener("click", () => restoreHiddenData({ all: true }));
+
+    modal.classList.add("open");
+  }
+
+  window.fpOpenHiddenRecoveryStudio = openHiddenRecoveryModal;
+
+  function syncRecoverySurfaces() {
+    const hi = isHi();
+    const st = scanHiddenItems();
+
+    /* 1. Top-Right Avatar Quick Drawer (#upperQuickDrawer) */
+    const uqdFoot = document.querySelector("#upperQuickDrawer .uqd-foot");
+    if (uqdFoot && !document.getElementById("uqdHiddenMgrBtn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "uqdHiddenMgrBtn";
+      btn.className = "uqd-fbtn";
+      btn.style.cssText = "grid-column: 1 / -1; margin-top: 4px; background: #fffbeb; border-color: #fde68a; color: #92400e; font-weight: 850";
+      btn.addEventListener("click", () => {
+        window.closeUpperQuickDrawer && window.closeUpperQuickDrawer();
+        openHiddenRecoveryModal();
+      });
+      uqdFoot.appendChild(btn);
+    }
+    const qBtn = document.getElementById("uqdHiddenMgrBtn");
+    if (qBtn) {
+      const lbl = `${hi ? "छुपे सदस्य / पोस्ट वापस लाएं" : "Hidden Users & Posts"}${st.total > 0 ? ` (${st.total})` : ""}`;
+      if (qBtn.getAttribute("data-lbl") !== lbl) {
+        qBtn.setAttribute("data-lbl", lbl);
+        qBtn.innerHTML = `👁️ <span>${esc(lbl)}</span>`;
+      }
+    }
+
+    /* 2. Automatic 1-Tap Feed Recovery Pill right below Community Sub-Filter Strip whenever a user or post is hidden */
+    const topBar = document.querySelector("#vadSambadStage .vs-top-stream-bar");
+    let banner = document.getElementById("fpHiddenBannerV641");
+    if (topBar && st.total > 0) {
+      if (!banner) {
+        banner = document.createElement("div");
+        banner.id = "fpHiddenBannerV641";
+        banner.style.cssText = "margin:6px 0 2px;padding:7px 11px;border-radius:11px;background:#fffbeb;border:1px solid #fcd34d;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.74rem;color:#92400e;font-weight:800";
+        topBar.appendChild(banner);
+      }
+      const summary = st.users.length
+        ? (hi ? `छुपे सदस्य: ${st.users.slice(0, 2).map(u => u.name).join(", ")}` : `Hidden on feed: ${st.users.slice(0, 2).map(u => u.name).join(", ")}`)
+        : (hi ? `${st.posts.length} छुपी पोस्ट उपलब्ध` : `${st.posts.length} hidden post(s) restorable`);
+      if (banner.getAttribute("data-sig") !== summary) {
+        banner.setAttribute("data-sig", summary);
+        banner.innerHTML = `
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🙈 ${esc(summary)}</span>
+          <button type="button" id="fpHiddenBannerBtn" style="height:27px;padding:0 10px;border:none;border-radius:8px;background:#059669;color:#fff;font-size:.71rem;font-weight:850;cursor:pointer;flex-shrink:0">
+            👁️ ${hi ? "वापस लाएं" : "Unhide"}
+          </button>`;
+        document.getElementById("fpHiddenBannerBtn")?.addEventListener("click", openHiddenRecoveryModal);
+      }
+    } else if (banner) {
+      banner.remove();
+    }
+
+    /* 3. Convert Profile 🚫 button into 👁️ Unhide if viewing a hidden peer's profile */
+    const blkBtn = document.getElementById("vsBlockMemBtn");
+    const memHost = document.getElementById("vsMemberCardHost");
+    if (blkBtn && memHost) {
+      const h = memHost.getAttribute("data-v50-rendered") || "";
+      const peer = (h && window.fpVadSambad?.findPeer) ? window.fpVadSambad.findPeer(h) : null;
+      if (peer && isPeerHidden(peer.uid, h)) {
+        blkBtn.style.width = "auto";
+        blkBtn.style.padding = "0 10px";
+        blkBtn.style.background = "#ecfdf5";
+        blkBtn.style.borderColor = "#6ee7b7";
+        blkBtn.style.color = "#065f46";
+        blkBtn.textContent = hi ? "👁️ अनहाइड" : "👁️ Unhide";
+        blkBtn.setAttribute("data-v641-is-hidden", "1");
+      } else {
+        blkBtn.removeAttribute("data-v641-is-hidden");
+      }
+    }
+  }
+
+  /* Capture-phase guard on #vsBlockMemBtn & post-menu block triggers */
+  document.addEventListener("click", e => {
+    const blkBtn = e.target.closest("#vsBlockMemBtn, [data-block-uid], [data-block-member], [data-hide-user]");
+    if (!blkBtn) return;
+    const hi = isHi();
+
+    let h = document.getElementById("vsMemberCardHost")?.getAttribute("data-v50-rendered") || "";
+    const attrUid = blkBtn.getAttribute("data-block-uid") || blkBtn.getAttribute("data-block-member") || blkBtn.getAttribute("data-hide-user") || "";
+    const peer = (window.fpVadSambad?.findPeer)
+      ? (window.fpVadSambad.findPeer(attrUid || h) || null)
+      : null;
+    if (!h && peer?.username) h = normHandle(peer.username);
+
+    if (blkBtn.getAttribute("data-v641-is-hidden") === "1" || (peer && isPeerHidden(peer.uid, h))) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      restoreHiddenData({ all: false, tokens: [peer?.uid, attrUid, h, h ? "@" + h : ""].filter(Boolean) });
+      return;
+    }
+
+    const label = peer?.name ? `${peer.name}${h ? " (@" + h + ")" : ""}` : (h ? "@" + h : "this member");
+    const ok = window.confirm(
+      hi
+        ? `क्या आप ${label} की पोस्ट अपनी फ़ीड से छुपाना चाहते हैं?\n(आप प्रोफ़ाइल मेनू → 'छुपे सदस्य' से कभी भी 1-टैप में वापस ला सकते हैं)`
+        : `Hide posts from ${label} on your feed?\n(You can unhide anytime in 1 tap from Profile Menu → Hidden Users & Posts.)`
+    );
+    if (!ok) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      return;
+    }
+    if (peer || attrUid || h) {
+      try {
+        const ledger = JSON.parse(localStorage.getItem(LEDGER_KEY) || "{}") || {};
+        const key = peer?.uid || attrUid || h;
+        ledger[key] = {
+          uid: peer?.uid || attrUid || "",
+          handle: h,
+          name: peer?.name || h || attrUid,
+          avatar: peer?.avatar || "./icon-192.png",
+          role: peer?.role || "Member",
+          location: peer?.location || ""
+        };
+        localStorage.setItem(LEDGER_KEY, JSON.stringify(ledger));
+      } catch (err) {}
+    }
+    setTimeout(syncRecoverySurfaces, 140);
+  }, true);
+
+  function bootV641() {
+    if ((window.location.hash || "").includes("unhide=all")) {
+      restoreHiddenData({ all: true });
+      return;
+    }
+    try {
+      if (sessionStorage.getItem(RESYNC_FLAG) === "1") {
+        sessionStorage.removeItem(RESYNC_FLAG);
+        if (window.fpVadSambad?.fetchRemoteUsersLive) {
+          window.fpVadSambad.fetchRemoteUsersLive("", () => {});
+        }
+        if (window.fpVadSambad?.postGas) {
+          window.fpVadSambad.postGas({ action: "vs_feed", refresh: true }, 12000).then(() => {
+            window.fpVadSambad?.refreshQuiet?.();
+            window.fpVadSambad?.openFilter?.("all");
+          }).catch(() => {});
+        } else {
+          window.fpVadSambad?.refreshQuiet?.();
+        }
+        setTimeout(() => {
+          window.fpVadSambad?.openFilter?.("all");
+          if (typeof showToast === "function") {
+            showToast(isHi() ? "✓ छुपे सदस्य व उनकी सभी पोस्ट वापस आ गईं!" : "✓ Restored hidden user & synced live community posts!");
+          }
+        }, 550);
+      }
+    } catch (e) {}
+
+    syncRecoverySurfaces();
+    if (typeof MutationObserver !== "undefined") {
+      let raf = 0;
+      new MutationObserver(() => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => { raf = 0; syncRecoverySurfaces(); });
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV641, 220));
+  else setTimeout(bootV641, 220);
 })();

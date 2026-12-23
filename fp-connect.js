@@ -2224,7 +2224,28 @@
    ======================================================================= */
 (function initFasalPannaPanIndiaAndDesktopV33() {
   const DISPLAY_LANG_KEY = "fp_display_lang_v30";
-  const TRANS_CACHE_KEY  = "fp_indic_cache_v33";
+  const TRANS_CACHE_KEY  = "fp_indic_cache_v644";
+
+  /* 0ms All-Zone Agronomic UI Tokens for Crop Cards, Meri Fasal Calendar, Tickers & Rails */
+  const AGRO_UI_INDIC = {
+    en: { crops40:"40 Crops", mfCal:"Meri Fasal Calendar", mfShort:"Meri Fasal", calBtn:"Calendar →", setDate:"📅 Set Date", day:"Day", sown:"Sown", dueNow:"🔔 Due Now:", nextMs:"⏳ Next:", seedRate:"SEED RATE", spacing:"SPACING", yieldRef:"YIELD REF", perSoil:"Per Soil Card", bag:"bag", sprayOk:"Spray OK", sprayEve:"Eve Spray", sprayHold:"Hold Spray", apmcRef:"APMC Ref", liveAgm:"Live Agmarknet", inboxT:"Direct Inbox & Chats", inboxS:"Sent, Received & Waves →", langSub:"22 Indian Languages • Switch ▾", rabi:"Rabi", kharif:"Kharif", zaid:"Zaid" },
+    hi: { crops40:"40 फ़सलें", mfCal:"मेरी फ़सल कैलेंडर", mfShort:"मेरी फ़सल", calBtn:"कैलेंडर →", setDate:"📅 तारीख जोड़ें", day:"दिन", sown:"बुवाई", dueNow:"🔔 अभी करें:", nextMs:"⏳ अगला:", seedRate:"कुल बीज", spacing:"कतार दूरी", yieldRef:"सामान्य उपज", perSoil:"मृदा कार्ड अनुसार", bag:"बोरी", sprayOk:"स्प्रे सही", sprayEve:"शाम स्प्रे", sprayHold:"स्प्रे रोकें", apmcRef:"मंडी संदर्भ", liveAgm:"लाइव एगमार्कनेट", inboxT:"डायरेक्ट इनबॉक्स व चैट", inboxS:"भेजे, प्राप्त व वेव्स →", langSub:"22 भारतीय भाषाएं • बदलें ▾", rabi:"रबी", kharif:"खरीफ", zaid:"जायद" },
+    bn: { crops40:"৪০টি ফসল", mfCal:"আমার ফসল ক্যালেন্ডার", mfShort:"আমার ফসল", calBtn:"ক্যালেন্ডার →", setDate:"📅 তারিখ দিন", day:"দিন", sown:"বপন", dueNow:"🔔 এখন করণীয়:", nextMs:"⏳ পরবর্তী:", seedRate:"বীজের হার", spacing:"সারির দূরত্ব", yieldRef:"সাধারণ ফলন", perSoil:"সয়েল কার্ড অনুযায়ী", bag:"বস্তা", sprayOk:"স্প্রে উপযুক্ত", sprayEve:"বিকেলে স্প্রে", sprayHold:"স্প্রে বন্ধ", apmcRef:"মান্ডি সূত্র", liveAgm:"লাইভ অ্যাগমার্কনেট", inboxT:"ডাইরেক্ট ইনবক্স ও চ্যাট", inboxS:"পাঠানো ও প্রাপ্ত বার্তা →", langSub:"২২টি ভারতীয় ভাষা • পরিবর্তন ▾", rabi:"রবি", kharif:"খরিফ", zaid:"জায়েদ" },
+    mr: { crops40:"४० पिके", mfCal:"माझे पीक कॅलेंडर", mfShort:"माझे पीक", calBtn:"कॅलेंडर →", setDate:"📅 पेरणी तारीख", day:"दिवस", sown:"पेरणी", dueNow:"🔔 आत्ता करा:", nextMs:"⏳ पुढील:", seedRate:"बियाणे दर", spacing:"ओळीतील अंतर", yieldRef:"सरासरी उत्पादन", perSoil:"माती कार्डानुसार", bag:"पोती", sprayOk:"फवारणी योग्य", sprayEve:"संध्याकाळी फवारणी", sprayHold:"फवारणी थांबवा", apmcRef:"बाजार संदर्भ", liveAgm:"थेट ॲगमार्कनेट", inboxT:"थेट इनबॉक्स व चॅट्स", inboxS:"पाठवलेले व आलेले संदेश →", langSub:"२२ भारतीय भाषा • बदला ▾", rabi:"रब्बी", kharif:"खरीप", zaid:"उन्हाळी" },
+    gu: { crops40:"૪૦ પાક", mfCal:"મારો પાક કેલેન્ડર", mfShort:"મારો પાક", calBtn:"કેલેન્ડર →", setDate:"📅 વાવણી તારીખ", day:"દિવસ", sown:"વાવણી", dueNow:"🔔 અત્યારે કરો:", nextMs:"⏳ આગામી:", seedRate:"બિયારણ દર", spacing:"અંતર", yieldRef:"સરેરાશ ઉત્પાદન", perSoil:"સોઇલ કાર્ડ મુજબ", bag:"થેલી", sprayOk:"સ્પ્રે યોગ્ય", sprayEve:"સાંજે સ્પ્રે", sprayHold:"સ્પ્રે રોકો", apmcRef:"મંડી સંદર્ભ", liveAgm:"લાઇવ એગમાર્કનેટ", inboxT:"ડાયરેક્ટ ઇનબોક્સ અને ચેટ", inboxS:"મોકલેલા અને મળેલા સંદેશા →", langSub:"૨૨ ભારતીય ભાષાઓ • બદલો ▾", rabi:"રવી", kharif:"ખરીફ", zaid:"ઉનાળુ" },
+    pa: { crops40:"40 ਫ਼ਸਲਾਂ", mfCal:"ਮੇਰੀ ਫ਼ਸਲ ਕੈਲੰਡਰ", mfShort:"ਮੇਰੀ ਫ਼ਸਲ", calBtn:"ਕੈਲੰਡਰ →", setDate:"📅 ਬਿਜਾਈ ਤਾਰੀਖ", day:"ਦਿਨ", sown:"ਬਿਜਾਈ", dueNow:"🔔 ਹੁਣੇ ਕਰੋ:", nextMs:"⏳ ਅਗਲਾ:", seedRate:"ਬੀਜ ਮਾਤਰਾ", spacing:"ਫ਼ਾਸਲਾ", yieldRef:"ਔਸਤ ਝਾੜ", perSoil:"ਮਿੱਟੀ ਕਾਰਡ ਅਨੁਸਾਰ", bag:"ਬੋਰੀ", sprayOk:"ਸਪਰੇਅ ਸਹੀ", sprayEve:"ਸ਼ਾਮ ਸਪਰੇਅ", sprayHold:"ਸਪਰੇਅ ਰੋਕੋ", apmcRef:"ਮੰਡੀ ਹਵਾਲਾ", liveAgm:"ਲਾਈਵ ਐਗਮਾਰਕਨੈੱਟ", inboxT:"ਡਾਇਰੈਕਟ ਇਨਬਾਕਸ ਤੇ ਚੈਟ", inboxS:"ਭੇਜੇ ਤੇ ਮਿਲੇ ਸੁਨੇਹੇ →", langSub:"22 ਭਾਰਤੀ ਭਾਸ਼ਾਵਾਂ • ਬਦਲੋ ▾", rabi:"ਹਾੜ੍ਹੀ", kharif:"ਸਾਉਣੀ", zaid:"ਜ਼ਾਇਦ" },
+    te: { crops40:"40 పంటలు", mfCal:"నా పంట క్యాలెండర్", mfShort:"నా పంట", calBtn:"క్యాలెండర్ →", setDate:"📅 విత్తిన తేదీ", day:"రోజు", sown:"విత్తినది", dueNow:"🔔 ఇప్పుడు చేయండి:", nextMs:"⏳ తదుపరి:", seedRate:"విత్తన మోతాదు", spacing:"వరుసల దూరం", yieldRef:"సగటు దిగుబడి", perSoil:"సాయిల్ కార్డ్ ప్రకారం", bag:"బస్తా", sprayOk:"స్ప్రే అనుకూలం", sprayEve:"సాయంత్రం స్ప్రే", sprayHold:"స్ప్రే ఆపండి", apmcRef:"మండి ధర", liveAgm:"లైవ్ అగ్‌మార్క్‌నెట్", inboxT:"డైరెక్ట్ ఇన్‌బాక్స్ & చాట్స్", inboxS:"పంపిన & వచ్చిన సందేశాలు →", langSub:"22 భారతీయ భాషలు • మార్చండి ▾", rabi:"రబీ", kharif:"ఖరీఫ్", zaid:"జైద్" },
+    ta: { crops40:"40 பயிர்கள்", mfCal:"என் பயிர் நாட்காட்டி", mfShort:"என் பயிர்", calBtn:"நாட்காட்டி →", setDate:"📅 விதைத்த தேதி", day:"நாள்", sown:"விதைப்பு", dueNow:"🔔 இப்போது செய்க:", nextMs:"⏳ அடுத்து:", seedRate:"விதை அளவு", spacing:"இடைவெளி", yieldRef:"மகசூல்", perSoil:"மண் அட்டைப்படி", bag:"மூட்டை", sprayOk:"தெளிக்க உகந்தது", sprayEve:"மாலை தெளிப்பு", sprayHold:"தெளிப்பை நிறுத்து", apmcRef:"மண்டி விலை", liveAgm:"நேரடி அக்மார்க்நெட்", inboxT:"நேரடி இன்பாக்ஸ் & அரட்டை", inboxS:"அனுப்பிய & பெற்ற செய்திகள் →", langSub:"22 இந்திய மொழிகள் • மாற்று ▾", rabi:"ரபி", kharif:"காரிஃப்", zaid:"கோடை" },
+    kn: { crops40:"40 ಬೆಳೆಗಳು", mfCal:"ನನ್ನ ಬೆಳೆ ಕ್ಯಾಲೆಂಡರ್", mfShort:"ನನ್ನ ಬೆಳೆ", calBtn:"ಕ್ಯಾಲೆಂಡರ್ →", setDate:"📅 ಬಿತ್ತನೆ ದಿನಾಂಕ", day:"ದಿನ", sown:"ಬಿತ್ತನೆ", dueNow:"🔔 ಈಗ ಮಾಡಿ:", nextMs:"⏳ ಮುಂದಿನ:", seedRate:"ಬೀಜ ಪ್ರಮಾಣ", spacing:"ಸಾಲು ಅಂತರ", yieldRef:"ಸರಾಸರಿ ಇಳುವರಿ", perSoil:"ಮಣ್ಣು ಕಾರ್ಡ್ ಪ್ರಕಾರ", bag:"ಚೀಲ", sprayOk:"ಸ್ಪ್ರೇ ಸೂಕ್ತ", sprayEve:"ಸಂಜೆ ಸ್ಪ್ರೇ", sprayHold:"ಸ್ಪ್ರೇ ನಿಲ್ಲಿಸಿ", apmcRef:"ಮಂಡಿ ದರ", liveAgm:"ಲೈವ್ ಅಗ್‌ಮಾರ್ಕ್‌ನೆಟ್", inboxT:"ನೇರ ಇನ್‌ಬಾಕ್ಸ್ & ಚಾಟ್", inboxS:"ಕಳುಹಿಸಿದ & ಬಂದ ಸಂದೇಶಗಳು →", langSub:"22 ಭಾರತೀಯ ಭಾಷೆಗಳು • ಬದಲಿಸಿ ▾", rabi:"ಹಿಂಗಾರು", kharif:"ಮುಂಗಾರು", zaid:"ಬೇಸಿಗೆ" },
+    ml: { crops40:"40 വിളകൾ", mfCal:"എന്റെ വിള കലണ്ടർ", mfShort:"എന്റെ വിള", calBtn:"കലണ്ടർ →", setDate:"📅 വിതച്ച തീയതി", day:"ദിവസം", sown:"വിതച്ചത്", dueNow:"🔔 ഇപ്പോൾ ചെയ്യുക:", nextMs:"⏳ അടുത്തത്:", seedRate:"വിത്ത് അളവ്", spacing:"അകലം", yieldRef:"വിളവ്", perSoil:"സോയിൽ കാർഡ് പ്രകാരം", bag:"ചാക്ക്", sprayOk:"സ്പ്രേ ഉചിതം", sprayEve:"വൈകുന്നേരം സ്പ്രേ", sprayHold:"സ്പ്രേ നിർത്തുക", apmcRef:"മണ്ഡി വില", liveAgm:"ലൈവ് അഗ്മാർക്ക്നെറ്റ്", inboxT:"ഡയറക്ട് ഇൻബോക്സ് & ചാറ്റ്", inboxS:"അയച്ചതും ലഭിച്ചതുമായ സന്ദേശങ്ങൾ →", langSub:"22 ഇന്ത്യൻ ഭാഷകൾ • മാറ്റുക ▾", rabi:"റാബി", kharif:"ഖാരിഫ്", zaid:"വേനൽ" },
+    or: { crops40:"୪୦ଟି ଫସଲ", mfCal:"ମୋ ଫସଲ କ୍ୟାଲେଣ୍ଡର", mfShort:"ମୋ ଫସଲ", calBtn:"କ୍ୟାଲେଣ୍ଡର →", setDate:"📅 ବୁଣିବା ତାରିଖ", day:"ଦିନ", sown:"ବୁଣା", dueNow:"🔔 ଏବେ କରନ୍ତୁ:", nextMs:"⏳ ପରବର୍ତ୍ତୀ:", seedRate:"ବିହନ ହାର", spacing:"ଦୂରତା", yieldRef:"ଅମଳ", perSoil:"ମାଟି କାର୍ଡ ଅନୁଯାୟୀ", bag:"ବସ୍ତା", sprayOk:"ସ୍ପ୍ରେ ଉପଯୁକ୍ତ", sprayEve:"ସନ୍ଧ୍ୟା ସ୍ପ୍ରେ", sprayHold:"ସ୍ପ୍ରେ ବନ୍ଦ", apmcRef:"ମଣ୍ଡି ଦର", liveAgm:"ଲାଇଭ୍ ଏଗମାର୍କନେଟ୍", inboxT:"ଡାଇରେକ୍ଟ ଇନବକ୍ସ ଓ ଚାଟ୍", inboxS:"ପଠାଯାଇଥିବା ଓ ମିଳିଥିବା ବାର୍ତ୍ତା →", langSub:"୨୨ଟି ଭାରତୀୟ ଭାଷା • ବଦଳାନ୍ତୁ ▾", rabi:"ରବି", kharif:"ଖରିଫ", zaid:"ଜାୟদ" },
+    as: { crops40:"৪০টা শস্য", mfCal:"মোৰ শস্য কেলেণ্ডাৰ", mfShort:"মোৰ শস্য", calBtn:"কেলেণ্ডাৰ →", setDate:"📅 সিঁচা তাৰিখ", day:"দিন", sown:"সিঁচা", dueNow:"🔔 এতিয়া কৰক:", nextMs:"⏳ পৰৱৰ୍ତ୍ତী:", seedRate:"বীজৰ হাৰ", spacing:"দূৰত্ব", yieldRef:"উৎপাদন", perSoil:"মাটি কাৰ্ড অনুসৰি", bag:"বস্তা", sprayOk:"স্প্ৰে উপযুক্ত", sprayEve:"আবেলি স্প্ৰে", sprayHold:"স্প্ৰে বন্ধ", apmcRef:"মাণ্ডি দৰ", liveAgm:"লাইভ এগমাৰ্কনেট", inboxT:"ডাইৰেক্ট ইনবক্স আৰু চাট", inboxS:"পঠিওৱা আৰু পোৱা বাৰ্তা →", langSub:"২২টা ভাৰতীয় ভাষা • সলনি ▾", rabi:"ৰবি", kharif:"খাৰিফ", zaid:"জায়দ" },
+    ur: { crops40:"40 فصلیں", mfCal:"میری فصل کیلنڈر", mfShort:"میری فصل", calBtn:"کیلنڈر ←", setDate:"📅 بوائی کی تاریخ", day:"دن", sown:"بوائی", dueNow:"🔔 ابھی کریں:", nextMs:"⏳ اگلا مرحلہ:", seedRate:"بیج کی مقدار", spacing:"فاصلہ", yieldRef:"پیداوار", perSoil:"سوائل کارڈ کے مطابق", bag:"بوری", sprayOk:"اسپرے موزوں", sprayEve:"شام اسپرے", sprayHold:"اسپرے روکیں", apmcRef:"منڈی حوالہ", liveAgm:"لائیو ایگ مارک نیٹ", inboxT:"ڈائریکٹ ان باکس اور چیٹس", inboxS:"بھیجے اور موصولہ پیغامات ←", langSub:"22 ہندوستانی زبانیں • تبدیل کریں ▾", rabi:"ربیع", kharif:"خریف", zaid:"زید" }
+  };
+
+  function getAgroTokens(meta) {
+    return Object.assign({}, AGRO_UI_INDIC.en, meta.base === "hi" ? AGRO_UI_INDIC.hi : {}, AGRO_UI_INDIC[meta.code] || {});
+  }
 
   /* Auto-refresh page once when a newer Service Worker takes control */
   if ("serviceWorker" in navigator) {
@@ -2232,8 +2253,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v64_3")) {
-          sessionStorage.setItem("fp_sw_reloaded_v64_3", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v64_4")) {
+          sessionStorage.setItem("fp_sw_reloaded_v64_4", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -2635,7 +2656,7 @@
     let s = disambiguateAgronomySource(rawText);
     s = s.replace(/https?:\/\/\S+|@[a-zA-Z0-9._]{2,24}|#[A-Za-z0-9_\u0900-\u0D7F]+/g, put);
     s = s.replace(/\b\d{2}:\d{2}:\d{2}(?::\d{2})?\b|\b1800[-\s]?\d{3}[-\s]?\d{4}\b/g, put);
-    s = s.replace(/\b(?:CIB&RC|IRAC\/FRAC|IRAC|FRAC|W-A-L-E|IPM|ETL|PHI|MSP|APMC|FPO|ICAR|APEDA|NABARD|DPIIT|RKVY-RAFTAAR|KCC|DAP|MOP|SSP|FYM|NPK|EDTA|45S46|RH\s*725|HD\s*\d{4}|Raj\s*\d{4}|Arize\s*\d{4}|Coragen|Amistar\s*Top|Simodis|Exponus|Gracia|Nativo|Confidor|Actara|Ridomil\s*Gold|Bavistin|Saaf|Sixer|Companion|Bioderma|Saaho)\b/g, put);
+    s = s.replace(/\b(?:CIB&RC|IRAC\/FRAC|IRAC|FRAC|W-A-L-E|IPM|ETL|PHI|MSP|APMC|FPO|ICAR|APEDA|NABARD|DPIIT|RKVY-RAFTAAR|KCC|DAP|MOP|SSP|FYM|NPK|EDTA|DAS|DAT|DAP|Gaucho|Metal-D|45S46|RH[-\s]*725|HD[-\s]*\d{4}|Raj[-\s]*\d{4}|Arize\s*\d{4}|Coragen|Amistar\s*Top|Simodis|Exponus|Gracia|Nativo|Confidor|Actara|Ridomil\s*Gold|Bavistin|Saaf|Sixer|Companion|Bioderma|Saaho|RJ|MP|UP|MH|GJ|PB|HR|BR|WB|KA|TG|AP|TN|CG|OD|JH|AS|UK|HP|KL)\b/g, put);
     return { shielded: s, vault: vault };
   }
 
@@ -2653,6 +2674,56 @@
     return out.trim() || fallbackOrig;
   }
 
+  async function fetchRawTranslationString(textPayload, targetGtCode, timeoutMs) {
+    const fetchOpts = { credentials: "omit", referrerPolicy: "no-referrer" };
+    /* Engine 1: Google GTX Single/Batch Endpoint (No-Cookie, No-Referrer) */
+    try {
+      const ctrl1 = new AbortController();
+      const tm1 = setTimeout(() => ctrl1.abort(), timeoutMs || 6500);
+      const u1 = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetGtCode)}&dt=t&q=${encodeURIComponent(textPayload)}`;
+      const r1 = await fetch(u1, Object.assign({ signal: ctrl1.signal }, fetchOpts));
+      clearTimeout(tm1);
+      if (r1.ok) {
+        const d1 = await r1.json();
+        if (Array.isArray(d1) && Array.isArray(d1[0])) {
+          const t1 = d1[0].map(seg => (seg && seg[0]) ? String(seg[0]) : "").join("").trim();
+          if (t1) return t1;
+        }
+      }
+    } catch (e) {}
+
+    /* Engine 2: Google Clients5 Dictionary Endpoint */
+    try {
+      const ctrl2 = new AbortController();
+      const tm2 = setTimeout(() => ctrl2.abort(), 5500);
+      const u2 = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=${encodeURIComponent(targetGtCode)}&q=${encodeURIComponent(textPayload)}`;
+      const r2 = await fetch(u2, Object.assign({ signal: ctrl2.signal }, fetchOpts));
+      clearTimeout(tm2);
+      if (r2.ok) {
+        const d2 = await r2.json();
+        const raw2 = Array.isArray(d2) ? (Array.isArray(d2[0]) ? d2[0][0] : d2[0]) : (d2 && d2.sentences ? d2.sentences.map(s => s.trans || "").join("") : "");
+        if (raw2 && String(raw2).trim()) return String(raw2).trim();
+      }
+    } catch (e) {}
+
+    /* Engine 3: MyMemory Verified CORS REST Fallback (Auto-Detects Hindi vs English Source) */
+    if (textPayload.length <= 490) {
+      try {
+        const srcLang = /[\u0900-\u097F]/.test(textPayload) ? "hi" : "en";
+        const ctrl3 = new AbortController();
+        const tm3 = setTimeout(() => ctrl3.abort(), 5500);
+        const r3 = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(textPayload.slice(0, 480))}&langpair=${encodeURIComponent(srcLang + "|" + targetGtCode)}`, Object.assign({ signal: ctrl3.signal }, fetchOpts));
+        clearTimeout(tm3);
+        if (r3.ok) {
+          const j3 = await r3.json();
+          const t3 = (j3 && j3.responseData && j3.responseData.translatedText) ? String(j3.responseData.translatedText).trim() : "";
+          if (t3 && !t3.includes("MYMEMORY WARNING")) return t3;
+        }
+      } catch (e) {}
+    }
+    return "";
+  }
+
   async function translateOneSafe(rawStr, targetGtCode) {
     const clean = decodeEntities(rawStr).trim();
     if (!clean || clean.length < 2 || /^[\d\s/•%+–\-.,:₹°()×↑↓→›]+$/.test(clean)) return clean;
@@ -2664,35 +2735,7 @@
 
     inflightMap[cKey] = (async () => {
       const pack = shieldProperNouns(clean);
-      let translated = "";
-      try {
-        const ctrl = new AbortController();
-        const tm = setTimeout(() => ctrl.abort(), 6500);
-        const u = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetGtCode)}&dt=t&q=${encodeURIComponent(pack.shielded)}`;
-        const res = await fetch(u, { signal: ctrl.signal });
-        clearTimeout(tm);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && Array.isArray(data[0])) {
-            translated = data[0].map(seg => (seg && seg[0]) ? String(seg[0]) : "").join("").trim();
-          }
-        }
-      } catch (e) {}
-
-      if (!translated) {
-        try {
-          const ctrl2 = new AbortController();
-          const tm2 = setTimeout(() => ctrl2.abort(), 5500);
-          const r2 = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(pack.shielded.slice(0, 460))}&langpair=${encodeURIComponent("en|" + targetGtCode)}`, { signal: ctrl2.signal });
-          clearTimeout(tm2);
-          if (r2.ok) {
-            const j2 = await r2.json();
-            const t2 = (j2 && j2.responseData && j2.responseData.translatedText) ? String(j2.responseData.translatedText).trim() : "";
-            if (t2 && !t2.includes("MYMEMORY WARNING")) translated = t2;
-          }
-        } catch (e) {}
-      }
-
+      const translated = await fetchRawTranslationString(pack.shielded, targetGtCode, 6000);
       const finalStr = translated ? restoreProperNouns(translated, pack.vault, clean) : clean;
       if (finalStr && finalStr !== clean) transCache[cKey] = finalStr;
       delete inflightMap[cKey];
@@ -2703,17 +2746,92 @@
   }
 
   async function translatePoolSafe(stringsArr, targetGtCode) {
+    if (!stringsArr || !stringsArr.length) return [];
     const out = new Array(stringsArr.length);
-    let cursor = 0;
-    async function worker() {
-      while (cursor < stringsArr.length) {
-        const i = cursor++;
-        out[i] = await translateOneSafe(stringsArr[i], targetGtCode);
+    const uniqueMissMap = new Map();
+
+    for (let i = 0; i < stringsArr.length; i++) {
+      const clean = decodeEntities(stringsArr[i]).trim();
+      if (!clean || clean.length < 2 || /^[\d\s/•%+–\-.,:₹°()×↑↓→›]+$/.test(clean)) {
+        out[i] = clean;
+        continue;
+      }
+      const cKey = targetGtCode + "::" + clean.slice(0, 180) + "::" + clean.length;
+      if (transCache[cKey]) {
+        out[i] = transCache[cKey];
+        continue;
+      }
+      if (!uniqueMissMap.has(cKey)) {
+        const pack = shieldProperNouns(clean);
+        uniqueMissMap.set(cKey, {
+          cKey,
+          clean,
+          shielded: pack.shielded.replace(/\r?\n/g, " "),
+          vault: pack.vault,
+          indices: [i]
+        });
+      } else {
+        uniqueMissMap.get(cKey).indices.push(i);
       }
     }
-    const workers = [];
-    for (let w = 0; w < Math.min(6, stringsArr.length); w++) workers.push(worker());
-    await Promise.all(workers);
+
+    const missItems = Array.from(uniqueMissMap.values());
+    if (!missItems.length || !navigator.onLine) {
+      missItems.forEach(it => it.indices.forEach(idx => { out[idx] = it.clean; }));
+      return out;
+    }
+
+    /* Batch up to 14 unique strings per single HTTP request using numeric (88XX) anchors */
+    const CHUNK = 14;
+    for (let s = 0; s < missItems.length; s += CHUNK) {
+      const chunk = missItems.slice(s, s + CHUNK);
+      const joined = chunk.map((it, k) => `(88${k + 1 < 10 ? "0" + (k + 1) : (k + 1)}) ${it.shielded}`).join("\n");
+      const batchTr = chunk.length === 1
+        ? await fetchRawTranslationString(chunk[0].shielded, targetGtCode, 6500)
+        : await fetchRawTranslationString(joined, targetGtCode, 7500);
+
+      const parsedByIdx = {};
+      if (batchTr && chunk.length === 1) {
+        parsedByIdx[0] = batchTr;
+      } else if (batchTr) {
+        const markerRe = /[\(\[（]\s*([\d\u0966-\u0D6F]{4})\s*[\)\]）]/g;
+        const hits = [];
+        let m;
+        while ((m = markerRe.exec(batchTr)) !== null) {
+          const asc = toAsciiDigits(m[1]);
+          if (asc.startsWith("88")) {
+            const kIdx = Number(asc.slice(2)) - 1;
+            if (kIdx >= 0 && kIdx < chunk.length) {
+              hits.push({ kIdx, start: m.index, after: markerRe.lastIndex });
+            }
+          }
+        }
+        hits.forEach((h, pos) => {
+          const endPos = pos + 1 < hits.length ? hits[pos + 1].start : batchTr.length;
+          const segTxt = batchTr.slice(h.after, endPos).trim();
+          if (segTxt) parsedByIdx[h.kIdx] = segTxt;
+        });
+      }
+
+      const fallbackJobs = [];
+      chunk.forEach((it, k) => {
+        if (parsedByIdx[k]) {
+          const restored = restoreProperNouns(parsedByIdx[k], it.vault, it.clean);
+          if (restored && restored !== it.clean) transCache[it.cKey] = restored;
+          it.indices.forEach(idx => { out[idx] = restored; });
+        } else {
+          fallbackJobs.push(it);
+        }
+      });
+
+      if (fallbackJobs.length) {
+        await Promise.all(fallbackJobs.map(async it => {
+          const singleRes = await translateOneSafe(it.clean, targetGtCode);
+          it.indices.forEach(idx => { out[idx] = singleRes; });
+        }));
+      }
+    }
+
     saveTransCache();
     return out;
   }
@@ -2755,6 +2873,10 @@
       setTextIfChanged(document.getElementById("uqdSavedTitle"), dict.sDeck);
       setTextIfChanged(document.getElementById("uqdQrLbl"), dict.msgs);
       setTextIfChanged(document.getElementById("uqdSunLbl"), dict.contrast);
+      const baseAg = getAgroTokens(meta);
+      setTextIfChanged(document.getElementById("fpdInboxTitle"), baseAg.inboxT);
+      setTextIfChanged(document.getElementById("fpdInboxSub"), baseAg.inboxS);
+      setTextIfChanged(document.querySelector("#fpdOpenLangBtn small"), baseAg.langSub);
 
       const filterMap = { all: dict.feed, videos: dict.reels, peers: dict.peers, inbox: dict.msgs, pinned: dict.saved };
       Object.keys(filterMap).forEach(fid => {
@@ -2889,16 +3011,114 @@
           if (rep) { setTextIfChanged(rl, rep); rl.setAttribute("data-fp-tlang", meta.code); rl.setAttribute("data-fp-tval", rep); }
         });
 
+        const ag = getAgroTokens(meta);
+
+        /* Sticky 40-Crops Pill, Visual 40-Crop Grid Modal Tiles & Category Chip */
+        const gridPillSp = document.querySelector("#cropBar .fp-grid-pill span");
+        if (gridPillSp) {
+          setTextIfChanged(gridPillSp, ag.crops40);
+          gridPillSp.setAttribute("data-fp-tlang", meta.code);
+          gridPillSp.setAttribute("data-fp-tval", ag.crops40);
+        }
+        document.querySelectorAll("#cgGridHost .fp-ctile[data-cid]").forEach(tile => {
+          const cid = tile.getAttribute("data-cid");
+          const stEl = tile.querySelector("strong");
+          const cname = CROP_NAMES_INDIC[cid]?.[meta.code];
+          if (stEl && cname) {
+            setTextIfChanged(stEl, cname);
+            stEl.setAttribute("data-fp-tlang", meta.code);
+            stEl.setAttribute("data-fp-tval", cname);
+            stEl.setAttribute("data-v41-lang", meta.code);
+            stEl.setAttribute("data-v41-val", cname);
+          }
+        });
+
         if (typeof cropCategory !== "undefined") {
           const catSp = document.querySelector("#cropBar .cat-pill span");
           const cLbl = CAT_NAMES_INDIC[cropCategory]?.[meta.code];
           if (catSp && cLbl) { setTextIfChanged(catSp, cLbl + " ▾"); catSp.setAttribute("data-fp-tlang", meta.code); catSp.setAttribute("data-fp-tval", cLbl + " ▾"); }
         }
 
+        document.querySelectorAll("#stageWrap .meta-chip:not(.phi)").forEach(mc => {
+          const origCat = mc.getAttribute("data-fp-orig-cat") || mc.textContent.trim();
+          if (!mc.getAttribute("data-fp-orig-cat")) mc.setAttribute("data-fp-orig-cat", origCat);
+          const cName = CAT_NAMES_INDIC[origCat]?.[meta.code];
+          if (cName) { setTextIfChanged(mc, cName); mc.setAttribute("data-fp-tlang", meta.code); mc.setAttribute("data-fp-tval", cName); }
+        });
+
+        /* Crop Card Voice Pill, Meri Fasal Pill/Banner, Hero KPI Labels, Soil Card & Bag Units */
+        document.querySelectorAll("#stageWrap .fp-voice-pill, #fgListenBtn, #mfListenBtn").forEach(vb => {
+          const on = vb.classList.contains("on");
+          const vLbl = (on ? "⏹ " + dict.stop : "🔊 " + dict.listen);
+          setTextIfChanged(vb, vLbl);
+          vb.setAttribute("data-fp-tlang", meta.code);
+          vb.setAttribute("data-fp-tval", vLbl);
+        });
+        document.querySelectorAll("#stageWrap .fp-mf-pill").forEach(mp => {
+          const raw = mp.getAttribute("data-fp-orig-mf") || mp.textContent.trim();
+          if (!mp.getAttribute("data-fp-orig-mf")) mp.setAttribute("data-fp-orig-mf", raw);
+          const dM = raw.match(/(\d+)/);
+          const mLbl = dM ? `📅 ${ag.day} ${dM[1]}` : `📅 ${ag.mfShort}`;
+          setTextIfChanged(mp, mLbl);
+          mp.setAttribute("data-fp-tlang", meta.code);
+          mp.setAttribute("data-fp-tval", mLbl);
+        });
+        document.querySelectorAll("#stageWrap .fp-mf-cta").forEach(cta => {
+          const unset = cta.closest(".fp-mf-strip")?.classList.contains("unset");
+          const cTxt = unset ? ag.setDate : ag.calBtn;
+          setTextIfChanged(cta, cTxt);
+          cta.setAttribute("data-fp-tlang", meta.code);
+          cta.setAttribute("data-fp-tval", cTxt);
+        });
+        document.querySelectorAll("#stageWrap .bp-kpi small").forEach(sm => {
+          const orig = sm.getAttribute("data-fp-orig") || sm.textContent.trim();
+          if (!sm.getAttribute("data-fp-orig")) sm.setAttribute("data-fp-orig", orig);
+          let rep = "";
+          if (/Seed Rate|कुल बीज/i.test(orig)) rep = ag.seedRate;
+          else if (/Spacing|कतार दूरी/i.test(orig)) rep = ag.spacing;
+          else if (/Yield Ref|सामान्य उपज/i.test(orig)) rep = ag.yieldRef;
+          if (rep) { setTextIfChanged(sm, rep); sm.setAttribute("data-fp-tlang", meta.code); sm.setAttribute("data-fp-tval", rep); }
+        });
+        document.querySelectorAll("#stageWrap .shc-tag").forEach(st => {
+          setTextIfChanged(st, ag.perSoil);
+          st.setAttribute("data-fp-tlang", meta.code);
+          st.setAttribute("data-fp-tval", ag.perSoil);
+        });
+        document.querySelectorAll("#stageWrap .fert-val").forEach(fv => {
+          const orig = fv.getAttribute("data-fp-orig") || fv.textContent.trim();
+          if (!fv.getAttribute("data-fp-orig")) fv.setAttribute("data-fp-orig", orig);
+          const rep = orig.replace(/\bbag\b/gi, ag.bag).replace(/बोरी/g, ag.bag);
+          if (rep !== orig) { setTextIfChanged(fv, rep); fv.setAttribute("data-fp-tlang", meta.code); fv.setAttribute("data-fp-tval", rep); }
+        });
+
+        /* Mandi Ticker Source Stamp, Weather Spray Pill & Desktop Left-Rail Dock */
         const tickerB = document.querySelector("#mandiTickerTxt b");
         if (tickerB && typeof cropId !== "undefined" && CROP_NAMES_INDIC[cropId]?.[meta.code]) {
           const crObj = (typeof CROPS !== "undefined" && CROPS.find(x => x.id === cropId)) || null;
           if (crObj) setTextIfChanged(tickerB, tickerB.textContent.replace(crObj.name.en, CROP_NAMES_INDIC[cropId][meta.code]).replace(crObj.name.hi, CROP_NAMES_INDIC[cropId][meta.code]));
+        }
+        const tickerSm = document.querySelector("#mandiTickerTxt small");
+        if (tickerSm) {
+          const origSm = tickerSm.getAttribute("data-fp-orig-sm") || tickerSm.textContent;
+          if (!tickerSm.getAttribute("data-fp-orig-sm")) tickerSm.setAttribute("data-fp-orig-sm", origSm);
+          setTextIfChanged(tickerSm, origSm.replace(/APMC Ref|मंडी संदर्भ/g, ag.apmcRef).replace(/Agmarknet|लाइव एगमार्कनेट/g, ag.liveAgm));
+        }
+        const wxStrip = document.getElementById("wxStripTxt");
+        if (wxStrip) {
+          const curW = wxStrip.textContent;
+          const repW = curW
+            .replace(/Spray OK|स्प्रे सही/g, ag.sprayOk)
+            .replace(/Eve Spray|शाम स्प्रे/g, ag.sprayEve)
+            .replace(/Hold Spray|स्प्रे रोकें/g, ag.sprayHold);
+          if (repW !== curW) { setTextIfChanged(wxStrip, repW); wxStrip.setAttribute("data-fp-tlang", meta.code); wxStrip.setAttribute("data-fp-tval", repW); }
+        }
+        setTextIfChanged(document.getElementById("fpdInboxTitle"), ag.inboxT);
+        setTextIfChanged(document.getElementById("fpdInboxSub"), ag.inboxS);
+        setTextIfChanged(document.querySelector("#fpdOpenLangBtn small"), ag.langSub);
+        const uqdMfT = document.getElementById("uqdMfTitle");
+        if (uqdMfT) {
+          const mfCnt = (window.fpMeriFasal && window.fpMeriFasal.getAllSummaries) ? window.fpMeriFasal.getAllSummaries().length : 0;
+          setTextIfChanged(uqdMfT, `${ag.mfCal}${mfCnt ? " (" + mfCnt + ")" : ""}`);
         }
 
         /* Crop Guide Section Headings, Dose-Box Headers & Dock Buttons */
@@ -2995,7 +3215,8 @@
       `${scopeSel} .bp-hero-titles h3`, `${scopeSel} .bp-hero-titles p`, `${scopeSel} .bp-kpi small`, `${scopeSel} .bp-kpi b`,
       `${scopeSel} .rules-hero-title`, `${scopeSel} .rules-hero-sub`, `${scopeSel} .wale-lbl`,
       `${scopeSel} .meta-eyebrow`, `${scopeSel} .meta-chip:not(.phi)`, `${scopeSel} h2.headline`,
-      `${scopeSel} .bp-var-hdr small`, `${scopeSel} .fert-hdr span`, `${scopeSel} .fert-name small`, `${scopeSel} .fert-val`,
+      `${scopeSel} .fp-mf-strip.unset .fp-mf-strip-top`, `${scopeSel} .fp-mf-strip-top span`, `${scopeSel} .fp-mf-strip-top small`, `${scopeSel} .fp-mf-strip-sub`, `${scopeSel} .fp-mf-cta`,
+      `${scopeSel} .bp-var-hdr small`, `${scopeSel} .fert-hdr span`, `${scopeSel} .shc-tag`, `${scopeSel} .fert-name small`, `${scopeSel} .fert-val`,
       `${scopeSel} .mbox small`, `${scopeSel} .mbox i`, `${scopeSel} .bp-box small`, `${scopeSel} .bp-box b`
     ], meta, jobs);
 
@@ -3089,7 +3310,7 @@
 
       /* 2. Global Weather Strip, Open Modals & Background Pre-Warm */
       queueLeafElements([
-        "#wxStripTxt", "#fpdWxQuote", "#fpdNewsWire .fpd-wire-item div",
+        "#locDistLabel", "#fpdLocTxt", "#fpdMandiQuote", "#wxStripTxt", "#fpdWxQuote", "#fpdContextSubnav .fpd-sbtn span", "#fpdNewsWire .fpd-wire-item div",
         "#catDropdown.open .cat-dd-item span:first-child",
         "#vsEngageSheet.open .vs-pop-emo small", "#vsEngageSheet.open .vs-qreply-chip", "#vsEngageSheet.open .vs-pop-send-btn span",
         "#vsDmSheet.open .vs-qreply-chip", "#vsDmSheet.open #dmSendBtn",
@@ -3097,7 +3318,7 @@
         "#mandiSheet.open #mandiYardLbl", "#mandiSheet.open #mandiEstSub", "#mandiSheet.open .mr-name span:first-child", "#mandiSheet.open .mr-sub", "#mandiSheet.open .mr-msp-tag",
         "#weatherSheet.open #wxCondSub", "#weatherSheet.open #wxSprayBadge", "#weatherSheet.open #wxSprayReason", "#weatherSheet.open .wx-kpi small", "#weatherSheet.open #lblRainChartTitle", "#weatherSheet.open #wxRainAdvice",
         "#geoSheet.open #geoSheetHeadline", "#geoSheet.open #geoSheetSub", "#geoSheet.open #geoIntelTitle", "#geoSheet.open #geoIntelWatch",
-        "#meriFasalSheet.open .mf-step-title", "#meriFasalSheet.open .mf-step-desc", "#stageWrap .fp-mf-strip-top span", "#stageWrap .fp-mf-strip-sub"
+        "#meriFasalSheet.open .mf-step-title", "#meriFasalSheet.open .mf-step-desc", "#meriFasalSheet.open .mf-step-date", "#fullCropGuideSheet.open .fp-guide-sec h4"
       ], meta, jobs);
 
       if (curVert === "crop" && jobs.length < 22) queueCropScope("#stageWrap .slide:not(.active)", meta, jobs);
@@ -3518,7 +3739,7 @@
         } else {
           const savedCnt = document.getElementById("lblSavedBtn")?.textContent || "0";
           const mfCnt = (window.fpMeriFasal && window.fpMeriFasal.getAllSummaries) ? window.fpMeriFasal.getAllSummaries().length : 0;
-          const mfLbl = meta.base === "hi" ? "मेरी फ़सल कैलेंडर" : "Meri Fasal Calendar";
+          const mfLbl = getAgroTokens(meta).mfCal;
           subHost.innerHTML = `<div class="fpd-sec-lbl">${esc(dict.wHdr)}</div><div class="fpd-sub-list"><button type="button" class="fpd-sbtn" onclick="window.openMeriFasalFor&&window.openMeriFasalFor()">🌱 <span>${esc(mfLbl)}${mfCnt ? " ("+mfCnt+")" : ""}</span></button><button type="button" class="fpd-sbtn" onclick="openSheet('mandiSheet')">📊 <span>${esc(dict.mandi)}</span></button><button type="button" class="fpd-sbtn" onclick="openSheet('weatherSheet')">🌦️ <span>${esc(dict.wx7)}</span></button><button type="button" class="fpd-sbtn" onclick="onSavedToolbarTap()">🔖 <span>${esc(dict.sDeck)} (${esc(savedCnt)})</span></button><button type="button" class="fpd-sbtn" onclick="openUnifiedNotificationHub()">🔔 <span>${esc(dict.alerts)}</span></button><button type="button" class="fpd-sbtn" onclick="toggleSun()">☀️ <span>${esc(dict.contrast)}</span></button></div>`;
         }
       }
@@ -3564,20 +3785,24 @@
           });
         }
         if (stories.length) {
-          wireBox.innerHTML = stories.map((st, sIdx) => {
-            const rawT = typeof st.title === "object" ? (meta.base === "hi" ? (st.title.hi || st.title.en) : (st.title.en || st.title.hi)) : st.title;
-            const cleanT = decodeEntities(String(rawT || "")).trim();
-            return `<div class="fpd-wire-item" data-desk-nwire="${sIdx}"><small>${esc(st.source || "60w Live")}</small><div>${esc(cleanT.slice(0, 96))}${cleanT.length > 96 ? "…" : ""}</div></div>`;
-          }).join("");
-          wireBox.querySelectorAll("[data-desk-nwire]").forEach(item => {
-            item.addEventListener("click", () => {
-              const targetIdx = Number(item.getAttribute("data-desk-nwire") || 0);
-              if (window.fpSwitchVertical) window.fpSwitchVertical("news");
-              setTimeout(() => {
-                document.querySelector(`#newsRail [data-jump="${targetIdx}"]`)?.click();
-              }, 70);
+          const wireSig = meta.code + "|" + stories.map(st => st.id || (typeof st.title === "object" ? st.title.en : st.title) || "").join("|");
+          if (wireBox.getAttribute("data-wire-sig") !== wireSig) {
+            wireBox.setAttribute("data-wire-sig", wireSig);
+            wireBox.innerHTML = stories.map((st, sIdx) => {
+              const rawT = typeof st.title === "object" ? (meta.base === "hi" ? (st.title.hi || st.title.en) : (st.title.en || st.title.hi)) : st.title;
+              const cleanT = decodeEntities(String(rawT || "")).trim();
+              return `<div class="fpd-wire-item" data-desk-nwire="${sIdx}"><small>${esc(st.source || "60w Live")}</small><div>${esc(cleanT.slice(0, 96))}${cleanT.length > 96 ? "…" : ""}</div></div>`;
+            }).join("");
+            wireBox.querySelectorAll("[data-desk-nwire]").forEach(item => {
+              item.addEventListener("click", () => {
+                const targetIdx = Number(item.getAttribute("data-desk-nwire") || 0);
+                if (window.fpSwitchVertical) window.fpSwitchVertical("news");
+                setTimeout(() => {
+                  document.querySelector(`#newsRail [data-jump="${targetIdx}"]`)?.click();
+                }, 70);
+              });
             });
-          });
+          }
         }
       }
     } finally {
@@ -3616,6 +3841,8 @@
     getCode: () => displayLang,
     getMeta: () => getLangMeta(displayLang),
     isRegionalActive: () => displayLang !== "en" && displayLang !== "hi",
+    applyGlossaryNow: () => applyInstantGlossaryPass(getLangMeta(displayLang)),
+    translateBatchTexts: async arr => translatePoolSafe(arr, getLangMeta(displayLang).gt),
     refreshNow: delayMs => scheduleViewportTranslation(typeof delayMs === "number" ? delayMs : 25),
     setLanguage: selectIndianLanguage,
     translateSingleText: async rawText => {
@@ -8575,7 +8802,7 @@
 
     openRoots.forEach(root => {
       if (root.id === "fpLangSheet") return;
-      root.querySelectorAll("h3, strong, small, label, button, span, p, option, .phenom-box > div, .rain-dep-tag, .r-lbl, #wxCondSub, #wxSprayBadge, #wxSprayReason, #wxRainAdvice, #geoSheetHeadline, #geoSheetSub, #geoIntelTitle, #geoIntelWatch").forEach(el => {
+      root.querySelectorAll("h3, h4, strong, small, label, button, span, p, option, .mf-step-title, .mf-step-desc, .mf-hero-box div, .fp-guide-sec div, .fp-pest-item div, .phenom-box > div, .rain-dep-tag, .r-lbl, #wxCondSub, #wxSprayBadge, #wxSprayReason, #wxRainAdvice, #geoSheetHeadline, #geoSheetSub, #geoIntelTitle, #geoIntelWatch").forEach(el => {
         if (el.closest(".mol-title, .mr-price, .vs-handle-tag, .fp-ph-rhandle, .fp-ph-rpsub, code")) return;
         if (el.children.length > 0) return;
         const txt = (el.textContent || "").trim();
@@ -8596,24 +8823,36 @@
       });
     });
 
-    const sliceNodes = nodesToTr.slice(0, 34);
-    await Promise.allSettled(sliceNodes.map(async item => {
-      const r = await window.fpIndicLang.translateSingleText(item.orig);
-      if (r && r.text && item.el.isConnected && window.fpIndicLang.getCode() === meta.code) {
-        item.el.textContent = r.text;
-        item.el.setAttribute("data-v41-lang", meta.code);
-        item.el.setAttribute("data-v41-val", r.text);
+    if (typeof window.fpIndicLang.applyGlossaryNow === "function") window.fpIndicLang.applyGlossaryNow();
+    const sliceNodes = nodesToTr.slice(0, 75);
+    if (sliceNodes.length && typeof window.fpIndicLang.translateBatchTexts === "function") {
+      const trArr = await window.fpIndicLang.translateBatchTexts(sliceNodes.map(x => x.orig));
+      if (window.fpIndicLang.getCode() === meta.code) {
+        sliceNodes.forEach((item, idx) => {
+          const tVal = trArr[idx];
+          if (tVal && item.el.isConnected) {
+            item.el.textContent = tVal;
+            item.el.setAttribute("data-v41-lang", meta.code);
+            item.el.setAttribute("data-v41-val", tVal);
+          }
+        });
       }
-    }));
+    }
 
-    await Promise.allSettled(attrsToTr.slice(0, 10).map(async item => {
-      const r = await window.fpIndicLang.translateSingleText(item.orig);
-      if (r && r.text && item.inp.isConnected && window.fpIndicLang.getCode() === meta.code) {
-        item.inp.setAttribute("placeholder", r.text);
-        item.inp.setAttribute("data-v41-phlang", meta.code);
-        item.inp.setAttribute("data-v41-phval", r.text);
+    const sliceAttrs = attrsToTr.slice(0, 14);
+    if (sliceAttrs.length && typeof window.fpIndicLang.translateBatchTexts === "function") {
+      const phArr = await window.fpIndicLang.translateBatchTexts(sliceAttrs.map(x => x.orig));
+      if (window.fpIndicLang.getCode() === meta.code) {
+        sliceAttrs.forEach((item, idx) => {
+          const pVal = phArr[idx];
+          if (pVal && item.inp.isConnected) {
+            item.inp.setAttribute("placeholder", pVal);
+            item.inp.setAttribute("data-v41-phlang", meta.code);
+            item.inp.setAttribute("data-v41-phval", pVal);
+          }
+        });
       }
-    }));
+    }
   }
 
   function scheduleOpenModalTranslation(delayMs) {
@@ -8639,6 +8878,9 @@
       if (document.getElementById("weatherSheet")?.classList.contains("open") && typeof renderWeatherSheet === "function") renderWeatherSheet();
       if (document.getElementById("geoSheet")?.classList.contains("open") && typeof refreshGeoSheetUI === "function") refreshGeoSheetUI();
       if (document.getElementById("mandiSheet")?.classList.contains("open") && typeof renderMandiSheet === "function") renderMandiSheet();
+      if (document.getElementById("meriFasalSheet")?.classList.contains("open") && typeof renderMeriFasalSheet === "function") renderMeriFasalSheet();
+      if (document.getElementById("fullCropGuideSheet")?.classList.contains("open") && typeof renderFullCropGuideSheet === "function") renderFullCropGuideSheet();
+      if (document.getElementById("cropGridSheet")?.classList.contains("open") && typeof renderVisualCropGrid === "function") renderVisualCropGrid();
       scheduleOpenModalTranslation(45);
       return res;
     };
@@ -15288,9 +15530,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v64.3",
+    version: "v64.4",
     getReport: () => ({
-      version: "v64.3",
+      version: "v64.4",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15341,7 +15583,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v64.3",
+      version: "v64.4",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -17008,14 +17250,20 @@ end $$;`;
       });
     });
 
-    await Promise.allSettled(nodes.slice(0, 26).map(async item => {
-      const tr = await window.fpIndicLang.translateSingleText(item.orig);
-      if (tr && tr.text && item.el.isConnected && getLangState().code === st.code) {
-        item.el.textContent = tr.text;
-        item.el.setAttribute("data-v53-tlang", st.code);
-        item.el.setAttribute("data-v53-tval", tr.text);
+    const popSlice = nodes.slice(0, 42);
+    if (popSlice.length && typeof window.fpIndicLang.translateBatchTexts === "function") {
+      const trArr = await window.fpIndicLang.translateBatchTexts(popSlice.map(x => x.orig));
+      if (getLangState().code === st.code) {
+        popSlice.forEach((item, idx) => {
+          const tVal = trArr[idx];
+          if (tVal && item.el.isConnected) {
+            item.el.textContent = tVal;
+            item.el.setAttribute("data-v53-tlang", st.code);
+            item.el.setAttribute("data-v53-tval", tVal);
+          }
+        });
       }
-    }));
+    }
   }
 
   /* ---------------- 4. Master Activity Sync Orchestrator ---------------- */
@@ -17075,7 +17323,7 @@ end $$;`;
           el.removeAttribute("data-v53-tval");
         });
         const res = origSetLang.apply(this, arguments);
-        document.getElementById("fpdNewsWire")?.replaceChildren();
+        const nwBox = document.getElementById("fpdNewsWire"); if (nwBox) { nwBox.removeAttribute("data-wire-sig"); nwBox.replaceChildren(); }
         scheduleSyncV53(30);
         setTimeout(runPlatformActivitySyncV53, 220);
         return res;
@@ -20625,7 +20873,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v64.3 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
+   FASAL PANNA v64.4 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
    BANNER, PROFILE UNBLOCK TOGGLE & ACCIDENTAL-HIDE CONFIRMATION GUARD
    ======================================================================= */
 (function initFasalPannaV641HiddenDataRecoveryAndBlockGuard() {

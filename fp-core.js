@@ -1017,6 +1017,19 @@ function openShareFor(bmKey){
   openSheet("shareSheet");
 }
 
+function getActiveIndicVoiceLocale(){
+  const code = (window.fpIndicLang && typeof window.fpIndicLang.getCode === "function")
+    ? window.fpIndicLang.getCode()
+    : lang;
+  const MAP = {
+    en:"en-IN", hi:"hi-IN", bn:"bn-IN", mr:"mr-IN", gu:"gu-IN", pa:"pa-IN",
+    te:"te-IN", ta:"ta-IN", kn:"kn-IN", ml:"ml-IN", or:"or-IN", as:"as-IN",
+    ur:"ur-IN", ne:"ne-NP", mai:"hi-IN", gom:"mr-IN", sa:"hi-IN", doi:"hi-IN",
+    sd:"sd-IN", ks:"ur-IN", "mni-Mtei":"bn-IN", brx:"hi-IN", sat:"hi-IN"
+  };
+  return MAP[code] || (lang === "hi" ? "hi-IN" : "en-IN");
+}
+
 let _activeSpeechKey = "";
 function stopCropVoice(){
   _activeSpeechKey = "";
@@ -1025,16 +1038,25 @@ function stopCropVoice(){
     b.classList.remove("on");
     b.textContent = lang === "hi" ? "🔊 सुनें" : "🔊 Listen";
   });
+  if(window.fpIndicLang && typeof window.fpIndicLang.applyGlossaryNow === "function"){
+    window.fpIndicLang.applyGlossaryNow();
+  }
 }
 function speakCropVoice(key, txt, btn){
   if(!("speechSynthesis" in window)){ showToast(lang==="hi"?"वॉइस सपोर्ट उपलब्ध नहीं है":"Voice unavailable on this browser"); return; }
   if(_activeSpeechKey === key){ stopCropVoice(); return; }
   stopCropVoice();
   const u = new SpeechSynthesisUtterance(txt);
-  u.lang = lang === "hi" ? "hi-IN" : "en-IN";
-  u.rate = lang === "hi" ? 0.96 : 1.0;
+  u.lang = getActiveIndicVoiceLocale();
+  u.rate = u.lang === "en-IN" ? 1.0 : 0.96;
   _activeSpeechKey = key;
-  if(btn){ btn.classList.add("on"); btn.textContent = lang === "hi" ? "⏹ रोकें" : "⏹ Stop"; }
+  if(btn){
+    btn.classList.add("on");
+    btn.textContent = lang === "hi" ? "⏹ रोकें" : "⏹ Stop";
+    if(window.fpIndicLang && typeof window.fpIndicLang.applyGlossaryNow === "function"){
+      window.fpIndicLang.applyGlossaryNow();
+    }
+  }
   u.onend = stopCropVoice; u.onerror = stopCropVoice;
   window.speechSynthesis.speak(u);
 }
@@ -1082,7 +1104,10 @@ function renderFullCropGuideSheet(){
   if(lBtn){
     lBtn.textContent = hi ? "🔊 सुनें" : "🔊 Listen";
     lBtn.classList.remove("on");
-    lBtn.onclick = () => speakCropVoice("fg_" + c.id, `${c.name[lang]}. ${tip}. ${(c.cards||[]).map(s=>s.t[lang]).join(", ")}`, lBtn);
+    lBtn.onclick = () => {
+      const regTxt = (window.fpIndicLang?.isRegionalActive?.()) ? Array.from(document.querySelectorAll("#fgSheetTitle, #fgSheetBody h4, #fgSheetBody .fp-guide-sec div, #fgSheetBody .fp-pest-item strong")).slice(0, 10).map(x => x.textContent).join(". ") : "";
+      speakCropVoice("fg_" + c.id, regTxt || `${c.name[lang]}. ${tip}. ${(c.cards||[]).map(s=>s.t[lang]).join(", ")}`, lBtn);
+    };
   }
   const waBtn = document.getElementById("fgWaBtn");
   if(waBtn){
@@ -1155,7 +1180,7 @@ function renderVisualCropGrid(){
     host.innerHTML = list.map(cr => {
       const q = getDistrictMandiQuote(dist.en, cr.id);
       const nm = String(cr.name[lang] || "").replace(/\s*\([^\x29]*\)/g, "").trim();
-      return `<button type="button" class="fp-ctile ${cr.id===cropId?'on':''}" onclick="closeSheets();selectCrop('${cr.id}')"><span class="ci">${cr.icon}</span><strong>${nm}</strong><small>${formatInr(q.modal)}/Q</small></button>`;
+      return `<button type="button" class="fp-ctile ${cr.id===cropId?'on':''}" data-cid="${cr.id}" onclick="closeSheets();selectCrop('${cr.id}')"><span class="ci">${cr.icon}</span><strong>${nm}</strong><small>${formatInr(q.modal)}/Q</small></button>`;
     }).join("") || `<div style="grid-column:1/-1;padding:18px;text-align:center;color:var(--mut);font-size:.82rem">${hi?"कोई फ़सल नहीं मिली":"No matching crop found"}</div>`;
   }
 }
@@ -1617,7 +1642,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-23-v64.3";
+const ASSET_VERSION = "2026-12-24-v64.4";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -3646,7 +3671,7 @@ function resolveCropSafeZoneTip(c, zoneObj, distObj){
 }
 
 /* =======================================================================
-   FASAL PANNA v64.3 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
+   FASAL PANNA v64.4 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
    - Tracks multi-crop sowing dates in localStorage (0 MB cloud media cost)
    - Generates exact calendar-dated Irrigation, Fertiliser (kg/bags) & Pest alerts
    ======================================================================= */
@@ -4126,7 +4151,10 @@ function renderMeriFasalSheet(){
     const voiceSummary = hi
       ? `${c.name.hi} मेरी फ़सल कैलेंडर। ${ageHeadline}। बुवाई ${sowDtStr}, अनुमानित कटाई ${harvDtStr}। ${topTask ? "प्रमुख कार्य: " + topTask.titleHi + "। " + topTask.descHi : ""}`
       : `${c.name.en} Meri Fasal Calendar. ${ageHeadline}. Sown ${sowDtStr}, estimated harvest ${harvDtStr}. ${topTask ? "Priority action: " + topTask.titleEn + ". " + topTask.descEn : ""}`;
-    lBtn.onclick = () => speakCropVoice("mf_" + c.id, voiceSummary, lBtn);
+    lBtn.onclick = () => {
+      const regTxt = (window.fpIndicLang?.isRegionalActive?.()) ? [document.getElementById("mfHeroHost")?.textContent || "", ...Array.from(document.querySelectorAll("#mfTimelineHost .mf-step.due, #mfTimelineHost .mf-step.next")).slice(0, 3).map(x => x.textContent)].join(". ") : "";
+      speakCropVoice("mf_" + c.id, regTxt || voiceSummary, lBtn);
+    };
   }
 }
 
@@ -6488,10 +6516,12 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const st = stories.find(x => x.id === id);
     if (!st) return;
 
-    const t = isHi ? (st.title?.hi || st.title?.en) : (st.title?.en || st.title?.hi);
-    const s = capTo60Words(isHi ? (st.summary?.hi || st.summary?.en) : (st.summary?.en || st.summary?.hi), t);
+    const slideNode = document.querySelector(`#newsSlidesHost .slide[data-sid="${safeAttrSelectorVal(id)}"]`);
+    const isReg = Boolean(window.fpIndicLang && window.fpIndicLang.isRegionalActive && window.fpIndicLang.isRegionalActive());
+    const t = (isReg && slideNode?.querySelector(".nheadline")?.textContent) || (isHi ? (st.title?.hi || st.title?.en) : (st.title?.en || st.title?.hi));
+    const s = (isReg && slideNode?.querySelector(".nsummary")?.textContent) || capTo60Words(isHi ? (st.summary?.hi || st.summary?.en) : (st.summary?.en || st.summary?.hi), t);
     const utter = new SpeechSynthesisUtterance(`${t}. ${s}`);
-    utter.lang = isHi ? "hi-IN" : "en-IN";
+    utter.lang = (typeof getActiveIndicVoiceLocale === "function") ? getActiveIndicVoiceLocale() : (isHi ? "hi-IN" : "en-IN");
     utter.rate = isHi ? 0.98 : 1.02;
     speakingId = id;
 

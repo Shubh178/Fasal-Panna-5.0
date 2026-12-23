@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v64.3";
-const DATA_CACHE  = "fasal-panna-data-v64.3";
+const SHELL_CACHE = "fasal-panna-shell-v64.4";
+const DATA_CACHE  = "fasal-panna-data-v64.4";
 
 const CORE_SHELL = [
   "./",
@@ -12,12 +12,12 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=64.3",
-  "./fp-icons.js?v=64.3",
-  "./fp-core.js?v=64.3",
-  "./fp-reels.js?v=64.3",
-  "./fp-community.js?v=64.3",
-  "./fp-connect.js?v=64.3"
+  "./fp-bundle.css?v=64.4",
+  "./fp-icons.js?v=64.4",
+  "./fp-core.js?v=64.4",
+  "./fp-reels.js?v=64.4",
+  "./fp-community.js?v=64.4",
+  "./fp-connect.js?v=64.4"
 ];
 
 self.addEventListener("install", event => {
@@ -58,6 +58,7 @@ self.addEventListener("fetch", event => {
     url.hostname.includes("script.google.com") ||
     url.hostname.includes("script.googleusercontent.com") ||
     url.hostname.includes("translate.googleapis.com") ||
+    url.hostname.includes("clients5.google.com") ||
     url.hostname.includes("mymemory.translated.net") ||
     url.hostname.includes("apple.com") ||
     url.hostname.includes("mzstatic.com") ||
@@ -132,7 +133,7 @@ self.addEventListener("fetch", event => {
 });
 
 /* =====================================================================
-   FASAL PANNA v64.3 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
+   FASAL PANNA v64.4 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
    1-TAP DEEP-LINK ROUTER (Android Chrome, Installed PWA, TWA & iOS 16.4+)
    ===================================================================== */
 function fpSetSwBadge(cnt) {

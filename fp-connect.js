@@ -482,11 +482,17 @@
     });
   }
 
-  function syncCrossPlatformShareButtons() {
+  function applyShareButtonsFromActivePayload() {
     if (!window.activeSharePayload) return;
     const u = String(activeSharePayload.url || CANONICAL_BASE).trim();
-    const cleanTxt = String(activeSharePayload.text || "").replace(u, "").trim();
-    const fullMsg = `${cleanTxt}\n\n🌐 Fasal Panna: ${u}`;
+    const cleanTxt = String(activeSharePayload.text || "")
+      .replace(u, "")
+      .replace(/\n+\s*(?:🔗|🌐|📲)[\s\S]*$/, "")
+      .trim();
+    const cta = (window.fpIndicLang && typeof window.fpIndicLang.getShareCta === "function")
+      ? window.fpIndicLang.getShareCta()
+      : "📲 *Open HD Photo & Live Dose on Fasal Panna:*";
+    const fullMsg = `${cleanTxt}\n\n${cta}\n${u}`;
 
     const prev = document.getElementById("sharePreviewBox");
     if (prev) prev.textContent = fullMsg;
@@ -502,6 +508,21 @@
 
     const x = document.getElementById("xDirectLink");
     if (x) x.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(cleanTxt.slice(0, 200))}&url=${encodeURIComponent(u)}`;
+  }
+
+  function syncCrossPlatformShareButtons() {
+    if (!window.activeSharePayload) return;
+    if (window.fpIndicLang && typeof window.fpIndicLang.isRegionalActive === "function" && window.fpIndicLang.isRegionalActive()) {
+      if (typeof window.fpIndicLang.localizeMultilineSync === "function") {
+        activeSharePayload.text = window.fpIndicLang.localizeMultilineSync(activeSharePayload.text);
+      }
+      applyShareButtonsFromActivePayload();
+      if (typeof window.fpIndicLang.localizeActiveSharePayloadAsync === "function") {
+        window.fpIndicLang.localizeActiveSharePayloadAsync().then(applyShareButtonsFromActivePayload).catch(() => {});
+      }
+      return;
+    }
+    applyShareButtonsFromActivePayload();
   }
 
   if (typeof window.refreshShareSheetUI === "function" && !window.refreshShareSheetUI._v19) {
@@ -2224,7 +2245,7 @@
    ======================================================================= */
 (function initFasalPannaPanIndiaAndDesktopV33() {
   const DISPLAY_LANG_KEY = "fp_display_lang_v30";
-  const TRANS_CACHE_KEY  = "fp_indic_cache_v649";
+  const TRANS_CACHE_KEY  = "fp_indic_cache_v650";
 
   /* 0ms All-Zone Agronomic UI Tokens for Crop Cards, Meri Fasal Calendar, Tickers & Rails */
   const AGRO_UI_INDIC = {
@@ -2253,8 +2274,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v64_9")) {
-          sessionStorage.setItem("fp_sw_reloaded_v64_9", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_0")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_0", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -2595,7 +2616,11 @@
   }
 
   function loadLanguageState() {
-    try { transCache = JSON.parse(localStorage.getItem(TRANS_CACHE_KEY) || "{}") || {}; } catch (e) { transCache = {}; }
+    try {
+      const rawCur = localStorage.getItem(TRANS_CACHE_KEY);
+      const rawPrev = !rawCur ? localStorage.getItem("fp_indic_cache_v" + "649") : "";
+      transCache = JSON.parse(rawCur || rawPrev || "{}") || {};
+    } catch (e) { transCache = {}; }
     try {
       const saved = localStorage.getItem(DISPLAY_LANG_KEY);
       const p12 = JSON.parse(localStorage.getItem("fp_prefs_v12") || "{}");
@@ -3859,11 +3884,184 @@
     return false;
   }
 
+  const SHARE_CTA_INDIC = {
+    en: "📲 *Open HD Photo & Live Dose on Fasal Panna:*",
+    hi: "📲 *असली HD फ़ोटो व पूरी खुराक फ़सल पन्ना पर खोलें:*",
+    mr: "📲 *मूळ HD फोटो आणि अचूक मात्रा फसल पन्ना वर उघडा:*",
+    gu: "📲 *અસલી HD ફોટો અને સચોટ માત્રા ફસલ પન્ના પર ખોલો:*",
+    pa: "📲 *ਅਸਲੀ HD ਫ਼ੋਟੋ ਅਤੇ ਪੂਰੀ ਖੁਰਾਕ ਫ਼ਸਲ ਪੰਨਾ 'ਤੇ ਖੋਲ੍ਹੋ:*",
+    bn: "📲 *আসল HD ছবি ও সঠিক মাত্রা ফসল পান্নায় খুলুন:*",
+    te: "📲 *అసలైన HD ఫోటో & పూర్తి మోతాదు ఫసల్ పన్నాలో తెరవండి:*",
+    ta: "📲 *அசல் HD புகைப்படம் & முழு அளவை ஃபசல் பன்னாவில் திறக்கவும்:*",
+    kn: "📲 *ಅಸಲಿ HD ಫೋಟೋ ಮತ್ತು ನಿಖರ ಪ್ರಮಾಣ ಫಸಲ್ ಪನ್ನಾದಲ್ಲಿ ತೆರೆಯಿರಿ:*",
+    ml: "📲 *യഥാർത്ഥ HD ഫോട്ടോയും അളവും ഫസൽ പന്നയിൽ തുറക്കുക:*",
+    or: "📲 *ଅସଲ HD ଫଟୋ ଓ ସଠିକ ମାତ୍ରା ଫସଲ ପନ୍ନାରୁ ଖୋଲନ୍ତୁ:*",
+    as: "📲 *প্ৰকৃত HD ফটো আৰু সঠিক মাত্ৰা ফচল পান্নাত খোলক:*",
+    ur: "📲 *اصلی HD تصویر اور مکمل خوراک فصل پنہ پر کھولیں:*"
+  };
+
+  function getLocalizedShareCta() {
+    const meta = getLangMeta(displayLang);
+    return SHARE_CTA_INDIC[meta.code] || (meta.base === "hi" ? SHARE_CTA_INDIC.hi : SHARE_CTA_INDIC.en);
+  }
+
+  function parseShareLineAffixes(line) {
+    const raw = String(line || "");
+    const trimmed = raw.trim();
+    if (!trimmed || /^https?:\/\/\S+$/i.test(trimmed)) return null;
+    const m = raw.match(/^(\s*(?:(?:\d+[.\x29]|[1-9]️⃣|[•▪▸\-–]|[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+)\s*)*)(\*?)([\s\S]*?)(\*?)(\s*)$/u);
+    if (!m) return { pre: "", b1: "", core: trimmed, b2: "", post: "" };
+    const b1 = (m[2] && m[4]) ? "*" : "";
+    const core = (m[2] && !m[4]) ? ("*" + m[3]) : ((!m[2] && m[4]) ? (m[3] + "*") : m[3]);
+    return { pre: m[1] || "", b1: b1, core: core.trim(), b2: b1, post: m[5] || "" };
+  }
+
+  function lookupCachedTranslationSync(str, gtCode) {
+    const clean = decodeEntities(str).trim();
+    if (!clean || clean.length < 2 || /^[\d\s/•%+–\-.,:₹°()×↑↓→›*]+$/.test(clean)) return clean;
+    const cKey = gtCode + "::" + clean.slice(0, 180) + "::" + clean.length;
+    return transCache[cKey] || "";
+  }
+
+  function localizeMultilineShareSync(rawBlock) {
+    if (displayLang === "en" || displayLang === "hi") return String(rawBlock || "");
+    const meta = getLangMeta(displayLang);
+    const lines = String(rawBlock || "").split("\n");
+    return lines.map(ln => {
+      const p = parseShareLineAffixes(ln);
+      if (!p || !p.core) return ln;
+      const colonIdx = p.core.indexOf(": ");
+      if (colonIdx > 1 && colonIdx < 42 && !p.core.slice(0, colonIdx).includes("//")) {
+        const lblPart = p.core.slice(0, colonIdx);
+        const lblRaw = lblPart.replace(/\*/g, "").trim();
+        const valPart = p.core.slice(colonIdx + 2).trim();
+        const valHasBold = /^\*[^*]+\*$/.test(valPart);
+        const valRaw = valHasBold ? valPart.slice(1, -1).trim() : valPart;
+        const lblBold = lblPart.includes("*");
+        const trLbl = lookupCachedTranslationSync(lblRaw, meta.gt) || lblRaw;
+        const trVal = lookupCachedTranslationSync(valRaw, meta.gt) || valRaw;
+        const fmtLbl = lblBold ? `*${trLbl}:*` : `${trLbl}:`;
+        const fmtVal = valHasBold ? `*${trVal}*` : trVal;
+        return `${p.pre}${p.b1}${fmtLbl} ${fmtVal}${p.b2}${p.post}`;
+      }
+      const trWhole = lookupCachedTranslationSync(p.core.replace(/\*/g, ""), meta.gt);
+      return trWhole ? `${p.pre}${p.b1}${trWhole}${p.b2}${p.post}` : ln;
+    }).join("\n");
+  }
+
+  async function localizeMultilineShareAsync(rawBlock) {
+    if (displayLang === "en" || displayLang === "hi" || !navigator.onLine) {
+      return localizeMultilineShareSync(rawBlock);
+    }
+    const meta = getLangMeta(displayLang);
+    const lines = String(rawBlock || "").split("\n");
+    const jobs = [];
+    const parsedLines = lines.map(ln => {
+      const p = parseShareLineAffixes(ln);
+      if (!p || !p.core) return { raw: ln, kind: "raw" };
+      const colonIdx = p.core.indexOf(": ");
+      if (colonIdx > 1 && colonIdx < 42 && !p.core.slice(0, colonIdx).includes("//")) {
+        const lblPart = p.core.slice(0, colonIdx);
+        const lblClean = lblPart.replace(/\*/g, "").trim();
+        const valPart = p.core.slice(colonIdx + 2).trim();
+        const valHasBold = /^\*[^*]+\*$/.test(valPart);
+        const valClean = valHasBold ? valPart.slice(1, -1).trim() : valPart;
+        const iLbl = jobs.push(lblClean) - 1;
+        const skipVal = /^[A-Za-z0-9\s%+:./()•,\-]+$/.test(valClean) && (/\d+%|\bEC\b|\bWG\b|\bWP\b|\bSC\b|\bSL\b|\bEDTA\b|•/.test(valClean));
+        const iVal = skipVal ? -1 : (jobs.push(valClean) - 1);
+        return { kind: "kv", p: p, lblBold: lblPart.includes("*"), valHasBold: valHasBold, valClean: valClean, iLbl: iLbl, iVal: iVal };
+      }
+      const iWhole = jobs.push(p.core.replace(/\*/g, "")) - 1;
+      return { kind: "whole", p: p, iWhole: iWhole };
+    });
+
+    const trPool = await translatePoolSafe(jobs, meta.gt);
+    return parsedLines.map(item => {
+      if (item.kind === "raw") return item.raw;
+      if (item.kind === "kv") {
+        const lOut = trPool[item.iLbl] || jobs[item.iLbl];
+        const vRaw = item.iVal >= 0 ? (trPool[item.iVal] || jobs[item.iVal]) : item.valClean;
+        const vOut = item.valHasBold ? `*${vRaw}*` : vRaw;
+        const lFmt = item.lblBold ? `*${lOut}:*` : `${lOut}:`;
+        return `${item.p.pre}${item.p.b1}${lFmt} ${vOut}${item.p.b2}${item.p.post}`;
+      }
+      const wOut = trPool[item.iWhole] || jobs[item.iWhole];
+      return `${item.p.pre}${item.p.b1}${wOut}${item.p.b2}${item.p.post}`;
+    }).join("\n");
+  }
+
+  let _shareLocSeq = 0;
+  async function localizeActiveSharePayloadAsync() {
+    if (!window.activeSharePayload) return;
+    const p = window.activeSharePayload;
+    const code = displayLang;
+    if (!p._origTextByBase) p._origTextByBase = {};
+    const baseKey = getLangMeta(code).base === "hi" ? "hi" : "en";
+    if (!p._origTextByBase[baseKey]) p._origTextByBase[baseKey] = p.text;
+    if (p.slip && !p._origSlip) p._origSlip = Object.assign({}, p.slip);
+
+    if (p.url && p.url.includes("#")) {
+      p.url = p.url.replace(/([#&])lang=[^&]*/g, "").replace(/#&/, "#") + `&lang=${encodeURIComponent(code)}`;
+    }
+
+    if (code === "en" || code === "hi") {
+      if (p._origTextByBase[code]) p.text = p._origTextByBase[code];
+      if (p._origSlip && p.slip) Object.assign(p.slip, p._origSlip);
+      return;
+    }
+    if (p._localizedForLang === code) return;
+
+    const mySeq = ++_shareLocSeq;
+    const srcText = p._origTextByBase[baseKey] || p.text;
+    p.text = localizeMultilineShareSync(srcText);
+    const fullTr = await localizeMultilineShareAsync(srcText);
+    if (mySeq !== _shareLocSeq || displayLang !== code) return;
+    p.text = fullTr;
+    p._localizedForLang = code;
+
+    if (p.slip && p._origSlip) {
+      const os = p._origSlip;
+      const slipArr = await translatePoolSafe([
+        os.badge || "", os.headline || "", os.line1 || "", os.line2 || "",
+        os.m1Lbl || "", os.m2Lbl || "", os.m3Lbl || ""
+      ], getLangMeta(code).gt);
+      if (displayLang === code) {
+        p.slip.badge = slipArr[0] || os.badge;
+        p.slip.headline = slipArr[1] || os.headline;
+        p.slip.line1 = slipArr[2] || os.line1;
+        p.slip.line2 = slipArr[3] || os.line2;
+        p.slip.m1Lbl = slipArr[4] || os.m1Lbl;
+        p.slip.m2Lbl = slipArr[5] || os.m2Lbl;
+        p.slip.m3Lbl = slipArr[6] || os.m3Lbl;
+      }
+    }
+  }
+
+  window.fpOpenLocalizedWhatsApp = function(rawMsg) {
+    if (displayLang === "en" || displayLang === "hi" || !navigator.onLine) {
+      window.open(`https://wa.me/?text=${encodeURIComponent(rawMsg)}`, "_blank", "noopener");
+      return;
+    }
+    const popup = window.open("about:blank", "_blank");
+    localizeMultilineShareAsync(rawMsg).then(trMsg => {
+      const target = `https://wa.me/?text=${encodeURIComponent(trMsg || rawMsg)}`;
+      if (popup && !popup.closed) popup.location.replace(target);
+      else window.location.href = target;
+    }).catch(() => {
+      const target = `https://wa.me/?text=${encodeURIComponent(rawMsg)}`;
+      if (popup && !popup.closed) popup.location.replace(target);
+    });
+  };
+
   window.fpIndicLang = {
     openPicker: openLanguageStudioSheet,
     getCode: () => displayLang,
     getMeta: () => getLangMeta(displayLang),
     isRegionalActive: () => displayLang !== "en" && displayLang !== "hi",
+    getShareCta: getLocalizedShareCta,
+    localizeMultilineSync: localizeMultilineShareSync,
+    localizeMultilineAsync: localizeMultilineShareAsync,
+    localizeActiveSharePayloadAsync: localizeActiveSharePayloadAsync,
     applyGlossaryNow: () => applyInstantGlossaryPass(getLangMeta(displayLang)),
     translateBatchTexts: async arr => translatePoolSafe(arr, getLangMeta(displayLang).gt),
     refreshNow: delayMs => scheduleViewportTranslation(typeof delayMs === "number" ? delayMs : 25),
@@ -4960,7 +5158,8 @@
     const isReel = Boolean(window.fpCommunityReels && window.fpCommunityReels.isReelPost && window.fpCommunityReels.isReelPost(p));
     const authorH = window.fpVadSambad.normalizeHandle(p.username, p.authorName, p.uid);
     const plainTxt = getPostTextPlain(p);
-    const directUrl = `https://fasalpanna.in/#tab=community&post=${encodeURIComponent(p.id)}`;
+    const curL = (window.fpIndicLang && window.fpIndicLang.getCode) ? window.fpIndicLang.getCode() : (hi ? "hi" : "en");
+    const directUrl = `https://fasalpanna.in/#tab=community&post=${encodeURIComponent(p.id)}&lang=${encodeURIComponent(curL)}`;
 
     document.getElementById("vsIshTitle").textContent = isReel
       ? (hi ? "🎬 रील को इन-ऐप साथियों को भेजें" : "🎬 Send Reel to Fasal Panna Peers")
@@ -4997,12 +5196,15 @@
       } catch (e) {}
     };
     document.getElementById("vsIshWhatsAppBtn").onclick = () => {
-      const msg = `*${p.authorName}* (@${authorH})\n${plainTxt}\n\n🌐 ${directUrl}`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+      const cta = (window.fpIndicLang && window.fpIndicLang.getShareCta) ? window.fpIndicLang.getShareCta() : "📲 *Open on Fasal Panna:*";
+      const msg = `🌾 *${p.authorName}* (@${authorH})\n\n${plainTxt}\n\n${cta}\n${directUrl}`;
+      if (window.fpOpenLocalizedWhatsApp) window.fpOpenLocalizedWhatsApp(msg);
+      else window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
     };
     document.getElementById("vsIshNativeBtn").onclick = () => {
       if (navigator.share) {
-        navigator.share({ title: `${p.authorName} (@${authorH}) — Fasal Panna`, text: plainTxt, url: directUrl }).catch(() => {});
+        const ctaPlain = ((window.fpIndicLang && window.fpIndicLang.getShareCta) ? window.fpIndicLang.getShareCta() : "📲 Open on Fasal Panna:").replace(/\*/g, "");
+        navigator.share({ title: `${p.authorName} (@${authorH}) — Fasal Panna`, text: `${plainTxt}\n\n${ctaPlain}\n`, url: directUrl }).catch(() => {});
       } else {
         document.getElementById("vsIshCopyLinkBtn").click();
       }
@@ -7806,7 +8008,8 @@
         const songTitle = String(p.musicTrack.title).trim();
         const authorH = window.fpVadSambad.normalizeHandle(p.username, p.authorName, p.uid);
         const plainTxt = (p.text && typeof p.text === "object") ? (isHi() ? (p.text.hi || p.text.en) : (p.text.en || p.text.hi)) : String(p.text || "");
-        const directUrl = `https://fasalpanna.in/#tab=community&post=${encodeURIComponent(p.id)}`;
+        const curL2 = (window.fpIndicLang && window.fpIndicLang.getCode) ? window.fpIndicLang.getCode() : (isHi() ? "hi" : "en");
+        const directUrl = `https://fasalpanna.in/#tab=community&post=${encodeURIComponent(p.id)}&lang=${encodeURIComponent(curL2)}`;
 
         const prevBox = document.getElementById("vsIshPreviewBox");
         if (prevBox && !prevBox.querySelector(".dm-rc-song-pill")) {
@@ -7828,8 +8031,10 @@
         const waBtn = document.getElementById("vsIshWhatsAppBtn");
         if (waBtn) {
           waBtn.onclick = () => {
-            const msg = `🎵 *${songTitle}*\n@${authorH}: ${plainTxt.slice(0, 140)}\n\n🌐 ${directUrl}`;
-            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+            const cta = (window.fpIndicLang && window.fpIndicLang.getShareCta) ? window.fpIndicLang.getShareCta() : "📲 *Open on Fasal Panna:*";
+            const msg = `🎵 *${songTitle}*\n@${authorH}: ${plainTxt.slice(0, 140)}\n\n${cta}\n${directUrl}`;
+            if (window.fpOpenLocalizedWhatsApp) window.fpOpenLocalizedWhatsApp(msg);
+            else window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
           };
         }
       };
@@ -8826,7 +9031,7 @@
     openRoots.forEach(root => {
       if (root.id === "fpLangSheet") return;
       root.querySelectorAll("h3, h4, b, strong, small, label, button, span, p, option, .st-ftest-line, .dc-pcard-cap, .dc-seg-btn, .dc-rx-chip div, .dc-rx-chip span, .hero-marker-tag, .fp-rx-protocol, .fp-tank-guard, .mf-step-title, .mf-step-desc, .mf-hero-box div, .fp-guide-sec div, .fp-pest-item div, .phenom-box > div, .rain-dep-tag, .r-lbl, #wxCondSub, #wxSprayBadge, #wxSprayReason, #wxRainAdvice, #geoSheetHeadline, #geoSheetSub, #geoIntelTitle, #geoIntelWatch").forEach(el => {
-        if (el.closest(".mol-title, .mr-price, .vs-handle-tag, .fp-ph-rhandle, .fp-ph-rpsub, code")) return;
+        if (el.closest(".mol-title, .mr-price, .vs-handle-tag, .fp-ph-rhandle, .fp-ph-rpsub, #sharePreviewBox, code")) return;
         if (el.children.length > 0) return;
         const txt = (el.textContent || "").trim();
         if (!txt || txt.length < 2 || /^[\d\s/•%+–\-.,:₹°()×↑↓→›@✓✕]+$/.test(txt)) return;
@@ -8906,6 +9111,7 @@
       if (document.getElementById("cropGridSheet")?.classList.contains("open") && typeof renderVisualCropGrid === "function") renderVisualCropGrid();
       if (document.getElementById("symptomTriageSheet")?.classList.contains("open") && typeof renderSymptomTriageSheet === "function") renderSymptomTriageSheet();
       if (document.getElementById("diagCompareSheet")?.classList.contains("open") && typeof renderDiagCompareSheet === "function") renderDiagCompareSheet();
+      if (document.getElementById("shareSheet")?.classList.contains("open") && typeof refreshShareSheetUI === "function") refreshShareSheetUI();
       scheduleOpenModalTranslation(45);
       return res;
     };
@@ -15813,9 +16019,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v64.9",
+    version: "v65.0",
     getReport: () => ({
-      version: "v64.9",
+      version: "v65.0",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15866,7 +16072,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v64.9",
+      version: "v65.0",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -21339,7 +21545,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v64.9 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
+   FASAL PANNA v65.0 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
    BANNER, PROFILE UNBLOCK TOGGLE & ACCIDENTAL-HIDE CONFIRMATION GUARD
    ======================================================================= */
 (function initFasalPannaV641HiddenDataRecoveryAndBlockGuard() {

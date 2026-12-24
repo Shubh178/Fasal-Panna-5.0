@@ -36,7 +36,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./fp-bundle.css?v=64.9">
+<link rel="stylesheet" href="./fp-bundle.css?v=65.0">
 <style id="fpCoreLayoutFixesV64">
   /* 1. Never truncate live Mandi ₹/Q price digits on narrow screens */
   .mandi-quote { display:inline-flex; align-items:center; gap:5px; overflow:hidden; max-width:100%; }
@@ -69,7 +69,7 @@
   /* Hide any cached legacy quick-bar node */
   #fpDistQuickBar { display:none !important; }
 
-  /* v64.9 Native Readability, 1:1 Symptom-Photo-Management Mapping & 22-Language All-Zone Support, 40-Crop Visual Grid & Full Guide Reader */
+  /* v65.0 Native Readability, 1:1 Symptom-Photo-Management Mapping & 22-Language All-Zone Support, 40-Crop Visual Grid & Full Guide Reader */
   #slidesHost .headline { font-size:1.06rem; line-height:1.3; }
   #slidesHost .insight-txt { font-size:.84rem; line-height:1.45; }
   #slidesHost .bp-var-card b, #slidesHost .fert-name, #slidesHost .fert-val { font-size:.82rem; }
@@ -168,7 +168,7 @@
   .fp-sample-tag { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-size:.61rem; font-weight:900; padding:1px 7px; border-radius:999px; margin-left:5px; }
   .fp-contrib-tag { background:#f1f5f9 !important; color:#334155 !important; border:1px solid #cbd5e1 !important; }
 
-  /* v64.9 Strict 1:1 Real HD Field Photos, De-Bundled Disorders & Application Protocol Studio */
+  /* v65.0 Strict 1:1 Real HD Field Photos, De-Bundled Disorders & Application Protocol Studio */
   .fp-diag-pill {
     height:30px; padding:0 11px; border-radius:999px; flex-shrink:0; white-space:nowrap;
     background:linear-gradient(135deg,#ecfdf5,#a7f3d0); color:#064e3b; border:1px solid #34d399;
@@ -285,7 +285,7 @@
   .dc-pcard.no  .dc-pcard-badge { background:#dc2626; }
   .dc-pcard-cap { padding:8px 9px; font-size:.73rem; line-height:1.36; color:#1e293b; flex:1; }
 
-  /* v64.9 Crisp Native HD Post Rendering & Uncropped Original/Screenshot Frame */
+  /* v65.0 Crisp Native HD Post Rendering & Uncropped Original/Screenshot Frame */
   #vadSambadStage .vs-media-wrap[data-v58-shape="original"],
   #vadSambadStage .vs-media-wrap[data-media-shape="original"] {
     aspect-ratio: auto !important;
@@ -308,6 +308,11 @@
     image-rendering: auto;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
+  }
+  #sharePreviewBox {
+    white-space: pre-wrap !important;
+    line-height: 1.48 !important;
+    font-size: .78rem !important;
   }
 </style>
 <script>
@@ -418,7 +423,7 @@
 
   /* 4. Canonical Domain Store shared by fp-core.js, fp-community.js & fp-connect.js */
   window.FPStore = {
-    version: "v64.9",
+    version: "v65.0",
     state: window._fpDeepLink.state || "RJ",
     district: "Jaipur",
     districtHi: "जयपुर",
@@ -1217,10 +1222,10 @@ try {
 </div>
 
 <!-- v64.0 Unified Domain-Driven Core Architecture (Zero External Patch Race Conditions) -->
-<script defer src="./fp-icons.js?v=64.9"></script>
-<script defer src="./fp-core.js?v=64.9"></script>
-<script defer src="./fp-reels.js?v=64.9"></script>
-<script defer src="./fp-community.js?v=64.9"></script>
-<script defer src="./fp-connect.js?v=64.9"></script>
+<script defer src="./fp-icons.js?v=65.0"></script>
+<script defer src="./fp-core.js?v=65.0"></script>
+<script defer src="./fp-reels.js?v=65.0"></script>
+<script defer src="./fp-community.js?v=65.0"></script>
+<script defer src="./fp-connect.js?v=65.0"></script>
 </body>
 </html>

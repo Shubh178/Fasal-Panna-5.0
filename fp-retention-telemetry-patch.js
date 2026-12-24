@@ -1,1 +1,1 @@
-/* FASAL PANNA v64.9: Retired external patch — 200 MB Pro Media Pipeline, 6 MiB TUS Resumable Upload Engine, True-HD Post & Screenshot CDN Pipeline, 1:1 Symptom-Photo-Management Alignment & 22-Language Engine are unified natively inside index.html, fp-core.js & fp-connect.js */
+/* FASAL PANNA v65.0: Retired external patch — 22-Language Structured Share & Prescription Formatter, 200 MB TUS Resumable Media Pipeline, True-HD Post CDN & 1:1 Symptom-Photo-Management Alignment are unified natively inside index.html, fp-core.js & fp-connect.js */

@@ -530,7 +530,7 @@ async function loadStatePackByCode(code){
 }
 
 /* =======================================================================
-   FASAL PANNA v64.9 — 40-CROP NUTRITIONAL DEFICIENCY & FCO FOLIAR LIBRARY
+   FASAL PANNA v65.0 — 40-CROP NUTRITIONAL DEFICIENCY & FCO FOLIAR LIBRARY
    - Priority crop-specific + category-smart FCO foliar & basal prescriptions
    - Includes Leaf-Age Zone, 10-Second Field Test, Look-Alike & Tank Mix Guard
    ======================================================================= */
@@ -1360,31 +1360,161 @@ function getActiveShareCropId(){
   return (curItem && curItem.cropId) ? curItem.cropId : cropId;
 }
 
-function getAppShareBaseUrl(){
+function getActiveInterfaceLangCode(){
+  if(window.fpIndicLang && typeof window.fpIndicLang.getCode === "function"){
+    const c = window.fpIndicLang.getCode();
+    if(c) return c;
+  }
+  return lang || "hi";
+}
+
+function getShareCtaHeading(){
+  if(window.fpIndicLang && typeof window.fpIndicLang.getShareCta === "function"){
+    return window.fpIndicLang.getShareCta();
+  }
+  return lang === "hi"
+    ? "📲 *असली HD फ़ोटो व पूरी खुराक फ़सल पन्ना पर खोलें:*"
+    : "📲 *Open HD Photo & Live Dose on Fasal Panna:*";
+}
+
+function dispatchLocalizedWhatsApp(rawMessage){
+  if(window.fpOpenLocalizedWhatsApp && typeof window.fpOpenLocalizedWhatsApp === "function"){
+    window.fpOpenLocalizedWhatsApp(rawMessage);
+    return;
+  }
+  window.open(`https://wa.me/?text=${encodeURIComponent(rawMessage)}`, "_blank", "noopener");
+}
+
+function humanizeShareStage(stg, isHi){
+  const s = String(stg || "").trim();
+  if(!s) return isHi ? "संपूर्ण फसल अवधि" : "All crop stages";
+  if(/DAS/i.test(s)){
+    const nums = s.replace(/\s*DAS/i, "").trim();
+    return isHi ? `बुवाई के ${nums} दिन` : `${nums} days after sowing`;
+  }
+  if(/DAT/i.test(s)){
+    const nums = s.replace(/\s*DAT/i, "").trim();
+    return isHi ? `रोपाई के ${nums} दिन` : `${nums} days after transplanting`;
+  }
+  if(/DAP/i.test(s)){
+    const nums = s.replace(/\s*DAP/i, "").trim();
+    return isHi ? `रोपण के ${nums} दिन` : `${nums} days after planting`;
+  }
+  return s;
+}
+
+function cleanShareSymptomText(symTxt, isHi){
+  return String(symTxt || "")
+    .replace(/\bETL\s*:\s*/gi, isHi ? "कब उपचार करें: " : "When to treat: ")
+    .replace(/सीमा\s*:\s*/g, "कब उपचार करें: ")
+    .trim();
+}
+
+function stripRedundantCheckPrefix(txt){
+  return String(txt || "")
+    .replace(/^(?:10s\s*(?:Test|Check)|10-सेकंड\s*जांच|10s\s*जांच|Agronomic\s*Rule|प्रमुख\s*नियम|[A-Za-z0-9/-]+\s+Check|[^\s:]+\s+जांच)\s*:\s*/i, "")
+    .trim();
+}
+
+function humanizeSharePhi(phiStr, isDef, isHi){
+  if(isDef || /FCO|0\s*d/i.test(String(phiStr || ""))){
+    return isHi
+      ? "तुड़ाई प्रतीक्षा: 0 दिन (फसल पोषण सुरक्षित)"
+      : "Harvest wait: 0 days (FCO nutrient safe)";
+  }
+  const clean = String(phiStr || "").replace(/d\b/gi, "").trim();
+  if(!clean || /label/i.test(clean)){
+    return isHi ? "तुड़ाई प्रतीक्षा: बोतल लेबल अनुसार" : "Harvest wait: As per label";
+  }
+  return isHi
+    ? `कटाई / चारा प्रतीक्षा: ${clean} दिन`
+    : `Harvest / fodder wait: ${clean} days`;
+}
+
+function formatStructuredDoseLines(s, m, rxProf, tankL, tot, rawArea, unitLabel, a, isHi){
+  const techDisp = formatChemDualScript(m.tech);
+  const brandsStr = (m.brands || []).slice(0, 3).join(" • ");
+  const isNoWater = !m.water || Number(m.water) === 0;
+  const tanksNum = m.water ? Math.max(1, Math.ceil((m.water * a) / tankL)) : 0;
+  const totalWaterL = m.water ? Math.round(m.water * a) : 0;
+  const cleanProto = String(rxProf.protocolLine || "").replace(/^[🌊🌱💧🚿]\s*(?:प्रयोग विधि|स्प्रे दिशा|पर्णीय स्प्रे|Application|Method|Nozzle Target|Foliar Spray)\s*:\s*/i, "").trim();
+
+  const lines = [
+    isHi ? "💊 *सटीक दवा एवं प्रयोग विधि*" : "💊 *Recommended Product & Application*",
+    isHi ? `• टेक्निकल: *${techDisp}*` : `• Technical: *${techDisp}*`
+  ];
+  if(brandsStr){
+    lines.push(isHi ? `• प्रमुख ब्रांड: ${brandsStr}` : `• Popular Brands: ${brandsStr}`);
+  }
+
+  if(m.appMode === "irrigation_sand" || (isNoWater && /sand|Irrig|रेत|सिंचाई/i.test(rxProf.b1Val || ""))){
+    lines.push(isHi
+      ? `• कुल मात्रा (${rawArea} ${unitLabel}): *${tot} ${m.unit}*`
+      : `• Total Dose (${rawArea} ${unitLabel}): *${tot} ${m.unit}*`);
+    lines.push(isHi
+      ? `• प्रयोग विधि: पंप स्प्रे न करें — *${rxProf.b3Val} नम रेत* में मिलाकर सिंचाई से ठीक पहले भुरकें।`
+      : `• How to Apply: Do not spray with pump — mix in *${rxProf.b3Val} moist sand* & broadcast before irrigation.`);
+  } else if(m.appMode === "basal_soil" || isNoWater){
+    lines.push(isHi
+      ? `• कुल मात्रा (${rawArea} ${unitLabel}): *${tot} ${m.unit}*`
+      : `• Total Dose (${rawArea} ${unitLabel}): *${tot} ${m.unit}*`);
+    lines.push(isHi
+      ? `• प्रयोग विधि: ${cleanProto || "पौधों की जड़ कतार के पास नम मिट्टी में देकर हल्की गुड़ाई/सिंचाई करें।"}`
+      : `• How to Apply: ${cleanProto || "Place in moist root-zone soil before light hoeing or irrigation."}`);
+  } else if(/DRENCH|घोल/i.test(rxProf.b1Lbl || "")){
+    lines.push(isHi
+      ? `• प्रति ${tankL}L घोल टंकी: *${rxProf.b1Val}* (पंप का नोजल खोलकर)`
+      : `• Per ${tankL}L Bucket/Tank: *${rxProf.b1Val}* (remove nozzle cone)`);
+    lines.push(isHi
+      ? `• कुल मात्रा (${rawArea} ${unitLabel}): *${tot} ${m.unit}* (*${totalWaterL}L पानी* / ${tanksNum} टंकी)`
+      : `• Total Needed (${rawArea} ${unitLabel}): *${tot} ${m.unit}* in *${totalWaterL}L water* (${tanksNum} tanks)`);
+    lines.push(isHi
+      ? `• प्रयोग विधि: ${cleanProto}`
+      : `• How to Apply: ${cleanProto}`);
+  } else {
+    lines.push(isHi
+      ? `• प्रति ${tankL}L स्प्रे टंकी: *${rxProf.b1Val}* (${rxProf.b1Sub})`
+      : `• Per ${tankL}L Spray Tank: *${rxProf.b1Val}* (${rxProf.b1Sub})`);
+    lines.push(isHi
+      ? `• कुल मात्रा (${rawArea} ${unitLabel}): *${tot} ${m.unit}* (*${tanksNum} टंकी* / ${totalWaterL}L पानी)`
+      : `• Total Needed (${rawArea} ${unitLabel}): *${tot} ${m.unit}* across *${tanksNum} tanks* (${totalWaterL}L water)`);
+    if(cleanProto){
+      lines.push(isHi ? `• स्प्रे विधि: ${cleanProto}` : `• Spray Tip: ${cleanProto}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+function getAppShareBaseUrl(includeLangHash = false){
   const base = getCleanBaseOriginPath();
   const distEn = document.getElementById("dist")?.value || "Jaipur";
   const partner = getActivePartner(distEn);
+  let out = base;
   if(partner && partner.fromUrl && partner.shop){
     const qp = new URLSearchParams();
     qp.set("shop", partner.shop);
     if(partner.phone) qp.set("phone", partner.phone);
     if(partner.loc) qp.set("loc", partner.loc);
-    return `${base}?${qp.toString()}`;
+    out = `${base}?${qp.toString()}`;
   }
-  return base;
+  if(includeLangHash){
+    return `${out}#state=${encodeURIComponent(stateCode)}&lang=${encodeURIComponent(getActiveInterfaceLangCode())}`;
+  }
+  return out;
 }
 
 function getCropShareUrl(cId){
-  return `${getAppShareBaseUrl()}#state=${encodeURIComponent(stateCode)}&crop=${encodeURIComponent(cId)}`;
+  return `${getAppShareBaseUrl(false)}#state=${encodeURIComponent(stateCode)}&crop=${encodeURIComponent(cId)}&lang=${encodeURIComponent(getActiveInterfaceLangCode())}`;
 }
 
 function buildWholeCropPayload(cId){
+  const hi = lang === "hi";
   const c = CROPS.find(x => x.id === cId) || CROPS[0];
   const dist = DISTRICTS.find(d => d.en === document.getElementById("dist").value) || DISTRICTS[0];
   const rawArea = parseFloat(document.getElementById("area").value) || 1;
   const unitSel = document.getElementById("unit").selectedOptions[0];
   const unitMult = parseFloat(unitSel.value) || 1;
-  const unitLabel = unitSel.getAttribute(lang === "hi" ? "data-hi" : "data-en") || "Acre";
+  const unitLabel = unitSel.getAttribute(hi ? "data-hi" : "data-en") || "Acre";
   const a = rawArea * unitMult;
   const tankL = parseFloat(document.getElementById("tank").value) || 15;
   const seedKg = (typeof formatSeedDisp === "function") ? formatSeedDisp(c.info.seed, a, c.info.seedUnit) : ((c.info.seed * a).toFixed(c.info.seed < 3 ? 2 : 1) + " kg");
@@ -1393,39 +1523,41 @@ function buildWholeCropPayload(cId){
   const fertLines = c.ferts.map(f => {
     const kg = (f.kg * a).toFixed(0);
     const bags = (f.kg * a / f.bag).toFixed(1);
-    return `  • ${f.n[lang]}: ${kg} kg (${bags} ${lang==="en"?"bag":"बोरी"}) — ${f.w[lang]}`;
+    return `• ${f.n[lang]}: *${kg} kg* (${bags} ${hi ? "बोरी" : "bags"}) — ${f.w[lang]}`;
   }).join("\n");
 
   const pestLines = c.cards.map((s, idx) => {
     const mIdx = medChoice[s.id] || 0;
     const m = s.meds[mIdx] || s.meds[0];
     const tot = (m.acre * a).toFixed(m.acre < 1 ? 2 : 0);
-    const perP = m.water ? `${Math.max(1, Math.round((m.acre * tankL) / m.water))} ${m.unit}/${tankL}L` : (lang==="en"?"Soil mix":"मिट्टी में");
+    const rxP = resolveMedManagementProfile(s, m, tankL, tot, rawArea, unitLabel, a);
     const br = (m.brands || []).slice(0, 2).join(", ");
-    const kIco = s.kind==='deficiency'?'🧪':(s.kind==='pest'?'🐛':'🍄');
-    return `${idx + 1}. ${kIco} *${s.t[lang]}* (${s.stg})\n   • ${s.kind==='deficiency'?(lang==="en"?"10s Check":"10s जांच"):(lang==="en"?"IPM":"बचाव")}: ${s.ipm[lang]}\n   • ${s.kind==='deficiency'?(lang==="en"?"Foliar/Soil":"पोषण सुधार"):(lang==="en"?"Rx":"दवा")}: ${m.tech} [${br}] → *${perP}* (${lang==="en"?"Total":"कुल"}: ${tot} ${m.unit} | ${s.kind==='deficiency'?'FCO Safe':'PHI: '+s.phi})`;
+    const kIco = s.kind === "deficiency" ? "🧪" : (s.kind === "pest" ? "🐛" : "🍄");
+    const stgDisp = humanizeShareStage(s.stg, hi);
+    return `${idx + 1}. ${kIco} *${s.t[lang]}* (${stgDisp})\n   • ${hi ? "समाधान" : "Solution"}: *${formatChemDualScript(m.tech)}*${br ? ` [${br}]` : ""}\n   • ${hi ? "मात्रा" : "Dose"}: *${rxP.shortDose}* (${hi ? "कुल" : "Total"}: ${tot} ${m.unit})`;
   }).join("\n\n");
 
-  const header = lang === "en"
-    ? `*Fasal Panna — Complete ${c.name.en} Crop Profile*\n📍 ${dist.en} | 📐 ${rawArea} ${unitLabel} | 🪣 ${tankL}L Tank`
-    : `*फ़सल पन्ना — संपूर्ण ${c.name.hi} फसल गाइड*\n📍 ${dist.hi} | 📐 ${rawArea} ${unitLabel} | 🪣 ${tankL}L टंकी`;
+  const header = hi
+    ? `🌾 *फ़सल पन्ना — संपूर्ण ${c.name.hi} फ़सल गाइड*\n📍 ${dist.hi}, ${getActiveStateName("hi")} • 📐 ${rawArea} ${unitLabel} • 🪣 ${tankL}L टंकी`
+    : `🌾 *Fasal Panna — Complete ${c.name.en} Crop Guide*\n📍 ${dist.en}, ${getActiveStateName("en")} • 📐 ${rawArea} ${unitLabel} • 🪣 ${tankL}L Tank`;
 
-  const seedSec = lang === "en"
-    ? `\n\n🌱 *1. Seed & Sowing (${c.info.win})*\n  • Varieties: ${c.info.var}\n  • Seed Qty: ${seedKg} (${c.info.spc})\n  • Seed Coat: ${c.info.treat.en}`
-    : `\n\n🌱 *1. बीज व बुवाई (${c.info.win})*\n  • किस्में: ${c.info.var}\n  • कुल बीज: ${seedKg} (${c.info.spc})\n  • बीज उपचार: ${c.info.treat.hi}`;
+  const seedSec = hi
+    ? `\n\n🌱 *1. उन्नत किस्में एवं बीज उपचार (${c.info.win})*\n• किस्में: ${c.info.var}\n• कुल बीज: *${seedKg}* (दूरी: ${c.info.spc})\n• बीज उपचार: ${formatChemDualScript(c.info.treat.hi)}`
+    : `\n\n🌱 *1. Varieties & Seed Care (${c.info.win})*\n• Varieties: ${c.info.var}\n• Seed Qty: *${seedKg}* (Spacing: ${c.info.spc})\n• Seed Treatment: ${formatChemDualScript(c.info.treat.en)}`;
 
-  const fertSec = lang === "en"
-    ? `\n\n🧪 *2. Fertilizer Schedule*\n${fertLines}`
-    : `\n\n🧪 *2. खाद एवं उर्वरक तालिका*\n${fertLines}`;
+  const fertSec = hi
+    ? `\n\n🧪 *2. खाद एवं उर्वरक तालिका (${rawArea} ${unitLabel})*\n${fertLines}`
+    : `\n\n🧪 *2. Fertilizer Schedule (${rawArea} ${unitLabel})*\n${fertLines}`;
 
-  const spraySec = lang === "en"
-    ? `\n\n🛡️ *3. Pest & Disease Protection*\n${pestLines}`
-    : `\n\n🛡️ *3. प्रमुख कीट व रोग सुरक्षा*\n${pestLines}`;
+  const spraySec = hi
+    ? `\n\n🛡️ *3. कीट, रोग व पोषक तत्व प्रबंधन*\n${pestLines}`
+    : `\n\n🛡️ *3. Pest, Disease & Nutrient Management*\n${pestLines}`;
 
-  const text = header + seedSec + fertSec + spraySec + partnerFooterLine(dist.en);
+  const footer = partnerFooterLine(dist.en);
+  const text = header + seedSec + fertSec + spraySec + (footer ? `\n${footer}` : "");
   return {
     mode: "crop",
-    title: lang === "en" ? `Fasal Panna — Complete ${c.name.en} Profile` : `फ़सल पन्ना — संपूर्ण ${c.name.hi} गाइड`,
+    title: hi ? `फ़सल पन्ना — संपूर्ण ${c.name.hi} गाइड` : `Fasal Panna — Complete ${c.name.en} Guide`,
     text,
     url,
     cropObj: c,
@@ -1434,19 +1566,19 @@ function buildWholeCropPayload(cId){
 }
 
 function buildAppSharePayload(){
+  const hi = lang === "hi";
   const dist = DISTRICTS.find(d => d.en === document.getElementById("dist").value) || DISTRICTS[0];
   const partner = getActivePartner(dist.en);
-  const url = getAppShareBaseUrl();
-  const cropListEn = CROPS.map(x => x.name.en).join(", ");
-  const cropListHi = CROPS.map(x => x.name.hi).join(", ");
+  const url = getAppShareBaseUrl(true);
+  const sampleCrops = CROPS.slice(0, 12).map(x => x.name[lang]).join(", ") + (CROPS.length > 12 ? "..." : "");
 
-  const text = lang === "en"
-    ? `*Fasal Panna (फ़सल पन्ना) — Free ${getActiveStateName("en")} Crop, Weather & Spray App* 🌾📲\n\n✅ *${CROPS.length} Major Crops:* ${cropListEn}\n✅ *Exact Bigha / Acre Calculator:* Seed kg, Fertilizer bags & 15L/16L/500L spray tank doses\n✅ *Visual Pest & Disease IPM:* Molecules + Popular Private Company Brands\n✅ *Works Offline in the Field:* No login required${partner ? "\n🏪 Shared via: " + partner.shop + (partner.loc ? " ("+partner.loc+")" : "") : ""}\n\nOpen or install directly:`
-    : `*फ़सल पन्ना (Fasal Panna) — ${getActiveStateName("hi")} किसान फसल, मौसम व स्प्रे गाइड* 🌾📲\n\n✅ *${CROPS.length} प्रमुख फसलें:* ${cropListHi}\n✅ *सटीक बीघा / एकड़ हिसाब:* बीज मात्रा, खाद बोरी व 15L/16L/500L टंकी खुराक\n✅ *कीट व रोग पहचान (IPM):* टेक्निकल दवा + प्रमुख प्राइवेट कंपनी ब्रांड\n✅ *खेत में बिना इंटरनेट (Offline) चले:* कोई लॉगिन नहीं${partner ? "\n🏪 सौजन्य: " + partner.shop + (partner.loc ? " ("+partner.loc+")" : "") : ""}\n\nसीधे खोलें व फोन में सेव करें:`;
+  const text = hi
+    ? `🌾 *फ़सल पन्ना (Fasal Panna) — स्मार्ट खेती, मंडी व स्प्रे गाइड*\n📍 ${dist.hi}, ${getActiveStateName("hi")}\n\n✅ *40 प्रमुख फ़सलें:* ${sampleCrops}\n✅ *सटीक बीघा / एकड़ हिसाब:* बीज, खाद बोरी व 15L–500L स्प्रे टंकी खुराक\n✅ *असली HD फ़ोटो निदान:* कीट, रोग व पोषक तत्व कमी की तुरंत पहचान\n✅ *लाइव मंडी भाव, मौसम व किसान समुदाय:* 22 भारतीय भाषाओं में निःशुल्क${partner ? `\n\n🏪 *कृषि केंद्र:* ${partner.shop}${partner.loc ? " (" + partner.loc + ")" : ""}` : ""}`
+    : `🌾 *Fasal Panna (फ़सल पन्ना) — Smart Crop, Mandi & Spray Guide*\n📍 ${dist.en}, ${getActiveStateName("en")}\n\n✅ *40 Major Crops:* ${sampleCrops}\n✅ *Exact Bigha / Acre Calculator:* Seed rate, fertilizer bags & 15L–500L spray tank doses\n✅ *Real HD Photo Diagnosis:* Instant pest, disease & nutrient deficiency identification\n✅ *Live Mandi Bhav, Spray Weather & Community:* Free in 22 Indian languages${partner ? `\n\n🏪 *Agri Counter:* ${partner.shop}${partner.loc ? " (" + partner.loc + ")" : ""}` : ""}`;
 
   return {
     mode: "app",
-    title: lang === "en" ? "Fasal Panna — Rajasthan Crop & Spray Guide" : "फ़सल पन्ना — राजस्थान फसल व स्प्रे गाइड",
+    title: hi ? `फ़सल पन्ना — ${getActiveStateName("hi")} स्मार्ट खेती गाइड` : `Fasal Panna — ${getActiveStateName("en")} Smart Farming App`,
     text,
     url,
     distEn: dist.en
@@ -1548,8 +1680,9 @@ function refreshShareSheetUI(){
     document.getElementById("lblCopyTxt").textContent = lang === "en" ? "Copy Invite Message" : "आमंत्रण संदेश कॉपी";
   }
 
-  document.getElementById("sharePreviewBox").textContent = `${activeSharePayload.text}\n🔗 ${activeSharePayload.url}`;
-  document.getElementById("waDirectLink").href = `https://wa.me/?text=${encodeURIComponent(activeSharePayload.text + "\n🔗 " + activeSharePayload.url)}`;
+  const formattedFull = buildFormattedFullShareText(activeSharePayload);
+  document.getElementById("sharePreviewBox").textContent = formattedFull;
+  document.getElementById("waDirectLink").href = `https://wa.me/?text=${encodeURIComponent(formattedFull)}`;
 }
 
 function switchShareMode(mode){
@@ -1660,7 +1793,7 @@ function renderFullCropGuideSheet(){
   if(waBtn){
     waBtn.onclick = () => {
       const p = buildWholeCropPayload(c.id);
-      window.open(`https://wa.me/?text=${encodeURIComponent(p.text + "\n🔗 " + p.url)}`, "_blank", "noopener");
+      dispatchLocalizedWhatsApp(`${p.text}\n\n${getShareCtaHeading()}\n${p.url}`);
     };
   }
 
@@ -1745,18 +1878,34 @@ function shareActiveVisualPng(){
   return shareVisualCardPng();
 }
 
+function buildFormattedFullShareText(payload){
+  if(!payload) return "";
+  const cleanUrl = String(payload.url || "https://fasalpanna.in/").trim();
+  const cleanBody = String(payload.text || "")
+    .replace(cleanUrl, "")
+    .replace(/\n+\s*(?:🔗|🌐|📲)[\s\S]*$/, "")
+    .trim();
+  return `${cleanBody}\n\n${getShareCtaHeading()}\n${cleanUrl}`;
+}
+
 async function shareViaSystem(){
   if(!activeSharePayload) return;
+  if(window.fpIndicLang && typeof window.fpIndicLang.localizeActiveSharePayloadAsync === "function"){
+    await window.fpIndicLang.localizeActiveSharePayloadAsync();
+  }
   const cleanUrl = String(activeSharePayload.url || "https://fasalpanna.in/").trim();
-  const cleanText = String(activeSharePayload.text || "")
+  const cleanBody = String(activeSharePayload.text || "")
     .replace(cleanUrl, "")
-    .replace(/\n+\s*🔗?\s*$/, "")
+    .replace(/\n+\s*(?:🔗|🌐|📲)[\s\S]*$/, "")
     .trim();
+  const plainHeading = getShareCtaHeading().replace(/\*/g, "");
+  /* Trailing newline ensures Android, iOS & WhatsApp Desktop place the URL on its own clean line! */
+  const sysText = `${cleanBody}\n\n${plainHeading}\n`;
   if(navigator.share){
     try {
       await navigator.share({
         title: activeSharePayload.title,
-        text: cleanText,
+        text: sysText,
         url: cleanUrl
       });
       closeSheets();
@@ -1780,10 +1929,13 @@ async function copyCardLink(){
 
 async function copyFullText(){
   if(!activeSharePayload) return;
-  const full = `${activeSharePayload.text}\n🔗 ${activeSharePayload.url}`;
+  if(window.fpIndicLang && typeof window.fpIndicLang.localizeActiveSharePayloadAsync === "function"){
+    await window.fpIndicLang.localizeActiveSharePayloadAsync();
+  }
+  const full = buildFormattedFullShareText(activeSharePayload);
   try {
     await navigator.clipboard.writeText(full);
-    showToast(lang==="en" ? "📋 Copied to Clipboard!" : "📋 कॉपी हो गया!");
+    showToast(lang==="en" ? "📋 Copied to Clipboard!" : "📋 सलाह कॉपी हो गई!");
   } catch(e){
     prompt("Copy text:", full);
   }
@@ -1833,8 +1985,11 @@ async function exportOrShareCanvas(canvas, fname, shareTitle, shareUrl, toastMsg
 /* 1) Single Page Visual Slip PNG */
 async function shareVisualCardPng(){
   if(!activeSharePayload || !activeSharePayload.slip) return;
+  if(window.fpIndicLang && typeof window.fpIndicLang.localizeActiveSharePayloadAsync === "function"){
+    await window.fpIndicLang.localizeActiveSharePayloadAsync();
+  }
   const sl = activeSharePayload.slip;
-  const partner = getActivePartner(sl.dist);
+  const partner = getActivePartner(sl.distEn || sl.dist);
   const canvas = document.createElement("canvas");
   canvas.width = 720;
   canvas.height = partner ? 870 : 820;
@@ -1851,7 +2006,7 @@ async function shareVisualCardPng(){
   ctx.font = "bold 14px sans-serif";
   ctx.fillText("FASAL PANNA", 46, 42);
   ctx.font = "bold 30px sans-serif";
-  ctx.fillText(`Fasal Panna — ${getActiveStateName("en")}`, 36, 85);
+  ctx.fillText(`${lang==="hi"?"फ़सल पन्ना":"Fasal Panna"} — ${getActiveStateName(lang)}`, 36, 85);
   ctx.fillStyle = "#bbf7d0";
   ctx.font = "bold 18px sans-serif";
   const gPin = ((geoState.source==="gps"||geoState.source==="sim") && geoState.stampShares && typeof geoState.lat==="number") ? `  •  GPS ${formatCoordsShort(geoState.lat,geoState.lon)}` : "";
@@ -2190,7 +2345,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-24-v64.9";
+const ASSET_VERSION = "2026-12-24-v65.0";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -2317,11 +2472,13 @@ function formatCoordsShort(lat, lon){
 function getGeoStampLine(distObj){
   if(!geoState.stampShares) return "";
   if((geoState.source === "gps" || geoState.source === "sim") && typeof geoState.lat === "number"){
+    const hi = lang === "hi";
     const dEn = distObj ? distObj.en : (geoState.distEn || "");
+    const dDisp = distObj ? (hi ? distObj.hi : distObj.en) : dEn;
     const rawLoc = String(geoState.locality || "").trim();
     const loc = (rawLoc && rawLoc.toLowerCase() !== String(dEn).trim().toLowerCase()) ? `${rawLoc}, ` : "";
-    const dName = `${dEn}, ${stateCode}`;
-    return `\n📍 Geo-Tag: ${loc}${dName} (${formatCoordsShort(geoState.lat, geoState.lon)})`;
+    const lbl = hi ? "खेत लोकेशन" : "Field Geo-Tag";
+    return `\n📍 ${lbl}: ${loc}${dDisp}, ${getActiveStateName(lang)} (${formatCoordsShort(geoState.lat, geoState.lon)})`;
   }
   return "";
 }
@@ -2872,14 +3029,16 @@ function triggerWeatherScenarioTest(presetKey){
 }
 
 function shareWeatherWhatsApp(){
+  const hi = lang === "hi";
   const dist = DISTRICTS.find(d => d.en === document.getElementById("dist")?.value) || DISTRICTS[0];
   const cur = wxState.current;
   const wInfo = wmoIconAndText(cur.wmo);
   const p0 = (wxState.phenomena && wxState.phenomena[0]) || null;
-  const msg = lang === "en"
-    ? `*Fasal Panna — Field Weather & Spray Advisory*\n📍 ${dist.en}, ${getActiveStateName("en")}\n${wInfo.ic} *Current:* ${cur.tempC}°C (${wInfo.en}) | RH: ${cur.rh}% | Wind: ${cur.windKmh} km/h\n🛡️ *Spray Window:* ${wxState.spray.badgeEn} — ${wxState.spray.reasonEn}\n🌧️ *30d Rain Pattern:* ${wxState.rainfallPattern.tagEn}\n${p0 ? "⚠️ *Alert:* " + p0.titleEn + " — " + p0.descEn : ""}\n🔗 ${getAppShareBaseUrl()}`
-    : `*फ़सल पन्ना — खेत मौसम एवं स्प्रे सलाह*\n📍 ${dist.hi}, ${getActiveStateName("hi")}\n${wInfo.ic} *वर्तमान:* ${cur.tempC}°C (${wInfo.hi}) | नमी: ${cur.rh}% | हवा: ${cur.windKmh} km/h\n🛡️ *स्प्रे स्थिति:* ${wxState.spray.badgeHi} — ${wxState.spray.reasonHi}\n🌧️ *30-दिन वर्षा:* ${wxState.rainfallPattern.tagHi}\n${p0 ? "⚠️ *अलर्ट:* " + p0.titleHi + " — " + p0.descHi : ""}\n🔗 ${getAppShareBaseUrl()}`;
-  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+  const wxUrl = `${getAppShareBaseUrl(false)}#state=${encodeURIComponent(stateCode)}&sheet=weather&lang=${encodeURIComponent(getActiveInterfaceLangCode())}`;
+  const body = hi
+    ? `🌦️ *फ़सल पन्ना — खेत मौसम एवं स्प्रे सलाह*\n📍 ${dist.hi}, ${getActiveStateName("hi")}\n\n${wInfo.ic} *ताज़ा मौसम:* ${cur.tempC}°C (${wInfo.hi}) • नमी: ${cur.rh}% • हवा: ${cur.windKmh} km/h\n🛡️ *स्प्रे सलाह:* *${wxState.spray.badgeHi}*\n• ${wxState.spray.reasonHi}\n🌧️ *30-दिन वर्षा रुझान:* ${wxState.rainfallPattern.tagHi}${p0 ? "\n\n⚠️ *विशेष अलर्ट:* " + p0.titleHi + " — " + p0.descHi : ""}`
+    : `🌦️ *Fasal Panna — Field Weather & Spray Advisory*\n📍 ${dist.en}, ${getActiveStateName("en")}\n\n${wInfo.ic} *Current Weather:* ${cur.tempC}°C (${wInfo.en}) • Humidity: ${cur.rh}% • Wind: ${cur.windKmh} km/h\n🛡️ *Spray Window:* *${wxState.spray.badgeEn}*\n• ${wxState.spray.reasonEn}\n🌧️ *30-Day Rain Trend:* ${wxState.rainfallPattern.tagEn}${p0 ? "\n\n⚠️ *Field Alert:* " + p0.titleEn + " — " + p0.descEn : ""}`;
+  dispatchLocalizedWhatsApp(`${body}\n\n${getShareCtaHeading()}\n${wxUrl}`);
 }
 
 /* =======================================================================
@@ -3129,10 +3288,12 @@ function shareMandiBhavWhatsApp(){
     return `${cr.icon} *${cr.name[lang]}*: *${formatInr(q.modal)}/Q* [${up}]${mspTxt}`;
   }).join("\n");
 
+  const mandiUrl = `${getAppShareBaseUrl(false)}#state=${encodeURIComponent(stateCode)}&sheet=mandi&lang=${encodeURIComponent(getActiveInterfaceLangCode())}`;
   const hdr = lang === "en"
-    ? `*Fasal Panna — ${apmcName} Mandi Bhav*\n📅 ${mandiSyncStamp}\n\n`
-    : `*फ़सल पन्ना — ${apmcName} मंडी भाव*\n📅 ${mandiSyncStamp}\n\n`;
-  window.open(`https://wa.me/?text=${encodeURIComponent(hdr + lines + partnerFooterLine(dist.en) + "\n🔗 " + getAppShareBaseUrl())}`, "_blank", "noopener");
+    ? `📊 *Fasal Panna — ${apmcName} Mandi Bhav*\n📅 ${mandiSyncStamp}\n\n`
+    : `📊 *फ़सल पन्ना — ${apmcName} मंडी भाव*\n📅 ${mandiSyncStamp}\n\n`;
+  const footer = partnerFooterLine(dist.en);
+  dispatchLocalizedWhatsApp(`${hdr}${lines}${footer ? "\n" + footer : ""}\n\n${getShareCtaHeading()}\n${mandiUrl}`);
 }
 
 /* =======================================================================
@@ -3378,18 +3539,9 @@ function getCleanBaseOriginPath(){
 }
 
 function makeCardUrl(cId, cardId){
-  const base = getCleanBaseOriginPath();
-  const distEn = document.getElementById("dist")?.value || "Jaipur";
-  const partner = getActivePartner(distEn);
-  const qp = new URLSearchParams();
-  qp.set("s", stateCode);
-  qp.set("c", cId);
-  if(partner && partner.fromUrl && partner.shop){
-    qp.set("shop", partner.shop);
-    if(partner.phone) qp.set("phone", partner.phone);
-    if(partner.loc) qp.set("loc", partner.loc);
-  }
-  return `${base}?${qp.toString()}#state=${encodeURIComponent(stateCode)}&crop=${encodeURIComponent(cId)}&card=${encodeURIComponent(cardId || "blueprint")}`;
+  const base = getAppShareBaseUrl(false);
+  const lCode = getActiveInterfaceLangCode();
+  return `${base}#state=${encodeURIComponent(stateCode)}&crop=${encodeURIComponent(cId)}&card=${encodeURIComponent(cardId || "blueprint")}&lang=${encodeURIComponent(lCode)}`;
 }
 
 function syncUrlHashQuietly(){
@@ -3415,6 +3567,10 @@ async function applyHashRouteAsync(useBootSnapshot = false){
   if(!rawH && !rawS) return false;
   const hp = new URLSearchParams(rawH);
   const sp = new URLSearchParams(rawS);
+  const langParam = (hp.get("lang") || sp.get("lang") || "").trim();
+  if(langParam && window.fpIndicLang && typeof window.fpIndicLang.setLanguage === "function" && window.fpIndicLang.getCode() !== langParam){
+    setTimeout(() => window.fpIndicLang.setLanguage(langParam), 40);
+  }
   const sheetParam = (hp.get("sheet") || sp.get("sheet") || "").toLowerCase();
   if(sheetParam === "mandi") setTimeout(() => openSheet("mandiSheet"), 120);
   else if(sheetParam === "weather") setTimeout(() => openSheet("weatherSheet"), 120);
@@ -3475,11 +3631,13 @@ function renderBookmarkSheet(){
     </div>`;
     return;
   }
-  const combinedWa = `*Fasal Panna — Saved Crop Pages (${valid.length})*\n` +
-    valid.map((v, i) => `${i+1}. *${v.title}*\n   🏷️ ${v.sub}\n   🔗 ${makeCardUrl(v.crop.id, v.cardId)}`).join("\n\n");
+  const bmTitle = lang === "hi" ? `🔖 *फ़सल पन्ना — सेव किए गए पन्ने (${valid.length})*\n\n` : `🔖 *Fasal Panna — Saved Crop Pages (${valid.length})*\n\n`;
+  const combinedWa = bmTitle +
+    valid.map((v, i) => `${i+1}. *${v.title}*\n   🏷️ ${v.sub}\n   ${makeCardUrl(v.crop.id, v.cardId)}`).join("\n\n");
+  window._fpCombinedSavedWaMsg = combinedWa;
   tb.innerHTML = `
     <button class="dbtn bm-on" style="flex:1;height:36px" onclick="openSavedDeck()">📖 ${lang==="en"?"Flip Saved ("+valid.length+")":"सेव पन्ने पलटें ("+valid.length+")"}</button>
-    <a class="dbtn share" style="flex:1;height:36px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(combinedWa)}">📲 ${lang==="en"?"Share All":"सभी भेजें"}</a>
+    <button type="button" class="dbtn share" style="flex:1;height:36px" onclick="dispatchLocalizedWhatsApp(window._fpCombinedSavedWaMsg||'')">📲 ${lang==="en"?"Share All":"सभी भेजें"}</button>
     <button class="dbtn" style="width:42px;height:36px" onclick="clearAllBookmarks()">🗑️</button>`;
   listEl.innerHTML = valid.map(v => `
     <div class="bm-row">
@@ -4596,10 +4754,12 @@ function saveAndRebuild(){
 }
 
 function partnerFooterLine(distEn){
+  const hi = lang === "hi";
   const distObj = DISTRICTS.find(d => d.en === distEn);
   const geoLine = getGeoStampLine(distObj);
   const p = getActivePartner(distEn);
-  const pLine = p ? `\n🏪 Counter: ${p.shop}${p.loc ? " ("+p.loc+")" : ""}${p.phone ? " • +"+p.phone : ""}` : "";
+  const pLbl = hi ? "कृषि केंद्र" : "Agri Counter";
+  const pLine = p ? `\n🏪 ${pLbl}: ${p.shop}${p.loc ? " ("+p.loc+")" : ""}${p.phone ? " • +"+p.phone : ""}` : "";
   return geoLine + pLine;
 }
 
@@ -4688,7 +4848,7 @@ function resolveCropSafeZoneTip(c, zoneObj, distObj){
 }
 
 /* =======================================================================
-   FASAL PANNA v64.9 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
+   FASAL PANNA v65.0 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
    - Tracks multi-crop sowing dates in localStorage (0 MB cloud media cost)
    - Generates exact calendar-dated Irrigation, Fertiliser (kg/bags) & Pest alerts
    ======================================================================= */
@@ -5201,9 +5361,9 @@ function shareMeriFasalWhatsApp(){
   }).join("\n");
 
   const hdr = hi
-    ? `*फ़सल पन्ना — मेरी फ़सल कार्य-कैलेंडर* 🌱\n🌾 *फ़सल:* ${c.name.hi} (${sum.rawArea} ${sum.unitHi})\n📍 *क्षेत्र:* ${dist.hi}, ${getActiveStateName("hi")}\n📅 *बुवाई:* ${sowStr} (आज *${sum.das} दिन* पूर्ण)\n\n`
-    : `*Fasal Panna — Meri Fasal Stage Calendar* 🌱\n🌾 *Crop:* ${c.name.en} (${sum.rawArea} ${sum.unitEn})\n📍 *Region:* ${dist.en}, ${getActiveStateName("en")}\n📅 *Sown:* ${sowStr} (*Day ${sum.das} DAS* today)\n\n`;
-  window.open(`https://wa.me/?text=${encodeURIComponent(hdr + lines + "\n\n🔗 " + makeCardUrl(c.id, "blueprint"))}`, "_blank", "noopener");
+    ? `🌱 *फ़सल पन्ना — मेरी फ़सल कार्य-कैलेंडर*\n🌾 *फ़सल:* ${c.name.hi} (${sum.rawArea} ${sum.unitHi})\n📍 *क्षेत्र:* ${dist.hi}, ${getActiveStateName("hi")}\n📅 *बुवाई:* ${sowStr} (आज *${sum.das} दिन* पूर्ण)\n\n`
+    : `🌱 *Fasal Panna — Meri Fasal Stage Calendar*\n🌾 *Crop:* ${c.name.en} (${sum.rawArea} ${sum.unitEn})\n📍 *Region:* ${dist.en}, ${getActiveStateName("en")}\n📅 *Sown:* ${sowStr} (*Day ${sum.das}* today)\n\n`;
+  dispatchLocalizedWhatsApp(`${hdr}${lines}\n\n${getShareCtaHeading()}\n${makeCardUrl(c.id, "blueprint")}`);
 }
 
 function buildInCardMeriFasalStripHtml(c){
@@ -5248,27 +5408,39 @@ function buildBlueprintSlide(c, slideIdx, totalSlides, ctxInfo){
   const seedDisp = formatSeedDisp(c.info.seed, a, c.info.seedUnit);
   const url = makeCardUrl(c.id, "blueprint");
 
-  const shareTxt = `*Fasal Panna — ${c.name[lang]} Blueprint*\n📍 ${dist.en} | ${rawArea} ${unitLabel}\n🌱 Seed: ${seedDisp} | Coat: ${c.info.treat[lang]}\n` +
-    c.ferts.map(f => `• ${f.n[lang]}: ${(f.kg*a).toFixed(1)} kg (${(f.kg*a/f.bag).toFixed(1)} bags) — ${f.w[lang]}`).join("\n") +
-    partnerFooterLine(dist.en);
+  const hi = lang === "hi";
+  const distDisp = hi ? dist.hi : dist.en;
+  const stateDisp = getActiveStateName(lang);
+  const zoneTip = resolveCropSafeZoneTip(c, ZONES[dist.z], dist);
+  const fertBullets = c.ferts.map(f => {
+    const kg = (f.kg * a).toFixed(0);
+    const bags = (f.kg * a / f.bag).toFixed(1);
+    return `• ${f.n[lang]}: *${kg} kg* (${bags} ${hi ? "बोरी" : "bags"}) — ${f.w[lang]}`;
+  }).join("\n");
+  const footerMeta = partnerFooterLine(dist.en);
+
+  const shareTxt = hi
+    ? `🌾 *फ़सल पन्ना — बुवाई एवं खाद प्लान (${stateDisp})*\n📍 ${distDisp} • ${c.name.hi} (${rawArea} ${unitLabel})\n\n🌱 *उन्नत किस्में एवं बीज उपचार*\n• बुवाई समय: ${c.info.win} (दूरी: ${c.info.spc})\n• प्रमुख किस्में: ${c.info.var}\n• कुल बीज (${rawArea} ${unitLabel}): *${seedDisp}*\n• बीज उपचार: ${formatChemDualScript(c.info.treat.hi)}\n\n🧪 *खाद एवं उर्वरक तालिका (${rawArea} ${unitLabel})*\n${fertBullets}\n\n💡 *क्षेत्रीय सलाह:* ${zoneTip}${footerMeta ? `\n${footerMeta}` : ""}`
+    : `🌾 *Fasal Panna — Sowing & Fertilizer Plan (${stateDisp})*\n📍 ${distDisp} • ${c.name.en} (${rawArea} ${unitLabel})\n\n🌱 *Recommended Varieties & Seed Care*\n• Sowing Window: ${c.info.win} (Spacing: ${c.info.spc})\n• Top Varieties: ${c.info.var}\n• Seed Rate (${rawArea} ${unitLabel}): *${seedDisp}*\n• Seed Treatment: ${formatChemDualScript(c.info.treat.en)}\n\n🧪 *Fertilizer Schedule (${rawArea} ${unitLabel})*\n${fertBullets}\n\n💡 *Regional Tip:* ${zoneTip}${footerMeta ? `\n${footerMeta}` : ""}`;
 
   sharePayloads[bmKey] = {
-    title: `Fasal Panna — ${c.name[lang]} Seed & Fertilizer`,
+    title: hi ? `फ़सल पन्ना — ${c.name.hi} बीज व खाद` : `Fasal Panna — ${c.name.en} Seed & Fertilizer`,
     text: shareTxt,
     url,
     slip: {
       slug: `${c.id}-blueprint`,
-      dist: dist.en, crop: c.name[lang], area: `${rawArea} ${unitLabel}`,
-      badge: `${c.name[lang]} • SEED & FERTILIZER`,
-      headline: `${c.name[lang]}: ${lang==="en"?"Hybrids, Seed Care & Fertilizer":"हाइब्रिड किस्में, बीज उपचार व खाद"}`,
-      line1: `Varieties: ${c.info.var} | Window: ${c.info.win} (${c.info.spc})`,
-      line2: `Seed Coat (${seedDisp}): ${c.info.treat[lang]}`,
-      rxTitle: c.ferts[0] ? `${c.ferts[0].n[lang]} + ${c.ferts[1]?c.ferts[1].n[lang]:""}` : "Basal Nutrition",
-      brands: "Adjust per Soil Health Card & FYM",
-      m1Lbl: c.info.seedUnit==="plants" ? "PLANTS" : "SEED QTY", m1Val: `${seedDisp}`,
-      m2Lbl: c.ferts[0] ? c.ferts[0].n.en.slice(0,11) : "FERT 1", m2Val: c.ferts[0] ? `${(c.ferts[0].kg*a).toFixed(0)} kg` : "-",
-      m3Lbl: c.ferts[1] ? c.ferts[1].n.en.slice(0,11) : "FERT 2", m3Val: c.ferts[1] ? `${(c.ferts[1].kg*a).toFixed(0)} kg` : "-",
-      phi: "Day 0–45"
+      distEn: dist.en,
+      dist: distDisp, crop: c.name[lang], area: `${rawArea} ${unitLabel}`,
+      badge: `${c.name[lang]} • ${hi ? "बीज एवं खाद प्लान" : "SEED & FERTILIZER"}`,
+      headline: `${c.name[lang]}: ${hi ? "हाइब्रिड किस्में, बीज उपचार व खाद" : "Hybrids, Seed Care & Fertilizer"}`,
+      line1: `${hi ? "किस्में" : "Varieties"}: ${c.info.var} | ${c.info.win} (${c.info.spc})`,
+      line2: `${hi ? "बीज उपचार" : "Seed Coat"} (${seedDisp}): ${c.info.treat[lang]}`,
+      rxTitle: c.ferts[0] ? `${c.ferts[0].n[lang]}${c.ferts[1] ? " + " + c.ferts[1].n[lang] : ""}` : (hi ? "आधार खाद" : "Basal Nutrition"),
+      brands: hi ? "मृदा स्वास्थ्य कार्ड व गोबर खाद अनुसार समायोजित करें" : "Adjust per Soil Health Card & FYM",
+      m1Lbl: c.info.seedUnit==="plants" ? (hi ? "कुल पौधे" : "PLANTS") : (hi ? "कुल बीज" : "SEED QTY"), m1Val: `${seedDisp}`,
+      m2Lbl: c.ferts[0] ? c.ferts[0].n[lang].slice(0,12) : "FERT 1", m2Val: c.ferts[0] ? `${(c.ferts[0].kg*a).toFixed(0)} kg` : "-",
+      m3Lbl: c.ferts[1] ? c.ferts[1].n[lang].slice(0,12) : "FERT 2", m3Val: c.ferts[1] ? `${(c.ferts[1].kg*a).toFixed(0)} kg` : "-",
+      phi: hi ? "बुवाई से 45 दिन" : "Day 0–45"
     }
   };
 
@@ -5374,26 +5546,57 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
     <span class="hero-marker-tag">🎯 ${lang==="hi" ? hd.markerHi : hd.markerEn}</span>
     <button type="button" class="hero-cmp-pill" onclick="event.stopPropagation();openDiagCompareFor('${c.id}','${s.id}',1)">🔍 <span>${lang==="en"?"HD & Compare":"HD ज़ूम व तुलना"}</span></button>`;
 
+  const hi = lang === "hi";
+  const distDisp = hi ? dist.hi : dist.en;
+  const stateDisp = getActiveStateName(lang);
   const kEmoji = isDef ? "🧪" : (s.kind === "pest" ? "🐛" : "🍄");
+  const kindTitle = isDef
+    ? (hi ? "पोषक तत्व कमी" : "Nutrient Deficiency")
+    : (s.kind === "pest" ? (hi ? "कीट समस्या" : "Pest Alert") : (hi ? "रोग समस्या" : "Disease Alert"));
   const fTest = infer10sFieldTestForCard(s);
-  const shareTxt = `*Fasal Panna — ${getActiveStateName("en")}*\n📍 ${dist.en} | ${c.name[lang]} (${rawArea} ${unitLabel})\n${kEmoji} *${s.t[lang]}* (${s.stg})\n🔍 ${s.sym[lang]}\n🔬 ${fTest[lang]}\n🌿 ${isDef?"Fix":"IPM"}: ${s.ipm[lang]}\n💊 *${formatChemDualScript(m.tech)}* [${(m.brands||[]).slice(0,3).join(", ")}]\n• Per ${tankL}L Tank: ${perPump}\n• Total Needed: ${tot} ${m.unit} (${tanksNum||'-'} tanks)\n⏳ ${isDef?"FCO Safe (0d PHI)":"PHI: "+s.phi}` +
-    partnerFooterLine(dist.en);
+  const humanStg = humanizeShareStage(s.stg, hi);
+  const cleanSym = cleanShareSymptomText(s.sym[lang], hi);
+  const cleanTest = stripRedundantCheckPrefix(fTest[lang]);
+  const cleanIpm = stripRedundantCheckPrefix(s.ipm[lang]);
+  const waitLine = humanizeSharePhi(s.phi, isDef, hi);
+  const doseBlock = formatStructuredDoseLines(s, m, rxProf, tankL, tot, rawArea, unitLabel, a, hi);
+  const cleanGuard = s.tankGuard ? String(s.tankGuard[lang]).replace(/^(?:Tank Rule|घोल नियम)\s*:\s*/i, "").trim() : "";
+  const footerMeta = partnerFooterLine(dist.en);
+
+  const block1 = hi
+    ? `🌾 *फ़सल पन्ना — खेत सलाह (${stateDisp})*\n📍 ${distDisp} • ${c.name.hi} (${rawArea} ${unitLabel})`
+    : `🌾 *Fasal Panna — Field Advisory (${stateDisp})*\n📍 ${distDisp} • ${c.name.en} (${rawArea} ${unitLabel})`;
+
+  const block2 = hi
+    ? `${kEmoji} *${kindTitle}: ${s.t.hi}*\n• अवस्था: ${humanStg} (${s.organLbl.hi})\n• पहचान: ${cleanSym}\n• 10-सेकंड जांच: ${cleanTest}`
+    : `${kEmoji} *${kindTitle}: ${s.t.en}*\n• Stage: ${humanStg} (${s.organLbl.en})\n• Symptom: ${cleanSym}\n• 10-Sec Check: ${cleanTest}`;
+
+  const block4Lines = [];
+  if(!isDef && cleanIpm){
+    block4Lines.push(hi ? `🌿 *बचाव (IPM):* ${cleanIpm}` : `🌿 *Prevention (IPM):* ${cleanIpm}`);
+  }
+  block4Lines.push(`⏳ ${waitLine}`);
+  if(cleanGuard){
+    block4Lines.push(hi ? `⚠️ *घोल सावधानी:* ${cleanGuard}` : `⚠️ *Mixing Note:* ${cleanGuard}`);
+  }
+  const shareTxt = `${block1}\n\n${block2}\n\n${doseBlock}\n\n${block4Lines.join("\n")}${footerMeta ? `\n${footerMeta}` : ""}`;
 
   sharePayloads[bmKey] = {
-    title: `Fasal Panna — ${c.name[lang]}: ${s.t[lang]}`,
+    title: `${hi ? "फ़सल पन्ना" : "Fasal Panna"} — ${c.name[lang]}: ${s.t[lang]}`,
     text: shareTxt,
     url,
     slip: {
       slug: s.id,
-      dist: dist.en, crop: c.name[lang], area: `${rawArea} ${unitLabel}`,
-      badge: `${c.name[lang]} • ${isDef ? "NUTRIENT DEFICIENCY" : s.kind.toUpperCase()} (${s.stg})`,
+      distEn: dist.en,
+      dist: distDisp, crop: c.name[lang], area: `${rawArea} ${unitLabel}`,
+      badge: `${c.name[lang]} • ${kindTitle} (${humanStg})`,
       headline: s.t[lang],
-      line1: s.sym[lang],
+      line1: cleanSym,
       line2: s.ipm[lang],
-      rxTitle: `${m.tech} (${m.grp})`,
-      brands: `Brands: ${(m.brands||[]).join(" • ")}`,
+      rxTitle: `${formatChemDualScript(m.tech)} (${m.grp})`,
+      brands: `${hi ? "ब्रांड" : "Brands"}: ${(m.brands||[]).join(" • ")}`,
       m1Lbl: rxProf.b1Lbl, m1Val: rxProf.b1Val,
-      m2Lbl: "TOTAL QTY", m2Val: rxProf.b2Val,
+      m2Lbl: rxProf.b2Lbl, m2Val: rxProf.b2Val,
       m3Lbl: rxProf.b3Lbl, m3Val: rxProf.b3Val,
       phi: isDef ? "0d (FCO)" : s.phi
     }
@@ -5498,26 +5701,31 @@ function buildRulesSlide(c, slideIdx, totalSlides, ctxInfo){
   const url = makeCardUrl(c.id, "rules");
   const totalTanks = Math.ceil((200 * a) / tankL);
 
-  const shareTxt = `*Fasal Panna — 5 Safe Spraying Rules*\n1. Match technical molecule % & CIB&RC crop label.\n2. W-A-L-E Mixing: 50% Water → WP/WG → SC/SL → EC → Top up.\n3. Spray after 3:30 PM during flowering to save honeybees.\n4. Rotate IRAC/FRAC groups & observe PHI fodder wait days.\n5. Water: 180–220 L/acre (${totalTanks} × ${tankL}L tanks).` +
-    partnerFooterLine(dist.en);
+  const hi = lang === "hi";
+  const distDisp = hi ? dist.hi : dist.en;
+  const footerMeta = partnerFooterLine(dist.en);
+  const shareTxt = hi
+    ? `🌾 *फ़सल पन्ना — सुरक्षित स्प्रे एवं टंकी घोल के 5 नियम*\n📍 ${distDisp}, ${getActiveStateName("hi")} • ${c.name.hi} (${rawArea} ${unitLabel})\n\n1️⃣ *लेबल जांच:* बोतल पर टेक्निकल % और फसल लेबल अवश्य मिलाएं।\n2️⃣ *W-A-L-E घोल क्रम:* आधी टंकी पानी → पाउडर (WP/WG) → गाढ़ा तरल (SC/SL) → तेल दवा (EC) → पूरा पानी भरें।\n3️⃣ *मधुमक्खी व धूप सुरक्षा:* फूल अवस्था में शाम 3:30 बजे के बाद ही स्प्रे करें; 34°C से ऊपर सल्फर न छिड़कें।\n4️⃣ *ग्रुप बदलाव:* अगले स्प्रे में दूसरा IRAC/FRAC ग्रुप चुनें व तुड़ाई प्रतीक्षा (PHI) का पालन करें।\n5️⃣ *कुल पानी मात्रा (${rawArea} ${unitLabel}):* *${Math.round(200 * a)} लीटर पानी* (${totalTanks} × ${tankL}L टंकी)।${footerMeta ? `\n${footerMeta}` : ""}`
+    : `🌾 *Fasal Panna — 5 Safe Spraying & Tank-Mixing Rules*\n📍 ${distDisp}, ${getActiveStateName("en")} • ${c.name.en} (${rawArea} ${unitLabel})\n\n1️⃣ *Check Label:* Verify active technical % & CIB&RC crop leaflet at counter.\n2️⃣ *W-A-L-E Mixing Order:* 50% Water → WP/WG Powder → SC/SL Liquid → EC Oil → Top up water.\n3️⃣ *Pollinator & Heat Guard:* Spray after 3:30 PM during flowering; avoid Sulphur above 34°C.\n4️⃣ *Rotate Mode:* Switch IRAC/FRAC group on repeat sprays & observe harvest wait days.\n5️⃣ *Water Volume (${rawArea} ${unitLabel}):* *${Math.round(200 * a)} L water* (${totalTanks} × ${tankL}L tanks).${footerMeta ? `\n${footerMeta}` : ""}`;
 
   sharePayloads[bmKey] = {
-    title: "Fasal Panna — W-A-L-E Tank Mixing & Spray Rules",
+    title: hi ? "फ़सल पन्ना — सुरक्षित स्प्रे के 5 नियम" : "Fasal Panna — W-A-L-E Tank Mixing & Spray Rules",
     text: shareTxt,
     url,
     slip: {
       slug: "spray-rules",
-      dist: dist.en, crop: c.name[lang], area: `${rawArea} ${unitLabel}`,
-      badge: "SAFE TANK MIXING & COUNTER CHECKLIST",
-      headline: lang==="en" ? "5 Spray Rules Before Filling the Tank" : "स्प्रे टंकी भरने से पहले 5 सुरक्षा नियम",
-      line1: "W-A-L-E Order: 50% Water -> WP/WG Powders -> SC/SL Liquids -> EC Oils -> 100% Water",
-      line2: "Spray after 3:30 PM in bloom for honeybees; avoid Copper + Micronutrient blind mixes.",
-      rxTitle: "Verify Active Molecule % & CIB&RC Crop Leaflet",
-      brands: "Rotate IRAC / FRAC group numbers on consecutive sprays",
-      m1Lbl: "WATER / ACRE", m1Val: "180–220 L",
-      m2Lbl: `${tankL}L TANKS`, m2Val: `${totalTanks} tanks`,
-      m3Lbl: "HELPLINE", m3Val: "1551",
-      phi: "Per Label"
+      distEn: dist.en,
+      dist: distDisp, crop: c.name[lang], area: `${rawArea} ${unitLabel}`,
+      badge: hi ? "सुरक्षित स्प्रे एवं टंकी घोल नियम" : "SAFE TANK MIXING & COUNTER CHECKLIST",
+      headline: hi ? "स्प्रे टंकी भरने से पहले 5 सुरक्षा नियम" : "5 Spray Rules Before Filling the Tank",
+      line1: hi ? "W-A-L-E क्रम: 50% पानी -> पाउडर WP/WG -> गाढ़ा SC/SL -> तेल EC -> पूरा पानी" : "W-A-L-E Order: 50% Water -> WP/WG Powders -> SC/SL Liquids -> EC Oils -> 100% Water",
+      line2: hi ? "फूल अवस्था में शाम 3:30 बाद स्प्रे करें; कॉपर व सूक्ष्म-पोषक अंधाधुंध न मिलाएं।" : "Spray after 3:30 PM in bloom for honeybees; avoid Copper + Micronutrient blind mixes.",
+      rxTitle: hi ? "बोतल पर टेक्निकल % व CIB&RC फसल लेबल मिलाएं" : "Verify Active Molecule % & CIB&RC Crop Leaflet",
+      brands: hi ? "अगले स्प्रे में दूसरा IRAC / FRAC ग्रुप चुनें" : "Rotate IRAC / FRAC group numbers on consecutive sprays",
+      m1Lbl: hi ? "पानी / एकड़" : "WATER / ACRE", m1Val: "180–220 L",
+      m2Lbl: `${tankL}L ${hi ? "टंकी" : "TANKS"}`, m2Val: `${totalTanks} ${hi ? "टंकी" : "tanks"}`,
+      m3Lbl: hi ? "किसान हेल्पलाइन" : "HELPLINE", m3Val: "1551",
+      phi: hi ? "लेबल अनुसार" : "Per Label"
     }
   };
 
@@ -7592,20 +7800,44 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const isHi = getLang() === "hi";
     const st = stories.find(x => x.id === id);
     if (!st) return;
-    const t = isHi ? (st.title?.hi || st.title?.en) : (st.title?.en || st.title?.hi);
-    const s = capTo60Words(isHi ? (st.summary?.hi || st.summary?.en) : (st.summary?.en || st.summary?.hi), t);
-    const tk = (st.takeaway && st.takeaway[isHi ? "hi" : "en"]) || defaultTakeawayForTopic(st.topic, isHi);
-    const appLink = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.publicUrl)
-      ? (APP_CONFIG.publicUrl.replace(/\/?$/, "/") + "#tab=news")
-      : window.location.href;
-    const msg = `*${t}*\n\n${s}\n\n💡 *${isHi ? "मुख्य लाभ" : "Key Takeaway"}:* ${tk}\n📰 ${isHi ? "स्रोत" : "Source"}: ${st.source}\n🔗 ${st.url}\n🌾 Fasal Panna 60w Live: ${appLink}`;
+    const regActive = Boolean(window.fpIndicLang && window.fpIndicLang.isRegionalActive && window.fpIndicLang.isRegionalActive());
+    const activeSlide = document.querySelector("#newsSlidesHost .slide.active");
+
+    let t = isHi ? (st.title?.hi || st.title?.en) : (st.title?.en || st.title?.hi);
+    let s = capTo60Words(isHi ? (st.summary?.hi || st.summary?.en) : (st.summary?.en || st.summary?.hi), t);
+    let tk = (st.takeaway && st.takeaway[isHi ? "hi" : "en"]) || defaultTakeawayForTopic(st.topic, isHi);
+
+    if (regActive && activeSlide) {
+      const domT = activeSlide.querySelector(".nheadline")?.textContent?.trim();
+      const domS = activeSlide.querySelector(".nsummary")?.textContent?.trim();
+      const domTkNode = activeSlide.querySelector(".ntake-content");
+      if (domT) t = domT;
+      if (domS) s = domS;
+      if (domTkNode) {
+        const bTxt = domTkNode.querySelector("b")?.textContent || "";
+        tk = domTkNode.textContent.replace(bTxt, "").trim() || tk;
+      }
+    }
+
+    const lCode = getActiveInterfaceLangCode();
+    const appLink = `https://fasalpanna.in/#tab=news&lang=${encodeURIComponent(lCode)}`;
+    const bodyCore = `📰 *${t}*\n\n${s}\n\n💡 *${isHi ? "किसान / कृषि लाभ" : "Key Takeaway"}:* ${tk}\n📌 ${isHi ? "स्रोत" : "Source"}: ${st.source} (${st.url})`;
+    const locBody = (regActive && window.fpIndicLang && typeof window.fpIndicLang.localizeMultilineSync === "function")
+      ? window.fpIndicLang.localizeMultilineSync(bodyCore)
+      : bodyCore;
+    const cta = getShareCtaHeading();
+
     if (navigator.share) {
-      navigator.share({ title: t, text: msg, url: st.url }).catch(() => {});
+      navigator.share({
+        title: t,
+        text: `${locBody}\n\n${cta.replace(/\*/g, "")}\n`,
+        url: appLink
+      }).catch(() => {});
     } else {
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+      dispatchLocalizedWhatsApp(`${locBody}\n\n${cta}\n${appLink}`);
     }
     if (window.fpAnalytics && typeof window.fpAnalytics.track === "function") {
-      window.fpAnalytics.track("news_share", { card: st.source, q: String(t).slice(0, 50) });
+      window.fpAnalytics.track("news_share", { card: st.source, q: String(t).slice(0, 50), lang: lCode });
     }
   }
 

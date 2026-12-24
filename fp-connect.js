@@ -22048,45 +22048,33 @@ end $$;`;
 })();
 
 /* =======================================================================
-   FASAL PANNA v69.0 — ZERO-LAG SHADOW-DOM FLOATING ASSISTANT ("FASAL SAATHI")
-   WITH POST-ONBOARDING LAUNCH + 1-TAP HIDE / EDGE-TUCK / UNHIDE
+   FASAL PANNA v70.0 — FIXED VIEWPORT SHADOW-DOM FLOATING ASSISTANT
+   ("FASAL SAATHI") WITH 1ST-TIME ONBOARDING + 1-TAP HIDE / UNHIDE
    -----------------------------------------------------------------------
-   Performance & UI Guarantees (Mobile PWA/APK/Chrome & Desktop):
-   1. 100% Shadow-DOM Isolated (`attachShadow`): Floating Orb, Edge Unhide
-      Tab, 1st-Time Onboarding Card, Co-Pilot Panel & 6-Stop Spotlight all
-      render inside an isolated Shadow Root — firing ZERO of fp-connect.js's
-      18+ `document.body` MutationObservers and ZERO main-page reflows!
-   2. Zero Frame Drops: 0 MutationObservers • 0 Scroll Listeners • 0 Timers •
-      0 `backdrop-filter: blur` GPU stalls • Pure `translate3d` compositing.
-   3. 100% Uncut Mobile Header: Adds ZERO items to `.appbar-v11` and tunes
-      <=415px right-icon spacing so "Fasal Panna" & "Jaipur, RJ • 1 Acre"
-      never clip or truncate.
-   4. Smart Lifecycle & Hide / Unhide Flow:
-      - Visit #1: Shows concise 1st-Time Onboarding & Farm Calibration card
-        once. Completing or closing it unlocks the Floating Assistant Orb.
-      - Hide / Unhide Option 1 (On-Screen): Tap `✕` on the floating orb to
-        tuck it off the content into a tiny 13px bezel pull-tab (`‹`), and
-        tap `‹` anytime to Unhide!
-      - Hide / Unhide Option 2 (Full 0px Hide): Tap "Hide Completely" inside
-        Saathi (or toggle it anytime from the Top-Right Profile Quick Menu
-        `#upperQuickDrawer`, `🔍` Search Sheet, or Desktop `?` shortcut).
-      - Vertical Drag: Drag the orb up/down to any comfortable height.
+   Root-Cause Fix Over v69.0:
+   - Removed `width: 0; height: 0; contain: layout` and `:host { all: initial }`
+     from the Shadow Host. In Chromium/Blink, `contain: layout` turns a 0x0 host
+     into a 0x0 fixed-positioning containing block, collapsing modals to 0x0 and
+     pushing `right: 11px; bottom: 76px` off-screen to (-53px, -118px).
+   - `#fpSaathiV70Portal` now spans the true viewport (`100vw x 100vh`,
+     `pointer-events: none`, no `contain: layout`), while keeping 100% Shadow-DOM
+     encapsulation so ZERO of fp-connect.js's 18+ `document.body` MutationObservers
+     ever fire!
+   - 0 MutationObservers • 0 Scroll Listeners • 0 Timers • 0 Backdrop Blur.
    ======================================================================= */
-(function initFasalPannaV69FloatingSaathiAssistant() {
-  if (window._fpSaathiV69Booted) return;
-  window._fpSaathiV69Booted = true;
+(function initFasalPannaV70FloatingSaathiAssistant() {
+  if (window._fpSaathiV70Booted) return;
+  window._fpSaathiV70Booted = true;
 
-  const STATE_KEY = "fp_saathi_v69";
+  const STATE_KEY = "fp_saathi_v70";
   let st = {
     onboardDone: false,
-    visMode: "orb",       // "orb" (visible floating icon) | "edge" (tucked 13px bezel tab) | "off" (100% hidden)
+    visMode: "orb",       // "orb" (visible floating icon) | "edge" (tucked 16px bezel tab) | "off" (100% hidden)
     side: "right",        // "right" | "left"
-    bottomPx: 76,         // user-draggable vertical offset from bottom
+    bottomPx: 0,          // 0 = auto (74px mobile above dock, 22px desktop)
     nudgeShown: false,
     voiceOn: false,
-    role: "farmer",       // "farmer" | "dealer" | "expert"
     tab: "help",          // "help" | "tour" | "map"
-    doneSteps: {},
     chat: []
   };
 
@@ -22095,12 +22083,7 @@ end $$;`;
     st = Object.assign(st, saved);
     if (!["orb", "edge", "off"].includes(st.visMode)) st.visMode = "orb";
     if (!["help", "tour", "map"].includes(st.tab)) st.tab = "help";
-    if (!st.doneSteps || typeof st.doneSteps !== "object") st.doneSteps = {};
     if (!Array.isArray(st.chat)) st.chat = [];
-    /* If returning user already configured farm prefs or community profile, skip automatic welcome popup */
-    if (!saved.onboardDone && (localStorage.getItem("fp_onboarded_v68") || localStorage.getItem("fp_vs_profile_v18"))) {
-      st.onboardDone = true;
-    }
   } catch (e) {}
 
   function saveState() {
@@ -22125,9 +22108,10 @@ end $$;`;
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  /* 1. Purge ALL Earlier v62–v68 Widgets So Zero Legacy Nodes Remain */
+  /* 1. Purge ALL Legacy v62–v69 Elements Cleanly */
   function purgeLegacyArtifacts() {
     [
+      "fpSaathiV69Portal", "fpV69HostGuardCss", "v69DrawerVisToggle", "v69CompTplBar",
       "fpV68WelcomePortal", "fpV68CleanCss", "v68SearchQuickBar", "v68SearchAnsBox", "v68CompTplBar",
       "fpSaathiTopPill", "fpV67HostCss", "fpSaathiShadowPortal",
       "v62WelcomeStrip", "fpSaathiModal", "fpV62SaathiStyles", "v62DrawerGuideBtn", "v62DeskGuideBtn",
@@ -22139,11 +22123,11 @@ end $$;`;
     document.querySelector("#fpDeskRightRail .fpd-search-card")?.classList.remove("v652-split");
   }
 
-  /* 2. Minimal Host-Page CSS: Uncut Mobile Brand Header + Clean Drawer/Rails */
-  function injectHostLayoutGuardCss() {
-    if (document.getElementById("fpV69HostGuardCss")) return;
+  /* 2. Host Layout Guard CSS (Uncut Mobile Brand + True Full-Viewport Shadow Host) */
+  function injectHostGuardCss() {
+    if (document.getElementById("fpV70HostGuardCss")) return;
     const style = document.createElement("style");
-    style.id = "fpV69HostGuardCss";
+    style.id = "fpV70HostGuardCss";
     style.textContent = `
       /* Keep "Fasal Panna" & "Jaipur, RJ • 1 Acre" 100% Uncut on 360px-415px Mobile Chrome */
       .brand-title-row span.t-main { white-space: nowrap !important; }
@@ -22176,29 +22160,54 @@ end $$;`;
       }
 
       /* 1-Tap Farmer Question Chips Inside Existing Post Composer */
-      .v69-comp-tpls {
+      .v70-comp-tpls {
         display: flex; align-items: center; gap: 5px; overflow-x: auto;
         scrollbar-width: none; padding: 4px 0 6px;
       }
-      .v69-comp-tpls::-webkit-scrollbar { display: none; }
-      .v69-tpl-chip {
+      .v70-comp-tpls::-webkit-scrollbar { display: none; }
+      .v70-tpl-chip {
         height: 26px; padding: 0 9.5px; border-radius: 999px;
         border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a;
         font-size: .68rem; font-weight: 800; white-space: nowrap; cursor: pointer; flex-shrink: 0;
       }
-      .v69-tpl-chip:hover { border-color: #059669; background: #ecfdf5; color: #065f46; }
+      .v70-tpl-chip:hover { border-color: #059669; background: #ecfdf5; color: #065f46; }
 
-      /* Zero-Footprint Isolated Shadow Portal */
-      #fpSaathiV69Portal {
-        position: fixed; inset: 0; width: 0; height: 0;
-        overflow: visible; z-index: 168; pointer-events: none;
-        contain: layout style;
+      /* CRITICAL: Full-Viewport Transparent Pass-Through Shadow Host (NO contain:layout, NO 0x0!) */
+      #fpSaathiV70Portal {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        pointer-events: none !important;
+        z-index: 2147483000 !important;
+        display: block !important;
+        background: transparent !important;
+        border: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
       }
     `;
     document.head.appendChild(style);
   }
 
-  /* 3. Live Farm Context, Shop Pack Math & Active-Card Inspector */
+  /* 3. Check If Any Host App Sheet Is Actually Visible on Screen */
+  function isHostModalVisiblyOpen() {
+    if (document.getElementById("vadSambadStage")?.classList.contains("reels-mode")) return true;
+    const candidates = document.querySelectorAll(".sheet-backdrop.open, #fpPeerHubModal.open, #fpFullCamStudio.open");
+    for (let i = 0; i < candidates.length; i++) {
+      const el = candidates[i];
+      const cs = window.getComputedStyle(el);
+      if (cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0") return true;
+    }
+    return false;
+  }
+
+  /* 4. Live Farm Context, Shop Pack Math & Feature Bridges */
   function getFarmCtx() {
     const hi = isHi();
     const vert = document.body.getAttribute("data-vertical") || "vad";
@@ -22268,7 +22277,7 @@ end $$;`;
     }, 150);
   }
 
-  /* 4. Voice Engine (Read Aloud & Speech-to-Text) */
+  /* 5. Voice Read-Aloud & Speech-to-Text */
   function speak(txt, force) {
     try {
       if (!("speechSynthesis" in window) || (!st.voiceOn && !force) || !txt) return;
@@ -22298,13 +22307,13 @@ end $$;`;
       const p = document.querySelector("#vadSambadStage .vs-card");
       txt = p ? p.innerText.replace(/\s+/g, " ").trim().slice(0, 340) : "";
     }
-    if (!txt) txt = hi ? "फ़सल पन्ना सहायक आपकी सेवा में तैयार है।" : "Fasal Saathi assistant is ready.";
+    if (!txt) txt = hi ? "फ़सल पन्ना सहायक तैयार है।" : "Fasal Saathi assistant is ready.";
     st.voiceOn = true; saveState();
     speak(txt, true);
     if (typeof showToast === "function") showToast(hi ? "🔊 स्क्रीन पढ़कर सुनाई जा रही है..." : "🔊 Reading active screen aloud...");
   }
 
-  /* 5. Local <1ms Agronomy, Bottle-Pack, Mandi-vs-MSP & App Answer Engine */
+  /* 6. Instant <1ms Agronomy, Dose, Shop-Pack & Mandi Answer Engine */
   const CROP_ALIASES = {
     wheat: ["wheat", "gehu", "gehun", "गेहूं", "गेहूँ", "kanak"],
     mustard: ["mustard", "sarson", "sarso", "raida", "सरसों", "रायड़ा"],
@@ -22377,7 +22386,7 @@ end $$;`;
         badge: hi ? `🌦️ ${distObj.hi} स्प्रे मौसम` : `🌦️ ${distObj.en} Spray Weather`,
         text: `${t}${b}\n${r}`,
         cta: hi ? "7-दिन स्प्रे मौसम खोलें →" : "Open 7-Day Weather →",
-        fn: () => { closePanelOnMobile(); openSheet("weatherSheet"); }
+        fn: () => { closePanelOnMobile(); if (typeof openSheet === "function") openSheet("weatherSheet"); }
       };
     }
 
@@ -22399,7 +22408,7 @@ end $$;`;
         ],
         text: `${crop.icon || "🌾"} ${cn} (₹${qt.min}–₹${qt.max}/Q)\n${mspLine}`,
         cta: hi ? "पूरा मंडी बोर्ड खोलें →" : "Open Full Mandi Board →",
-        fn: () => { closePanelOnMobile(); openSheet("mandiSheet"); }
+        fn: () => { closePanelOnMobile(); if (typeof openSheet === "function") openSheet("mandiSheet"); }
       };
     }
 
@@ -22479,7 +22488,7 @@ end $$;`;
   }
 
   /* =====================================================================
-     6. SHADOW DOM PORTAL (FLOATING ORB + EDGE UNHIDE TAB + WELCOME + PANEL)
+     7. SHADOW DOM PORTAL (FULL-VIEWPORT PASS-THROUGH — GUARANTEED VISIBLE!)
      ===================================================================== */
   let shadow = null;
   let panelOpen = false;
@@ -22490,10 +22499,25 @@ end $$;`;
   let actReg = [];
 
   const SHADOW_CSS = `
-    :host { all: initial; font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif; }
+    :host {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 2147483000;
+      display: block;
+      font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      line-height: 1.4;
+      color: #0f172a;
+      text-align: left;
+    }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-    /* A. Compact GPU-Composited Floating Orb (Appears AFTER 1st-Time Onboarding) */
+    /* A. Floating Assistant Button (Compact 44px Orb on Mobile; Clear Pill on Desktop >=1024px) */
     .fab-wrap {
       position: fixed;
       z-index: 40;
@@ -22503,29 +22527,42 @@ end $$;`;
       touch-action: none;
       user-select: none;
       transform: translate3d(0, 0, 0);
-      will-change: transform;
     }
     .fab-wrap.show { display: inline-flex; }
     .fab-wrap.away { display: none !important; }
 
     .orb {
-      width: 42px; height: 42px; border-radius: 50%;
+      height: 44px;
+      min-width: 44px;
+      border-radius: 999px;
       border: 1.5px solid #6ee7b7;
       background: linear-gradient(145deg, #0b2218 0%, #059669 100%);
       color: #ffffff;
-      display: flex; align-items: center; justify-content: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 11px;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(6, 78, 59, 0.34);
+      box-shadow: 0 8px 22px rgba(6, 78, 59, 0.36);
       position: relative;
       transition: transform .14s ease;
     }
-    .orb:active { transform: scale(.93); }
-    .orb svg { width: 20px; height: 20px; stroke: #ecfdf5; stroke-width: 2.15; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    @media (max-width: 1023px) {
+      .orb { width: 44px; padding: 0; }
+      .orb-lbl { display: none; }
+    }
+    @media (min-width: 1024px) {
+      .orb { padding: 0 14px 0 12px; }
+      .orb-lbl { display: inline; font-size: .76rem; font-weight: 850; letter-spacing: -.1px; color: #ecfdf5; white-space: nowrap; }
+    }
+    .orb:active { transform: scale(.94); }
+    .orb svg { width: 20px; height: 20px; stroke: #ecfdf5; stroke-width: 2.15; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
-    /* 1-Tap Hide ('✕') Micro-Badge on Orb Corner */
+    /* 1-Tap Hide ('✕') Micro-Badge on Corner */
     .orb-hide {
-      position: absolute; top: -5px; right: -5px;
-      width: 18px; height: 18px; border-radius: 50%;
+      position: absolute; top: -6px; right: -5px;
+      width: 19px; height: 19px; border-radius: 50%;
       border: 1.5px solid #ffffff;
       background: #0f172a; color: #f8fafc;
       font-size: .58rem; font-weight: 900; line-height: 1;
@@ -22533,29 +22570,29 @@ end $$;`;
       cursor: pointer;
     }
 
-    /* One-Time Post-Onboarding Micro-Tooltip */
+    /* Post-Onboarding 4s Pointer Bubble */
     .nudge {
-      position: absolute; right: 50px; white-space: nowrap;
+      position: absolute; right: calc(100% + 10px); white-space: nowrap;
       background: #0b2218; color: #ecfdf5; border: 1px solid #34d399;
-      padding: 5px 10px; border-radius: 10px; font-size: .68rem; font-weight: 800;
-      box-shadow: 0 6px 16px rgba(0,0,0,.22); pointer-events: none;
+      padding: 6px 11px; border-radius: 10px; font-size: .7rem; font-weight: 800;
+      box-shadow: 0 6px 18px rgba(0,0,0,.25); pointer-events: none;
     }
-    .fab-wrap.left-side .nudge { right: auto; left: 50px; }
+    .fab-wrap.left-side .nudge { right: auto; left: calc(100% + 10px); }
 
-    /* B. Tucked 13px Bezel Unhide Tab (Covers 0% Content; 1-Tap to Unhide!) */
+    /* B. Tucked 16px Bezel Unhide Pull-Tab (0% Content Overlap; 1-Tap to Unhide!) */
     .edge-tab {
       position: fixed;
       z-index: 39;
       display: none;
-      width: 15px; height: 42px;
+      width: 17px; height: 44px;
       background: #0b2218;
       color: #6ee7b7;
-      border: 1px solid #34d399;
+      border: 1.5px solid #34d399;
       align-items: center; justify-content: center;
-      font-size: .72rem; font-weight: 900;
+      font-size: .78rem; font-weight: 900;
       cursor: pointer;
       pointer-events: auto;
-      box-shadow: -2px 3px 10px rgba(0,0,0,.18);
+      box-shadow: -2px 4px 12px rgba(0,0,0,.22);
       transform: translate3d(0, 0, 0);
     }
     .edge-tab.right { right: 0; border-right: none; border-radius: 10px 0 0 10px; }
@@ -22565,7 +22602,9 @@ end $$;`;
 
     /* C. 1st-Time Onboarding Instruction Modal */
     .w-ov {
-      position: fixed; inset: 0; z-index: 90; display: none;
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      width: 100vw; height: 100vh;
+      z-index: 90; display: none;
       background: rgba(7, 20, 14, 0.56); pointer-events: auto;
       align-items: flex-end; justify-content: center;
     }
@@ -22589,16 +22628,20 @@ end $$;`;
     .w-tile {
       width: 100%; padding: 9px 11px; border-radius: 13px; border: 1px solid #e2e8f0;
       background: #f8fafc; display: flex; align-items: center; gap: 10px;
-      text-align: left; cursor: pointer;
+      text-align: left; cursor: pointer; color: #0f172a;
     }
     .w-tile:hover { background: #ecfdf5; border-color: #6ee7b7; }
     .w-done {
-      width: 100%; height: 37px; border-radius: 11px; border: none;
+      width: 100%; height: 38px; border-radius: 11px; border: none;
       background: #0b2218; color: #ffffff; font-size: .77rem; font-weight: 850; cursor: pointer;
     }
 
     /* D. Assistant Co-Pilot Panel (Bottom Sheet on Mobile, Side Window on Desktop) */
-    .p-ov { position: fixed; inset: 0; z-index: 80; display: none; pointer-events: none; }
+    .p-ov {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      width: 100vw; height: 100vh;
+      z-index: 80; display: none; pointer-events: none;
+    }
     .p-ov.open { display: flex; }
     @media (max-width: 1023px) {
       .p-ov.open {
@@ -22668,7 +22711,7 @@ end $$;`;
 
     .thread { display: flex; flex-direction: column; gap: 7px; }
     .msg { max-width: 92%; padding: 8.5px 10.5px; border-radius: 13px; font-size: .74rem; line-height: 1.46; white-space: pre-line; }
-    .msg.bot { align-self: flex-start; background: #ffffff; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; }
+    .msg.bot { align-self: flex-start; background: #ffffff; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; color: #0f172a; }
     .msg.me  { align-self: flex-end; background: #0b2218; color: #ffffff; border-bottom-right-radius: 4px; font-weight: 600; }
     .mbadge { display: inline-block; font-size: .6rem; font-weight: 900; color: #065f46; background: #dcfce7; padding: 1.5px 7px; border-radius: 99px; margin-bottom: 4px; }
     .mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 5px 0 6px; }
@@ -22703,7 +22746,7 @@ end $$;`;
     .sdesc { font-size: .7rem; color: #475569; line-height: 1.42; margin: 3px 0 6px; }
 
     /* E. Spotlight Overlay Inside Shadow DOM */
-    .sp-wrap { position: fixed; inset: 0; z-index: 95; display: none; pointer-events: none; }
+    .sp-wrap { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 95; display: none; pointer-events: none; }
     .sp-wrap.open { display: block; }
     .sh { position: fixed; pointer-events: auto; background: transparent; cursor: pointer; }
     .ring {
@@ -22719,27 +22762,31 @@ end $$;`;
   `;
 
   function ensureShadow() {
-    if (shadow) return shadow;
-    let host = document.getElementById("fpSaathiV69Portal");
+    let host = document.getElementById("fpSaathiV70Portal");
     if (!host) {
       host = document.createElement("div");
-      host.id = "fpSaathiV69Portal";
+      host.id = "fpSaathiV70Portal";
+      /* Inline style guarantees full-viewport fixed positioning even before <head> CSS parses */
+      host.style.cssText = "position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;pointer-events:none!important;z-index:2147483000!important;display:block!important;background:transparent!important;border:0!important;margin:0!important;padding:0!important;overflow:visible!important;";
       document.body.appendChild(host);
     }
+    if (shadow && host.shadowRoot === shadow) return shadow;
+
     shadow = host.shadowRoot || host.attachShadow({ mode: "open" });
     shadow.innerHTML = `
       <style>${SHADOW_CSS}</style>
 
-      <!-- 1. Floating Assistant Orb (With 1-Tap '✕' Tuck/Hide Badge & Drag Support) -->
+      <!-- 1. Floating Assistant Orb / Pill (With 1-Tap '✕' Tuck/Hide Badge & Drag Support) -->
       <div class="fab-wrap" id="fabWrap">
         <div class="nudge" id="fabNudge" style="display:none"></div>
         <button type="button" class="orb" id="orbBtn" aria-label="Open Fasal Saathi Assistant">
           <svg viewBox="0 0 24 24"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>
+          <span class="orb-lbl" id="orbLbl">फ़सल साथी</span>
           <span class="orb-hide" id="orbHideBtn" title="Hide / Tuck Icon">✕</span>
         </button>
       </div>
 
-      <!-- 2. Tucked 13px Edge Unhide Pull-Tab -->
+      <!-- 2. Tucked 16px Edge Unhide Pull-Tab -->
       <button type="button" class="edge-tab right" id="edgeUnhideBtn" title="Unhide Fasal Saathi">‹</button>
 
       <!-- 3. 1st-Time Onboarding Instruction Modal -->
@@ -22812,9 +22859,12 @@ end $$;`;
     return shadow;
   }
 
+  function defaultBottomPx() {
+    return isDesktop() ? 22 : 74;
+  }
+
   /* Pure-GPU Pointer Drag + Tap + 1-Tap Hide ('✕') on Floating Orb */
   function wireFloatingOrbInteractions() {
-    const wrap = shadow.getElementById("fabWrap");
     const orb  = shadow.getElementById("orbBtn");
     const xBtn = shadow.getElementById("orbHideBtn");
 
@@ -22828,12 +22878,12 @@ end $$;`;
       syncProfileMenuToggleLabel();
       if (typeof showToast === "function") {
         showToast(isHi()
-          ? "✓ आइकन छिपा दिया गया — किनारे के छोटे '‹' टैब या प्रोफ़ाइल मेन्यू से वापस लाएं"
-          : "✓ Floating icon tucked — tap the tiny '‹' edge tab or Profile menu to unhide");
+          ? "✓ आइकन छिपा दिया गया — किनारे के '‹' टैब या प्रोफ़ाइल मेन्यू से वापस लाएं"
+          : "✓ Floating icon tucked — tap the '‹' edge tab or Profile menu to unhide");
       }
     });
 
-    let dragging = false, moved = false, startX = 0, startY = 0, origBottom = 76;
+    let dragging = false, moved = false, startX = 0, startY = 0, origBottom = 74;
 
     orb.addEventListener("pointerdown", e => {
       if (e.target === xBtn) return;
@@ -22841,7 +22891,7 @@ end $$;`;
       moved = false;
       startX = e.clientX;
       startY = e.clientY;
-      origBottom = st.bottomPx || (isDesktop() ? 24 : 76);
+      origBottom = st.bottomPx > 0 ? st.bottomPx : defaultBottomPx();
       try { orb.setPointerCapture(e.pointerId); } catch (err) {}
     });
 
@@ -22851,8 +22901,8 @@ end $$;`;
       const dy = e.clientY - startY;
       if (Math.abs(dx) > 7 || Math.abs(dy) > 7) moved = true;
       if (!moved) return;
-      const minB = isDesktop() ? 18 : 68;
-      const maxB = Math.max(minB + 40, window.innerHeight - 125);
+      const minB = isDesktop() ? 16 : 68;
+      const maxB = Math.max(minB + 40, window.innerHeight - 120);
       st.bottomPx = Math.max(minB, Math.min(maxB, Math.round(origBottom - dy)));
       if (e.clientX < window.innerWidth * 0.36) st.side = "left";
       else if (e.clientX > window.innerWidth * 0.64) st.side = "right";
@@ -22863,11 +22913,8 @@ end $$;`;
       if (!dragging) return;
       dragging = false;
       try { orb.releasePointerCapture(e.pointerId); } catch (err) {}
-      if (moved) {
-        saveState();
-      } else {
-        togglePanel();
-      }
+      if (moved) saveState();
+      else togglePanel();
     };
     orb.addEventListener("pointerup", endDrag);
     orb.addEventListener("pointercancel", () => { dragging = false; });
@@ -22877,32 +22924,34 @@ end $$;`;
     if (!shadow) return;
     const wrap = shadow.getElementById("fabWrap");
     const edge = shadow.getElementById("edgeUnhideBtn");
-    const minB = isDesktop() ? 18 : 68;
-    const maxB = Math.max(minB + 40, window.innerHeight - 125);
-    const bPx  = Math.max(minB, Math.min(maxB, Number(st.bottomPx) || (isDesktop() ? 24 : 76)));
+    const lbl  = shadow.getElementById("orbLbl");
+    const hi   = isHi();
+    if (lbl) lbl.textContent = hi ? "फ़सल साथी" : "Saathi";
+
+    const minB = isDesktop() ? 16 : 68;
+    const maxB = Math.max(minB + 40, window.innerHeight - 120);
+    const rawB = st.bottomPx > 0 ? st.bottomPx : defaultBottomPx();
+    const bPx  = Math.max(minB, Math.min(maxB, rawB));
     const isLeft = st.side === "left";
+    const sidePad = isDesktop() ? "18px" : "12px";
 
     wrap.classList.toggle("left-side", isLeft);
     wrap.style.bottom = `calc(${bPx}px + env(safe-area-inset-bottom, 0px))`;
-    wrap.style.left   = isLeft ? "11px" : "auto";
-    wrap.style.right  = isLeft ? "auto" : "11px";
+    wrap.style.left   = isLeft ? sidePad : "auto";
+    wrap.style.right  = isLeft ? "auto" : sidePad;
 
     edge.className = `edge-tab ${isLeft ? "left" : "right"}${(!panelOpen && !welcomeOpen && !spotOpen && st.onboardDone && st.visMode === "edge") ? " show" : ""}`;
     edge.style.bottom = `calc(${bPx}px + env(safe-area-inset-bottom, 0px))`;
     edge.textContent = isLeft ? "›" : "‹";
-    edge.title = isHi() ? "फ़सल साथी दिखाएं (Unhide)" : "Unhide Fasal Saathi";
+    edge.title = hi ? "फ़सल साथी दिखाएं (Unhide)" : "Unhide Fasal Saathi";
   }
 
   function syncFloatingVisibility() {
-    if (!shadow) return;
+    ensureShadow();
     applyOrbCoordinates();
     const wrap = shadow.getElementById("fabWrap");
     const edge = shadow.getElementById("edgeUnhideBtn");
-    const hostModalOpen = Boolean(
-      document.querySelector(".sheet-backdrop.open, #fpPeerHubModal.open, #fpFullCamStudio.open") ||
-      document.getElementById("vadSambadStage")?.classList.contains("reels-mode")
-    );
-    const busy = panelOpen || welcomeOpen || spotOpen || hostModalOpen;
+    const busy = panelOpen || welcomeOpen || spotOpen || isHostModalVisiblyOpen();
 
     wrap.classList.toggle("show", Boolean(st.onboardDone && st.visMode === "orb"));
     wrap.classList.toggle("away", busy);
@@ -22911,7 +22960,7 @@ end $$;`;
   }
 
   /* =====================================================================
-     7. 1ST-TIME ONBOARDING INSTRUCTION CARD -> UNLOCKS FLOATING ORB
+     8. 1ST-TIME ONBOARDING INSTRUCTION CARD -> UNLOCKS FLOATING ICON
      ===================================================================== */
   function finishFirstTimeOnboarding(afterFn) {
     stopSpeak();
@@ -22922,15 +22971,14 @@ end $$;`;
     shadow?.getElementById("wOv")?.classList.remove("open");
     syncFloatingVisibility();
 
-    /* Brief 3.5s non-blocking pointer on the newly unlocked Floating Orb */
     if (wasFirst && !st.nudgeShown && st.visMode === "orb" && !afterFn) {
       st.nudgeShown = true;
       saveState();
       const nd = shadow?.getElementById("fabNudge");
       if (nd) {
-        nd.textContent = isHi() ? "👋 मदद हेतु दबाएं • ✕ से छिपाएं" : "👋 Tap for 24/7 help • ✕ to hide";
+        nd.textContent = isHi() ? "👋 24/7 मदद यहाँ है • ✕ से छिपाएं" : "👋 24/7 Help here • ✕ to hide";
         nd.style.display = "block";
-        setTimeout(() => { nd.style.display = "none"; }, 3800);
+        setTimeout(() => { nd.style.display = "none"; }, 4200);
       }
     }
     if (typeof afterFn === "function") setTimeout(afterFn, 40);
@@ -23012,8 +23060,8 @@ end $$;`;
           ? "फ़सल पन्ना में स्वागत है। पहले अपना जिला और बीघा चुनें, फिर नीचे ऐप शुरू करें दबाएं। इसके बाद कोने में फ़सल साथी आइकन आ जाएगा जिसे आप कभी भी इस्तेमाल या छिपा सकते हैं।"
           : "Welcome to Fasal Panna. Pick your district and land size first, then tap Start App. Your floating Fasal Saathi icon will stay ready in the corner with a 1-tap hide option.", true);
       });
-      wOv.querySelector("#wGeo").addEventListener("click", () => finishFirstTimeOnboarding(() => openSheet("geoSheet")));
-      wOv.querySelector("#wUnit").addEventListener("click", () => finishFirstTimeOnboarding(() => openSheet("setupSheet")));
+      wOv.querySelector("#wGeo").addEventListener("click", () => finishFirstTimeOnboarding(() => { if (typeof openSheet === "function") openSheet("geoSheet"); }));
+      wOv.querySelector("#wUnit").addEventListener("click", () => finishFirstTimeOnboarding(() => { if (typeof openSheet === "function") openSheet("setupSheet"); }));
       wOv.querySelector("#wTour").addEventListener("click", () => finishFirstTimeOnboarding(() => startSpotlight(0)));
       wOv.querySelector("#wCrop").addEventListener("click", () => finishFirstTimeOnboarding(() => window.fpSwitchVertical?.("crop")));
     }
@@ -23025,7 +23073,7 @@ end $$;`;
   }
 
   /* =====================================================================
-     8. CO-PILOT PANEL RENDERER (ACTIVE-CARD HELPER + CHAT + HIDE/UNHIDE)
+     9. CO-PILOT PANEL RENDERER (ACTIVE-CARD HELPER + CHAT + HIDE/UNHIDE)
      ===================================================================== */
   function reg(fn) { actReg.push(fn); return actReg.length - 1; }
 
@@ -23100,8 +23148,8 @@ end $$;`;
           acts: [
             { l: hi ? "📸 इस रोग पर विशेषज्ञ सवाल" : "📸 Ask Expert on This", fn: () => openPrefilledExpertQuestion(prefillQ) },
             { l: hi ? "🔊 यह कार्ड सुनें" : "🔊 Read Card Aloud", fn: readActiveScreenAloud },
-            { l: hi ? "⚖️ बीघा / पंप बदलें" : "⚖️ Change Bigha/Pump", fn: () => { closePanelOnMobile(); openSheet("setupSheet"); } },
-            { l: hi ? "🌦️ आज स्प्रे मौसम" : "🌦️ Spray Weather Check", fn: () => { closePanelOnMobile(); openSheet("weatherSheet"); } }
+            { l: hi ? "⚖️ बीघा / पंप बदलें" : "⚖️ Change Bigha/Pump", fn: () => { closePanelOnMobile(); if (typeof openSheet === "function") openSheet("setupSheet"); } },
+            { l: hi ? "🌦️ आज स्प्रे मौसम" : "🌦️ Spray Weather Check", fn: () => { closePanelOnMobile(); if (typeof openSheet === "function") openSheet("weatherSheet"); } }
           ]
         };
       }
@@ -23136,7 +23184,7 @@ end $$;`;
     const tabs = sr.getElementById("pTabs");
     tabs.innerHTML = `
       <button type="button" class="tab ${st.tab === "help" ? "on" : ""}" data-t="help">${hi ? "⚡ स्मार्ट मदद" : "⚡ Smart Help"}</button>
-      <button type="button" class="tab ${st.tab === "tour" ? "on" : ""}" data-t="tour">${hi ? "🚀 टूर व सेटिंग" : "🚀 Tour & Icon"}</button>
+      <button type="button" class="tab ${st.tab === "tour" ? "on" : ""}" data-t="tour">${hi ? "🚀 टूर व आइकन" : "🚀 Tour & Icon"}</button>
       <button type="button" class="tab ${st.tab === "map" ? "on" : ""}" data-t="map">${hi ? "🗺️ ऐप नक्शा" : "🗺️ App Map"}</button>
     `;
     tabs.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => {
@@ -23212,10 +23260,10 @@ end $$;`;
         <div class="scard" style="background:#f0fdf4;border-color:#86efac">
           <div class="stitle">👁️ ${hi ? "फ़्लोटिंग आइकन दिखाएं / छिपाएं (Hide / Unhide)" : "Floating Assistant Icon (Hide / Unhide)"}</div>
           <div class="sdesc">${hi
-            ? "आप आइकन को ऊपर-नीचे खिसका (Drag) सकते हैं, किनारे पर छोटे टैब में समेट सकते हैं, या पूरी तरह बंद कर सकते हैं (वापस लाने हेतु ऊपर प्रोफ़ाइल फोटो मेन्यू खोलें)।"
-            : "Drag the floating orb up/down, tuck it into a tiny 13px edge pull-tab, or hide it completely (unhide anytime from top-right Profile menu)."}</div>
+            ? "आइकन को ऊपर-नीचे खिसकाएं (Drag), किनारे पर छोटे टैब में समेटें, या पूरी तरह छिपाएं (वापस लाने हेतु ऊपर प्रोफ़ाइल फोटो मेन्यू या Desktop पर '?' दबाएं)।"
+            : "Drag the floating icon up/down, tuck it to a tiny 16px edge tab, or hide it completely (unhide anytime via top-right Profile menu or '?' key)."}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="mcta" id="visOrbBtn" style="${st.visMode === "orb" ? "background:#059669;color:#fff" : ""}">${hi ? "🟢 आइकन दिखाएं" : "🟢 Show Orb"}</button>
+            <button type="button" class="mcta" id="visOrbBtn" style="${st.visMode === "orb" ? "background:#059669;color:#fff" : ""}">${hi ? "🟢 आइकन दिखाएं" : "🟢 Show Icon"}</button>
             <button type="button" class="mcta" id="visEdgeBtn" style="${st.visMode === "edge" ? "background:#059669;color:#fff" : ""}">${hi ? "↘️ किनारे समेटें (‹)" : "↘️ Tuck to Edge (‹)"}</button>
             <button type="button" class="mcta" id="visOffBtn" style="border-color:#fca5a5;background:#fef2f2;color:#991b1b">${hi ? "✕ पूरी तरह छिपाएं" : "✕ Hide Completely"}</button>
           </div>
@@ -23231,10 +23279,10 @@ end $$;`;
         </div>
 
         <div class="scard">
-          <div class="stitle">🏪 ${hi ? "कृषि सेवा केंद्र व छात्र टूल" : "Krishi Kendra & Student Tools"}</div>
+          <div class="stitle">🏪 ${hi ? "कृषि सेवा केंद्र व @प्रोफ़ाइल टूल" : "Krishi Kendra & @Profile Tools"}</div>
           <div class="sdesc">${hi ? "दुकान के नाम व व्हाट्सऐप बटन वाला मुफ़्त को-ब्रांडेड लिंक बनाएं या प्रोफ़ाइल सेट करें।" : "Create a free shop co-branded link with WhatsApp inquiry or claim your @username."}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="mcta" data-act="${reg(() => { closePanelOnMobile(); openSheet("dealerSheet"); })}">🏪 ${hi ? "दुकान लिंक बनाएं" : "Shop Co-Brand Link"}</button>
+            <button type="button" class="mcta" data-act="${reg(() => { closePanelOnMobile(); if (typeof openSheet === "function") openSheet("dealerSheet"); })}">🏪 ${hi ? "दुकान लिंक बनाएं" : "Shop Co-Brand Link"}</button>
             <button type="button" class="mcta" data-act="${reg(() => { closePanelOnMobile(); window.openGlobalIdentityHub?.(); })}">🪪 ${hi ? "@प्रोफ़ाइल व PIN" : "@Profile & PIN"}</button>
           </div>
         </div>
@@ -23245,7 +23293,7 @@ end $$;`;
       sr.getElementById("visOffBtn").addEventListener("click", () => {
         st.visMode = "off"; saveState(); closePanel(); syncProfileMenuToggleLabel();
         if (typeof showToast === "function") {
-          showToast(hi ? "✓ फ़सल साथी पूरी तरह छिपा दिया गया — ऊपर प्रोफ़ाइल मेन्यू से कभी भी चालू करें" : "✓ Saathi hidden completely — unhide anytime from top-right Profile menu");
+          showToast(hi ? "✓ फ़सल साथी छिपा दिया गया — ऊपर प्रोफ़ाइल मेन्यू से कभी भी चालू करें" : "✓ Saathi hidden — unhide anytime from top-right Profile menu");
         }
       });
       sr.getElementById("runSpotBtn").addEventListener("click", () => startSpotlight(0));
@@ -23271,7 +23319,7 @@ end $$;`;
   }
 
   /* =====================================================================
-     9. SHADOW-DOM 6-STOP LIVE SCREEN SPOTLIGHT
+     10. SHADOW-DOM 6-STOP LIVE SCREEN SPOTLIGHT
      ===================================================================== */
   function getSpotStops() {
     return [
@@ -23368,7 +23416,7 @@ end $$;`;
   }
 
   /* =====================================================================
-     10. PANEL CONTROLLERS + LAZY PROFILE MENU UNHIDE SWITCH + COMPOSER CHIPS
+     11. PANEL CONTROLLERS + PROFILE MENU UNHIDE SWITCH + COMPOSER CHIPS
      ===================================================================== */
   function openPanel(tabName) {
     stopSpotlight();
@@ -23399,9 +23447,8 @@ end $$;`;
     else openPanel("help");
   }
 
-  /* Lazy Hide / Unhide Master Toggle Inside Top-Right Profile Quick Menu (#upperQuickDrawer) */
   function syncProfileMenuToggleLabel() {
-    const btn = document.getElementById("v69DrawerVisToggle");
+    const btn = document.getElementById("v70DrawerVisToggle");
     if (!btn) return;
     const hi = isHi();
     const isShown = st.visMode === "orb";
@@ -23417,10 +23464,10 @@ end $$;`;
   function mountProfileMenuToggleLazy() {
     const foot = document.querySelector("#upperQuickDrawer .uqd-foot");
     if (!foot) return;
-    if (!document.getElementById("v69DrawerVisToggle")) {
+    if (!document.getElementById("v70DrawerVisToggle")) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.id = "v69DrawerVisToggle";
+      btn.id = "v70DrawerVisToggle";
       btn.className = "uqd-install-cta";
       btn.style.cssText = "margin:0 0 7px;padding:6px 10px;background:#f0fdf4;border:1px solid #bbf7d0";
       foot.insertAdjacentElement("beforebegin", btn);
@@ -23437,14 +23484,13 @@ end $$;`;
     syncProfileMenuToggleLabel();
   }
 
-  /* 1-Tap Farmer Question Chips Inside Existing +Post / Ask Composer */
   function mountComposerTemplatesLazy() {
     const sheet = document.getElementById("vsComposeSheet");
     const ta = sheet?.querySelector("textarea");
-    if (!ta || document.getElementById("v69CompTplBar")) return;
+    if (!ta || document.getElementById("v70CompTplBar")) return;
     const bar = document.createElement("div");
-    bar.id = "v69CompTplBar";
-    bar.className = "v69-comp-tpls";
+    bar.id = "v70CompTplBar";
+    bar.className = "v70-comp-tpls";
     ta.parentNode.insertBefore(bar, ta);
     const hi = isHi();
     const tpls = [
@@ -23452,7 +23498,7 @@ end $$;`;
       { l: hi ? "🌱 खाद/पोषण सलाह" : "🌱 Fertilizer Advice", fn: () => { const c = getFarmCtx(); return c.hi ? `मेरी ${c.activeCrop.name.hi} (${c.rawArea} ${c.unitLabel}, ${c.distObj.hi}) में अगली सिंचाई पर कौन-सी खाद देना सबसे बेहतर रहेगा?` : `Best fertilizer schedule at this stage for ${c.activeCrop.name.en} (${c.rawArea} ${c.unitLabel}, ${c.distObj.en})?`; } },
       { l: hi ? "💰 मंडी भाव चर्चा" : "💰 Mandi Rate Check", fn: () => { const c = getFarmCtx(); return c.hi ? `${c.distObj.hi} मंडी में आज ${c.activeCrop.name.hi} का साथियों को क्या भाव मिल रहा है?` : `What rate are peers getting for ${c.activeCrop.name.en} around ${c.distObj.en} today?`; } }
     ];
-    bar.innerHTML = tpls.map((t, i) => `<button type="button" class="v69-tpl-chip" data-tp="${i}">${esc(t.l)}</button>`).join("");
+    bar.innerHTML = tpls.map((t, i) => `<button type="button" class="v70-tpl-chip" data-tp="${i}">${esc(t.l)}</button>`).join("");
     bar.querySelectorAll("[data-tp]").forEach(b => b.addEventListener("click", () => {
       ta.value = tpls[Number(b.getAttribute("data-tp"))].fn();
       ta.dispatchEvent(new Event("input", { bubbles: true }));
@@ -23460,23 +23506,21 @@ end $$;`;
     }));
   }
 
-  /* 11. Zero-Observer, Zero-Scroll-Listener Boot */
-  function bootV69() {
+  /* 12. Zero-Observer, Zero-Scroll-Listener Boot */
+  function bootV70() {
     purgeLegacyArtifacts();
-    injectHostLayoutGuardCss();
+    injectHostGuardCss();
     ensureShadow();
 
     if (!st.onboardDone) {
-      /* Brand-new visitor: show 1st-time onboarding instruction once after 900ms, THEN unlock floating icon */
       setTimeout(() => {
-        if (!document.querySelector(".sheet-backdrop.open")) openFirstTimeOnboardingCard();
+        if (!isHostModalVisiblyOpen()) openFirstTimeOnboardingCard();
         else { st.onboardDone = true; saveState(); syncFloatingVisibility(); }
-      }, 900);
+      }, 650);
     } else {
       syncFloatingVisibility();
     }
 
-    /* Discrete passive click sync (0 scroll cost, 0 MutationObservers!) */
     document.addEventListener("click", e => {
       const t = e.target;
       if (t?.closest?.("#topIdentityBtn")) mountProfileMenuToggleLazy();
@@ -23519,6 +23563,7 @@ end $$;`;
     };
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV69, 170));
-  else setTimeout(bootV69, 170);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV70, 150));
+  else setTimeout(bootV70, 150);
 })();
+

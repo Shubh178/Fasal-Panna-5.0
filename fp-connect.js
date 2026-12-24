@@ -22047,7 +22047,6 @@ end $$;`;
   else setTimeout(bootV641, 220);
 })();
 
-
 /* =======================================================================
    FASAL PANNA v68.0 — ZERO-CLUTTER ONBOARDING & CONTEXTUAL ASSIST ENGINE
    Built for 100% Uncut Mobile Brand Header + 120Hz Native Scroll Smoothness:
@@ -22634,3 +22633,4 @@ end $$;`;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV68, 180));
   else setTimeout(bootV68, 180);
 })();
+

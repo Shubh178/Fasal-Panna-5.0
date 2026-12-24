@@ -1,1 +1,1 @@
-/* FASAL PANNA v64.7: Retired external patch — 35 Verified Field-Symptom HD Photos, 1:1 Disorder-to-Management De-Bundler, Application Protocol Matrix, 22-Language Engine & Meri Fasal Calendar are unified natively inside index.html, fp-core.js & fp-connect.js */
+/* FASAL PANNA v64.8: Retired external patch — True-HD Community Post & Screenshot Supabase CDN Pipeline, Strict 1:1 Symptom-Photo-Management Alignment, 22-Language Engine & Meri Fasal Calendar are unified natively inside index.html, fp-core.js & fp-connect.js */

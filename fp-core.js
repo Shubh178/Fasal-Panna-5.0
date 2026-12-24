@@ -530,7 +530,7 @@ async function loadStatePackByCode(code){
 }
 
 /* =======================================================================
-   FASAL PANNA v64.7 — 40-CROP NUTRITIONAL DEFICIENCY & FCO FOLIAR LIBRARY
+   FASAL PANNA v64.8 — 40-CROP NUTRITIONAL DEFICIENCY & FCO FOLIAR LIBRARY
    - Priority crop-specific + category-smart FCO foliar & basal prescriptions
    - Includes Leaf-Age Zone, 10-Second Field Test, Look-Alike & Tank Mix Guard
    ======================================================================= */
@@ -555,7 +555,7 @@ const CROP_DEFICIENCY_DECKS = {
       id: "mustard_sulphur_def", kind: "deficiency", disorderKey: "sulphur_iron_chlorosis", leafZone: "top", stg: "25–55 DAS", organ: "leaf",
       organLbl: { en: "Young Upper Leaves", hi: "ऊपरी नई पत्तियां" }, phi: "0d (FCO)",
       t: { en: "Sulphur Deficiency (Top-Leaf Yellow Cupping)", hi: "सल्फर की कमी (ऊपरी नई पत्तियों का पीलापन)" },
-      sym: { en: "Young upper leaves turn pale lemon-yellow with upward spoon-cupping while old lower leaves stay green; reduces seed oil %.", hi: "ऊपरी नई पत्तियां पीली पड़कर कटोरी जैसी ऊपर मुड़ती हैं जबकि निचली पुरानी पत्तियां हरी रहती हैं; तेल प्रतिशत घटता है।" },
+      sym: { en: "Young upper leaves turn pale lemon-yellow with upward spoon-cupping while old lower leaves stay green; reduces seed oil content.", hi: "ऊपरी नई पत्तियां पीली पड़कर कटोरी जैसी ऊपर मुड़ती हैं जबकि निचली पुरानी पत्तियां हरी रहती हैं; तेल प्रतिशत घटता है।" },
       ipm: { en: "10s Check: Sulphur yellows TOP young leaves first; Nitrogen yellows OLD bottom leaves first. Prefer SSP or Bentonite Sulphur basal.", hi: "10s जांच: सल्फर कमी ऊपर की नई पत्तियों पर दिखती है, जबकि नाइट्रोजन कमी नीचे की पुरानी पत्तियों पर।" },
       look: { en: "Not Aphid yellowing (no sticky honeydew or aphid clusters on shoots).", hi: "माहू नुकसान नहीं (टहनी पर चिपचिपापन या माहू कीट नहीं होते)।" },
       tankGuard: { en: "Spray Water-Soluble Sulphur in cool afternoon hours (<34°C) to avoid leaf scorch.", hi: "34°C से कम तापमान में शाम के समय ही घुलनशील सल्फर का स्प्रे करें।" },
@@ -570,8 +570,8 @@ const CROP_DEFICIENCY_DECKS = {
       t: { en: "Boron Deficiency (Hollow Stem & Semi-Empty Pods)", hi: "बोरॉन की कमी (खोखला तना व फलियों में कम दाने)" },
       sym: { en: "Cracked hollow inner stem pith, brittle crinkled terminal buds, flower abortion, and deformed siliqua pods with missing seeds.", hi: "तने के अंदर खोखलापन, ऊपरी कलियां भुरभुरी होना, फूल झड़ना और फलियों में दाने अधूरे भरना।" },
       ipm: { en: "10s Check: Split stem lengthwise—clean hollow pith without white cottony fungal growth or black sclerotia (rules out Sclerotinia Stem Rot).", hi: "10s जांच: तना चीरने पर साफ खोखली जगह दिखे और सफेद रुई जैसी फफूंद या काले दाने न हों तो यह बोरॉन कमी है (तना गलन नहीं)।" },
-      look: { en: "Not Sclerotinia Stem Rot (stem rot has white cottony mycelium & hard black rat-dung bodies inside stem).", hi: "स्क्लेरोटिनिया तना गलन नहीं (उसमें सफेद फफूंद व काले दाने होते हैं)।" },
-      tankGuard: { en: "Dissolve Boron 20% completely in clean water before adding to tank; apply once at pre-bolting/pre-bloom.", hi: "कली निकलते समय (फूल से पूर्व) बोरॉन 20% को साफ पानी में पूरी तरह घोलकर स्प्रे करें।" },
+      look: { en: "Not Sclerotinia Stem Rot (stem rot has white cottony mycelium & hard black sclerotia inside stem).", hi: "स्क्लेरोटिनिया तना गलन नहीं (उसमें सफेद फफूंद व काले दाने होते हैं)।" },
+      tankGuard: { en: "Dissolve Boron 20% completely in clean water before adding to tank; apply once at pre-bloom.", hi: "कली निकलते समय (फूल से पूर्व) बोरॉन 20% को साफ पानी में पूरी तरह घोलकर स्प्रे करें।" },
       meds: [
         { tech: "Boron 20% (Disodium Octaborate Tetrahydrate)", grp: "FCO Foliar Boron", appMode: "foliar", acre: 250, unit: "g", water: 200, brands: ["Solubor (Borax)", "Boromin (Aries)", "IFFCO Boron 20%"] },
         { tech: "Borax 10.5% (Basal Soil Broadcast)", grp: "FCO Soil Boron", appMode: "basal_soil", acre: 4, unit: "kg", water: 0, brands: ["Aries Borax", "Multiplex Boron", "IFFCO Boron"] }
@@ -591,20 +591,44 @@ const CROP_DEFICIENCY_DECKS = {
         { tech: "Chelated Iron (Fe-EDTA 12%)", grp: "FCO Chelated Iron", appMode: "foliar", acre: 200, unit: "g", water: 200, brands: ["Ferromin (Aries)", "Librel Fe (BASF)", "Multiplex Fe-EDTA"] },
         { tech: "Ferrous Sulphate 19% + 200g Citric Acid", grp: "FCO Foliar Rescue", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO FeSO4 19%", "Aries Ferrous", "Tata Ferrous"] }
       ]
+    },
+    {
+      id: "gram_boron_drop", kind: "deficiency", disorderKey: "boron_def", leafZone: "pod", stg: "45–70 DAS", organ: "pod",
+      organLbl: { en: "Flowers & Young Pods", hi: "फूल व नई फलियां" }, phi: "0d (FCO)",
+      t: { en: "Boron Deficiency (Flower Abortion & Empty Pods)", hi: "बोरॉन की कमी (फूल झड़ना व खाली घेंटी)" },
+      sym: { en: "Flowers drop prematurely without forming pods or form empty pods despite healthy green canopy and zero caterpillar holes.", hi: "स्वस्थ हरी फसल होने और सुंडी न होने के बावजूद फूल झड़ना या फलियों में दाना न बनना।" },
+      ipm: { en: "10s Check: Inspect dropped flowers—no round Pod Borer chewing marks or webbing.", hi: "10s जांच: झड़े फूलों व फलियों में सुंडी का छेद न हो तो यह बोरॉन परागण कमी है।" },
+      look: { en: "Not Gram Pod Borer (borer leaves clean circular holes in green pods).", hi: "चने की फली छेदक सुंडी नहीं (सुंडी फली में गोल छेद करती है)।" },
+      tankGuard: { en: "Spray once at pre-flowering / bud initiation in evening hours.", hi: "कली बनते समय (फूल से ठीक पहले) शाम को स्प्रे करें।" },
+      meds: [
+        { tech: "Boron 20% (Solubor) + NPK 00:52:34 (1kg)", grp: "FCO Bloom & Pod Set", appMode: "foliar", acre: 250, unit: "g", water: 200, brands: ["Solubor 20%", "IFFCO Boron 20%", "IFFCO 00:52:34"] }
+      ]
     }
   ],
   masoor: [
     {
-      id: "masoor_p_def", kind: "deficiency", disorderKey: "phosphorus_def", leafZone: "old", stg: "25–60 DAS", organ: "leaf",
+      id: "masoor_p_def", kind: "deficiency", disorderKey: "phosphorus_def", leafZone: "old", stg: "20–50 DAS", organ: "leaf",
       organLbl: { en: "Older Lower Leaflets", hi: "निचली पुरानी पत्तियां" }, phi: "0d (FCO)",
-      t: { en: "Phosphorus Deficiency (Cold-Spell Lower-Leaf Purpling)", hi: "फॉस्फोरस की कमी (निचली पत्तियों का बैंगनीपन)" },
-      sym: { en: "Stunted thin branching with dull dark-green to reddish-purple tint on older lower leaflets during winter cold spells.", hi: "ठंड में पुरानी निचली पत्तियों पर गहरा हरा-बैंगनी रंग व कम शाखा फुटाव।" },
-      ipm: { en: "10s Check: Underside of purplish leaves is smooth with zero raised rust pustules.", hi: "10s जांच: पत्ती के नीचे कोई उभरे भूरे रतुआ फफोले नहीं होते।" },
-      look: { en: "Not Lentil Rust (rust forms raised reddish-brown spore pustules that rub off).", hi: "मसूर रतुआ नहीं (रतुआ में उभरे भूरे फफोले होते हैं)।" },
-      tankGuard: { en: "Do not mix raw Zinc Sulphate into concentrated Phosphate WSF sprays.", hi: "फॉस्फेट घुलनशील खाद में साधारण जिंक सल्फेट न मिलाएं।" },
+      t: { en: "Phosphorus Deficiency (Cold-Spell Lower-Leaf Purpling)", hi: "फॉस्फोरस कमी (पुरानी निचली पत्तियों पर बैंगनीपन)" },
+      sym: { en: "Stunted thin branching with dull dark-green to reddish-purple tint on older lower leaflets during cold winter spells.", hi: "ठंड के दौरान पुरानी निचली पत्तियों पर गहरा हरा-बैंगनी रंग आना और जड़ों व शाखाओं का विकास रुकना।" },
+      ipm: { en: "10s Check: Underside of purplish leaves is smooth with zero raised rust pustules.", hi: "10s जांच: बैंगनी पत्ती के नीचे रतुआ के कोई उभरे भूरे दाने नहीं होते।" },
+      look: { en: "Not Lentil Rust (rust forms raised reddish-brown spore pustules that rub off).", hi: "मसूर रतुआ नहीं (रतुआ में उभरे पाउडर वाले फफोले होते हैं)।" },
+      tankGuard: { en: "Keep water-soluble phosphate sprays separate from Calcium Nitrate or raw Zinc Sulphate.", hi: "फॉस्फेट स्प्रे को कैल्शियम नाइट्रेट या साधारण जिंक सल्फेट में न मिलाएं।" },
       meds: [
-        { tech: "Water-Soluble NPK 12:61:00 (MAP)", grp: "FCO High-P Foliar", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 12:61:00", "Mahafeed MAP", "Coromandel Gromor"] },
-        { tech: "Water-Soluble NPK 00:52:34 (MKP — Pre-Bloom)", grp: "FCO P+K Foliar", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 00:52:34", "Haifa MKP", "Mahafeed 00:52:34"] }
+        { tech: "Water-Soluble NPK 12:61:00 (MAP)", grp: "FCO Foliar Phosphorus", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 12:61:00", "Mahafeed MAP", "Coromandel Gromor"] },
+        { tech: "Water-Soluble NPK 00:52:34 (MKP)", grp: "FCO Pre-Bloom P+K", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 00:52:34", "Haifa MKP"] }
+      ]
+    },
+    {
+      id: "masoor_zn_def", kind: "deficiency", disorderKey: "zinc_def", leafZone: "mid", stg: "25–55 DAS", organ: "leaf",
+      organLbl: { en: "Middle Leaflets", hi: "मध्य पत्तियां" }, phi: "0d (FCO)",
+      t: { en: "Zinc Deficiency (Mid-Canopy Yellowing & Small Leaflets)", hi: "जिंक की कमी (मध्य पत्तियों का पीलापन व छोटा आकार)" },
+      sym: { en: "Middle leaflets turn pale yellow-bronze with shortened internodes and delayed flowering in light/alkaline soils.", hi: "हल्की व क्षारीय मिट्टी में मध्य पत्तियां पीली-तांबे जैसी छोटी रह जाती हैं।" },
+      ipm: { en: "10s Check: Roots remain firm white (unlike Wilt where whole plant dries from top to bottom).", hi: "10s जांच: पौधे की जड़ सफेद व मजबूत रहती है (उकठा में पूरा पौधा सूखता है)।" },
+      look: { en: "Not Fusarium Wilt (wilt causes sudden whole-shoot drooping).", hi: "उकठा रोग नहीं।" },
+      tankGuard: { en: "Use Chelated Zn-EDTA 12% for clean foliar absorption.", hi: "चिलेटेड जिंक (Zn-EDTA 12%) का प्रयोग करें।" },
+      meds: [
+        { tech: "Chelated Zinc (Zn-EDTA 12%)", grp: "FCO Chelated Foliar", appMode: "foliar", acre: 160, unit: "g", water: 180, brands: ["Chelamin (Aries)", "IFFCO Zn-EDTA", "Librel Zn"] }
       ]
     }
   ],
@@ -636,6 +660,18 @@ const CROP_DEFICIENCY_DECKS = {
         { tech: "Magnesium Sulphate (MgSO4 9.6% Mg) + 1.5kg NPK 13:0:45", grp: "FCO Foliar Lalya Fix", appMode: "foliar", acre: 2000, unit: "g", water: 200, brands: ["IFFCO MgSO4", "Aries Magmix", "Mahafeed 13:0:45"] },
         { tech: "Magnesium Sulphate (Root-Zone Soil Placement)", grp: "FCO Soil Magnesium", appMode: "basal_soil", acre: 10, unit: "kg", water: 0, brands: ["IFFCO MgSO4", "Coromandel MgSO4", "Multiplex Mg"] }
       ]
+    },
+    {
+      id: "cotton_boron_squares", kind: "deficiency", disorderKey: "boron_def", leafZone: "pod", stg: "45–90 DAS", organ: "pod",
+      organLbl: { en: "Floral Squares & Young Bolls", hi: "पुड़िया (स्क्वेयर) व टिंडे" }, phi: "0d (FCO)",
+      t: { en: "Boron Deficiency (Square Shedding & Deformed Bolls)", hi: "बोरॉन की कमी (पुड़िया झड़ना व विकृत टिंडे)" },
+      sym: { en: "Floral squares turn yellow and shed without pin-hole borer entry; young bolls develop dark internal rings at petiole base and open poorly.", hi: "बिना सुंडी के छेद के पुड़िया पीली पड़कर झड़ती हैं और छोटे टिंडे टेढ़े रहकर पूरे नहीं खुलते।" },
+      ipm: { en: "10s Check: Open dropped square—zero Pink/American Bollworm larva or frass pellets inside.", hi: "10s जांच: झड़ी पुड़िया खोलकर देखें—अंदर कोई सुंडी या बीट न हो तो यह बोरॉन व नमी तनाव है।" },
+      look: { en: "Not Bollworm Shedding (bollworm squares have a clear circular pin-hole & frass).", hi: "सुंडी से पुड़िया झड़ना नहीं (सुंडी में गोल छेद व बीट मिलती है)।" },
+      tankGuard: { en: "Dissolve Boron 20% in clean water; spray at square initiation and repeat 20 days later.", hi: "पुड़िया बनते समय बोरॉन 20% को साफ पानी में घोलकर छिड़काव करें।" },
+      meds: [
+        { tech: "Boron 20% (Disodium Octaborate Tetrahydrate)", grp: "FCO Square Retention", appMode: "foliar", acre: 250, unit: "g", water: 200, brands: ["Solubor 20%", "IFFCO Boron 20%", "Boromin (Aries)"] }
+      ]
     }
   ],
   maize: [
@@ -651,17 +687,29 @@ const CROP_DEFICIENCY_DECKS = {
         { tech: "Chelated Zinc (Zn-EDTA 12%)", grp: "FCO Chelated Foliar", appMode: "foliar", acre: 200, unit: "g", water: 200, brands: ["Chelamin (Aries)", "Librel Zn (BASF)", "IFFCO Zn-EDTA"] },
         { tech: "Zinc Sulphate 21% + 500g Slaked Lime", grp: "FCO Neutralised Spray", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO ZnSO4 21%", "Tata Zinc", "Chambal Zinc"] }
       ]
+    },
+    {
+      id: "maize_p_purple", kind: "deficiency", disorderKey: "phosphorus_def", leafZone: "old", stg: "12–35 DAS", organ: "leaf",
+      organLbl: { en: "Older Lower Leaf Margins", hi: "निचली पुरानी पत्तियां" }, phi: "0d (FCO)",
+      t: { en: "Phosphorus Deficiency (Reddish-Purple Lower Leaf Edges)", hi: "फॉस्फोरस कमी (निचली पत्तियों के किनारे बैंगनी पड़ना)" },
+      sym: { en: "Older lower leaves develop distinct reddish-purple margins progressing from leaf tip toward base in cool or compact soils while top whorl stays green.", hi: "शुरुआती अवस्था में निचली पुरानी पत्तियों के किनारे बैंगनी-लाल पड़ते हैं जबकि नया पोंगा हरा रहता है।" },
+      ipm: { en: "10s Check: Purpling is symmetrical on older leaves with healthy white roots (no stem borer pin-holes).", hi: "10s जांच: बैंगनीपन केवल निचली पत्तियों के किनारों पर समान रूप से दिखता है।" },
+      look: { en: "Not Magnesium Deficiency (Mg causes beaded yellow-red streaks between veins, not solid purple edges).", hi: "मैग्नीशियम कमी नहीं (उसमें नसों के बीच धारीदार लालिमा दिखती है)।" },
+      tankGuard: { en: "Spray 12:61:00 alone or with Chelated EDTA micronutrients.", hi: "12:61:00 को कैल्शियम नाइट्रेट के साथ न मिलाएं।" },
+      meds: [
+        { tech: "Water-Soluble NPK 12:61:00 (MAP)", grp: "FCO Foliar Phosphorus", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 12:61:00", "Mahafeed MAP", "Coromandel Gromor"] }
+      ]
     }
   ],
   soybean: [
     {
       id: "soybean_fe_chlorosis", kind: "deficiency", disorderKey: "sulphur_iron_chlorosis", leafZone: "top", stg: "20–50 DAS", organ: "leaf",
       organLbl: { en: "Young Trifoliate Leaves", hi: "ऊपरी तिपतिया पत्तियां" }, phi: "0d (FCO)",
-      t: { en: "Iron Interveinal Chlorosis (Yellow Young Leaves, Green Veins)", hi: "आयरन (लोहा) कमी — हरी नसों के बीच पीलापन" },
-      sym: { en: "Young upper trifoliate leaves turn bright yellow with a sharp dark-green vein network in calcareous black soils after rain.", hi: "काली/चूना मिट्टी में बारिश के बाद ऊपरी नई तिपतिया पत्तियां पीली पड़ती हैं व नसें गहरी हरी दिखती हैं।" },
-      ipm: { en: "10s Check: Smooth symmetrical green veins across rows without puckered golden blisters or whiteflies (rules out YMV virus).", hi: "10s जांच: पीलापन कतार में समान होता है व पत्ती पर सिकुड़न या सफेद मक्खी नहीं होती (YMV वायरस से अलग)।" },
-      look: { en: "Not Yellow Mosaic Virus (YMV causes patchy golden mottling on scattered plants).", hi: "पीला मोज़ेक वायरस (YMV) नहीं।" },
-      tankGuard: { en: "Open BBF drainage channels first, then spray Chelated Fe-EDTA in late afternoon.", hi: "जल-निकासी खोलें व शाम के समय चिलेटेड आयरन स्प्रे करें।" },
+      t: { en: "Iron Interveinal Chlorosis (Yellow Top Leaves with Green Veins)", hi: "आयरन (लोहा) कमी — हरी नसों के बीच ऊपरी पीलापन" },
+      sym: { en: "Young upper trifoliate leaves turn bright yellow with a sharp dark-green vein network in black/calcareous soils after heavy monsoon rain.", hi: "भारी काली या चूना-युक्त मिट्टी में बारिश के बाद ऊपरी नई तिपतिया पत्तियां पीली पड़ती हैं और नसें गहरी हरी दिखती हैं।" },
+      ipm: { en: "10s Check: Smooth symmetrical green veins across rows without puckered golden patches or whiteflies (rules out Yellow Mosaic Virus).", hi: "10s जांच: पीलापन कतार में समान व चिकना होता है तथा सफेद मक्खी या चितकबरी सिकुड़न नहीं होती (पीला मोज़ेक वायरस से अलग)।" },
+      look: { en: "Not Yellow Mosaic Virus (YMV creates patchy golden blotches on scattered plants).", hi: "पीला मोज़ेक वायरस (YMV) नहीं।" },
+      tankGuard: { en: "Open BBF drainage channels first, then spray Chelated Fe-EDTA in late afternoon.", hi: "पहले जल-निकासी खोलें व शाम को चिलेटेड आयरन स्प्रे करें।" },
       meds: [
         { tech: "Chelated Iron (Fe-EDTA 12%)", grp: "FCO Chelated Iron", appMode: "foliar", acre: 200, unit: "g", water: 200, brands: ["Ferromin (Aries)", "Librel Fe (BASF)", "Multiplex Fe-EDTA"] },
         { tech: "Ferrous Sulphate 19% + 200g Citric Acid", grp: "FCO Foliar Rescue", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO FeSO4 19%", "Aries Ferrous"] }
@@ -671,25 +719,25 @@ const CROP_DEFICIENCY_DECKS = {
   groundnut: [
     {
       id: "groundnut_fe_chlorosis", kind: "deficiency", disorderKey: "sulphur_iron_chlorosis", leafZone: "top", stg: "20–50 DAS", organ: "leaf",
-      organLbl: { en: "Young Top Leaves", hi: "ऊपरी नई पत्तियां" }, phi: "0d (FCO)",
-      t: { en: "Iron Chlorosis (Paper-White / Yellow Top Leaves)", hi: "आयरन (लोहा) कमी — ऊपरी पत्तियों का सफेद-पीलापन" },
-      sym: { en: "Young top leaves turn lemon-yellow to paper-white with green veins right after irrigation in alkaline soils.", hi: "सिंचाई के बाद क्षारीय मिट्टी में ऊपरी नई पत्तियां पीली-सफेद पड़ती हैं।" },
-      ipm: { en: "10s Check: Lower leaves stay dark green & free of circular brown spots (rules out Tikka Leaf Spot).", hi: "10s जांच: निचली पत्तियां हरी व गोल भूरे धब्बों से मुक्त रहती हैं (टिक्का रोग से अलग)।" },
-      look: { en: "Not Tikka Leaf Spot (Tikka forms dark circular spots on older lower leaves).", hi: "टिक्का रोग नहीं (टिक्का निचली पत्तियों पर गोल काले धब्बे बनाता है)।" },
-      tankGuard: { en: "Add 1 g/L Citric Acid to Ferrous Sulphate spray for rapid leaf absorption.", hi: "फेरस सल्फेट स्प्रे में 1 ग्राम/लीटर सिट्रिक एसिड मिलाएं।" },
+      organLbl: { en: "Young Top Leaflets", hi: "ऊपरी नई पत्तियां" }, phi: "0d (FCO)",
+      t: { en: "Iron Chlorosis (Paper-White / Yellow Young Top Leaves)", hi: "आयरन (लोहा) कमी — सिंचाई बाद सफेद-पीली ऊपरी पत्तियां" },
+      sym: { en: "Young top leaves turn lemon-yellow to paper-white with fine green veins after irrigation in calcareous soils while bottom leaves stay green.", hi: "सिंचाई के बाद ऊपरी नई पत्तियां नींबू जैसी पीली से कागज जैसी सफेद पड़ती हैं जबकि निचली पत्तियां हरी रहती हैं।" },
+      ipm: { en: "10s Check: Zero brown circular spots (rules out Tikka Leaf Spot which starts on old lower leaves).", hi: "10s जांच: पत्तियों पर गोल भूरे धब्बे नहीं होते (टिक्का रोग निचली पत्तियों से शुरू होता है)।" },
+      look: { en: "Not Tikka Leaf Spot (Tikka forms dark brown circular lesions on lower leaves).", hi: "टिक्का रोग नहीं।" },
+      tankGuard: { en: "Add 1 g/L Citric Acid to Ferrous Sulphate spray for rapid greening within 6 days.", hi: "फेरस सल्फेट स्प्रे में 1 ग्राम/लीटर सिट्रिक एसिड मिलाएं।" },
       meds: [
-        { tech: "Chelated Iron (Fe-EDTA 12%)", grp: "FCO Chelated Iron", appMode: "foliar", acre: 200, unit: "g", water: 200, brands: ["Ferromin (Aries)", "Librel Fe (BASF)", "Multiplex Fe"] },
-        { tech: "Ferrous Sulphate 19% + 200g Citric Acid", grp: "FCO Foliar Rescue", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO FeSO4", "Tata Ferrous"] }
+        { tech: "Chelated Iron (Fe-EDTA 12%)", grp: "FCO Chelated Iron", appMode: "foliar", acre: 200, unit: "g", water: 200, brands: ["Ferromin (Aries)", "Librel Fe (BASF)"] },
+        { tech: "Ferrous Sulphate 19% + 200g Citric Acid", grp: "FCO Foliar Rescue", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO FeSO4 19%", "Tata Ferrous"] }
       ]
     },
     {
-      id: "groundnut_ca_pops", kind: "deficiency", disorderKey: "calcium_ber", leafZone: "stem", stg: "38–55 DAS (Pegging)", organ: "root",
-      organLbl: { en: "Pegging Soil Zone & Pods", hi: "सुइयां (पेगिंग) जड़ क्षेत्र" }, phi: "0d (FCO)",
-      t: { en: "Calcium & Sulphur Pegging Hunger ('Empty Pops' Pods)", hi: "कैल्शियम-सल्फर कमी (खाली पोपली फलियां)" },
-      sym: { en: "Unfilled empty shells ('pops'), shrivelled kernels, and blackened embryo plumule inside pods due to low pegging-zone Calcium.", hi: "सुइयां उतरते समय ऊपरी मिट्टी में कैल्शियम कमी से फलियों में दाना न भरना (पोपली फली) व अंदर कालापन।" },
-      ipm: { en: "10s Rule: Groundnut pegs cannot receive Calcium from leaves—Gypsum MUST be placed in top 5 cm root zone at 40–45 DAS before earthing-up.", hi: "मुख्य नियम: मूंगफली की सुइयां पत्तियों से कैल्शियम नहीं ले पातीं—40–45 दिन पर जड़ के पास जिप्सम देकर मिट्टी चढ़ाना अनिवार्य है।" },
-      look: { en: "Not White Grub damage (grubs sever taproot & wilt the whole plant).", hi: "सफेद लट नुकसान नहीं (लट जड़ काटकर पूरे पौधे को सुखा देती है)।" },
-      tankGuard: { en: "Apply Gypsum directly in pegging soil zone (not in spray pump) when soil has light moisture.", hi: "जिप्सम को स्प्रे पंप में नहीं बल्कि नमी होने पर पौधों की कतार में मिट्टी में दें।" },
+      id: "groundnut_ca_pops", kind: "deficiency", disorderKey: "calcium_ber", leafZone: "pod", stg: "38–55 DAS (Pegging)", organ: "pod",
+      organLbl: { en: "Pegging Zone & Underground Pods", hi: "सुइयां (पेगिंग) व भूमिगत फली" }, phi: "0d (FCO)",
+      t: { en: "Calcium & Sulphur Pegging Hunger ('Empty Pops' Pods)", hi: "कैल्शियम व सल्फर कमी (पोपली / खाली मूंगफली फली)" },
+      sym: { en: "Pods remain unfilled ('pops') or kernels show darkened black internal plumule ('black heart') due to low Calcium in top 5 cm pegging soil.", hi: "सुइयां उतरते समय ऊपरी 5 सेमी मिट्टी में कैल्शियम कमी से फलियां खाली (पोपली) रहती हैं या दाने का भ्रूण काला पड़ता है।" },
+      ipm: { en: " Agronomic Rule: Developing pegs cannot receive Calcium from leaves—they absorb Ca directly from moist pegging-zone soil via Gypsum at 40–45 DAS.", hi: "प्रमुख नियम: मूंगफली की सुइयां कैल्शियम पत्तियों से नहीं ले पातीं—40–45 दिन पर पौधों की जड़ के पास जिप्सम देकर मिट्टी चढ़ाना अनिवार्य है।" },
+      look: { en: "Not White Grub Pod Damage (grubs chew ragged external holes through pod shells).", hi: "सफेद लट नुकसान नहीं (लट फली के छिलके में बाहर से बड़ा छेद करती है)।" },
+      tankGuard: { en: "Apply Gypsum in moist root/pegging band (not foliar tank) right before hoeing/earthing-up.", hi: "जिप्सम को स्प्रे टंकी में नहीं बल्कि सीधे पौधों की कतार में भुरक कर गुड़ाई करें।" },
       meds: [
         { tech: "Agricultural Gypsum (CaSO4 — 23% Ca, 18% S)", grp: "FCO Pegging Soil Dose", appMode: "basal_soil", acre: 200, unit: "kg", water: 0, brands: ["IFFCO Gypsum", "RSMML Gypsum", "Paradeep Gypsum"] }
       ]
@@ -707,6 +755,18 @@ const CROP_DEFICIENCY_DECKS = {
       meds: [
         { tech: "Water-Soluble Calcium Nitrate (18.8% Ca)", grp: "FCO Foliar Calcium", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["YaraLiva Calcinit", "IFFCO Calcium Nitrate", "Mahafeed CN"] },
         { tech: "Chelated Calcium (Ca-EDTA 10%)", grp: "FCO Chelated Calcium", appMode: "foliar", acre: 250, unit: "g", water: 200, brands: ["Aries Calmin", "Multiplex Chelated Ca", "Haifa Cal"] }
+      ]
+    },
+    {
+      id: "tomato_boron_crack", kind: "deficiency", disorderKey: "boron_def", leafZone: "pod", stg: "35–80 DAT", organ: "pod",
+      organLbl: { en: "Fruit Shoulder & Flower Clusters", hi: "फल का डंठल भाग व फूल" }, phi: "0d (FCO)",
+      t: { en: "Boron Deficiency (Fruit Shoulder Cracking & Flower Drop)", hi: "बोरॉन की कमी (डंठल के पास फल फटना व फूल झड़ना)" },
+      sym: { en: "Concentric corky cracks around stem shoulder of ripening fruits, brittle curled terminal leaflets, and flower cluster drop.", hi: "डंठल के चारों ओर गोल दरारें पड़कर टमाटर फटना, नई कोंपल भुरभुरी होना व फूल झड़ना।" },
+      ipm: { en: "10s Check: Dry corky concentric rings around calyx without pin-hole stings or maggots; keep drip irrigation intervals uniform.", hi: "10s जांच: डंठल के पास सूखी गोल दरारें होती हैं (अंदर इल्ली नहीं होती); सिंचाई नियमित अंतराल पर करें।" },
+      look: { en: "Not Fruit Borer (borer leaves a deep circular tunnel into fruit pulp).", hi: "फल छेदक सुंडी नहीं।" },
+      tankGuard: { en: "Boron 20% mixes safely with Calcium Nitrate; dissolve Boron first.", hi: "बोरॉन 20% को कैल्शियम नाइट्रेट के साथ सुरक्षित रूप से मिलाया जा सकता है।" },
+      meds: [
+        { tech: "Boron 20% (Disodium Octaborate Tetrahydrate)", grp: "FCO Foliar Boron", appMode: "foliar", acre: 250, unit: "g", water: 200, brands: ["Solubor 20%", "Boromin (Aries)", "IFFCO Boron 20%"] }
       ]
     }
   ],
@@ -727,45 +787,59 @@ const CROP_DEFICIENCY_DECKS = {
   ],
   onion: [
     {
-      id: "onion_potash_tipburn", kind: "deficiency", disorderKey: "potash_def", leafZone: "old", stg: "30–70 DAT", organ: "leaf",
-      organLbl: { en: "Older Leaf Tips & Bulb", hi: "पुरानी पत्ती नोक व कंद" }, phi: "0d (FCO)",
-      t: { en: "Potash & Sulphur Tip-Burn (Uniform Straw-Yellow Leaf Tips)", hi: "पोटाश व सल्फर कमी (पत्तियों की ऊपरी नोक सूखना)" },
-      sym: { en: "Uniform straw-coloured drying from top tips of older tubular leaves downward without sunken purple lesions; poor bulb sizing & pungency.", hi: "पुरानी पत्तियों की ऊपरी नोक से समान रूप से पीला पड़कर सूखना (बिना बैंगनी धंसे धब्बों के) व कंद छोटा रहना।" },
-      ipm: { en: "10s Check: Open central leaf fold—no silvery Thrips scratches & dry tips lack sunken purple/black oval fungal eyes.", hi: "10s जांच: बीच के गाभे में थ्रिप्स की चांदी जैसी खुरचन या पत्ती के बीच बैंगनी धंसे धब्बे (पर्पल ब्लॉच) नहीं होते।" },
-      look: { en: "Not Purple Blotch (fungal blight forms sunken purple-brown oval lesions mid-leaf).", hi: "पर्पल ब्लॉच नहीं (रोग में पत्ती के बीच बैंगनी धंसे धब्बे बनते हैं)।" },
-      tankGuard: { en: "Add 0.5 ml/L silicone sticker so foliar spray adheres to waxy tubular onion leaves.", hi: "प्याज की चिकनी पत्तियों पर घोल टिकाने हेतु 0.5 मिली/लीटर स्टीकर मिलाएं।" },
+      id: "onion_potash_tipburn", kind: "deficiency", disorderKey: "potash_def", leafZone: "old", stg: "30–75 DAT", organ: "leaf",
+      organLbl: { en: "Older Tubular Leaf Tips", hi: "पुरानी पत्तियों की नोक" }, phi: "0d (FCO)",
+      t: { en: "Potassium Deficiency (Uniform Leaf Tip-Burn & Soft Bulbs)", hi: "पोटाश की कमी (पत्तियों की ऊपरी नोक सूखना व कमजोर कंद)" },
+      sym: { en: "Uniform straw-yellow dieback starting strictly from top tips of older tubular leaves downward without sunken purple fungal lesions.", hi: "पुरानी पत्तियों की ऊपरी नोक से समान रूप से पीला पड़कर सूखना (बिना बैंगनी धंसे धब्बों के) और कंद छोटा रहना।" },
+      ipm: { en: "10s Check: Pull central leaf axil apart—zero silvery rasping streaks (Thrips) and no sunken purple eyes mid-leaf (Purple Blotch).", hi: "10s जांच: गाभे में थ्रिप्स की चांदी जैसी खुरचन या पत्ती के बीच बैंगनी धंसे धब्बे (पर्पल ब्लॉच) नहीं होते।" },
+      look: { en: "Not Purple Blotch (fungal blight forms sunken purple-brown oval lesions mid-blade).", hi: "बैंगनी धब्बा (पर्पल ब्लॉच) नहीं।" },
+      tankGuard: { en: "Add 0.5 ml/L silicone sticker so spray adheres to waxy tubular onion leaves.", hi: "प्याज की चिकनी पत्तियों पर घोल टिकाने हेतु 0.5 मिली/लीटर स्टीकर मिलाएं।" },
       meds: [
-        { tech: "Water-Soluble Potassium Sulphate (NPK 00:00:50 — K+S)", grp: "FCO Bulb & Pungency", appMode: "foliar", acre: 1200, unit: "g", water: 200, brands: ["IFFCO 00:00:50", "Mahafeed SOP", "Haifa SOP"] },
-        { tech: "Water-Soluble NPK 13:00:45", grp: "FCO Bulb Sizing", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 13:0:45", "Coromandel 13:0:45"] }
+        { tech: "Water-Soluble Potassium Sulphate (NPK 00:00:50)", grp: "FCO Bulb Sizing & Storage", appMode: "foliar", acre: 1200, unit: "g", water: 200, brands: ["IFFCO 00:00:50", "Mahafeed SOP", "Haifa SOP"] },
+        { tech: "Water-Soluble Potassium Nitrate (NPK 13:00:45)", grp: "FCO Foliar Potash", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 13:0:45", "Coromandel 13:0:45"] }
       ]
     }
   ],
   garlic: [
     {
       id: "garlic_potash_tipburn", kind: "deficiency", disorderKey: "potash_def", leafZone: "old", stg: "30–75 DAS", organ: "leaf",
-      organLbl: { en: "Leaf Tips & Clove Bulb", hi: "पत्ती नोक व लहसुन कलियां" }, phi: "0d (FCO)",
-      t: { en: "Potash & Sulphur Tip-Yellowing (Clove Tightening Care)", hi: "पोटाश व सल्फर कमी (लहसुन नोक पीलापन व कली पोषण)" },
-      sym: { en: "Yellowing from tips of older leaves downward after cold/moisture stress; loose small cloves & split outer bulb skin.", hi: "ठंड या नमी उतार-चढ़ाव के बाद निचली पत्तियों की नोक पीली पड़कर सूखना व कलियां ढीली रहना।" },
-      ipm: { en: "10s Check: Central leaf fold is free of Thrips silvery streaks & basal root plate is firm white.", hi: "10s जांच: गाभे में थ्रिप्स की सफेद खुरचन न हो व जड़ सफेद-मजबूत हो तो यह पोषक कमी है।" },
-      look: { en: "Not Thrips or Purple Blotch (no silvery central rasping or sunken purple spots).", hi: "थ्रिप्स या झुलसा नहीं।" },
-      tankGuard: { en: "Always add 0.5 ml/L silicone sticker on waxy garlic leaves.", hi: "लहसुन की चिकनी पत्तियों पर स्टीकर अवश्य मिलाएं।" },
+      organLbl: { en: "Older Leaf Tips & Cloves", hi: "पुरानी पत्ती नोक व कलियां" }, phi: "0d (FCO)",
+      t: { en: "Potash & Sulphur Tip-Yellowing / Loose Clove Hunger", hi: "पोटाश व सल्फर कमी (पत्ती नोक पीलापन व ढीली कलियां)" },
+      sym: { en: "Yellowing from leaf tips downward on older leaves after cold/irrigation stress; loose small cloves when Potash & Sulphur run low.", hi: "पुरानी पत्तियों की नोक से नीचे की ओर समान पीलापन तथा पोटाश-सल्फर कमी से लहसुन की कलियां छोटी व छिलका ढीला रहना।" },
+      ipm: { en: "10s Check: Central leaf fold is free of silvery Thrips scratches and basal root plate is firm white.", hi: "10s जांच: बीच के गाभे में थ्रिप्स की खुरचन न हो और जड़ सफेद-मजबूत हो तो यह पोषक कमी है।" },
+      look: { en: "Not Thrips or Stemphylium Blight (no live nymphs in fold or sunken dark lesions).", hi: "थ्रिप्स या झुलसा नहीं।" },
+      tankGuard: { en: "Use SOP (00:00:50) which supplies both 50% Potash and 17.5% Sulphur in one foliar spray; add sticker.", hi: "00:00:50 (SOP) से पोटाश (50%) व सल्फर (17.5%) दोनों एक साथ मिलते हैं; स्टीकर अवश्य मिलाएं।" },
       meds: [
-        { tech: "Water-Soluble Potassium Sulphate (NPK 00:00:50 — K+S)", grp: "FCO Clove Tightening", appMode: "foliar", acre: 1200, unit: "g", water: 200, brands: ["IFFCO 00:00:50", "Mahafeed SOP", "Haifa SOP"] },
-        { tech: "Water-Soluble NPK 13:00:45", grp: "FCO Bulb Sizing", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 13:0:45", "Coromandel 13:0:45"] }
+        { tech: "Water-Soluble Potassium Sulphate (NPK 00:00:50 — 50% K, 17.5% S)", grp: "FCO Clove Tightening", appMode: "foliar", acre: 1200, unit: "g", water: 200, brands: ["IFFCO 00:00:50", "Mahafeed SOP", "Haifa SOP"] },
+        { tech: "Water-Soluble Sulphur 80% WDG", grp: "FCO Pungency Sulphur", appMode: "foliar", acre: 600, unit: "g", water: 200, brands: ["Cosavet 80% WDG", "Thiovit Jet"] }
       ]
     }
   ],
   chilli: [
     {
-      id: "chilli_boron_drop", kind: "deficiency", disorderKey: "boron_def", leafZone: "top", stg: "35–80 DAT", organ: "pod",
-      organLbl: { en: "Terminal Buds & Flowers", hi: "ऊपरी कोंपल व फूल" }, phi: "0d (FCO)",
-      t: { en: "Boron & Micronutrient Flower-Bud Drop", hi: "बोरॉन व सूक्ष्म-पोषक कमी से फूल-बत्ती झड़ना" },
-      sym: { en: "Brittle pale terminal shoots with heavy shedding of flowers & young buds without insect bore holes or upward/downward boat curl.", hi: "ऊपरी नई कलियां भुरभुरी होना तथा बिना किसी कीट छेद या नाव जैसी पत्ती मरोड़ के फूल व बत्तियां झड़ना।" },
-      ipm: { en: "10s Check: Tap terminal shoot on white paper—zero crawling Thrips or Mites confirms physiological micronutrient drop.", hi: "10s जांच: सफेद कागज पर टहनी झाड़ने पर थ्रिप्स/माइट न गिरें तो यह बोरॉन व सूक्ष्म-पोषक की कमी है।" },
-      look: { en: "Not Murda Thrips/Mite Curl (Thrips curl margins upward; Mites curl margins downward).", hi: "मुरड़िया (थ्रिप्स/माइट) नहीं।" },
-      tankGuard: { en: "Dissolve Boron 20% cleanly; keep separate from high-pH Copper sprays.", hi: "कॉपर फफूंदनाशक के साथ सूक्ष्म-पोषक मिश्रण न मिलाएं।" },
+      id: "chilli_zn_micro_def", kind: "deficiency", disorderKey: "zinc_def", leafZone: "top", stg: "30–75 DAT", organ: "leaf",
+      organLbl: { en: "Terminal Shoot Leaves", hi: "ऊपरी नई पत्तियां" }, phi: "0d (FCO)",
+      t: { en: "Zinc & Micronutrient Chlorosis (Small Narrow Top Leaves)", hi: "जिंक व सूक्ष्म-पोषक कमी (छोटी संकरी पीली नई पत्तियां)" },
+      sym: { en: "Small narrow mottled-yellow terminal leaves with short rosetted internodes and heavy flower bud drop without boat-curling.", hi: "ऊपरी नई पत्तियां छोटी, संकरी व नसों के बीच पीली रह जाती हैं तथा गांठों की दूरी घटकर फूल झड़ते हैं।" },
+      ipm: { en: "10s Check: Tap shoot over white paper—zero Thrips/Mites fall & leaf margins are flat rather than boat-curled.", hi: "10s जांच: सफेद कागज पर झाड़ने पर थ्रिप्स/माइट नहीं गिरते और किनारे नाव जैसे मुड़े नहीं होते (मुरड़िया से अलग)।" },
+      look: { en: "Not Thrips/Mite Murda Curl (pests curl margins sharply upward or downward).", hi: "मुरड़िया (थ्रिप्स/माइट) नहीं।" },
+      tankGuard: { en: "Keep chelated micronutrient spray separate from Copper fungicides.", hi: "कॉपर फफूंदनाशक के साथ सूक्ष्म-पोषक मिश्रण न मिलाएं।" },
       meds: [
-        { tech: "Boron 20% (200g) + Chelated Zn-Fe-Mn Micronutrient Mix", grp: "FCO Flower Retention", appMode: "foliar", acre: 400, unit: "g", water: 200, brands: ["Solubor 20%", "Agromin Max (Aries)", "Multiplex Kranti"] }
+        { tech: "FCO Chelated Multi-Micronutrient Mixture (Zn+Fe+Mn+B)", grp: "FCO Chelated Mix", appMode: "foliar", acre: 400, unit: "g", water: 200, brands: ["Agromin Max (Aries)", "Multiplex Kranti", "IFFCO Micromix"] },
+        { tech: "Chelated Zinc (Zn-EDTA 12%)", grp: "FCO Chelated Zinc", appMode: "foliar", acre: 200, unit: "g", water: 200, brands: ["Chelamin (Aries)", "Librel Zn"] }
+      ]
+    },
+    {
+      id: "chilli_ca_podrot", kind: "deficiency", disorderKey: "calcium_ber", leafZone: "pod", stg: "45–90 DAT", organ: "pod",
+      organLbl: { en: "Developing Chilli Pods", hi: "बढ़ती मिर्च फलियां" }, phi: "0d (FCO)",
+      t: { en: "Calcium Pod-Tip Rot (Sunken Tan-Black Patch Near Tip)", hi: "कैल्शियम कमी — मिर्च नोक के पास धंसा सफेद-काला दाग" },
+      sym: { en: "Sunken whitish-tan to black leathery dry patch near the lower tip/side of green chilli pods without concentric fungal spore rings.", hi: "हरी मिर्च के निचले सिरे के पास धंसा हुआ सूखा सफेद-भूरा या काला चमड़े जैसा दाग (बिना फफूंद के गोल छल्लों के)।" },
+      ipm: { en: "10s Check: Lesion is smooth & dry without salmon-pink/black concentric spore dots (rules out Anthracnose Dieback).", hi: "10s जांच: दाग चिकना व सूखा होता है, उस पर काले दानेदार छल्ले नहीं होते (एन्थ्रेक्नोज़ फल सड़न से अलग)।" },
+      look: { en: "Not Anthracnose Fruit Rot (Anthracnose has sunken concentric black dotted rings).", hi: "एन्थ्रेक्नोज़ (कोढ़िया) फल सड़न नहीं।" },
+      tankGuard: { en: "NEVER mix Calcium Nitrate with Sulphate or Phosphate fertilisers.", hi: "कैल्शियम नाइट्रेट को किसी भी सल्फेट/फॉस्फेट खाद के साथ न मिलाएं।" },
+      meds: [
+        { tech: "Water-Soluble Calcium Nitrate (18.8% Ca)", grp: "FCO Foliar Calcium", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["YaraLiva Calcinit", "IFFCO Calcium Nitrate"] },
+        { tech: "Chelated Calcium (Ca-EDTA 10%)", grp: "FCO Chelated Calcium", appMode: "foliar", acre: 250, unit: "g", water: 200, brands: ["Aries Calmin", "Multiplex Chelated Ca"] }
       ]
     }
   ],
@@ -786,15 +860,16 @@ const CROP_DEFICIENCY_DECKS = {
   ],
   jeera: [
     {
-      id: "jeera_fe_chlorosis", kind: "deficiency", disorderKey: "sulphur_iron_chlorosis", leafZone: "top", stg: "25–55 DAS", organ: "leaf",
-      organLbl: { en: "Upper Feathery Shoots", hi: "ऊपरी नई टहनियां" }, phi: "0d (FCO)",
-      t: { en: "Iron & Zinc Chlorosis (Uniform Yellowing After Irrigation)", hi: "आयरन-जिंक पीलापन (सिंचाई बाद ऊपरी पीलापन)" },
-      sym: { en: "Uniform pale-yellow feathery top shoots after irrigation in sandy-alkaline soils while stems stand upright without black necrotic tips.", hi: "सिंचाई बाद रेतीली-क्षारीय मिट्टी में ऊपरी पत्तियों का समान पीलापन (बिना काली झुकी टहनियों के)।" },
-      ipm: { en: "10s Check: Plants stand upright with firm white roots & zero dark-brown tip burn (rules out Wilt and Alternaria Blight).", hi: "10s जांच: पौधे सीधे खड़े रहते हैं व जड़ सफेद होती है (उकठा में पौधा मुरझाता है व झुलसा में नोक काली पड़ती है)।" },
-      look: { en: "Not Alternaria Blight (blight blackens & droops tips rapidly after fog/dew).", hi: "जीरा झुलसा (ब्लाइट) नहीं।" },
-      tankGuard: { en: "Spray only on clear sunny afternoons so foliage dries completely before evening dew.", hi: "केवल साफ धूप वाले दिन ही स्प्रे करें।" },
+      id: "jeera_fe_chlorosis", kind: "deficiency", disorderKey: "sulphur_iron_chlorosis", leafZone: "top", stg: "20–55 DAS", organ: "leaf",
+      organLbl: { en: "Upper Feathery Shoots", hi: "ऊपरी कोमल टहनियां" }, phi: "0d (FCO)",
+      t: { en: "Iron & Zinc Chlorosis (Uniform Yellowing After Irrigation)", hi: "आयरन-जिंक पीलापन (सिंचाई बाद ऊपरी टहनियां पीली पड़ना)" },
+      sym: { en: "Uniform pale-yellow feathery top growth after irrigation in sandy-alkaline soils while shoots remain upright without black drooping tips.", hi: "सिंचाई के बाद क्षारीय-रेतीली मिट्टी में ऊपरी पत्तियों का समान पीलापन (बिना काली झुकी नोक के)।" },
+      ipm: { en: "10s Check: Shoots stand upright with firm white roots (Blight turns tips dark brown/black after fog; Wilt droops whole green plant).", hi: "10s जांच: पौधे सीधे खड़े रहते हैं व जड़ सफेद होती है (झुलसा में टहनी काली पड़कर झुकती है व उकठा में पौधा मुरझाता है)।" },
+      look: { en: "Not Alternaria Blight (blight blackens & bends tips rapidly after cloudy/dewy weather).", hi: "जीरा झुलसा (ब्लाइट) नहीं।" },
+      tankGuard: { en: "Spray only on clear sunny days so foliage dries completely before evening dew.", hi: "केवल साफ धूप वाले दिन स्प्रे करें ताकि शाम की ओस से पहले फसल सूख जाए।" },
       meds: [
-        { tech: "Chelated Fe + Zn EDTA Mixture", grp: "FCO Chelated Micro", appMode: "foliar", acre: 250, unit: "g", water: 180, brands: ["Agromin Max (Aries)", "Ferromin", "Librel Fe+Zn"] }
+        { tech: "Chelated Fe + Zn EDTA Mixture", grp: "FCO Chelated Micro", appMode: "foliar", acre: 200, unit: "g", water: 180, brands: ["Agromin Max (Aries)", "Librel Fe+Zn", "Multiplex Kranti"] },
+        { tech: "Chelated Iron (Fe-EDTA 12%)", grp: "FCO Chelated Iron", appMode: "foliar", acre: 200, unit: "g", water: 180, brands: ["Ferromin (Aries)", "Librel Fe"] }
       ]
     }
   ]
@@ -805,8 +880,8 @@ const CATEGORY_SINGLE_DEFICIENCY = {
   "Oilseeds":   { disorderKey: "sulphur_iron_chlorosis", leafZone: "top", stg: "25–55 DAS", organ: "leaf", organLbl: { en: "Young Top Leaves", hi: "ऊपरी नई पत्तियां" }, t: { en: "Sulphur & Iron Top-Leaf Chlorosis (Yellow Young Leaves)", hi: "सल्फर / आयरन कमी (ऊपरी नई पत्तियों का पीलापन)" }, sym: { en: "Young upper leaves turn uniform lemon-yellow while older lower leaves stay green; reduces seed oil content.", hi: "ऊपरी नई पत्तियां पीली पड़ना जबकि निचली पत्तियां हरी रहना; दाने में तेल प्रतिशत घटता है।" }, ipm: { en: "10s Check: Leaf underside has zero aphids, webbing, or white pustules.", hi: "10s जांच: पत्ती के नीचे कोई माहू कीट या सफेद फफोले नहीं होते।" }, look: { en: "Not Sucking Pest or White Rust (no insects or chalky blisters).", hi: "माहू या सफेद रतुआ नहीं।" }, tankGuard: { en: "Spray in cool afternoon hours (<34°C).", hi: "34°C से कम तापमान में शाम को स्प्रे करें।" }, meds: [{ tech: "Water-Soluble Sulphur 80% WDG", grp: "FCO Oilseed Sulphur", appMode: "foliar", acre: 600, unit: "g", water: 200, brands: ["Cosavet 80% WDG", "Thiovit Jet", "Kumulus DF"] }, { tech: "Chelated Fe+Zn EDTA Mix (Calcareous Soil)", grp: "FCO Chelated Micro", appMode: "foliar", acre: 200, unit: "g", water: 200, brands: ["Ferromin (Aries)", "Librel Fe", "Multiplex Kranti"] }] },
   "Pulses":     { disorderKey: "sulphur_iron_chlorosis", leafZone: "top", stg: "20–50 DAS", organ: "leaf", organLbl: { en: "Young Top Trifoliates", hi: "ऊपरी नई तिपतिया पत्तियां" }, t: { en: "Iron Interveinal Chlorosis (Yellow Top Leaves with Green Veins)", hi: "आयरन (लोहा) कमी — हरी नसों के बीच ऊपरी पीलापन" }, sym: { en: "Newest upper trifoliate leaves turn bright yellow with a sharp green vein network after rain/irrigation.", hi: "सिंचाई/बारिश बाद ऊपरी नई तिपतिया पत्तियों में हरी नसों के बीच पीलापन।" }, ipm: { en: "10s Check: Symmetrical across rows without puckered mosaic patches or whiteflies (rules out YMV virus).", hi: "10s जांच: पत्ती चिकनी व कतार में समान पीली होती है (पीला मोज़ेक वायरस में चितकबरी सिकुड़न व सफेद मक्खी दिखती है)।" }, look: { en: "Not Yellow Mosaic Virus (YMV causes patchy golden mottling on scattered plants).", hi: "पीला मोज़ेक वायरस (YMV) नहीं।" }, tankGuard: { en: "Add 1 g/L Citric Acid when using Ferrous Sulphate.", hi: "फेरस सल्फेट के साथ 1 ग्राम/लीटर सिट्रिक एसिड मिलाएं।" }, meds: [{ tech: "Chelated Iron (Fe-EDTA 12%)", grp: "FCO Chelated Iron", appMode: "foliar", acre: 200, unit: "g", water: 200, brands: ["Ferromin (Aries)", "Librel Fe (BASF)", "Multiplex Fe-EDTA"] }, { tech: "Ferrous Sulphate 19% + 200g Citric Acid", grp: "FCO Foliar Rescue", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO FeSO4 19%", "Aries Ferrous"] }] },
   "Cash Crops": { disorderKey: "sulphur_iron_chlorosis", leafZone: "top", stg: "30–90 DAS", organ: "leaf", organLbl: { en: "Young Spindle Leaves", hi: "नई गोभ पत्तियां" }, t: { en: "Iron / Micronutrient Ratoon & Spindle Chlorosis", hi: "लोहा (आयरन) व सूक्ष्म-पोषक पीलापन" }, sym: { en: "Pale-yellow to white interveinal stripes running full length of young spindle leaves while veins stay green.", hi: "नई पत्तियों में पूरी लंबाई में हरी नसों के बीच सफेद-पीली धारियां।" }, ipm: { en: "10s Check: Central spindle is firm when pulled gently (rules out Shoot Borer dead-heart).", hi: "10s जांच: बीच की गोभ खींचने पर मजबूती से जुड़ी रहती है (तना छेदक में निकल आती है)।" }, look: { en: "Not Shoot Borer Dead-Heart (borer spindle pulls out easily with foul rot).", hi: "तना छेदक डेड-हार्ट नहीं।" }, tankGuard: { en: "Spray in evening hours with 1 g/L Citric Acid.", hi: "शाम के समय स्प्रे करें।" }, meds: [{ tech: "Chelated Fe + Zn EDTA Mixture", grp: "FCO Chelated Micro", appMode: "foliar", acre: 300, unit: "g", water: 200, brands: ["Agromin Max (Aries)", "Ferromin", "Multiplex Kranti"] }, { tech: "Ferrous Sulphate 19% + 200g Citric Acid + 1kg Urea", grp: "FCO Ratoon Rescue", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO FeSO4", "Tata Ferrous"] }] },
-  "Vegetables": { disorderKey: "calcium_ber", leafZone: "pod", stg: "30–75 DAT", organ: "pod", organLbl: { en: "Developing Fruits & Tips", hi: "बढ़ते फल व कोंपल" }, t: { en: "Calcium & Boron Fruit Tip-Rot / Cracking Deficiency", hi: "कैल्शियम-बोरॉन फल तली-गलन व फटने की कमी" }, sym: { en: "Sunken dry black patch at fruit blossom end, crooked/cracked young fruits, and flower drop during fruiting.", hi: "फल के निचले सिरे पर सूखा काला धब्बा, फल फटना/टेढ़ा होना व फूल झड़ना।" }, ipm: { en: "10s Check: Cut fruit—no pin-prick sting or internal white maggots (rules out Fruit Fly).", hi: "10s जांच: फल काटने पर अंदर डंक या सफेद इल्ली नहीं मिलती (फल मक्खी से अलग)।" }, look: { en: "Not Fruit Fly or Borer (pests leave entry holes & internal larvae/frass).", hi: "फल मक्खी या छेदक सुंडी नहीं।" }, tankGuard: { en: "NEVER mix Calcium Nitrate with Sulphate or Phosphate WSF grades in one tank.", hi: "कैल्शियम नाइट्रेट को किसी भी सल्फेट/फॉस्फेट खाद के साथ एक टंकी में न मिलाएं।" }, meds: [{ tech: "Water-Soluble Calcium Nitrate + Boron 20% (200g)", grp: "FCO Ca+B Foliar", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["YaraLiva Calcinit", "IFFCO Calcium Nitrate", "Solubor 20%"] }, { tech: "Chelated Calcium (Ca-EDTA 10%)", grp: "FCO Chelated Grade", appMode: "foliar", acre: 250, unit: "g", water: 200, brands: ["Aries Calmin", "Multiplex Chelated Ca"] }] },
-  "Spices":     { disorderKey: "potash_def", leafZone: "old", stg: "30–70 DAS", organ: "leaf", organLbl: { en: "Leaf Tips & Bulb/Seed", hi: "पत्ती नोक व कंद/दाना" }, t: { en: "Potash & Sulphur Tip-Burn / Bulb & Seed-Fill Hunger", hi: "पोटाश व सल्फर कमी (पत्ती नोक सूखना व कमजोर कंद/दाना)" }, sym: { en: "Uniform straw-yellow drying from tips of older leaves downward without sunken purple lesions; loose bulbs or light seeds.", hi: "पुरानी पत्तियों की ऊपरी नोक से समान पीलापन व सूखना (बिना बैंगनी धंसे धब्बों के); कंद/दाना हल्का रहना।" }, ipm: { en: "10s Check: Central leaf axil has zero silvery rasping streaks (Thrips) and no sunken purple fungal eyes.", hi: "10s जांच: गाभे में थ्रिप्स की सफेद खुरचन या पत्ती के बीच बैंगनी धंसे धब्बे नहीं होते।" }, look: { en: "Not Purple Blotch or Thrips (blight forms sunken purple spots mid-blade).", hi: "पर्पल ब्लॉच या थ्रिप्स नहीं।" }, tankGuard: { en: "Add 0.5 ml/L sticker on waxy onion/garlic foliage; keep SOP separate from Calcium Nitrate.", hi: "चिकनी पत्तियों पर स्टीकर मिलाएं; SOP को कैल्शियम नाइट्रेट में न मिलाएं।" }, meds: [{ tech: "Water-Soluble Potassium Sulphate (NPK 00:00:50)", grp: "FCO Sulphur + Potash", appMode: "foliar", acre: 1200, unit: "g", water: 200, brands: ["IFFCO 00:00:50", "Mahafeed SOP", "Haifa SOP"] }, { tech: "Water-Soluble NPK 13:00:45", grp: "FCO Foliar Potash", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 13:0:45", "Coromandel 13:0:45"] }] },
+  "Vegetables": { disorderKey: "calcium_ber", leafZone: "pod", stg: "30–75 DAT", organ: "pod", organLbl: { en: "Developing Fruits & Tips", hi: "बढ़ते फल व कोंपल" }, t: { en: "Calcium Fruit Blossom-End / Tip-Rot Deficiency", hi: "कैल्शियम फल तली-गलन व विकृति कमी" }, sym: { en: "Sunken dry black patch at fruit blossom end and deformed tender fruit tips during rapid fruiting.", hi: "फल के निचले सिरे पर धंसा सूखा काला धब्बा पड़ना व छोटे फल विकृत होना।" }, ipm: { en: "10s Check: Cut fruit—no pin-prick sting or internal white maggots (rules out Fruit Fly).", hi: "10s जांच: फल काटने पर अंदर डंक या सफेद इल्ली नहीं मिलती (फल मक्खी से अलग)।" }, look: { en: "Not Fruit Fly or Borer (pests leave entry holes & internal larvae/frass).", hi: "फल मक्खी या छेदक सुंडी नहीं।" }, tankGuard: { en: "NEVER mix Calcium Nitrate with Sulphate or Phosphate WSF grades in one tank.", hi: "कैल्शियम नाइट्रेट को किसी भी सल्फेट/फॉस्फेट खाद के साथ एक टंकी में न मिलाएं।" }, meds: [{ tech: "Water-Soluble Calcium Nitrate (18.8% Ca)", grp: "FCO Foliar Calcium", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["YaraLiva Calcinit", "IFFCO Calcium Nitrate"] }, { tech: "Chelated Calcium (Ca-EDTA 10%)", grp: "FCO Chelated Grade", appMode: "foliar", acre: 250, unit: "g", water: 200, brands: ["Aries Calmin", "Multiplex Chelated Ca"] }] },
+  "Spices":     { disorderKey: "potash_def", leafZone: "old", stg: "30–70 DAS", organ: "leaf", organLbl: { en: "Leaf Tips & Bulb/Seed", hi: "पत्ती नोक व कंद/दाना" }, t: { en: "Potash & Sulphur Tip-Burn / Bulb & Seed-Fill Hunger", hi: "पोटाश व सल्फर कमी (पत्ती नोक सूखना व कमजोर कंद/दाना)" }, sym: { en: "Uniform straw-yellow drying from tips of older leaves downward without sunken purple lesions; loose bulbs or light seeds.", hi: "पुरानी पत्तियों की ऊपरी नोक से समान पीलापन व सूखना (बिना बैंगनी धंसे धब्बों के); कंद/दाना हल्का रहना।" }, ipm: { en: "10s Check: Central leaf axil has zero silvery rasping streaks (Thrips) and no sunken purple fungal eyes.", hi: "10s जांच: गाभे में थ्रिप्स की सफेद खुरचन या पत्ती के बीच बैंगनी धंसे धब्बे नहीं होते।" }, look: { en: "Not Purple Blotch or Thrips (blight forms sunken purple spots mid-blade).", hi: "पर्पल ब्लॉच या थ्रिप्स नहीं।" }, tankGuard: { en: "Add 0.5 ml/L sticker on waxy foliage; keep SOP separate from Calcium Nitrate.", hi: "चिकनी पत्तियों पर स्टीकर मिलाएं; SOP को कैल्शियम नाइट्रेट में न मिलाएं।" }, meds: [{ tech: "Water-Soluble Potassium Sulphate (NPK 00:00:50)", grp: "FCO Sulphur + Potash", appMode: "foliar", acre: 1200, unit: "g", water: 200, brands: ["IFFCO 00:00:50", "Mahafeed SOP", "Haifa SOP"] }, { tech: "Water-Soluble NPK 13:00:45", grp: "FCO Foliar Potash", appMode: "foliar", acre: 1000, unit: "g", water: 200, brands: ["IFFCO 13:0:45", "Coromandel 13:0:45"] }] },
   "Fruits":     { disorderKey: "zinc_def", leafZone: "top", stg: "New Flush & Fruit Set", organ: "leaf", organLbl: { en: "New Flush Leaves", hi: "नई फूटान पत्तियां" }, t: { en: "Zinc 'Little-Leaf' Interveinal Mottle on New Flush", hi: "जिंक की कमी — नई फूटान पर 'छोटी चितकबरी पत्ती'" }, sym: { en: "Small narrow pointed leaves on new shoots with bright yellow interveinal mottling and rosette bunching.", hi: "नई शाखाओं पर छोटी, संकरी व नुकीली पत्तियां जिनमें नसों के बीच पीलापन दिखता है।" }, ipm: { en: "10s Check: Tap flush—no waxy white Psylla nymphs or honeydew crusts on shoot tips.", hi: "10s जांच: नई फूटान पर सिल्ला कीट या सफेद मोमी चिपचिपापन नहीं होता।" }, look: { en: "Not Citrus Psylla / Greening (Psylla leaves waxy tubules; Greening is asymmetric across midrib).", hi: "सिट्रस सिल्ला कीट नहीं।" }, tankGuard: { en: "Spray Chelated Zn+Fe+Mn on new flush; do not mix with Copper fungicides.", hi: "कॉपर फफूंदनाशक के साथ सूक्ष्म-पोषक मिश्रण न मिलाएं।" }, meds: [{ tech: "FCO Chelated Zn + Fe + Mn Micronutrient Mix", grp: "FCO Orchard Micro", appMode: "foliar", acre: 400, unit: "g", water: 200, brands: ["Agromin Max (Aries)", "Multiplex Citrus Special", "Librel Mix"] }, { tech: "Chelated Zinc (Zn-EDTA 12%)", grp: "FCO Chelated Zinc", appMode: "foliar", acre: 250, unit: "g", water: 200, brands: ["Chelamin (Aries)", "IFFCO Zn-EDTA"] }] }
 };
 
@@ -834,19 +909,20 @@ function buildDeficiencyDeckForCrop(cropObj){
 
 function buildDefaultDeficiencyCardForCrop(cropObj){
   const deck = buildDeficiencyDeckForCrop(cropObj);
-  return deck.length ? deck[0] : null;
+  return deck[0] || null;
 }
 
 function isAcaricideMed(m){
-  return /diafenthiuron|spiromesifen|propargite|fenpyroximate|hexythiazox|abamectin|fenazaquin|etoxazole|wettable sulphur|स्पाइरोमेसिफेन|डायफेन्थियुरोन/i.test(`${m.tech||""} ${m.grp||""}`);
+  return /diafenthiuron|spiromesifen|propargite|fenpyroximate|hexythiazox|abamectin|fenazaquin|etoxazole|स्पाइरोमेसिफेन|डायफेन्थियुरोन/i.test(`${m.tech||""} ${m.grp||""}`);
 }
 
+/* De-bundles compound "A & B" biotic cards across all 40 crops so 1 card = 1 symptom photo = 100% matching products */
 function splitCompoundBioticCards(cropIdStr, cardsArr){
   const out = [];
   (cardsArr || []).forEach(s => {
     if(!s || !Array.isArray(s.meds) || !s.meds.length){ out.push(s); return; }
 
-    /* 1. Embedded Mustard White Rust & Alternaria Blight -> Split into 2 exact pathology cards */
+    /* 1. Mustard White Rust (Oomycete) & Alternaria Blight (True Fungus) -> 2 dedicated pathology cards */
     if(s.id === "mustard_white_rust" && /alternaria/i.test(s.t?.en || "")){
       out.push({
         ...s,
@@ -863,17 +939,16 @@ function splitCompoundBioticCards(cropIdStr, cardsArr){
         organLbl: { en: "Lower Leaves & Siliqua Pods", hi: "निचली पत्तियां व फलियां" }, phi: "21d",
         t: { en: "Alternaria Blight (Dark Concentric Target-Ring Spots)", hi: "अल्टरनेरिया झुलसा (काले गोल छल्लेदार धब्बे)" },
         sym: { en: "Dark brown-black circular spots with concentric target rings on lower leaves spreading onto green siliqua pods, causing pod shattering.", hi: "निचली पत्तियों व हरी फलियों पर गोल काले-भूरे छल्लेदार (निशाने जैसे) धब्बे जिनसे दाने सिकुड़ते व फलियां चटकती हैं।" },
-        ipm: { en: "Remove infected lower leaves for airflow; timely Oct sowing escapes late pod blight.", hi: "हवा-धूप हेतु घने पौधों की छंटाई करें व फलियों पर पहले धब्बे दिखते ही सुरक्षात्मक स्प्रे करें।" },
+        ipm: { en: "Thin crowded plants for airflow; timely Oct sowing escapes late pod blight.", hi: "हवा-धूप हेतु घने पौधों की छंटाई करें व फलियों पर पहले धब्बे दिखते ही सुरक्षात्मक स्प्रे करें।" },
         look: { en: "Not White Rust (Alternaria forms dark concentric rings on upper leaf/pods, not white chalky blisters underneath).", hi: "सफेद रतुआ नहीं (झुलसा में काले गोल छल्ले बनते हैं, सफेद फफोले नहीं)।" },
         meds: [
-          { tech: "Azoxystrobin 11% + Tebuconazole 18.3% SC", grp: "FRAC 11+3 (Systemic)", appMode: "foliar", acre: 300, unit: "ml", water: 200, brands: ["Custodia (Adama)", "Spectrum (Dhanuka)"] },
+          { tech: "Azoxystrobin 11% + Tebuconazole 18.3% SC", grp: "FRAC 11+3 (Systemic)", appMode: "foliar", acre: 300, unit: "ml", water: 200, brands: ["Custodia (Adama)", "Spectrum / Topaz Mix"] },
           { tech: "Mancozeb 75% WP", grp: "FRAC M03 (Contact Protectant)", appMode: "foliar", acre: 600, unit: "g", water: 200, brands: ["Indofil M-45", "Dhanuka M-45", "Dithane M-45"] }
         ]
       });
       return;
     }
 
-    /* 2. Clean Mustard Aphid title so Painted Bug (seedling pest) isn't conflated with flowering Chepa */
     if(s.id === "mustard_aphid" && /painted bug/i.test(s.t?.en || "")){
       out.push({
         ...s,
@@ -883,10 +958,10 @@ function splitCompoundBioticCards(cropIdStr, cardsArr){
       return;
     }
 
-    /* 3. Universal Split: Soil/Root Treatment (water === 0) bundled with Foliar Spray (water > 0) — e.g. wheat_termite ("Termites & Foliar Aphids") */
+    /* 2. Soil/Root Treatment (water === 0) bundled with Foliar Spray (water > 0) — e.g. wheat_termite ("Termites & Foliar Aphids") */
     const soilMeds   = s.meds.filter(m => !m.water || Number(m.water) === 0);
     const foliarMeds = s.meds.filter(m => Number(m.water) > 0);
-    if(soilMeds.length > 0 && foliarMeds.length > 0 && /\s(&|and|व|एवं)\s/i.test(s.t?.en || "")){
+    if(soilMeds.length > 0 && foliarMeds.length > 0 && /\s(?:&|and|व|एवं)\s/i.test(s.t?.en || "")){
       const partsEn = String(s.t.en).split(/\s+(?:&|and)\s+/i);
       const partsHi = String(s.t.hi || s.t.en).split(/\s+(?:व|एवं|और|&)\s+/i);
       const isTermite = /termite|deemak|दीमक/i.test(partsEn[0]);
@@ -898,6 +973,7 @@ function splitCompoundBioticCards(cropIdStr, cardsArr){
       }
       out.push({
         ...s,
+        disorderKey: isTermite ? "termite" : "white_grub",
         organ: "root",
         organLbl: { en: "Roots & Soil Crown", hi: "जड़ व तना आधार" },
         t: { en: partsEn[0].trim(), hi: (partsHi[0] || partsEn[0]).trim() },
@@ -915,6 +991,7 @@ function splitCompoundBioticCards(cropIdStr, cardsArr){
       out.push({
         ...s,
         id: `${s.id}_foliar`,
+        disorderKey: /aphid/i.test(partsEn[1] || "") ? "cereal_aphid" : "",
         stg: /wheat/i.test(cropIdStr) ? "55–90 DAS" : s.stg,
         organ: "pod",
         organLbl: { en: "Upper Leaves & Earhead/Shoot", hi: "ऊपरी पत्तियां व बाली/टहनी" },
@@ -926,14 +1003,14 @@ function splitCompoundBioticCards(cropIdStr, cardsArr){
           ? { en: "Scout border rows first where aphids enter; conserve ladybird beetles and spray in late afternoon if >12 aphids/ear.", hi: "खेत की बाहरी मेड़ों पर पहले जांच करें; मित्र कीट (लेडीबर्ड) बचाएं व सीमा पार होने पर शाम को स्प्रे करें।" }
           : s.ipm,
         look: /aphid/i.test(partsEn[1] || "")
-          ? { en: "Not Sooty Mold alone (black mold grows only after live aphids excrete sticky honeydew).", hi: "केवल काली फफूंद नहीं (माहू के चिपचिपे रस पर ही काली परत जमती है)।" }
+          ? { en: "Not Nitrogen Yellowing (aphid plants have live insect colonies & sticky sheen on shoots).", hi: "नाइट्रोजन कमी नहीं (माहू में बाली व पत्ती पर जीवित कीट व चिपचिपापन दिखता है)।" }
           : s.look,
         meds: foliarMeds.map(m => ({ ...m, appMode: "foliar" }))
       });
       return;
     }
 
-    /* 4. Universal Split: Thrips (Insecticide) bundled with Mites (Acaricide) — e.g. Chilli/Cotton/Veg "Thrips & Mites" */
+    /* 3. Thrips (Insecticides) bundled with Mites (Acaricides) -> Split Upward Curl vs Downward Curl */
     const miteMeds   = s.meds.filter(isAcaricideMed);
     const insectMeds = s.meds.filter(m => !isAcaricideMed(m));
     if(miteMeds.length > 0 && insectMeds.length > 0 && /thrips/i.test(s.t?.en || "") && /mite/i.test(s.t?.en || "")){
@@ -942,7 +1019,7 @@ function splitCompoundBioticCards(cropIdStr, cardsArr){
         disorderKey: "thrips_curl",
         t: { en: "Thrips (Upward Boat-Shaped Leaf Curl & Silvery Streaks)", hi: "थ्रिप्स (ऊपर की ओर नाव जैसी पत्ती मरोड़ व खुरचन)" },
         sym: { en: "Leaves curl UPWARD like a boat with brittle crinkling and silvery-bronze rasping streaks inside young shoots & flowers.", hi: "पत्तियों के किनारे ऊपर की ओर नाव जैसे मुड़ते हैं तथा नई कोंपलों पर चांदी-तांबे जैसी खुरचन दिखती है।" },
-        ipm: { en: "10s Check: Upward curl + tiny slender yellowish thrips when tapped on white paper; install 15 blue sticky traps/acre.", hi: "10s जांच: पत्ती ऊपर मुड़ती है व सफेद कागज पर झाड़ने पर पतले पीले-भूरे थ्रिप्स चलते दिखते हैं; 15 नीले चिपचिपे ट्रैप लगाएं।" },
+        ipm: { en: "10s Check: Upward curl + slender yellowish thrips when tapped on white paper; install 15 blue sticky traps/acre.", hi: "10s जांच: पत्ती ऊपर मुड़ती है व सफेद कागज पर झाड़ने पर पतले पीले-भूरे थ्रिप्स चलते दिखते हैं; 15 नीले चिपचिपे ट्रैप लगाएं।" },
         look: { en: "Not Yellow Mite (Mites curl leaves DOWNWARD like an inverted boat with shiny bronze underside).", hi: "पीला माइट (मकड़ी) नहीं — माइट में पत्ती नीचे की ओर उल्टी नाव जैसी मुड़ती है।" },
         meds: insectMeds
       });
@@ -951,32 +1028,32 @@ function splitCompoundBioticCards(cropIdStr, cardsArr){
         id: `${s.id}_mite`,
         disorderKey: "spider_mite",
         t: { en: "Yellow / Red Spider Mites (Downward Curl & Bronze Underside)", hi: "पीला व लाल माइट / मकड़ी (नीचे की ओर उल्टी नाव मरोड़)" },
-        sym: { en: "Leaves curl DOWNWARD (inverted boat) with elongated petioles, shiny bronzed/webbed undersides, and stunted terminal growth.", hi: "पत्तियां नीचे की ओर (उल्टी नाव जैसी) मुड़ती हैं, डंठल लंबे होते हैं व निचली सतह तांबे जैसी चमकदार या जालेदार दिखती है।" },
-        ipm: { en: "10s Check: Downward curl + microscopic mites/webbing under 10x lens; avoid synthetic pyrethroids (causes severe mite flare-up!).", hi: "10s जांच: पत्ती नीचे मुड़ती है; सिंथेटिक पाइरेथ्रॉइड कीटनाशक कभी न छिड़कें (इससे माइट का प्रकोप दोगुना भड़कता है)।" },
-        look: { en: "Not Thrips (Thrips curl margins UPWARD; standard thrips insecticides will NOT control mites unless an acaricide is used).", hi: "थ्रिप्स नहीं — सामान्य कीटनाशक से माइट नहीं मरते, इसके लिए विशेष माइटनाशक (Acaricide) ही चुनें।" },
+        sym: { en: "Leaves curl DOWNWARD (inverted boat) with elongated petioles, shiny bronzed/webbed undersides, and stunted terminal shoots.", hi: "पत्तियां नीचे की ओर (उल्टी नाव जैसी) मुड़ती हैं, डंठल लंबे होते हैं व निचली सतह तांबे जैसी चमकदार या जालेदार दिखती है।" },
+        ipm: { en: "10s Check: Downward curl + mites/webbing under 10x lens; avoid synthetic pyrethroids (triggers mite flare-up!).", hi: "10s जांच: पत्ती नीचे मुड़ती है; सिंथेटिक पाइरेथ्रॉइड कीटनाशक कभी न छिड़कें (इससे माइट का प्रकोप दोगुना भड़कता है)।" },
+        look: { en: "Not Thrips (standard thrips insecticides do NOT control mites; use a dedicated acaricide below).", hi: "थ्रिप्स नहीं — सामान्य कीटनाशक से माइट नहीं मरते, नीचे दिया विशेष माइटनाशक (Acaricide) ही चुनें।" },
         meds: miteMeds
       });
       return;
     }
 
-    /* 5. Universal Split: Insect Pest (IRAC) bundled with Fungal Disease (FRAC) on one card — e.g. Onion "Thrips & Purple Blotch" */
-    const iracMeds = s.meds.filter(m => /IRAC/i.test(m.grp || "") && !/FRAC/i.test(m.grp || ""));
-    const fracMeds = s.meds.filter(m => /FRAC/i.test(m.grp || "") && !/IRAC/i.test(m.grp || ""));
-    if(iracMeds.length > 0 && fracMeds.length > 0 && /\s(&|and|व|एवं)\s/i.test(s.t?.en || "")){
-      const pEn = String(s.t.en).split(/\s+(?:&|and)\s+/i);
-      const pHi = String(s.t.hi || s.t.en).split(/\s+(?:व|एवं|और|&)\s+/i);
-      const firstIsPest = /thrips|aphid|whitefly|hopper|jassid|borer|mite|fly|कीट|थ्रिप्स|माहू/i.test(pEn[0]);
+    /* 4. Insect Pest (IRAC) bundled with Fungal Disease (FRAC) on one card — e.g. "Hopper & Powdery Mildew" or "Thrips & Purple Blotch" */
+    const iracMeds = s.meds.filter(m => /\bIRAC\b/i.test(m.grp || "") && !/\bFRAC\b/i.test(m.grp || ""));
+    const fracMeds = s.meds.filter(m => /\bFRAC\b/i.test(m.grp || "") && !/\bIRAC\b/i.test(m.grp || ""));
+    if(iracMeds.length > 0 && fracMeds.length > 0 && /\s(?:&|and|व|एवं)\s/i.test(s.t?.en || "")){
+      const partsEn = String(s.t.en).split(/\s+(?:&|and)\s+/i);
+      const partsHi = String(s.t.hi || s.t.en).split(/\s+(?:व|एवं|और|&)\s+/i);
+      const firstIsPest = /thrips|hopper|aphid|mite|fly|borer|bug|worm|psylla|थ्रिप्स|माहू|भुनगा|तेला|मक्खी|सिल्ला/i.test(partsEn[0]);
       out.push({
         ...s,
         kind: firstIsPest ? "pest" : "disease",
-        t: { en: pEn[0].trim(), hi: (pHi[0] || pEn[0]).trim() },
+        t: { en: partsEn[0].trim(), hi: (partsHi[0] || partsEn[0]).trim() },
         meds: firstIsPest ? iracMeds : fracMeds
       });
       out.push({
         ...s,
         id: `${s.id}_part2`,
         kind: firstIsPest ? "disease" : "pest",
-        t: { en: (pEn[1] || s.t.en).trim(), hi: (pHi[1] || pEn[1] || s.t.hi).trim() },
+        t: { en: partsEn.slice(1).join(" & ").trim(), hi: (partsHi.slice(1).join(" व ") || partsEn.slice(1).join(" & ")).trim() },
         meds: firstIsPest ? fracMeds : iracMeds
       });
       return;
@@ -1034,7 +1111,7 @@ function makeCatalogStubCrop(catItem){
     ferts: [
       { n: { en: "Basal NPK / DAP", hi: "बुवाई खाद" }, kg: 40, bag: 50, w: { en: "Per Soil Health Card", hi: "मृदा कार्ड अनुसार" } }
     ],
-    cards: [buildDefaultDeficiencyCardForCrop(catItem)].filter(Boolean)
+    cards: buildDeficiencyDeckForCrop(catItem)
   };
 }
 
@@ -1613,7 +1690,7 @@ function renderFullCropGuideSheet(){
         const m = s.meds[medChoice[s.id]||0] || s.meds[0];
         const tot = (m.acre * a).toFixed(m.acre < 1 ? 2 : 0);
         const rxP = resolveMedManagementProfile(s, m, tankL, tot, rawArea, unitLabel, a);
-        const pump = m.water ? `${rxP.b1Val} / ${tankL}L` : `${rxP.b1Val} (${rxP.b3Val} ${rxP.b3Sub})`;
+        const pump = rxP.shortDose;
         return `<div class="fp-pest-item ${s.kind}">
           <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px"><strong style="font-size:.86rem">${i+1}. ${s.kind==="deficiency"?"🧪":(s.kind==="pest"?"🐛":"🍄")} ${s.t[lang]}</strong><span style="font-size:.66rem;font-weight:800;background:#f1f5f9;padding:2px 7px;border-radius:99px">${s.stg} • ${s.kind==="deficiency"?"FCO 0d":"PHI "+s.phi}</span></div>
           <div style="font-size:.79rem;margin-bottom:3px"><b>${hi?"पहचान:":"Symptom:"}</b> ${s.sym[lang]}</div>
@@ -2113,7 +2190,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-24-v64.7";
+const ASSET_VERSION = "2026-12-24-v64.8";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -3526,17 +3603,17 @@ const WIKI_FP = "https://commons.wikimedia.org/wiki/Special:FilePath/";
 const VERIFIED_SYMPTOM_ATLAS = [
   { key: "wheat_rust", re: /yellow rust|stripe rust|brown rust|\brust\b(?!.*white)/i, file: "Stripe_rust_on_wheat.jpg", lookFile: "Zinc-deficient_maize_plants.jpg", credit: "USDA ARS • Public Domain", markerEn: "Match: Yellow-orange powdery pustule stripes", markerHi: "पहचान: पीले-नारंगी पाउडर वाली समानांतर धारियां" },
   { key: "white_rust", re: /white_rust|white rust|albugo|staghead|सफेद रतुआ/i, file: "Raphanus_sativus,_Albugo_candida-3-JS.jpg", lookFile: "Powdery_Mildew_in_Soyabean_leaves.jpg", credit: "J. Schlaghecken • CC BY-SA 4.0", markerEn: "Match: Raised chalky-white blisters under leaf", markerHi: "पहचान: पत्ती के नीचे उभरे सफेद फफोले" },
-  { key: "rice_blast", re: /\bblast\b|magnaporthe|ब्लास्ट/i, file: "Rice_blast_Magnaporthe_grisea.jpg", lookFile: "Zinc-deficient_maize_plants.jpg", credit: "USDA ARS • Public Domain", markerEn: "Match: Spindle/eye lesion with grey-white centre", markerHi: "पहचान: आंख के आकार का राख-सफेद केंद्र वाला धब्बा" },
+  { key: "rice_blast", re: /\bblast\b|magnaporthe|ब्लास्ट/i, file: "Rice_blast_Magnaporthe_grisea.jpg", lookFile: "Zinc-deficient_maize_plants.jpg", credit: "USDA ARS • Public Domain", markerEn: "Match: Spindle eye-shaped lesion with grey centre", markerHi: "पहचान: आंख के आकार का राख-सफेद केंद्र वाला धब्बा" },
   { key: "late_blight", re: /late blight|phytophthora|पछेती झुलसा/i, file: "Phytophthora_infestans_on_potato_leaf.jpg", lookFile: "K-deficient_soyabean_Cedara_2013_02_08_08_24_24_7488.jpg", credit: "M.A. Hansen / Bugwood • CC BY 3.0", markerEn: "Match: Water-soaked dark blotch with pale halo", markerHi: "पहचान: पानी से भीगा गहरा भूरा-काला झुलसा धब्बा" },
-  { key: "alternaria_blight", re: /alternaria_blight|alternaria|early blight|purple blotch|target|अल्टरनेरिया|अगेती झुलसा|बैंगनी धब्बा/i, file: "Alternaria_leaf_blight_(Alternaria_cucumerina)_1436121.jpg", lookFile: "K-deficient_soyabean_Cedara_2013_02_08_08_24_24_7488.jpg", credit: "Clemson / USDA • CC BY 3.0", markerEn: "Match: Dark brown spots with concentric target rings", markerHi: "पहचान: गोल छल्लेदार (निशाने जैसे) भूरे-काले धब्बे" },
+  { key: "alternaria_blight", re: /alternaria|early blight|purple blotch|target|अल्टरनेरिया|अगेती झुलसा|बैंगनी धब्बा/i, file: "Alternaria_leaf_blight_(Alternaria_cucumerina)_1436121.jpg", lookFile: "K-deficient_soyabean_Cedara_2013_02_08_08_24_24_7488.jpg", credit: "Clemson / USDA • CC BY 3.0", markerEn: "Match: Dark brown spots with concentric target rings", markerHi: "पहचान: गोल छल्लेदार (निशाने जैसे) भूरे-काले धब्बे" },
   { key: "cercospora_spot", re: /tikka|cercospora|leaf spot|anthracnose|blight|blotch|झुलसा|टिक्का/i, file: "Cercospora_leaf_blight_(CLB).jpg", lookFile: "Sweetgum-leaf-interveinal-chlorosis.jpg", credit: "F. Sautua • CC BY-SA 4.0", markerEn: "Match: Necrotic brown spots with yellow halo", markerHi: "पहचान: पीले घेरे वाले भूरे-काले धब्बे" },
   { key: "powdery_mildew", re: /powdery mildew|chhachhiya|छाछ्या|दहिया/i, file: "Powdery_Mildew_in_Soyabean_leaves.jpg", lookFile: "Downy_and_Powdery_mildew_on_grape_leaf.JPG", credit: "M. Subedi • CC BY-SA 4.0", markerEn: "Match: Dry white floury talcum dust on upper leaf", markerHi: "पहचान: ऊपरी सतह पर सफेद आटे जैसा सूखा पाउडर" },
   { key: "downy_mildew", re: /downy mildew|जोगिया|डाउनी/i, file: "Downy_and_Powdery_mildew_on_grape_leaf.JPG", lookFile: "Powdery_Mildew_in_Soyabean_leaves.jpg", credit: "USDA ARS • Public Domain", markerEn: "Match: Yellow upper patch + downy fuzz underneath", markerHi: "पहचान: ऊपर पीला धब्बा व नीचे रुई जैसी फफूंद" },
   { key: "bacterial_wilt", re: /bacterial wilt|bacterial blight|oily spot|xanthomonas|ralstonia|तेलिया/i, file: "Tomato_Bacterial_wilt_(Pathogen_Ralstonia_solanacearum)_(12091835495).jpg", lookFile: "Tomaquera_amb_Fusarium_HV.JPG", credit: "Scot Nelson • CC0", markerEn: "Match: Rapid green-plant wilting / water-soaked lesion", markerHi: "पहचान: हरे पौधे का अचानक मुरझाना / तैलीय धब्बा" },
-  { key: "fusarium_wilt", re: /wilt|root rot|collar rot|rhizome rot|damping|sclerotinia|उकठा|जड़ गलन|सड़न/i, file: "Tomaquera_amb_Fusarium_HV.JPG", lookFile: "Sweetgum-leaf-interveinal-chlorosis.jpg", credit: "V.M.V. Selvas • CC BY-SA 3.0", markerEn: "Match: Yellowing/drooping with brown inner stem ring", markerHi: "पहचान: पौधा मुरझाना व तने के अंदर भूरी धारी" },
+  { key: "fusarium_wilt", re: /wilt|root rot|collar rot|rhizome rot|damping|sclerotinia|उकठा|जड़ गलन|सड़न/i, file: "Tomaquera_amb_Fusarium_HV.JPG", lookFile: "Sweetgum-leaf-interveinal-chlorosis.jpg", credit: "V.M.V. Selvas • CC BY-SA 3.0", markerEn: "Match: Drooping foliage with brown inner stem ring", markerHi: "पहचान: पौधा मुरझाना व तने के अंदर भूरी धारी" },
 
-  { key: "termite", re: /termite|deemak|दीमक/i, file: "Odontotermes_obesus_Termites_Isoptera_(1)_06.jpg", lookFile: "Tomaquera_amb_Fusarium_HV.JPG", credit: "Nikhil More • CC BY-SA 4.0", markerEn: "Match: Cream workers + soil mud galleries on roots", markerHi: "पहचान: जड़ व तने पर मिट्टी की सुरंग व दीमक" },
-  { key: "white_grub", re: /white grub|holotrichia|सफेद लट/i, file: "Larva_of_Melolontha.jpg", lookFile: "Odontotermes_obesus_Termites_Isoptera_(1)_06.jpg", credit: "Wikimedia • CC BY-SA 4.0", markerEn: "Match: C-shaped white grub chewing underground roots", markerHi: "पहचान: जड़ काटने वाली अंग्रेजी 'C' आकार की सफेद लट" },
+  { key: "termite", re: /\btermite\b|deemak|दीमक/i, file: "Odontotermes_obesus_Termites_Isoptera_(1)_06.jpg", lookFile: "Tomaquera_amb_Fusarium_HV.JPG", credit: "Nikhil More • CC BY-SA 4.0", markerEn: "Match: Cream workers + soil mud galleries on roots", markerHi: "पहचान: जड़ व तने पर मिट्टी की सुरंग व दीमक" },
+  { key: "white_grub", re: /white_grub|white grub|holotrichia|सफेद लट/i, file: "Larva_of_Melolontha.jpg", lookFile: "Odontotermes_obesus_Termites_Isoptera_(1)_06.jpg", credit: "Wikimedia • CC BY-SA 4.0", markerEn: "Match: C-shaped white grub chewing underground roots", markerHi: "पहचान: जड़ काटने वाली अंग्रेजी 'C' आकार की सफेद लट" },
   { key: "fall_armyworm", re: /fall armyworm|spodoptera|faw|फॉल आर्मीवर्म/i, file: "Zea_mays_damaged_by_Spodoptera_frugiperda_(200218-0814).jpg", lookFile: "Zinc-deficient_maize_plants.jpg", credit: "Wee Hong • CC BY-SA 4.0", markerEn: "Match: Ragged whorl shot-holes + moist sawdust frass", markerHi: "पहचान: पोंगे में कटे छेद व ताज़ा बुरादे जैसी बीट" },
   { key: "stem_borer", re: /stem borer|shoot.*borer|early shoot|chilo|scirpophaga|तना छेदक/i, file: "Spodoptera_frugiperda_in_stalk_of_Zea_mays.jpg", lookFile: "Tomaquera_amb_Fusarium_HV.JPG", credit: "Wee Hong • CC BY-SA 4.0", markerEn: "Match: Bored stem tunnel + dead-heart central shoot", markerHi: "पहचान: तने के अंदर सुरंग व सूखी बीच की गोभ" },
   { key: "pink_bollworm", re: /pink bollworm|pectinophora|गुलाबी सुंडी/i, file: "Pectinophora_gossypiella_1321029.jpg", lookFile: "Helicoverpa_armigera_larva.jpg", credit: "USDA ARS • Public Domain", markerEn: "Match: Pinkish larva inside rosetted flower / green boll", markerHi: "पहचान: रोज़ेट फूल व टिंडे के अंदर गुलाबी सुंडी" },
@@ -3545,7 +3622,7 @@ const VERIFIED_SYMPTOM_ATLAS = [
   { key: "fruit_fly", re: /fruit fly|melon fly|bactrocera|फल मक्खी/i, file: "Bactrocera_dorsalis.jpg", lookFile: "Blossom_end_rot.JPG", credit: "USDA ARS • Public Domain", markerEn: "Match: Oviposition sting oozing gum + internal maggots", markerHi: "पहचान: फल पर डंक का गोंद बिंदु व अंदर सफेद इल्ली" },
   { key: "pod_borer", re: /pod borer|fruit borer|helicoverpa|bollworm|semilooper|maruca|caterpillar|सुंडी|फली छेदक|फल छेदक/i, file: "Helicoverpa_armigera_larva.jpg", lookFile: "Blossom_end_rot.JPG", credit: "G. Csoka / Bugwood • CC BY 3.0", markerEn: "Match: Larva thrusting head into circular pod/fruit hole", markerHi: "पहचान: गोल छेद में सिर घुसाकर दाना खाती सुंडी" },
   { key: "mustard_aphid", re: /mustard_aphid|mustard aphid|lipaphis|सरसों.*माहू/i, file: "Lipaphis_erysimi.jpg", lookFile: "Sweetgum-leaf-interveinal-chlorosis.jpg", credit: "Bugwood • CC BY 3.0", markerEn: "Match: Greyish-green soft aphid cluster + honeydew", markerHi: "पहचान: टहनी व फली पर माहू का घना जमाव व चिपचिपापन" },
-  { key: "cereal_aphid", re: /aphid|chepa|rhopalosiphum|माहू|चेपा/i, file: "Corn_leaf_aphids_(Rhopalosiphum_maidis)_on_maize_(Zea_mays).jpg", lookFile: "Spitskool_stikstofgebrek_(nitrogen_deficiency)_Brassica_oleracea_convar._capitata_var._alba.jpg", credit: "G. Jander / BTI • CC BY-SA 4.0", markerEn: "Match: Sap-sucking aphid colony on leaf & earhead", markerHi: "पहचान: पत्ती व बाली पर रस चूसते माहू का झुंड" },
+  { key: "cereal_aphid", re: /cereal_aphid|aphid|chepa|rhopalosiphum|माहू|चेपा/i, file: "Corn_leaf_aphids_(Rhopalosiphum_maidis)_on_maize_(Zea_mays).jpg", lookFile: "Spitskool_stikstofgebrek_(nitrogen_deficiency)_Brassica_oleracea_convar._capitata_var._alba.jpg", credit: "G. Jander / BTI • CC BY-SA 4.0", markerEn: "Match: Sap-sucking aphid colony on leaf & earhead", markerHi: "पहचान: पत्ती व बाली पर रस चूसते माहू का झुंड" },
   { key: "whitefly", re: /whitefly|bemisia|mosaic|ymv|सफेद मक्खी/i, file: "Bemisia_tabaci_under_leaf_of_eggplant.jpg", lookFile: "Sweetgum-leaf-interveinal-chlorosis.jpg", credit: "Wikimedia • CC BY-SA 4.0", markerEn: "Match: Tiny white waxy flies under leaf + yellow mosaic", markerHi: "पहचान: पत्ती के नीचे छोटी सफेद मक्खी व पीला मोज़ेक" },
   { key: "mealybug", re: /mealybug|phenacoccus|मिलीबग/i, file: "Phenacoccus_solenopsis_-_Solenopsis_mealybug_-_Unlu_bit_01.JPG", lookFile: "Powdery_Mildew_in_Soyabean_leaves.jpg", credit: "Z. Cebeci • CC BY-SA 3.0", markerEn: "Match: Cottony white wax-coated clusters on stem nodes", markerHi: "पहचान: तने व गांठों पर रुई जैसे सफेद मिलीबग गुच्छे" },
   { key: "spider_mite", re: /spider_mite|mite|tetranychus|माइट|मकड़ी/i, file: "Tetranychus_urticae_with_silk_threads.jpg", lookFile: "Chili_thrips_damage.jpg", credit: "G. San Martin • CC BY-SA 2.0", markerEn: "Match: Downward curl + fine silk webbing & mites below", markerHi: "पहचान: नीचे मुड़ी पत्ती, तांबे जैसी चमक व महीन जाला" },
@@ -3553,12 +3630,12 @@ const VERIFIED_SYMPTOM_ATLAS = [
   { key: "bph_hopper", re: /planthopper|bph|nilaparvata|भूरा फुदका/i, file: "Nilaparvata_lugens_-_Brown_planthopper_-_UGA5190055.jpg", lookFile: "Rice_blast_Magnaporthe_grisea.jpg", credit: "Bugwood • CC BY 3.0", markerEn: "Match: Brown hoppers crowded at stem base near water", markerHi: "पहचान: पानी की सतह के पास तने पर भूरे फुदके" },
   { key: "jassid_hopper", re: /jassid|leafhopper|hopper|psylla|तेला|भुनगा|सिल्ला/i, file: "Empoasca_fabae_P1410127a.jpg", lookFile: "Mg_deficiency_Vulindlela_1995-3-30_2018_01_23_2235.jpg", credit: "xpda • CC BY-SA 4.0", markerEn: "Match: Wedge-shaped green nymph walking sideways + edge burn", markerHi: "पहचान: पत्ती के नीचे तिरछा चलने वाला हरा तेला" },
 
-  { key: "calcium_ber", re: /calcium_ber|blossom[-\s]?end|calcium.*rot|तली गलन|पोपली/i, file: "Blossom_end_rot.JPG", lookFile: "Helicoverpa_armigera_larva.jpg", credit: "A13ean • CC BY-SA 3.0", markerEn: "Match: Sunken dry black leathery patch / Ca hunger", markerHi: "पहचान: फल के निचले सिरे पर सूखा काला धंसा दाग" },
+  { key: "calcium_ber", re: /calcium_ber|blossom[-\s]?end|calcium.*rot|ca_pops|तली गलन|पोपली/i, file: "Blossom_end_rot.JPG", lookFile: "Helicoverpa_armigera_larva.jpg", credit: "A13ean • CC BY-SA 3.0", markerEn: "Match: Sunken dry black leathery patch / calcium hunger", markerHi: "पहचान: फल की तली पर सूखा काला दाग / कैल्शियम कमी" },
   { key: "zinc_def", re: /zinc_def|khaira|zinc|white[-\s]?bud|zn_/i, file: "Zinc-deficient_maize_plants.jpg", lookFile: "Stripe_rust_on_wheat.jpg", credit: "A. Manson • CC BY-SA 4.0", markerEn: "Match: Pale yellow-white bands parallel to midrib", markerHi: "पहचान: मुख्य नस के समानांतर पीली-सफेद पट्टी" },
   { key: "potash_def", re: /potash_def|potash|potassium|tip[-\s]?burn|edge scorch/i, file: "K-deficient_soyabean_Cedara_2013_02_08_08_24_24_7488.jpg", lookFile: "Phytophthora_infestans_on_potato_leaf.jpg", credit: "A. Manson • CC BY-SA 4.0", markerEn: "Match: Symmetrical yellowing/scorch along outer leaf edge", markerHi: "पहचान: पुरानी पत्ती के बाहरी किनारों पर समान झुलसन" },
   { key: "magnesium_def", re: /magnesium_def|magnesium|red[-\s]?leaf|lalya/i, file: "Mg_deficiency_Vulindlela_1995-3-30_2018_01_23_2235.jpg", lookFile: "Empoasca_fabae_P1410127a.jpg", credit: "A. Manson • CC BY 4.0", markerEn: "Match: Reddish/yellow interveinal streaks on older leaves", markerHi: "पहचान: पुरानी पत्तियों में हरी नसों के बीच लालिमा/पीलापन" },
   { key: "phosphorus_def", re: /phosphorus_def|phosphorus|purpl/i, file: "Rye_of_phosphorus_deficiency,_symptoms_on_leaves.JPG", lookFile: "Mg_deficiency_Vulindlela_1995-3-30_2018_01_23_2235.jpg", credit: "Agronom • CC BY-SA 3.0", markerEn: "Match: Purplish-red tint on older lower leaves in cold", markerHi: "पहचान: पुरानी निचली पत्तियों पर गहरा बैंगनी-लाल रंग" },
-  { key: "boron_def", re: /boron_def|boron|hollow|whiptail/i, file: "Banana_(Musa_sp.)-_Boron_deficiency_and_black_leaf_streak_disease.jpg", lookFile: "Sweetgum-leaf-interveinal-chlorosis.jpg", credit: "Scot Nelson • CC0", markerEn: "Match: Brittle deformed growing tip / hollow stem", markerHi: "पहचान: विकृत भुरभुरी नई कोंपल / खोखला तना" },
+  { key: "boron_def", re: /boron_def|boron|hollow|whiptail/i, file: "Banana_(Musa_sp.)-_Boron_deficiency_and_black_leaf_streak_disease.jpg", lookFile: "Sweetgum-leaf-interveinal-chlorosis.jpg", credit: "Scot Nelson • CC0", markerEn: "Match: Brittle deformed growing tip / hollow stem / poor set", markerHi: "पहचान: विकृत भुरभुरी नई कोंपल / खोखला तना / फूल झड़ना" },
   { key: "nitrogen_def", re: /nitrogen_def|v-yellowing/i, file: "Spitskool_stikstofgebrek_(nitrogen_deficiency)_Brassica_oleracea_convar._capitata_var._alba.jpg", lookFile: "Sweetgum-leaf-interveinal-chlorosis.jpg", credit: "Rasbak • CC BY-SA 3.0", markerEn: "Match: Uniform pale-yellowing starting on oldest bottom leaves", markerHi: "पहचान: सबसे निचली पुरानी पत्तियों का समान पीलापन" },
   { key: "sulphur_iron_chlorosis", re: /sulphur_iron_chlorosis|iron|chloros|sulphur|interveinal/i, file: "Sweetgum-leaf-interveinal-chlorosis.jpg", lookFile: "Bemisia_tabaci_under_leaf_of_eggplant.jpg", credit: "J. Conrad • Public Domain", markerEn: "Match: Sharp dark-green veins on yellow young upper leaf", markerHi: "पहचान: पीली नई ऊपरी पत्ती पर गहरी हरी नसों का जाल" }
 ];
@@ -3573,21 +3650,16 @@ function resolveRealHdFieldPhoto(cId, cardObj, activeMed = null){
   if(Array.isArray(cardObj.photos) && cardObj.photos[0] && !_missingAssets.has(cardObj.photos[0])){
     return { url: cardObj.photos[0], commonsUrl: cardObj.photos[0], lookUrl: cardObj.photos[1] || cardObj.photos[0], credit: "Fasal Panna Field", markerEn: cardObj.t?.en || "", markerHi: cardObj.t?.hi || "" };
   }
-  let hit = null;
-  if(activeMed && isAcaricideMed(activeMed)){
-    hit = VERIFIED_SYMPTOM_ATLAS.find(r => r.key === "spider_mite");
-  }
-  if(!hit && cardObj.disorderKey){
-    hit = VERIFIED_SYMPTOM_ATLAS.find(r => r.key === cardObj.disorderKey);
-  }
+  const medCue = (activeMed && isAcaricideMed(activeMed)) ? "spider_mite" : "";
+  const primaryKey = cardObj.disorderKey || "";
+  let hit = primaryKey ? VERIFIED_SYMPTOM_ATLAS.find(row => row.key === primaryKey) : null;
   if(!hit){
-    const hay = `${cardObj.id || ""} ${cardObj.t?.en || ""} ${cardObj.t?.hi || ""} ${cardObj.sym?.en || ""}`;
+    const hay = `${medCue} ${primaryKey} ${cardObj.id || ""} ${cardObj.t?.en || ""} ${cardObj.t?.hi || ""} ${cardObj.sym?.en || ""}`;
     hit = VERIFIED_SYMPTOM_ATLAS.find(row => row.re.test(hay)) || VERIFIED_SYMPTOM_ATLAS[5];
   }
-  const fullUrl = `${WIKI_FP}${hit.file}?width=960`;
   return {
-    url: fullUrl,
-    commonsUrl: fullUrl,
+    url: `${WIKI_FP}${hit.file}?width=960`,
+    commonsUrl: `${WIKI_FP}${hit.file}?width=960`,
     lookUrl: `${WIKI_FP}${hit.lookFile}?width=720`,
     credit: hit.credit,
     markerEn: hit.markerEn,
@@ -3595,6 +3667,7 @@ function resolveRealHdFieldPhoto(cId, cardObj, activeMed = null){
   };
 }
 
+/* Maps every selected product (m) to its true field application protocol & 3 metric boxes */
 function resolveMedManagementProfile(s, m, tankL, totQty, rawArea, unitLabel, a){
   const hi = lang === "hi";
   const hay = `${m.appMode || ""} ${m.tech || ""} ${m.grp || ""} ${s.organ || ""}`.toLowerCase();
@@ -3602,7 +3675,9 @@ function resolveMedManagementProfile(s, m, tankL, totQty, rawArea, unitLabel, a)
 
   if(m.appMode === "irrigation_sand" || (isNoWater && /chlorpyri|fipronil|\bgr\b|granule|cartap|phorate|sand|irrigation/i.test(hay))){
     return {
-      protocolLine: hi ? "🌊 प्रयोग विधि: 20–25 किग्रा नम रेत में मिलाकर सिंचाई से ठीक पहले भुरकें" : "🌊 Method: Mix in 20–25 kg moist sand/acre & broadcast before irrigation",
+      isSoil: true,
+      shortDose: hi ? `${totQty} ${m.unit} (रेत/सिंचाई में)` : `${totQty} ${m.unit} (Sand/Irrig. mix)`,
+      protocolLine: hi ? "🌊 प्रयोग विधि: 20–25 किग्रा नम रेत में मिलाकर सिंचाई से ठीक पहले समान भुरकें" : "🌊 Application: Mix in 20–25 kg moist sand/acre & broadcast right before irrigation",
       b1Lbl: hi ? "प्रयोग विधि" : "METHOD",
       b1Val: hi ? "रेत / सिंचाई" : "Sand / Irrig.",
       b1Sub: hi ? "पंप स्प्रे नहीं" : "No spray pump",
@@ -3616,15 +3691,17 @@ function resolveMedManagementProfile(s, m, tankL, totQty, rawArea, unitLabel, a)
   }
   if(m.appMode === "basal_soil" || isNoWater){
     return {
-      protocolLine: hi ? "🌱 प्रयोग विधि: जड़ क्षेत्र / कतार की मिट्टी में देकर हल्की गुड़ाई या सिंचाई करें" : "🌱 Method: Root-zone soil placement before hoeing or light irrigation",
+      isSoil: true,
+      shortDose: hi ? `${totQty} ${m.unit} (जड़ मिट्टी में)` : `${totQty} ${m.unit} (Root-zone soil)`,
+      protocolLine: hi ? "🌱 प्रयोग विधि: पौधों की जड़ कतार के पास मिट्टी में देकर हल्की गुड़ाई व सिंचाई करें" : "🌱 Application: Place in moist root/pegging band before hoeing or irrigation",
       b1Lbl: hi ? "प्रयोग विधि" : "METHOD",
       b1Val: hi ? "जड़ मिट्टी में" : "Soil Apply",
-      b1Sub: hi ? "नमी होने पर" : "With moisture",
+      b1Sub: hi ? "नमी होने पर" : "Moist furrow",
       b2Lbl: hi ? "कुल मात्रा" : "TOTAL DOSE",
       b2Val: `${totQty} ${m.unit}`,
       b2Sub: `${rawArea} ${unitLabel}`,
-      b3Lbl: hi ? "स्थान" : "PLACEMENT",
-      b3Val: hi ? "जड़ घेरे में" : "Root Furrow",
+      b3Lbl: hi ? "प्रयोग स्थान" : "PLACEMENT",
+      b3Val: hi ? "जड़ घेरे में" : "Root Zone",
       b3Sub: s.stg
     };
   }
@@ -3632,7 +3709,9 @@ function resolveMedManagementProfile(s, m, tankL, totQty, rawArea, unitLabel, a)
     const perBucket = Math.max(1, Math.round((m.acre * tankL) / m.water));
     const buckets = Math.max(1, Math.ceil((m.water * a) / tankL));
     return {
-      protocolLine: hi ? "💧 जड़ ड्रेंचिंग: पंप का नोजल खोलकर तने के आधार (जड़ कॉलर) पर घोल डालें" : "💧 Root Drench: Remove nozzle cone & apply solution around stem collar",
+      isSoil: false,
+      shortDose: `${perBucket} ${m.unit} / ${tankL}L (${hi ? "जड़ ड्रेंचिंग" : "Drench"})`,
+      protocolLine: hi ? "💧 प्रयोग विधि: पंप का नोजल खोलकर तने के आधार (जड़ कॉलर) पर घोल डालें (Drenching)" : "💧 Application: Remove nozzle cone & drench 60–100 ml solution around root collar",
       b1Lbl: `${tankL}L ${hi ? "घोल टंकी" : "DRENCH"}`,
       b1Val: `${perBucket} ${m.unit}`,
       b1Sub: hi ? "नोजल हटाकर" : "Nozzle off",
@@ -3650,11 +3729,13 @@ function resolveMedManagementProfile(s, m, tankL, totQty, rawArea, unitLabel, a)
   const spoonHint = tankL >= 100
     ? (hi ? "मापक कप" : "Measure")
     : (m.unit === "ml" ? `~${(perPVal / 5).toFixed(1)} ${hi ? "चम्मच" : "tsp"}` : `~${(perPVal / 10).toFixed(1)} ${hi ? "स्कूप" : "scoop"}`);
-  let placement = hi ? "🚿 पर्णीय स्प्रे: खोखले-शंकु (Hollow-cone) नोजल से कैनोपी को समान भिगोएं" : "🚿 Foliar Spray: Even hollow-cone mist across target foliage";
+  let placement = hi ? "🚿 पर्णीय स्प्रे: खोखले-शंकु (Hollow-cone) नोजल से पत्तियों को समान भिगोएं" : "🚿 Foliar Spray: Even hollow-cone mist across target foliage";
   if(/planthopper|bph|फुदका/i.test(s.t?.en || "")) placement = hi ? "🚿 स्प्रे दिशा: नोजल को धान के निचले तने (पानी सतह के ऊपर) पर केंद्रित करें" : "🚿 Nozzle Target: Direct spray at lower rice stem base above water line";
   else if(/aphid|thrips|mite|whitefly|mildew|white rust/i.test(s.t?.en || "")) placement = hi ? "🚿 स्प्रे दिशा: शाम 3:30 बाद पत्ती की निचली सतह व नई कोंपलों को भिगोएं" : "🚿 Nozzle Target: Cover leaf undersides & shoot tips after 3:30 PM";
 
   return {
+    isSoil: false,
+    shortDose: `${perPVal} ${m.unit} / ${tankL}L`,
     protocolLine: placement,
     b1Lbl: `${tankL}L ${hi ? "टंकी" : "TANK"}`,
     b1Val: `${perPVal} ${m.unit}`,
@@ -3668,6 +3749,7 @@ function resolveMedManagementProfile(s, m, tankL, totQty, rawArea, unitLabel, a)
   };
 }
 
+/* Text-Free Minimalist Botanical Fallback (Used ONLY when 100% offline with zero browser cache) */
 function buildCleanOfflineLeafSvg(s){
   const isDef = s && s.kind === "deficiency";
   const isPest = s && s.kind === "pest";
@@ -3692,21 +3774,22 @@ function inferVisualSwatchesForCard(s){
   if(s.kind === "deficiency" || /yellow|chloros|pale|purple|red|lalya|scorch|burn|stripe|khaira|white[-\s]?bud|bleach/.test(hay)) out.push("yellow");
   if(/spot|rust|blight|mildew|powdery|pustule|blister|blotch|blast|tikka|oily|ring|smut/.test(hay)) out.push("spots");
   if(s.kind === "pest" || /curl|hole|borer|worm|aphid|thrips|mite|whitefly|hopper|jassid|frass|web|maggot|bug|whiptail/.test(hay)) out.push("curl");
-  if(/termite|deemak|grub|wilt|rot|root|collar|pod|fruit|boll|curd|crack|ber\b|drop|pop/.test(hay) || s.organ === "root" || s.organ === "pod") out.push("podroot");
+  if(/termite|deemak|grub|wilt|rot|root|collar|pod|fruit|boll|curd|crack|ber\b|drop|pops/.test(hay) || s.organ === "root" || s.organ === "pod") out.push("podroot");
   if(!out.length) out.push("spots");
   return out;
 }
 
+/* Priority-ordered 10-second hands-on field check */
 function infer10sFieldTestForCard(s){
   if(s.kind === "deficiency") return s.ipm;
-  const hay = `${s.id || ""} ${s.t?.en || ""} ${s.sym?.en || ""}`.toLowerCase();
+  const hay = `${s.disorderKey || ""} ${s.id || ""} ${s.t?.en || ""} ${s.sym?.en || ""}`.toLowerCase();
   if(/termite|deemak|grub|दीमक|लट/.test(hay)){
     return {
       en: "Pull-Stem Root Check: Pull a drying stem—severed roots & soil mud galleries confirm termites/grubs (drought keeps roots intact).",
       hi: "पौधा-खींच जांच: सूखता पौधा खींचने पर जड़ कटी व मिट्टी की सुरंग दिखे तो दीमक/सफेद लट है (सूखे में जड़ साबुत रहती है)।"
     };
   }
-  if(/white rust|downy|powdery|mildew|छाछ्या|सफेद रतुआ|जोगिया/.test(hay)){
+  if(/white_rust|white rust|downy|powdery|mildew|छाछ्या|सफेद रतुआ|जोगिया/.test(hay)){
     return {
       en: "Morning Leaf-Flip Check: Flip leaf in morning dew to spot raised chalky blisters or floury fungal coat underneath.",
       hi: "सुबह पत्ती-पलट जांच: ओस में पत्ती पलटकर निचली सतह पर सफेद उभरे फफोले या चूर्णी फफूंद देखें।"
@@ -3724,20 +3807,20 @@ function infer10sFieldTestForCard(s){
       hi: "तना-चीर जांच: निचला तना लंबाई में चीरने पर अंदर भूरी-काली धारी उकठा रोग की पुष्टि करती है।"
     };
   }
-  if(/mite|माइट|मकड़ी/.test(hay)){
+  if(/spider_mite|mite|माइट|मकड़ी/.test(hay)){
     return {
-      en: "Downward-Curl & Lens Check: Leaf margins curl DOWNWARD with bronze sheen & fine silk webbing underneath (requires an acaricide).",
-      hi: "उल्टी-नाव जांच: पत्ती नीचे मुड़ती है व निचली सतह तांबे जैसी चमकदार/जालेदार होती है (इसके लिए माइटनाशक ही चुनें)।"
+      en: "Downward-Curl & Webbing Check: Leaf edges curl DOWNWARD (inverted boat) with bronzed underside & fine silk webbing.",
+      hi: "उल्टी-नाव जांच: माइट में पत्ती नीचे की ओर मुड़ती है व निचली सतह तांबे जैसी चमकदार/जालेदार होती है।"
     };
   }
-  if(/thrips|aphid|whitefly|jassid|hopper|psylla|माहू|चेपा|थ्रिप्स|तेला/.test(hay)){
+  if(/thrips|mite|aphid|whitefly|jassid|hopper|psylla|माहू|चेपा|थ्रिप्स|तेला/.test(hay)){
     return {
       en: "White-Paper Tap Check: Tap shoot 3 times over white paper/palm—tiny live nymphs crawl & honeydew feels sticky.",
       hi: "सफेद कागज झाड़ जांच: टहनी को सफेद कागज/हथेली पर झाड़ने पर सूक्ष्म जीवित कीट चलते दिखेंगे।"
     };
   }
   return {
-    en: "Frass & Border Check: Inspect 5 border + 5 inner plants for fresh bore-hole frass pellets or target-ring lesions.",
+    en: "Frass & Border Check: Inspect 5 border + 5 inner plants for fresh bore-hole frass pellets or concentric target rings.",
     hi: "5+5 पौधा जांच: मेड़ व बीच के 5-5 पौधों में ताज़ा छेद/बीट या छल्लेदार धब्बे जांचें।"
   };
 }
@@ -3746,6 +3829,9 @@ function stripLeadingParenNote(txt){
   return String(txt || "").split(/\x28/)[0].trim();
 }
 
+/* =======================================================================
+   CLEAN 1-BAR REAL-HD PHOTO TRIAGE & 2-MODE PHOTO LIGHTBOX
+   ======================================================================= */
 let triageCropId = "";
 let triageSwatch = "all";
 let activeCompareCtx = { cropId: "", cardId: "", angleIdx: 1, zoomed: false };
@@ -3788,8 +3874,8 @@ function renderSymptomTriageSheet(){
   const z = ZONES[dist.z] || Object.values(ZONES)[0];
   const rawArea = parseFloat(document.getElementById("area")?.value) || 1;
   const unitSel = document.getElementById("unit")?.selectedOptions?.[0];
-  const a = rawArea * (parseFloat(unitSel?.value) || 1);
   const unitLbl = unitSel?.getAttribute(hi ? "data-hi" : "data-en") || (hi ? "एकड़" : "Acre");
+  const a = rawArea * (parseFloat(unitSel?.value) || 1);
   const tankL = parseFloat(document.getElementById("tank")?.value) || 15;
   const mfSum = buildMeriFasalSummary(c.id);
 
@@ -3845,8 +3931,7 @@ function renderSymptomTriageSheet(){
     const s = it.s;
     const m = s.meds[medChoice[s.id] || 0] || s.meds[0];
     const tot = (m.acre * a).toFixed(m.acre < 1 ? 2 : 0);
-    const rxP = resolveMedManagementProfile(s, m, tankL, tot, rawArea, unitLbl, a);
-    const doseSummary = m.water ? `${rxP.b1Val} / ${tankL}L (${tot} ${m.unit})` : `${rxP.b1Val} • ${tot} ${m.unit}`;
+    const rxProf = resolveMedManagementProfile(s, m, tankL, tot, rawArea, unitLbl, a);
     const hd = resolveRealHdFieldPhoto(c.id, s, m);
     const kLbl = s.kind === "deficiency"
       ? (hi ? "🧪 पोषण कमी" : "🧪 Nutrient")
@@ -3866,12 +3951,13 @@ function renderSymptomTriageSheet(){
             ${it.dasMatched ? `<span class="st-das-hit">✓ ${hi?"सक्रिय अवस्था":"Current Stage"}</span>` : ""}
           </div>
           <div style="font-size:.86rem;font-weight:900;color:#0f172a;line-height:1.25;margin-bottom:3px">${s.t[lang]}</div>
-          <div style="font-size:.74rem;color:#334155;line-height:1.36;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${s.sym[lang]}</div>
+          <div style="font-size:.73rem;color:#065f46;font-weight:800;margin-bottom:2px">🎯 ${hi ? hd.markerHi : hd.markerEn}</div>
+          <div style="font-size:.73rem;color:#334155;line-height:1.34;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${s.sym[lang]}</div>
         </div>
       </div>
       <div class="st-rrx-bar">
         <div style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-          <b style="color:#064e3b">💊 ${formatChemDualScript(m.tech)}</b> <span style="color:#1e3a8a;font-weight:800">• ${doseSummary}</span>
+          <b style="color:#064e3b">💊 ${formatChemDualScript(m.tech)}</b> <span style="color:#1e3a8a;font-weight:800">• ${rxProf.shortDose}</span>
         </div>
         <div style="display:flex;gap:5px;flex-shrink:0">
           <button type="button" class="dbtn" style="height:29px;padding:0 8px;font-size:.68rem;width:auto" onclick="openDiagCompareFor('${c.id}','${s.id}',2)">⚖️ ${hi?"तुलना":"Compare"}</button>
@@ -3914,8 +4000,7 @@ function renderDiagCompareSheet(){
   const tankL = parseFloat(document.getElementById("tank")?.value) || 15;
   const m = s.meds[medChoice[s.id] || 0] || s.meds[0];
   const tot = (m.acre * a).toFixed(m.acre < 1 ? 2 : 0);
-  const rxP = resolveMedManagementProfile(s, m, tankL, tot, rawArea, unitLbl, a);
-  const doseDisp = m.water ? `🪣 ${rxP.b1Val} / ${tankL}L • ${rawArea} ${unitLbl}: ${tot} ${m.unit}` : `🌱 ${rxP.b1Val} • ${rawArea} ${unitLbl}: ${tot} ${m.unit}`;
+  const rxProf = resolveMedManagementProfile(s, m, tankL, tot, rawArea, unitLbl, a);
   const fTest = infer10sFieldTestForCard(s);
   const hd = resolveRealHdFieldPhoto(c.id, s, m);
   const mode = activeCompareCtx.angleIdx === 2 ? 2 : 1;
@@ -3935,17 +4020,18 @@ function renderDiagCompareSheet(){
       <div class="dc-hd-stage ${activeCompareCtx.zoomed?'zoom2x':''}" onclick="toggleDiagCompareZoom()">
         <img src="${hd.url}" alt="${s.t.en}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
         <div style="display:none;width:100%;height:100%">${buildCleanOfflineLeafSvg(s)}</div>
-        <span class="hero-credit-tag">📸 ${hd.credit} • ${activeCompareCtx.zoomed ? (hi ? "1× फिट करें" : "Tap for 1× Fit") : (hi ? "टैप कर 2× ज़ूम करें" : "Tap Photo for 2× Zoom")}</span>
+        <span class="hero-marker-tag">🎯 ${hi ? hd.markerHi : hd.markerEn} • ${activeCompareCtx.zoomed ? "1×" : "2× 🔍"}</span>
       </div>
       <div class="st-ftest-line">
-        🎯 <b>${hi ? hd.markerHi : hd.markerEn}</b><br>
-        🔬 <b>${hi ? "10-सेकंड खेत जांच:" : "10-Second Field Check:"}</b> ${fTest[lang]}
+        🔬 <b>${hi ? "10-सेकंड खेत पहचान:" : "10-Second Field Check:"}</b> ${fTest[lang]}
       </div>
       <div class="dc-rx-chip">
-        <span>💊 <b>${formatChemDualScript(m.tech)}</b></span>
-        <span style="color:#065f46;font-weight:850">${doseDisp}</span>
-      </div>
-      <div style="font-size:.73rem;font-weight:800;color:#14532d;margin-top:5px;padding:0 2px">${rxP.protocolLine}</div>`;
+        <div>
+          <div>💊 <b>${formatChemDualScript(m.tech)}</b></div>
+          <div style="font-size:.71rem;color:#065f46;font-weight:800;margin-top:2px">${rxProf.protocolLine}</div>
+        </div>
+        <span style="color:#1e3a8a;font-weight:900">${rxProf.shortDose} • ${rawArea} ${unitLbl}: ${tot} ${m.unit}</span>
+      </div>`;
   } else {
     const shortLookTitle = stripLeadingParenNote(String(s.look[lang] || "").replace(/^(Not |नहीं |छाछ्या से अलग )/i, "")) || (hi ? "भ्रम वाला लक्षण" : "Look-Alike");
     host.innerHTML = `
@@ -3976,7 +4062,7 @@ function renderDiagCompareSheet(){
   if(lBtn){
     lBtn.textContent = hi ? "🔊 सुनें" : "🔊 Listen";
     lBtn.classList.remove("on");
-    lBtn.onclick = () => speakCropVoice("dc_" + s.id, `${s.t[lang]}. ${s.sym[lang]}. ${fTest[lang]}. ${rxP.protocolLine}`, lBtn);
+    lBtn.onclick = () => speakCropVoice("dc_" + s.id, `${s.t[lang]}. ${s.sym[lang]}. ${fTest[lang]}. ${rxProf.protocolLine}`, lBtn);
   }
   document.getElementById("dcOpenPannaBtn").onclick = () => jumpToCropSlide(c.id, slideIdx);
   document.getElementById("dcAskExpertBtn").onclick = () => escalateDiagnosisToCommunity(c.id, s.id);
@@ -4602,7 +4688,7 @@ function resolveCropSafeZoneTip(c, zoneObj, distObj){
 }
 
 /* =======================================================================
-   FASAL PANNA v64.7 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
+   FASAL PANNA v64.8 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
    - Tracks multi-crop sowing dates in localStorage (0 MB cloud media cost)
    - Generates exact calendar-dated Irrigation, Fertiliser (kg/bags) & Pest alerts
    ======================================================================= */
@@ -5277,6 +5363,8 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
   const m = s.meds[mIdx] || s.meds[0];
   const tot = (m.acre * a).toFixed(m.acre < 1 ? 2 : 0);
   const rxProf = resolveMedManagementProfile(s, m, tankL, tot, rawArea, unitLabel, a);
+  const perPump = rxProf.b1Val;
+  const tanksNum = m.water ? Math.max(1, Math.ceil((m.water * a) / tankL)) : 0;
 
   const hd = resolveRealHdFieldPhoto(c.id, s, m);
   const visualMediaHtml = `<img id="img-${s.id}-${slideIdx}" data-commons="${hd.commonsUrl||''}" data-cid="${s.id}" data-crop="${c.id}" src="${hd.url}" alt="${s.t.en}" decoding="async">
@@ -5288,7 +5376,7 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
 
   const kEmoji = isDef ? "🧪" : (s.kind === "pest" ? "🐛" : "🍄");
   const fTest = infer10sFieldTestForCard(s);
-  const shareTxt = `*Fasal Panna — ${getActiveStateName("en")}*\n📍 ${dist.en} | ${c.name[lang]} (${rawArea} ${unitLabel})\n${kEmoji} *${s.t[lang]}* (${s.stg})\n🔍 ${s.sym[lang]}\n🔬 ${fTest[lang]}\n🌿 ${isDef?"Fix":"IPM"}: ${s.ipm[lang]}\n💊 *${formatChemDualScript(m.tech)}* [${(m.brands||[]).slice(0,3).join(", ")}]\n• ${rxProf.protocolLine}\n• ${rxProf.b1Lbl}: ${rxProf.b1Val} | Total: ${rxProf.b2Val} (${rxProf.b3Lbl}: ${rxProf.b3Val})\n⏳ ${isDef?"FCO Safe (0d PHI)":"PHI: "+s.phi}` +
+  const shareTxt = `*Fasal Panna — ${getActiveStateName("en")}*\n📍 ${dist.en} | ${c.name[lang]} (${rawArea} ${unitLabel})\n${kEmoji} *${s.t[lang]}* (${s.stg})\n🔍 ${s.sym[lang]}\n🔬 ${fTest[lang]}\n🌿 ${isDef?"Fix":"IPM"}: ${s.ipm[lang]}\n💊 *${formatChemDualScript(m.tech)}* [${(m.brands||[]).slice(0,3).join(", ")}]\n• Per ${tankL}L Tank: ${perPump}\n• Total Needed: ${tot} ${m.unit} (${tanksNum||'-'} tanks)\n⏳ ${isDef?"FCO Safe (0d PHI)":"PHI: "+s.phi}` +
     partnerFooterLine(dist.en);
 
   sharePayloads[bmKey] = {
@@ -5306,7 +5394,7 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
       brands: `Brands: ${(m.brands||[]).join(" • ")}`,
       m1Lbl: rxProf.b1Lbl, m1Val: rxProf.b1Val,
       m2Lbl: "TOTAL QTY", m2Val: rxProf.b2Val,
-      m3Lbl: rxProf.b3Lbl, m3Val: `${rxProf.b3Val} ${m.water ? "tanks" : ""}`.trim(),
+      m3Lbl: rxProf.b3Lbl, m3Val: rxProf.b3Val,
       phi: isDef ? "0d (FCO)" : s.phi
     }
   };
@@ -5605,16 +5693,11 @@ function renderAll(){
   syncUrlHashQuietly();
   if (window.fpIndicLang && window.fpIndicLang.refreshNow) window.fpIndicLang.refreshNow(20);
 
-  /* Verified Field-Symptom HD Photo Handler + Clean Offline Leaf Fallback */
+  /* Verified Field-Symptom Photo Error Guard -> Clean Offline Leaf Fallback Only When Offline */
   host.querySelectorAll("img[id^='img-']").forEach(img => {
     img.addEventListener("error", function(){
       const failedSrc = this.getAttribute("src") || "";
       if(failedSrc) _missingAssets.add(failedSrc);
-      const commonsFb = this.getAttribute("data-commons") || "";
-      if(commonsFb && failedSrc !== commonsFb && !_missingAssets.has(commonsFb)){
-        this.src = commonsFb;
-        return;
-      }
       const cid = this.getAttribute("data-cid");
       const crId = this.getAttribute("data-crop");
       const crObj = CROPS.find(x => x.id === crId) || CROPS[0];
@@ -5623,7 +5706,7 @@ function renderAll(){
       if(cardObj && stageBox){
         stageBox.innerHTML = buildCleanOfflineLeafSvg(cardObj);
       }
-    });
+    }, { once: true });
   });
 }
 

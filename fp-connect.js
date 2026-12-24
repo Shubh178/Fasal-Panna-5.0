@@ -2224,7 +2224,7 @@
    ======================================================================= */
 (function initFasalPannaPanIndiaAndDesktopV33() {
   const DISPLAY_LANG_KEY = "fp_display_lang_v30";
-  const TRANS_CACHE_KEY  = "fp_indic_cache_v647";
+  const TRANS_CACHE_KEY  = "fp_indic_cache_v648";
 
   /* 0ms All-Zone Agronomic UI Tokens for Crop Cards, Meri Fasal Calendar, Tickers & Rails */
   const AGRO_UI_INDIC = {
@@ -2253,8 +2253,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v64_7")) {
-          sessionStorage.setItem("fp_sw_reloaded_v64_7", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v64_8")) {
+          sessionStorage.setItem("fp_sw_reloaded_v64_8", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -5143,7 +5143,7 @@
     if (!w || !h) return;
     const r = w / h;
     let shape = "landscape";
-    if (r > 1.92) shape = "diagram";
+    if (r > 1.92 || r < 0.66) shape = "original";
     else if (r < 0.88) shape = "portrait";
     else if (r <= 1.18) shape = "square";
     else shape = "landscape";
@@ -8825,7 +8825,7 @@
 
     openRoots.forEach(root => {
       if (root.id === "fpLangSheet") return;
-      root.querySelectorAll("h3, h4, b, strong, small, label, button, span, p, option, .st-ftest-line, .dc-pcard-cap, .dc-seg-btn, .dc-rx-chip span, .fp-tank-guard, .mf-step-title, .mf-step-desc, .mf-hero-box div, .fp-guide-sec div, .fp-pest-item div, .phenom-box > div, .rain-dep-tag, .r-lbl, #wxCondSub, #wxSprayBadge, #wxSprayReason, #wxRainAdvice, #geoSheetHeadline, #geoSheetSub, #geoIntelTitle, #geoIntelWatch").forEach(el => {
+      root.querySelectorAll("h3, h4, b, strong, small, label, button, span, p, option, .st-ftest-line, .dc-pcard-cap, .dc-seg-btn, .dc-rx-chip div, .dc-rx-chip span, .hero-marker-tag, .fp-rx-protocol, .fp-tank-guard, .mf-step-title, .mf-step-desc, .mf-hero-box div, .fp-guide-sec div, .fp-pest-item div, .phenom-box > div, .rain-dep-tag, .r-lbl, #wxCondSub, #wxSprayBadge, #wxSprayReason, #wxRainAdvice, #geoSheetHeadline, #geoSheetSub, #geoIntelTitle, #geoIntelWatch").forEach(el => {
         if (el.closest(".mol-title, .mr-price, .vs-handle-tag, .fp-ph-rhandle, .fp-ph-rpsub, code")) return;
         if (el.children.length > 0) return;
         const txt = (el.textContent || "").trim();
@@ -9270,20 +9270,48 @@ end $$;`;
           dh = Math.max(1, Math.round(sh * sc));
         }
         cv.width = dw; cv.height = dh;
-        cv.getContext("2d").drawImage(im, sx, sy, sw, sh, 0, 0, dw, dh);
-        const dataUrl = cv.toDataURL("image/jpeg", quality || 0.9);
+        const rCtx = cv.getContext("2d");
+        rCtx.imageSmoothingEnabled = true;
+        rCtx.imageSmoothingQuality = "high";
+        rCtx.drawImage(im, sx, sy, sw, sh, 0, 0, dw, dh);
+        const dataUrl = cv.toDataURL("image/jpeg", quality || 0.92);
         cv.toBlob(blob => {
           URL.revokeObjectURL(u);
           resolve({ blob: blob, dataUrl: dataUrl, w: dw, h: dh });
-        }, "image/jpeg", quality || 0.9);
+        }, "image/jpeg", quality || 0.92);
       };
       im.onerror = err => { URL.revokeObjectURL(u); reject(err); };
       im.src = u;
     });
   }
 
+  let sbConfigFetchPromise = null;
+  async function ensureSupabaseReadyAsync() {
+    if (isSupabaseReady()) return true;
+    try {
+      const savedSb = JSON.parse(localStorage.getItem(SB_CFG_KEY) || "null");
+      if (savedSb && savedSb.url && savedSb.anonKey) saveSbConfigLocal(savedSb);
+    } catch (e) {}
+    if (isSupabaseReady() || !navigator.onLine) return isSupabaseReady();
+    if (sbConfigFetchPromise) return sbConfigFetchPromise;
+
+    sbConfigFetchPromise = (async () => {
+      try {
+        if (window.fpVadSambad && typeof window.fpVadSambad.postGas === "function") {
+          const cfgRes = await window.fpVadSambad.postGas({ action: "media_config_get" }, 6500);
+          if (cfgRes && cfgRes.ok && cfgRes.supabaseConfig) saveSbConfigLocal(cfgRes.supabaseConfig);
+        }
+      } catch (e) {} finally {
+        sbConfigFetchPromise = null;
+      }
+      return isSupabaseReady();
+    })();
+    return sbConfigFetchPromise;
+  }
+
   window.fpSupabaseMedia = {
     isReady: isSupabaseReady,
+    ensureReadyAsync: ensureSupabaseReadyAsync,
     getConfig: () => Object.assign({}, sbConfig),
     syncRemoteConfig: saveSbConfigLocal,
     uploadBlob: uploadBlobToSupabase,
@@ -9396,6 +9424,15 @@ end $$;`;
     window.fpPersistPostToOutbox = function(postObj) {
       pendingPostRawBlob = null;
       if (!postObj || !postObj.id) return;
+      const upg = window._fpActivePostMediaUpgrade;
+      if (upg && upg.mediaUrl) {
+        postObj.mediaUrl = upg.mediaUrl;
+        postObj.mediaThumb = upg.mediaThumb || upg.mediaUrl;
+        if (upg.mediaType) postObj.mediaType = upg.mediaType;
+        if (upg.shape) postObj.mediaShape = upg.shape;
+        if (typeof upg.focalX === "number") postObj.focalX = upg.focalX;
+        if (typeof upg.focalY === "number") postObj.focalY = upg.focalY;
+      }
       myOutbox = [postObj].concat(myOutbox.filter(x => x && x.id !== postObj.id)).slice(0, 40);
       try { localStorage.setItem(MY_OUTBOX_KEY, JSON.stringify(myOutbox)); } catch (e) {}
     };
@@ -9488,11 +9525,24 @@ end $$;`;
         let bodyObj = null;
         try { bodyObj = JSON.parse(init.body); } catch (e) {}
 
-        if (bodyObj && bodyObj.action === "vs_post_create" && window._fpPendingSheetCdnPhoto) {
-          bodyObj.mediaUrl = window._fpPendingSheetCdnPhoto;
-          bodyObj.mediaThumb = window._fpPendingSheetCdnPhoto;
-          window._fpPendingSheetCdnPhoto = "";
-          init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
+        if (bodyObj && (bodyObj.action === "vs_post_create" || bodyObj.action === "vs_post_edit")) {
+          const ov = window._fpPendingPostMediaOverride;
+          if (ov && ov.mediaUrl) {
+            bodyObj.mediaUrl = ov.mediaUrl;
+            bodyObj.mediaThumb = ov.mediaThumb || ov.mediaUrl;
+            if (ov.mediaType) bodyObj.mediaType = ov.mediaType;
+            if (ov.shape) bodyObj.mediaShape = ov.shape;
+            if (typeof ov.focalX === "number") bodyObj.focalX = ov.focalX;
+            if (typeof ov.focalY === "number") bodyObj.focalY = ov.focalY;
+            window._fpPendingPostMediaOverride = null;
+            window._fpPendingSheetCdnPhoto = "";
+            init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
+          } else if (window._fpPendingSheetCdnPhoto) {
+            bodyObj.mediaUrl = window._fpPendingSheetCdnPhoto;
+            bodyObj.mediaThumb = window._fpPendingSheetCdnPhoto;
+            window._fpPendingSheetCdnPhoto = "";
+            init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
+          }
         }
 
         if (bodyObj && bodyObj.action === "vs_dm_send") {
@@ -15555,9 +15605,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v64.7",
+    version: "v64.8",
     getReport: () => ({
-      version: "v64.7",
+      version: "v64.8",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15608,7 +15658,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v64.7",
+      version: "v64.8",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -18769,7 +18819,7 @@ end $$;`;
   const LEGACY_RATIO_KEY  = "fp_vs_media_ratios_v37";
 
   const RATIO_SPECS = {
-    original:  { id: "original",  cssRatio: "auto",    num: 0,      fit: "cover",   en: "Original",   hi: "मूल आकार",   spec: "Native Frame",       forImg: true,  forVid: false },
+    original:  { id: "original",  cssRatio: "auto",    num: 0,      fit: "contain", en: "Original",   hi: "मूल आकार",   spec: "Uncropped Native HD", forImg: true,  forVid: false },
     reel916:   { id: "reel916",   cssRatio: "9 / 16",  num: 9 / 16, fit: "cover",   en: "9:16 Reel",  hi: "9:16 रील",    spec: "1080×1920 Vertical", forImg: true,  forVid: true  },
     portrait:  { id: "portrait",  cssRatio: "4 / 5",   num: 4 / 5,  fit: "cover",   en: "4:5 Feed",   hi: "4:5 फ़ीड",    spec: "1080×1350 Portrait", forImg: true,  forVid: true  },
     square:    { id: "square",    cssRatio: "1 / 1",   num: 1,      fit: "cover",   en: "1:1 Square", hi: "1:1 चौकोर",   spec: "1080×1080 Square",   forImg: true,  forVid: true  },
@@ -18791,9 +18841,41 @@ end $$;`;
   let activeShape      = "portrait";
   let focalX           = 50;
   let focalY           = 50;
-  let naturalMeta      = { w: 0, h: 0, dur: 0, kind: "none" };
-  let rawPickedImgFile = null;
-  let confirmedStep2   = false;
+  let naturalMeta        = { w: 0, h: 0, dur: 0, kind: "none" };
+  let rawPickedImgFile   = null;
+  let rawPickedImgObjUrl = "";
+  let rawPickedVidFile   = null;
+  let confirmedStep2     = false;
+
+  function clearRawPickedMedia() {
+    rawPickedImgFile = null;
+    rawPickedVidFile = null;
+    if (rawPickedImgObjUrl) {
+      try { URL.revokeObjectURL(rawPickedImgObjUrl); } catch (e) {}
+      rawPickedImgObjUrl = "";
+    }
+  }
+
+  let _webpSupported = null;
+  function supportsWebpEncode() {
+    if (_webpSupported !== null) return _webpSupported;
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 2;
+      _webpSupported = c.toDataURL("image/webp").indexOf("data:image/webp") === 0;
+    } catch (e) { _webpSupported = false; }
+    return _webpSupported;
+  }
+
+  function detectSmartImageShape(iw, ih, mimeType) {
+    if (!iw || !ih) return "portrait";
+    const r = iw / ih;
+    if (r < 0.68 || r > 1.85) return "original";
+    if (mimeType === "image/png" && (r < 0.78 || r > 1.38)) return "original";
+    if (r > 1.18) return "landscape";
+    if (r >= 0.92) return "square";
+    return "portrait";
+  }
   let activeEditPostId = "";
   let v58Syncing       = false;
   let v58WsAttached    = null;
@@ -18898,11 +18980,14 @@ end $$;`;
     } catch (e) {}
   }
 
-  /* ---------------- 2. Bake Chosen Aspect Ratio & Focal Crop Into New Photo Uploads ---------------- */
-  function cropImageSourceToFile(srcOrBlob, shapeId, fxPct, fyPct) {
+  /* ---------------- 2. Single-Pass 2048px WebP / Lossless Original Encoder (Zero Double JPEG Blur!) ---------------- */
+  function buildCrispPostImagePayload(srcOrBlob, shapeId, fxPct, fyPct, forSupabaseCloud) {
     return new Promise(resolve => {
-      const spec = RATIO_SPECS[shapeId];
-      if (!spec || !spec.num || spec.fit === "contain") { resolve(null); return; }
+      const spec = RATIO_SPECS[shapeId] || RATIO_SPECS.original;
+      const isUncropped = !spec.num || spec.fit === "contain" || shapeId === "original" || shapeId === "diagram";
+      const useWebp = supportsWebpEncode();
+      const outMime = useWebp ? "image/webp" : "image/jpeg";
+      const outExt  = useWebp ? "webp" : "jpg";
 
       const im = new Image();
       im.crossOrigin = "anonymous";
@@ -18911,30 +18996,73 @@ end $$;`;
         try {
           const sw = im.naturalWidth, sh = im.naturalHeight;
           if (!sw || !sh) { if (objUrl) URL.revokeObjectURL(objUrl); resolve(null); return; }
-          const srcRatio = sw / sh;
-          const tgtRatio = spec.num;
-          let cw = sw, ch = sh;
-          if (srcRatio > tgtRatio) { cw = Math.round(sh * tgtRatio); ch = sh; }
-          else { cw = sw; ch = Math.round(sw / tgtRatio); }
 
-          const maxX = Math.max(0, sw - cw);
-          const maxY = Math.max(0, sh - ch);
-          const sx = Math.round((Math.max(0, Math.min(100, fxPct)) / 100) * maxX);
-          const sy = Math.round((Math.max(0, Math.min(100, fyPct)) / 100) * maxY);
+          /* 1. Lossless bit-for-bit bypass for uncropped screenshots & HD photos on Supabase Cloud */
+          if (
+            forSupabaseCloud &&
+            isUncropped &&
+            srcOrBlob instanceof Blob &&
+            Math.max(sw, sh) <= 2200 &&
+            srcOrBlob.size <= 2.2 * 1024 * 1024 &&
+            /^image\/(webp|png|jpeg|jpg)$/i.test(srcOrBlob.type || "")
+          ) {
+            if (objUrl) URL.revokeObjectURL(objUrl);
+            const origExt = /png/i.test(srcOrBlob.type) ? "png" : (/webp/i.test(srcOrBlob.type) ? "webp" : "jpg");
+            resolve({ blob: srcOrBlob, dataUrl: "", ext: origExt, w: sw, h: sh, lossless: true });
+            return;
+          }
 
-          const scale = Math.min(1, 1600 / Math.max(cw, ch));
-          const dw = Math.max(1, Math.round(cw * scale));
-          const dh = Math.max(1, Math.round(ch * scale));
+          /* 2. Compute exact focal crop window once from original HD pixels */
+          let sx = 0, sy = 0, cw = sw, ch = sh;
+          if (!isUncropped && spec.num > 0) {
+            const srcRatio = sw / sh;
+            if (srcRatio > spec.num) { cw = Math.round(sh * spec.num); ch = sh; }
+            else { cw = sw; ch = Math.round(sw / spec.num); }
+            sx = Math.round((Math.max(0, Math.min(100, fxPct)) / 100) * Math.max(0, sw - cw));
+            sy = Math.round((Math.max(0, Math.min(100, fyPct)) / 100) * Math.max(0, sh - ch));
+          }
 
           const cv = document.createElement("canvas");
-          cv.width = dw; cv.height = dh;
-          cv.getContext("2d").drawImage(im, sx, sy, cw, ch, 0, 0, dw, dh);
-          cv.toBlob(blob => {
-            if (objUrl) URL.revokeObjectURL(objUrl);
-            if (!blob) { resolve(null); return; }
-            const croppedFile = new File([blob], `fp_${shapeId}_${Date.now()}.jpg`, { type: "image/jpeg" });
-            resolve({ file: croppedFile });
-          }, "image/jpeg", 0.91);
+          if (forSupabaseCloud) {
+            const scale = Math.min(1, 2048 / Math.max(1, cw, ch));
+            const dw = Math.max(1, Math.round(cw * scale));
+            const dh = Math.max(1, Math.round(ch * scale));
+            cv.width = dw; cv.height = dh;
+            const ctx = cv.getContext("2d", { alpha: false });
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, dw, dh);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(im, sx, sy, cw, ch, 0, 0, dw, dh);
+            const q = useWebp ? 0.93 : 0.94;
+            cv.toBlob(blob => {
+              if (objUrl) URL.revokeObjectURL(objUrl);
+              resolve(blob ? { blob: blob, dataUrl: "", ext: outExt, w: dw, h: dh, lossless: false } : null);
+            }, outMime, q);
+            return;
+          }
+
+          /* 3. Offline / Non-Supabase Sheet Fallback: High-sharpness WebP stepping safely under 33.8k chars */
+          const tiers = [[1280, 0.86], [1120, 0.82], [960, 0.78], [820, 0.74], [700, 0.68]];
+          let bestDataUrl = "";
+          let dw = cw, dh = ch;
+          for (let t = 0; t < tiers.length; t++) {
+            const maxEdge = tiers[t][0], q = tiers[t][1];
+            const sc = Math.min(1, maxEdge / Math.max(1, cw, ch));
+            dw = Math.max(1, Math.round(cw * sc));
+            dh = Math.max(1, Math.round(ch * sc));
+            cv.width = dw; cv.height = dh;
+            const ctx = cv.getContext("2d", { alpha: false });
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, dw, dh);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(im, sx, sy, cw, ch, 0, 0, dw, dh);
+            bestDataUrl = cv.toDataURL(outMime, q);
+            if (bestDataUrl.length <= 33800) break;
+          }
+          if (objUrl) URL.revokeObjectURL(objUrl);
+          resolve(bestDataUrl ? { blob: null, dataUrl: bestDataUrl, ext: outExt, w: dw, h: dh } : null);
         } catch (err) {
           if (objUrl) URL.revokeObjectURL(objUrl);
           resolve(null);
@@ -18965,12 +19093,7 @@ end $$;`;
       return "reel916";
     }
     const iw = el.naturalWidth || 0, ih = el.naturalHeight || 0;
-    if (!iw || !ih) return "portrait";
-    const r = iw / ih;
-    if (r > 1.85) return "diagram";
-    if (r > 1.18) return "landscape";
-    if (r >= 0.92) return "square";
-    return "portrait";
+    return detectSmartImageShape(iw, ih, rawPickedImgFile ? rawPickedImgFile.type : "");
   }
 
   function applyLiveFramingToView1() {
@@ -18980,6 +19103,9 @@ end $$;`;
     const hi = isHi();
     const isVid = (mediaEl.tagName === "VIDEO" || mediaEl.tagName === "IFRAME");
 
+    if (!isVid && rawPickedImgObjUrl && mediaEl.tagName === "IMG" && mediaEl.getAttribute("src") !== rawPickedImgObjUrl) {
+      mediaEl.src = rawPickedImgObjUrl;
+    }
     if (isVid && activeShape === "original") activeShape = "reel916";
 
     if (!box.querySelector(".v58-frame-stage")) {
@@ -19320,24 +19446,60 @@ end $$;`;
     const hi = isHi();
     if (confirmBtn) {
       confirmBtn.disabled = true;
-      confirmBtn.textContent = hi ? "☁️ फ्रेम व HD मीडिया तैयार हो रहा है..." : "☁️ Applying Ratio & Publishing Live...";
+      confirmBtn.textContent = hi ? "☁️ HD मीडिया अपलोड हो रहा है..." : "☁️ Uploading Crisp HD Media...";
     }
 
+    let finalMediaOverride = null;
     const mediaEl = getAttachedMediaElement();
-    if (mediaEl && mediaEl.tagName === "IMG" && RATIO_SPECS[activeShape]?.num > 0) {
-      const srcToCrop = rawPickedImgFile || mediaEl.getAttribute("src");
-      const cropped = await cropImageSourceToFile(srcToCrop, activeShape, focalX, focalY);
-      if (cropped && cropped.file && typeof DataTransfer !== "undefined") {
-        const picInp = document.getElementById("vsPicInp");
-        if (picInp) {
-          const dt = new DataTransfer();
-          dt.items.add(cropped.file);
-          picInp.files = dt.files;
-          picInp._v58InternalCrop = true;
-          picInp.dispatchEvent(new Event("change", { bubbles: true }));
-          await new Promise(r => setTimeout(r, 220));
-          picInp._v58InternalCrop = false;
+    const sbReady = await (window.fpSupabaseMedia && window.fpSupabaseMedia.ensureReadyAsync
+      ? window.fpSupabaseMedia.ensureReadyAsync()
+      : Promise.resolve(Boolean(window.fpSupabaseMedia && window.fpSupabaseMedia.isReady && window.fpSupabaseMedia.isReady())));
+
+    try {
+      if (mediaEl && mediaEl.tagName === "IMG" && (rawPickedImgFile || RATIO_SPECS[activeShape]?.num > 0)) {
+        const srcToEncode = rawPickedImgFile || mediaEl.getAttribute("src");
+        if (sbReady && window.fpSupabaseMedia && window.fpSupabaseMedia.uploadBlob) {
+          const hdPack = await buildCrispPostImagePayload(srcToEncode, activeShape, focalX, focalY, true);
+          if (hdPack && hdPack.blob) {
+            const up = await window.fpSupabaseMedia.uploadBlob(
+              hdPack.blob,
+              "posts",
+              `post_hd_${Date.now()}.${hdPack.ext}`,
+              pct => {
+                if (confirmBtn) confirmBtn.textContent = hi ? `☁️ HD फ़ोटो अपलोड ${pct}%...` : `☁️ Uploading HD Photo ${pct}%...`;
+              }
+            ).catch(() => null);
+            if (up && up.url) {
+              finalMediaOverride = { mediaType: "image", mediaUrl: up.url, mediaThumb: up.url, shape: activeShape, focalX: focalX, focalY: focalY };
+            }
+          }
         }
+        if (!finalMediaOverride) {
+          const fbPack = await buildCrispPostImagePayload(srcToEncode, activeShape, focalX, focalY, false);
+          if (fbPack && fbPack.dataUrl) {
+            finalMediaOverride = { mediaType: "image", mediaUrl: fbPack.dataUrl, mediaThumb: fbPack.dataUrl, shape: activeShape, focalX: focalX, focalY: focalY };
+          }
+        }
+      } else if (rawPickedVidFile && sbReady && window.fpSupabaseMedia && window.fpSupabaseMedia.uploadBlob) {
+        const upVid = await window.fpSupabaseMedia.uploadBlob(
+          rawPickedVidFile,
+          "reels",
+          rawPickedVidFile.name || `reel_${Date.now()}.mp4`,
+          pct => {
+            if (confirmBtn) confirmBtn.textContent = hi ? `☁️ HD रील अपलोड ${pct}%...` : `☁️ Uploading HD Reel ${pct}%...`;
+          }
+        ).catch(() => null);
+        if (upVid && upVid.url) {
+          finalMediaOverride = { mediaType: "video", mediaUrl: upVid.url, mediaThumb: "", shape: activeShape, focalX: focalX, focalY: focalY };
+        }
+      }
+    } catch (e) {}
+
+    if (finalMediaOverride) {
+      window._fpPendingPostMediaOverride = finalMediaOverride;
+      window._fpActivePostMediaUpgrade  = finalMediaOverride;
+      if (finalMediaOverride.mediaType === "image") {
+        window._fpPendingSheetCdnPhoto = finalMediaOverride.mediaUrl;
       }
     }
 
@@ -19348,10 +19510,35 @@ end $$;`;
 
     confirmedStep2 = true;
     document.getElementById("vsPublishBtn")?.click();
+
+    const applyDomAndStoreUpgrade = () => {
+      if (finalMediaOverride && window.fpVadSambad && window.fpVadSambad.getPosts) {
+        const posts = window.fpVadSambad.getPosts() || [];
+        const target = activeEditPostId ? posts.find(p => p && p.id === activeEditPostId) : posts[0];
+        if (target) {
+          target.mediaUrl = finalMediaOverride.mediaUrl;
+          if (finalMediaOverride.mediaThumb) target.mediaThumb = finalMediaOverride.mediaThumb;
+          target.mediaShape = activeShape;
+          target.focalX = focalX;
+          target.focalY = focalY;
+          try { localStorage.setItem("fp_vs_posts_v26", JSON.stringify(posts.slice(0, 90))); } catch (e) {}
+          const cardImg = document.querySelector(`#vadSambadStage .vs-card[data-post-id="${target.id}"] img.vs-post-img`);
+          if (cardImg && cardImg.getAttribute("src") !== finalMediaOverride.mediaUrl) {
+            cardImg.src = finalMediaOverride.mediaUrl;
+          }
+        }
+      }
+      applySavedRatiosToFeedCards();
+    };
+
+    applyDomAndStoreUpgrade();
     setTimeout(() => {
       confirmedStep2 = false;
-      applySavedRatiosToFeedCards();
-    }, 350);
+      applyDomAndStoreUpgrade();
+      clearRawPickedMedia();
+      window._fpActivePostMediaUpgrade = null;
+      if (confirmBtn) confirmBtn.disabled = false;
+    }, 380);
   }
 
   /* ---------------- 5. Apply Saved Ratios & Focal Positions to Live Community Feed Cards ---------------- */
@@ -19374,7 +19561,7 @@ end $$;`;
       const p = byId[pid];
       const metaShape = (p && p.mediaShape) ? { shape: p.mediaShape, focalX: p.focalX ?? 50, focalY: p.focalY ?? 50 } : null;
       const rInfo = savedRatiosMap[pid] || metaShape;
-      if (!rInfo || !rInfo.shape || rInfo.shape === "original" || rInfo.shape === "auto") {
+      if (!rInfo || !rInfo.shape || rInfo.shape === "auto") {
         wrap.removeAttribute("data-v58-shape");
         return;
       }
@@ -19440,24 +19627,24 @@ end $$;`;
       if (e.target._v58InternalCrop) return;
       const f = e.target.files && e.target.files[0];
       if (!f) return;
+      clearRawPickedMedia();
       rawPickedImgFile = f;
+      rawPickedImgObjUrl = URL.createObjectURL(f);
       focalX = 50; focalY = 50;
-      const u = URL.createObjectURL(f);
       const im = new Image();
       im.onload = () => {
         naturalMeta = { w: im.naturalWidth, h: im.naturalHeight, dur: 0, kind: "image" };
-        const r = im.naturalWidth / Math.max(1, im.naturalHeight);
-        activeShape = r > 1.85 ? "diagram" : (r > 1.18 ? "landscape" : (r >= 0.92 ? "square" : "portrait"));
-        URL.revokeObjectURL(u);
-        setTimeout(applyLiveFramingToView1, 70);
+        activeShape = detectSmartImageShape(im.naturalWidth, im.naturalHeight, f.type);
+        setTimeout(applyLiveFramingToView1, 55);
       };
-      im.src = u;
+      im.src = rawPickedImgObjUrl;
     }, true);
 
     document.getElementById("vsVidInp")?.addEventListener("change", e => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
-      rawPickedImgFile = null;
+      clearRawPickedMedia();
+      rawPickedVidFile = f;
       focalX = 50; focalY = 50;
       activeShape = "reel916";
       const u = URL.createObjectURL(f);
@@ -19471,6 +19658,10 @@ end $$;`;
       };
       vd.src = u;
     }, true);
+
+    document.getElementById("vsClrMediaBtn")?.addEventListener("click", () => {
+      clearRawPickedMedia();
+    });
 
     /* Live-Preview External YouTube / Shorts / Drive / .mp4 Links Right Inside View 1! */
     let lnkDebounce = null;
@@ -19489,7 +19680,7 @@ end $$;`;
       const posts = window.fpVadSambad?.getPosts ? window.fpVadSambad.getPosts() : [];
       const ep = (typeof postObjOrId === "object" && postObjOrId) ? postObjOrId : posts.find(x => x && x.id === postObjOrId);
       activeEditPostId = ep ? ep.id : (typeof postObjOrId === "string" ? postObjOrId : "");
-      rawPickedImgFile = null;
+      clearRawPickedMedia();
       const saved = activeEditPostId ? savedRatiosMap[activeEditPostId] : null;
       if (saved && saved.shape) {
         activeShape = saved.shape;
@@ -19510,7 +19701,7 @@ end $$;`;
       const origPreset = window.fpVadSambad.openComposerWithPreset;
       window.fpVadSambad.openComposerWithPreset = function(mode, preset) {
         if (preset && preset.editPost) preloadEditRatio(preset.editPost);
-        else { activeEditPostId = ""; rawPickedImgFile = null; }
+        else { activeEditPostId = ""; clearRawPickedMedia(); }
         return origPreset.apply(this, arguments);
       };
     }
@@ -19521,7 +19712,7 @@ end $$;`;
         preloadEditRatio(edBtn.getAttribute("data-edit-post"));
       } else if (e.target.closest("#vsQuickTextTrigger, #vsQuickPostCta, #vsQuickPhotoBtn, #vsQuickAskBtn, #fpBnavPostBtn, #fpdComposeBtn")) {
         activeEditPostId = "";
-        rawPickedImgFile = null;
+        clearRawPickedMedia();
       }
     }, true);
 
@@ -19540,8 +19731,11 @@ end $$;`;
 
           if (isOpen && !wasOpen) {
             setComposerStep(1);
+            if (window.fpSupabaseMedia && window.fpSupabaseMedia.ensureReadyAsync) {
+              window.fpSupabaseMedia.ensureReadyAsync();
+            }
             const mEl = getAttachedMediaElement();
-            if (mEl && !activeEditPostId) activeShape = detectDefaultShapeFromMedia(mEl);
+            if (mEl && !activeEditPostId && !rawPickedImgFile) activeShape = detectDefaultShapeFromMedia(mEl);
           }
           wasOpen = isOpen;
           if (isOpen) {
@@ -19568,7 +19762,17 @@ end $$;`;
     window.addEventListener("fp-primary-ws-open", () => setTimeout(attachLivePostWsV58, 70));
     window.addEventListener("fp-post-published-live", ev => {
       const d = ev && ev.detail;
-      if (d && d.post) broadcastPublishedPostLive(d.op || "create", d.post);
+      if (d && d.post) {
+        const upg = window._fpActivePostMediaUpgrade;
+        if (upg && upg.mediaUrl) {
+          d.post.mediaUrl = upg.mediaUrl;
+          if (upg.mediaThumb) d.post.mediaThumb = upg.mediaThumb;
+          if (upg.shape) d.post.mediaShape = upg.shape;
+          if (typeof upg.focalX === "number") d.post.focalX = upg.focalX;
+          if (typeof upg.focalY === "number") d.post.focalY = upg.focalY;
+        }
+        broadcastPublishedPostLive(d.op || "create", d.post);
+      }
     });
 
     const stage = document.getElementById("vadSambadStage");
@@ -20898,7 +21102,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v64.7 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
+   FASAL PANNA v64.8 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
    BANNER, PROFILE UNBLOCK TOGGLE & ACCIDENTAL-HIDE CONFIRMATION GUARD
    ======================================================================= */
 (function initFasalPannaV641HiddenDataRecoveryAndBlockGuard() {

@@ -2224,7 +2224,7 @@
    ======================================================================= */
 (function initFasalPannaPanIndiaAndDesktopV33() {
   const DISPLAY_LANG_KEY = "fp_display_lang_v30";
-  const TRANS_CACHE_KEY  = "fp_indic_cache_v648";
+  const TRANS_CACHE_KEY  = "fp_indic_cache_v649";
 
   /* 0ms All-Zone Agronomic UI Tokens for Crop Cards, Meri Fasal Calendar, Tickers & Rails */
   const AGRO_UI_INDIC = {
@@ -2253,8 +2253,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v64_8")) {
-          sessionStorage.setItem("fp_sw_reloaded_v64_8", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v64_9")) {
+          sessionStorage.setItem("fp_sw_reloaded_v64_9", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -8964,16 +8964,20 @@
   const DM_STORE_KEY     = "fp_vs_dms_v22";
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
-  const SUPABASE_BUCKET_SQL = `-- Run once in Supabase -> SQL Editor -> New Query (HD Media Bucket + Realtime Messenger):
+  const SUPABASE_BUCKET_SQL = `-- Run once in Supabase -> SQL Editor -> New Query (200 MB Pro Media Bucket + TUS Resumable + Realtime):
+-- NOTE: On Supabase Pro, also set Storage -> Settings -> Global file size limit >= 200 MB.
 insert into storage.buckets (id, name, public, file_size_limit)
-values ('fasal-media', 'fasal-media', true, 52428800)
-on conflict (id) do update set public = true, file_size_limit = 52428800;
+values ('fasal-media', 'fasal-media', true, 209715200)
+on conflict (id) do update set public = true, file_size_limit = 209715200;
 
 drop policy if exists "fasal_media_public_read" on storage.objects;
 create policy "fasal_media_public_read" on storage.objects for select to public using (bucket_id = 'fasal-media');
 
 drop policy if exists "fasal_media_public_insert" on storage.objects;
 create policy "fasal_media_public_insert" on storage.objects for insert to public with check (bucket_id = 'fasal-media');
+
+drop policy if exists "fasal_media_public_update" on storage.objects;
+create policy "fasal_media_public_update" on storage.objects for update to public using (bucket_id = 'fasal-media') with check (bucket_id = 'fasal-media');
 
 create table if not exists public.fp_direct_messages (
   id text primary key,
@@ -9208,26 +9212,42 @@ end $$;`;
     if (uqdLbl) uqdLbl.textContent = "Supabase HD Media Active ✓";
   }
 
-  function uploadBlobToSupabase(blobOrFile, folder, origName, onProgress) {
-    return new Promise((resolve, reject) => {
-      if (!isSupabaseReady()) { reject(new Error("Supabase not configured")); return; }
-      const me = getMe();
-      const uidSafe = String((me && me.uid) || "anon").replace(/[^a-z0-9_-]/gi, "").slice(0, 24) || "user";
-      const cleanName = String(origName || "media.bin").replace(/[^a-z0-9._-]/gi, "_").slice(-42);
-      const ext = (cleanName.includes(".") ? cleanName.split(".").pop() : "bin").toLowerCase().slice(0, 6);
-      const objPath = `${folder}/${uidSafe}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
-      const bucket = encodeURIComponent(sbConfig.bucket || "fasal-media");
-      const encodedPath = objPath.split("/").map(encodeURIComponent).join("/");
-      const endpoint = `${sbConfig.url}/storage/v1/object/${bucket}/${encodedPath}`;
-      const publicUrl = `${sbConfig.url}/storage/v1/object/public/${bucket}/${encodedPath}`;
+  const MAX_MEDIA_UPLOAD_BYTES = 200 * 1024 * 1024; // 200 MB Pro limit
+  const TUS_CHUNK_SIZE_BYTES   = 6 * 1024 * 1024;   // 6 MiB required by hosted Supabase TUS
 
+  function b64Utf8Meta(val) {
+    return btoa(unescape(encodeURIComponent(String(val == null ? "" : val))));
+  }
+
+  function applySbAuthHeadersToMap(hdrs) {
+    hdrs["apikey"] = sbConfig.anonKey;
+    if (String(sbConfig.anonKey || "").startsWith("eyJ")) {
+      hdrs["Authorization"] = "Bearer " + sbConfig.anonKey;
+    }
+    return hdrs;
+  }
+
+  function resolveDirectTusEndpoints(baseUrl) {
+    const clean = String(baseUrl || "").replace(/\/+$/, "");
+    const m = clean.match(/^https:\/\/([a-z0-9-]+)\.supabase\.co$/i);
+    if (m && m[1]) {
+      return [
+        `https://${m[1]}.storage.supabase.co/storage/v1/upload/resumable`,
+        `${clean}/storage/v1/upload/resumable`
+      ];
+    }
+    return [`${clean}/storage/v1/upload/resumable`];
+  }
+
+  function uploadStandardSinglePost(blobOrFile, endpoint, publicUrl, objPath, onProgress) {
+    return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", endpoint, true);
       xhr.setRequestHeader("apikey", sbConfig.anonKey);
       if (String(sbConfig.anonKey).startsWith("eyJ")) {
         xhr.setRequestHeader("Authorization", "Bearer " + sbConfig.anonKey);
       }
-      xhr.setRequestHeader("x-upsert", "false");
+      xhr.setRequestHeader("x-upsert", "true");
       xhr.setRequestHeader("Cache-Control", "max-age=31536000");
       xhr.setRequestHeader("Content-Type", blobOrFile.type || "application/octet-stream");
 
@@ -9242,6 +9262,8 @@ end $$;`;
         if (xhr.status >= 200 && xhr.status < 300) {
           if (typeof onProgress === "function") onProgress(100);
           resolve({ ok: true, url: publicUrl, path: objPath });
+        } else if (xhr.status === 413) {
+          reject(new Error("File exceeds current Supabase limit (50 MB on Free — enable Pro & set Storage Global Limit >= 200 MB)"));
         } else {
           reject(new Error(`Supabase HTTP ${xhr.status}: ${String(xhr.responseText || "").slice(0, 140)}`));
         }
@@ -9249,6 +9271,178 @@ end $$;`;
       xhr.onerror = () => reject(new Error("Network error reaching Supabase Storage"));
       xhr.send(blobOrFile);
     });
+  }
+
+  async function uploadTusResumable6MB(blobOrFile, rawBucket, objPath, publicUrl, onProgress) {
+    const totalBytes = Number(blobOrFile.size || 0);
+    const mime = blobOrFile.type || "application/octet-stream";
+    const metaHeader = [
+      `bucketName ${b64Utf8Meta(rawBucket)}`,
+      `objectName ${b64Utf8Meta(objPath)}`,
+      `contentType ${b64Utf8Meta(mime)}`,
+      `cacheControl ${b64Utf8Meta("3600")}`
+    ].join(",");
+
+    const endpoints = resolveDirectTusEndpoints(sbConfig.url);
+    let uploadUrl = "";
+    let lastCreateErr = null;
+
+    for (let i = 0; i < endpoints.length; i++) {
+      const tusEp = endpoints[i];
+      try {
+        const createRes = await fetch(tusEp, {
+          method: "POST",
+          headers: applySbAuthHeadersToMap({
+            "Tus-Resumable": "1.0.0",
+            "Upload-Length": String(totalBytes),
+            "Upload-Metadata": metaHeader,
+            "x-upsert": "true"
+          })
+        });
+        if (createRes.status === 413) {
+          throw new Error("HTTP_413_LIMIT");
+        }
+        if (createRes.status === 201 || (createRes.ok && createRes.headers.get("Location"))) {
+          const loc = createRes.headers.get("Location") || "";
+          if (loc) {
+            uploadUrl = new URL(loc, tusEp).toString();
+            break;
+          }
+        }
+        const errTxt = await createRes.text().catch(() => "");
+        lastCreateErr = new Error(`TUS init HTTP ${createRes.status}: ${errTxt.slice(0, 120)}`);
+      } catch (err) {
+        if (err && err.message === "HTTP_413_LIMIT") {
+          throw new Error("File exceeds current Supabase project limit (50 MB max on Free tier — upgrade to Pro & set Storage Global Limit >= 200 MB)");
+        }
+        lastCreateErr = err;
+      }
+    }
+
+    if (!uploadUrl) {
+      throw (lastCreateErr || new Error("Could not initialize TUS resumable upload"));
+    }
+
+    const retryDelays = [1000, 3000, 6000, 12000];
+    let offset = 0;
+
+    const queryConfirmedServerOffset = async () => {
+      try {
+        const hRes = await fetch(uploadUrl, {
+          method: "HEAD",
+          headers: applySbAuthHeadersToMap({ "Tus-Resumable": "1.0.0" }),
+          cache: "no-store"
+        });
+        if (hRes.ok) {
+          const srvOff = Number(hRes.headers.get("Upload-Offset"));
+          if (Number.isFinite(srvOff) && srvOff >= 0) return srvOff;
+        }
+      } catch (e) {}
+      return -1;
+    };
+
+    const sendSingleChunkXhr = (chunkBlob, startOffset) => new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PATCH", uploadUrl, true);
+      xhr.setRequestHeader("Tus-Resumable", "1.0.0");
+      xhr.setRequestHeader("Upload-Offset", String(startOffset));
+      xhr.setRequestHeader("Content-Type", "application/offset+octet-stream");
+      xhr.setRequestHeader("apikey", sbConfig.anonKey);
+      if (String(sbConfig.anonKey).startsWith("eyJ")) {
+        xhr.setRequestHeader("Authorization", "Bearer " + sbConfig.anonKey);
+      }
+
+      if (xhr.upload && typeof onProgress === "function") {
+        xhr.upload.onprogress = ev => {
+          if (ev.lengthComputable) {
+            const pct = Math.min(99, Math.round(((startOffset + ev.loaded) / Math.max(1, totalBytes)) * 100));
+            onProgress(pct);
+          }
+        };
+      }
+      xhr.onload = () => {
+        if (xhr.status === 204 || (xhr.status >= 200 && xhr.status < 300)) {
+          const nextOffHeader = xhr.getResponseHeader("Upload-Offset");
+          const nextOff = nextOffHeader != null ? Number(nextOffHeader) : (startOffset + chunkBlob.size);
+          resolve(Number.isFinite(nextOff) ? nextOff : (startOffset + chunkBlob.size));
+        } else {
+          const e = new Error(`TUS PATCH HTTP ${xhr.status}`);
+          e.status = xhr.status;
+          reject(e);
+        }
+      };
+      xhr.onerror = () => reject(new Error("TUS chunk network interruption"));
+      xhr.send(chunkBlob);
+    });
+
+    while (offset < totalBytes) {
+      const chunkEnd = Math.min(offset + TUS_CHUNK_SIZE_BYTES, totalBytes);
+      const chunkBlob = blobOrFile.slice(offset, chunkEnd);
+      let chunkDone = false;
+
+      for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+        try {
+          offset = await sendSingleChunkXhr(chunkBlob, offset);
+          chunkDone = true;
+          break;
+        } catch (chunkErr) {
+          if (chunkErr && (chunkErr.status === 401 || chunkErr.status === 403 || chunkErr.status === 413)) {
+            throw chunkErr;
+          }
+          if (attempt >= retryDelays.length) {
+            throw chunkErr;
+          }
+          await new Promise(r => setTimeout(r, retryDelays[attempt]));
+          const confirmed = await queryConfirmedServerOffset();
+          if (confirmed >= 0) {
+            offset = confirmed;
+            if (offset >= chunkEnd) {
+              chunkDone = true;
+              break;
+            }
+            break; // Re-slice from server's exact confirmed offset on outer while loop
+          }
+        }
+      }
+      if (!chunkDone && offset >= totalBytes) break;
+    }
+
+    if (typeof onProgress === "function") onProgress(100);
+    return { ok: true, url: publicUrl, path: objPath, resumable: true };
+  }
+
+  async function uploadBlobToSupabase(blobOrFile, folder, origName, onProgress) {
+    if (!isSupabaseReady()) throw new Error("Supabase not configured");
+    const sizeBytes = Number((blobOrFile && blobOrFile.size) || 0);
+    if (sizeBytes > MAX_MEDIA_UPLOAD_BYTES) {
+      throw new Error(isHi() ? "फ़ाइल 200 MB सीमा से बड़ी है" : "File exceeds 200 MB maximum limit");
+    }
+
+    const me = getMe();
+    const uidSafe = String((me && me.uid) || "anon").replace(/[^a-z0-9_-]/gi, "").slice(0, 24) || "user";
+    const cleanName = String(origName || "media.bin").replace(/[^a-z0-9._-]/gi, "_").slice(-42);
+    const ext = (cleanName.includes(".") ? cleanName.split(".").pop() : "bin").toLowerCase().slice(0, 6);
+    const objPath = `${folder}/${uidSafe}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
+    const rawBucket = sbConfig.bucket || "fasal-media";
+    const bucket = encodeURIComponent(rawBucket);
+    const encodedPath = objPath.split("/").map(encodeURIComponent).join("/");
+    const endpoint = `${sbConfig.url}/storage/v1/object/${bucket}/${encodedPath}`;
+    const publicUrl = `${sbConfig.url}/storage/v1/object/public/${bucket}/${encodedPath}`;
+
+    /* Use 6 MiB TUS Resumable Upload automatically for all files > 6 MB (up to 200 MB) */
+    if (sizeBytes > TUS_CHUNK_SIZE_BYTES) {
+      try {
+        return await uploadTusResumable6MB(blobOrFile, rawBucket, objPath, publicUrl, onProgress);
+      } catch (tusErr) {
+        if (tusErr && /50 MB|200 MB|413|limit/i.test(String(tusErr.message || ""))) {
+          throw tusErr;
+        }
+        /* Graceful fallback to streaming standard POST if TUS endpoint is blocked by a local firewall */
+        return await uploadStandardSinglePost(blobOrFile, endpoint, publicUrl, objPath, onProgress);
+      }
+    }
+
+    return await uploadStandardSinglePost(blobOrFile, endpoint, publicUrl, objPath, onProgress);
   }
 
   function resizeImageToBlob(file, maxSide, squareCrop, quality) {
@@ -9394,12 +9588,15 @@ end $$;`;
       picInp.addEventListener("change", async e => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
-        const hd = await resizeImageToBlob(f, 1600, false, 0.92).catch(() => null);
-        if (hd && hd.blob) {
-          pendingPostRawBlob = hd.blob;
-          pendingPostKind = "image";
-          pendingPostName = f.name || "post_hd.jpg";
+        if (f.size > 200 * 1024 * 1024) {
+          if (typeof showToast === "function") showToast(isHi() ? "⚠️ फ़ोटो 200 MB से छोटी चुनें" : "⚠️ Please choose a photo under 200 MB");
+          e.target.value = "";
+          e.stopImmediatePropagation();
+          return;
         }
+        pendingPostRawBlob = f;
+        pendingPostKind = "image";
+        pendingPostName = f.name || "post_hd.webp";
       }, true);
     }
 
@@ -9409,8 +9606,8 @@ end $$;`;
       vidInp.addEventListener("change", e => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
-        if (f.size > 48 * 1024 * 1024) {
-          if (typeof showToast === "function") showToast(isHi() ? "⚠️ वीडियो 48 MB से छोटा चुनें" : "⚠️ Please choose a video under 48 MB");
+        if (f.size > 200 * 1024 * 1024) {
+          if (typeof showToast === "function") showToast(isHi() ? "⚠️ वीडियो 200 MB से छोटा चुनें" : "⚠️ Please choose a video under 200 MB");
           e.target.value = "";
           e.stopImmediatePropagation();
           return;
@@ -9493,8 +9690,8 @@ end $$;`;
           const trayMeta = document.querySelector("#phStagedTrayV40 .fp-ph-st-meta small");
           try {
             let blobToSend = f;
-            if (kind === "image") {
-              const hd = await resizeImageToBlob(f, 1600, false, 0.92);
+            if (kind === "image" && f.size > 3.5 * 1024 * 1024) {
+              const hd = await resizeImageToBlob(f, 2048, false, 0.93);
               blobToSend = hd.blob || f;
             }
             const up = await uploadBlobToSupabase(blobToSend, "chat", f.name || (kind + ".bin"), pct => {
@@ -9504,14 +9701,16 @@ end $$;`;
               window._fpStagedInboxCdnOverride = { url: up.url, kind: kind, name: f.name, mime: f.type, size: f.size };
               if (trayMeta) trayMeta.textContent = `☁️ HD Cloud Ready ✓ — Send across Mobile & Desktop`;
             }
-          } catch (err) {}
+          } catch (err) {
+            if (trayMeta && err && err.message) trayMeta.textContent = "⚠️ " + err.message;
+          }
         }, 60);
       }, true);
     };
 
-    interceptInboxInput("phInpPhoto", "image", 18);
-    interceptInboxInput("phInpVideo", "video", 48);
-    interceptInboxInput("phInpFile",  "file",  25);
+    interceptInboxInput("phInpPhoto", "image", 200);
+    interceptInboxInput("phInpVideo", "video", 200);
+    interceptInboxInput("phInpFile",  "file",  200);
   }
 
   /* Intercept `vs_post_create` & `vs_dm_send` in fetch: inject Supabase CDN photo URL + fallback multi-chunking if server < v41 */
@@ -9857,7 +10056,7 @@ end $$;`;
             <div class="vs-pop-hdr" style="background:linear-gradient(135deg,#064e3b,#059669)">
               <div>
                 <h3 style="font-size:.93rem;font-weight:900;color:#fff">☁️ Supabase HD Media Cloud</h3>
-                <div style="font-size:.68rem;color:#a7f3d0;margin-top:2px">512px HD DP • 1600px Photos • Full Video Reels • 25MB Files</div>
+                <div style="font-size:.68rem;color:#a7f3d0;margin-top:2px">512px HD DP • 2048px Crisp Photos • 200MB Resumable TUS Reels &amp; Files</div>
               </div>
               <button type="button" class="vs-pop-close" onclick="document.getElementById('fpSupabaseMediaSheet').classList.remove('open')">✕</button>
             </div>
@@ -10985,7 +11184,7 @@ end $$;`;
       const isImg = inp.id === "phInpPhoto" || String(f.type || "").startsWith("image/");
       const isVid = inp.id === "phInpVideo" || String(f.type || "").startsWith("video/");
       const kind  = isImg ? "image" : (isVid ? "video" : "file");
-      const maxMB = isVid ? 48 : 25;
+      const maxMB = 200;
 
       if (f.size > maxMB * 1048576) {
         if (typeof showToast === "function") showToast(`⚠️ Max ${maxMB} MB supported`);
@@ -10993,7 +11192,9 @@ end $$;`;
       }
 
       const idKey = "v45m_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      await writeIdbBlob(idKey, f);
+      if (f.size <= 35 * 1048576) {
+        await writeIdbBlob(idKey, f).catch(() => {});
+      }
       const localPreviewUrl = URL.createObjectURL(f);
 
       const tray = document.getElementById("phStagedTrayV40");
@@ -11032,11 +11233,14 @@ end $$;`;
 
       const uploadPromise = (async () => {
         const stEl = () => document.getElementById("v45StagedStatus");
-        if (window.fpSupabaseMedia && window.fpSupabaseMedia.isReady && window.fpSupabaseMedia.isReady()) {
+        const sbReadyNow = await (window.fpSupabaseMedia && window.fpSupabaseMedia.ensureReadyAsync
+          ? window.fpSupabaseMedia.ensureReadyAsync()
+          : Promise.resolve(Boolean(window.fpSupabaseMedia && window.fpSupabaseMedia.isReady && window.fpSupabaseMedia.isReady())));
+        if (sbReadyNow) {
           try {
             const up = await window.fpSupabaseMedia.uploadBlob(f, "chat", meta.name, pct => {
               const el = stEl();
-              if (el) el.textContent = `☁️ Uploading to Cloud ${pct}%...`;
+              if (el) el.textContent = `☁️ Uploading ${pct}% (${fmtSize(f.size)})...`;
             });
             if (up && up.url) {
               meta.src = up.url;
@@ -11044,7 +11248,11 @@ end $$;`;
               if (el) el.textContent = `🟢 Ready (${fmtSize(f.size)}) — Readable & downloadable on all devices`;
               return meta;
             }
-          } catch (err) {}
+          } catch (err) {
+            const el = stEl();
+            if (el && err && err.message) el.textContent = "⚠️ " + err.message;
+            if (f.size > 35 * 1048576) return meta;
+          }
         }
         if (f.size <= 30000) {
           meta.src = await new Promise(res => {
@@ -15605,9 +15813,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v64.8",
+    version: "v64.9",
     getReport: () => ({
-      version: "v64.8",
+      version: "v64.9",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -15658,7 +15866,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v64.8",
+      version: "v64.9",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -19003,7 +19211,7 @@ end $$;`;
             isUncropped &&
             srcOrBlob instanceof Blob &&
             Math.max(sw, sh) <= 2200 &&
-            srcOrBlob.size <= 2.2 * 1024 * 1024 &&
+            srcOrBlob.size <= 3.5 * 1024 * 1024 &&
             /^image\/(webp|png|jpeg|jpg)$/i.test(srcOrBlob.type || "")
           ) {
             if (objUrl) URL.revokeObjectURL(objUrl);
@@ -19480,18 +19688,43 @@ end $$;`;
             finalMediaOverride = { mediaType: "image", mediaUrl: fbPack.dataUrl, mediaThumb: fbPack.dataUrl, shape: activeShape, focalX: focalX, focalY: focalY };
           }
         }
-      } else if (rawPickedVidFile && sbReady && window.fpSupabaseMedia && window.fpSupabaseMedia.uploadBlob) {
+      } else if (rawPickedVidFile) {
+        if (!sbReady || !window.fpSupabaseMedia || !window.fpSupabaseMedia.uploadBlob) {
+          if (typeof showToast === "function") {
+            showToast(hi ? "⚠️ बड़ी HD रील अपलोड हेतु पहले Supabase Cloud सक्रिय करें" : "⚠️ Connect Supabase HD Media Cloud first to upload large Reels");
+          }
+          if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = hi ? "🎬 रील लाइव प्रकाशित करें" : "🎬 Publish Reel Live";
+          }
+          return;
+        }
+        const mbTotal = (rawPickedVidFile.size / 1048576).toFixed(1);
+        let vidErr = null;
         const upVid = await window.fpSupabaseMedia.uploadBlob(
           rawPickedVidFile,
           "reels",
           rawPickedVidFile.name || `reel_${Date.now()}.mp4`,
           pct => {
-            if (confirmBtn) confirmBtn.textContent = hi ? `☁️ HD रील अपलोड ${pct}%...` : `☁️ Uploading HD Reel ${pct}%...`;
+            if (confirmBtn) {
+              confirmBtn.textContent = hi
+                ? `☁️ HD रील अपलोड ${pct}% (${mbTotal} MB)...`
+                : `☁️ Uploading HD Reel ${pct}% (${mbTotal} MB)...`;
+            }
           }
-        ).catch(() => null);
-        if (upVid && upVid.url) {
-          finalMediaOverride = { mediaType: "video", mediaUrl: upVid.url, mediaThumb: "", shape: activeShape, focalX: focalX, focalY: focalY };
+        ).catch(err => { vidErr = err; return null; });
+
+        if (!upVid || !upVid.url) {
+          if (typeof showToast === "function") {
+            showToast("⚠️ " + ((vidErr && vidErr.message) || (hi ? "रील अपलोड विफल — पुनः प्रयास करें" : "Reel upload failed — please retry")));
+          }
+          if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = hi ? "🎬 पुनः प्रयास करें" : "🎬 Retry Reel Upload";
+          }
+          return;
         }
+        finalMediaOverride = { mediaType: "video", mediaUrl: upVid.url, mediaThumb: "", shape: activeShape, focalX: focalX, focalY: focalY };
       }
     } catch (e) {}
 
@@ -19523,8 +19756,12 @@ end $$;`;
           target.focalY = focalY;
           try { localStorage.setItem("fp_vs_posts_v26", JSON.stringify(posts.slice(0, 90))); } catch (e) {}
           const cardImg = document.querySelector(`#vadSambadStage .vs-card[data-post-id="${target.id}"] img.vs-post-img`);
-          if (cardImg && cardImg.getAttribute("src") !== finalMediaOverride.mediaUrl) {
+          if (cardImg && finalMediaOverride.mediaType === "image" && cardImg.getAttribute("src") !== finalMediaOverride.mediaUrl) {
             cardImg.src = finalMediaOverride.mediaUrl;
+          }
+          const cardVid = document.querySelector(`#vadSambadStage .vs-card[data-post-id="${target.id}"] video`);
+          if (cardVid && finalMediaOverride.mediaType === "video" && cardVid.getAttribute("src") !== finalMediaOverride.mediaUrl) {
+            cardVid.src = finalMediaOverride.mediaUrl;
           }
         }
       }
@@ -21102,7 +21339,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v64.8 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
+   FASAL PANNA v64.9 — HIDDEN USER & POST RECOVERY STUDIO, IN-APP UNHIDE
    BANNER, PROFILE UNBLOCK TOGGLE & ACCIDENTAL-HIDE CONFIRMATION GUARD
    ======================================================================= */
 (function initFasalPannaV641HiddenDataRecoveryAndBlockGuard() {

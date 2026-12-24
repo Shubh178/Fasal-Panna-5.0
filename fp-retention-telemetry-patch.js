@@ -1,1 +1,1 @@
-/* FASAL PANNA v64.8: Retired external patch — True-HD Community Post & Screenshot Supabase CDN Pipeline, Strict 1:1 Symptom-Photo-Management Alignment, 22-Language Engine & Meri Fasal Calendar are unified natively inside index.html, fp-core.js & fp-connect.js */
+/* FASAL PANNA v64.9: Retired external patch — 200 MB Pro Media Pipeline, 6 MiB TUS Resumable Upload Engine, True-HD Post & Screenshot CDN Pipeline, 1:1 Symptom-Photo-Management Alignment & 22-Language Engine are unified natively inside index.html, fp-core.js & fp-connect.js */

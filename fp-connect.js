@@ -22049,51 +22049,28 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v67.0 — SHADOW-DOM ISOLATED 24/7 ALL-TIME ASSISTANT ("FASAL SAATHI")
-   Engineered for Locked 60/120fps Mobile & Desktop Smoothness (Zero Buffering):
-   1. Shadow DOM Isolation (`attachShadow`): 100% of Assistant UI, Chat, Tabs &
-      Spotlight render inside an isolated Shadow Root — firing ZERO of the 18+
-      `document.body` MutationObservers in fp-connect.js and ZERO main-DOM reflows!
+   FASAL PANNA v68.0 — ZERO-CLUTTER ONBOARDING & CONTEXTUAL ASSIST ENGINE
+   Built for 100% Uncut Mobile Brand Header + 120Hz Native Scroll Smoothness:
+   1. Restores Full Brand Visibility: Removes header pills completely and tunes
+      <=410px icon spacing so "Fasal Panna" & "Jaipur, RJ • 1 Acre" NEVER clip!
    2. Zero Background Cost: 0 MutationObservers • 0 Scroll Listeners • 0 Timers •
-      0 backdrop-filter GPU readbacks • Lazy panel DOM build on first tap.
-   3. Zero-Space All-Time Placement (Mobile & Desktop, All 3 Verticals):
-      - Compact emerald `✨ साथी / ✨ Saathi` pill sits in the pre-existing empty
-        air next to `Fasal Panna •` in `.brand-title-row` (0px added height,
-        0px stolen from right icons or District/Acre row, never scrolls away,
-        never covers posts, Crop Cards, or Reels!).
-      - Desktop `>=1024px`: Non-blocking 364px Side Co-Pilot Window (app stays
-        live & clickable alongside it) + `?` keyboard shortcut + clean scrollbar-free rails.
-      - Mobile `<1024px`: Instant GPU-composited (`translate3d`) Bottom Sheet.
-   4. Live Agronomy & Platform Co-Pilot: Computes real Bigha/Acre & 15L/16L Pump
-      doses, Fertilizer bags, District Mandi vs MSP, 7-Day Spray Weather, opens
-      Meri Fasal Calendar & Visual Symptom Diagnose, reads active screen aloud,
-      supports Voice Mic (`hi-IN`/`en-IN`), and runs 6-stop Live Screen Spotlight.
+      0 Floating Bubbles • Shadow-DOM isolated First-Visit Sheet (auto-unmounts).
+   3. Real New-User Onboarding (Fires ONCE on Visit #1, Then Vanishes Forever):
+      - 1-Tap Hindi / English switch + 12-sec Voice Overview ("सुनकर समझें")
+      - Inline District (GPS) & Bigha/Acre calibration
+      - 3 Direct Outcome Launchers (Disease & Dose | Mandi & Weather | Community)
+   4. Practical All-Time Mobile & Desktop Assistance (0 Extra Screen Pixels):
+      - Inside existing `+ Post / Ask` (#vsComposeSheet): 1-tap smart question
+        templates auto-filled with user's Crop, District & Bigha/Acre (no typing!)
+      - Inside existing `🔍` (#searchSheet & Desktop `/` or `?`): 1-tap tool chips
+        (Symptom Diagnose, Crop Calendar, Bigha/Pump, 20s Tour) + instant live
+        pump/field dose & Mandi-vs-MSP cards above search results.
    ======================================================================= */
-(function initFasalPannaV67ShadowIsolatedSaathi() {
-  if (window._fpSaathiV67Booted) return;
-  window._fpSaathiV67Booted = true;
+(function initFasalPannaV68PracticalOnboardingAndAssist() {
+  if (window._fpAssistV68Booted) return;
+  window._fpAssistV68Booted = true;
 
-  const STATE_KEY = "fp_saathi_v67";
-  let st = {
-    voiceOn: false,
-    role: "farmer",     // "farmer" | "dealer" | "expert"
-    tab: "help",        // "help" | "tour" | "map"
-    openStep: "",
-    doneSteps: {},
-    chat: []
-  };
-
-  try {
-    const saved = JSON.parse(localStorage.getItem(STATE_KEY) || "{}") || {};
-    st = Object.assign(st, saved);
-    if (!st.doneSteps || typeof st.doneSteps !== "object") st.doneSteps = {};
-    if (!Array.isArray(st.chat)) st.chat = [];
-    if (!["help", "tour", "map"].includes(st.tab)) st.tab = "help";
-  } catch (e) {}
-
-  function saveState() {
-    try { localStorage.setItem(STATE_KEY, JSON.stringify(st)); } catch (e) {}
-  }
+  const ONBOARD_KEY = "fp_onboarded_v68";
 
   function isHi() {
     if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
@@ -22103,19 +22080,16 @@ end $$;`;
     return /हिन्दी|हिंदी|हिं/.test(document.getElementById("langBtn")?.textContent || "");
   }
 
-  function isDesktop() {
-    return window.innerWidth >= 1024;
-  }
-
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  /* 1. One-Time Purge of Legacy v62–v66 Nodes & Overflowing Drawer Row */
-  function purgeLegacySaathiArtifacts() {
+  /* 1. Purge ALL Legacy v62–v67 Widgets & Restore Clean Header */
+  function purgeAllLegacyWidgets() {
     [
+      "fpSaathiTopPill", "fpV67HostCss", "fpSaathiShadowPortal",
       "v62WelcomeStrip", "fpSaathiModal", "fpV62SaathiStyles", "v62DrawerGuideBtn", "v62DeskGuideBtn",
       "v642SaathiCard", "fpSaathiModalV642", "fpV642SaathiStyles", "v642DrawerGuideBtn", "v642DeskGuideBtn",
       "v643SaathiCard", "fpSaathiModalV643", "fpV643SaathiStyles", "v643DrawerGuideBtn", "v643DeskGuideBtn", "fpV643SpotLayer",
@@ -22125,149 +22099,91 @@ end $$;`;
     document.querySelector("#fpDeskRightRail .fpd-search-card")?.classList.remove("v652-split");
   }
 
-  /* 2. Minimal Main-DOM CSS: Header Micro-Pill + Drawer/Rail Stability Polish */
-  function injectHostPageMicroCss() {
-    if (document.getElementById("fpV67HostCss")) return;
+  /* 2. Precision Header & Layout Protection CSS (Uncut Brand on 360px Chrome!) */
+  function injectV68LayoutCss() {
+    if (document.getElementById("fpV68CleanCss")) return;
     const style = document.createElement("style");
-    style.id = "fpV67HostCss";
+    style.id = "fpV68CleanCss";
     style.textContent = `
-      /* Zero-Height All-Time Saathi Pill in Pre-Existing Empty Space of .brand-title-row */
-      .brand-title-row { display: flex !important; align-items: center !important; gap: 5px !important; min-width: 0; }
-      #fpSaathiTopPill {
-        height: 20px;
-        padding: 0 7.5px;
-        border-radius: 999px;
-        border: 1px solid rgba(110, 231, 183, 0.55);
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(5, 150, 105, 0.48));
-        color: #ecfdf5;
-        font-size: .65rem;
-        font-weight: 850;
-        letter-spacing: .1px;
-        display: inline-flex;
-        align-items: center;
-        gap: 3.5px;
-        cursor: pointer;
-        flex-shrink: 0;
-        white-space: nowrap;
-        line-height: 1;
-        transition: transform .12s ease, background .15s ease;
+      /* Ensure "Fasal Panna" & "Jaipur, RJ • 1 Acre" NEVER truncate on 360px-412px Mobile Chrome */
+      .brand-title-row span.t-main {
+        white-space: nowrap !important;
       }
-      #fpSaathiTopPill:hover, #fpSaathiTopPill.active {
-        background: #10b981;
-        color: #042f1e;
-        border-color: #a7f3d0;
+      @media (max-width: 415px) {
+        .appbar-v11 { padding: 0 9px !important; gap: 5px !important; }
+        .brand-v11 { gap: 7px !important; }
+        .brand-mark { width: 31px !important; height: 31px !important; border-radius: 9px !important; }
+        .brand-title-row span.t-main { font-size: .95rem !important; overflow: visible !important; text-overflow: clip !important; }
+        .actions-v11 { gap: 3px !important; }
+        .actions-v11 .ic-btn,
+        #topInstallAppBtn { width: 28px !important; height: 28px !important; border-radius: 8px !important; }
+        .lang-chip-v11 { height: 28px !important; padding: 0 6px !important; font-size: .68rem !important; max-width: 44px !important; }
+        .lang-chip-v11 svg { display: none !important; }
+        .top-id-chip { width: 30px !important; height: 30px !important; }
       }
-      #fpSaathiTopPill:active { transform: scale(.94); }
-      #fpSaathiTopPill i {
-        width: 5.5px; height: 5.5px; border-radius: 50%;
-        background: #6ee7b7; display: inline-block; flex-shrink: 0;
-      }
-      #fpSaathiTopPill.active i { background: #042f1e; }
 
-      /* Fix #upperQuickDrawer ("Community Shortcuts") Bottom Overflow Seen on Scaled Laptops */
+      /* Prevent Profile Quick Drawer & Desktop Rails From Overflowing Scaled Screens */
       .upper-qdrawer {
-        max-height: calc(100vh - 68px) !important;
-        max-height: calc(100dvh - 68px) !important;
+        max-height: calc(100vh - 66px) !important;
+        max-height: calc(100dvh - 66px) !important;
         overflow-y: auto !important;
         overscroll-behavior: contain !important;
         scrollbar-width: thin;
       }
-
-      /* Keep Desktop Omnibox 1-Line & Eliminate Visual Rail Scrollbar Clutter */
       .fpd-omnibox { white-space: nowrap !important; overflow: hidden !important; }
       .fpd-omnibox #fpdOmniboxLbl { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; min-width: 0 !important; flex: 1 !important; }
       @media (min-width: 1024px) {
         body.fp-desk-ready .fp-desk-rail { scrollbar-width: none !important; }
-        body.fp-desk-ready .fp-desk-rail::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
-      }
-      @media (min-width: 1024px) and (max-height: 780px) {
-        body.fp-desk-ready .fp-desk-rail { gap: 7px !important; }
-        body.fp-desk-ready .fpd-vnav,
-        body.fp-desk-ready .fpd-subnav-card,
-        body.fp-desk-ready .fpd-widget,
-        body.fp-desk-ready .fpd-search-card { padding: 8px 10px !important; }
-        body.fp-desk-ready .fpd-vbtn { height: 36px !important; }
-        body.fp-desk-ready .fpd-sbtn { height: 29px !important; }
-        body.fp-desk-ready .fpd-bottom-dock { gap: 5px !important; }
-        body.fp-desk-ready .fpd-inbox-bar,
-        body.fp-desk-ready .fpd-install-bar,
-        body.fp-desk-ready .fpd-lang-bar,
-        body.fp-desk-ready .fpd-me-card { padding: 6px 9px !important; }
+        body.fp-desk-ready .fp-desk-rail::-webkit-scrollbar { display: none !important; width: 0 !important; }
       }
 
-      /* Isolated Shadow Host Container (0 Layout Footprint) */
-      #fpSaathiShadowPortal {
-        position: fixed;
-        inset: 0;
-        width: 0;
-        height: 0;
-        overflow: visible;
-        z-index: 165;
-        pointer-events: none;
-        contain: layout style;
+      /* Zero-Space Contextual Helpers Inside Existing #searchSheet & #vsComposeSheet */
+      .v68-sbar {
+        display: flex; gap: 5.5px; overflow-x: auto; scrollbar-width: none; padding: 1px 0 9px;
       }
+      .v68-sbar::-webkit-scrollbar { display: none; }
+      .v68-spill {
+        height: 28px; padding: 0 10px; border-radius: 999px;
+        border: 1px solid #bbf7d0; background: #f0fdf4; color: #065f46;
+        font-size: .7rem; font-weight: 800; white-space: nowrap; cursor: pointer; flex-shrink: 0;
+      }
+      .v68-spill.pri { background: #0b2218; border-color: #0b2218; color: #ffffff; }
+
+      .v68-ans {
+        margin: 0 0 10px; padding: 10px 12px; border-radius: 14px;
+        background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
+        border: 1.5px solid #86efac;
+      }
+      .v68-ans-h { font-size: .82rem; font-weight: 900; color: #0f172a; margin-bottom: 4px; }
+      .v68-ans-p { font-size: .74rem; color: #334155; line-height: 1.45; white-space: pre-line; }
+      .v68-mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 6px 0; }
+      .v68-mbox { background: #ffffff; border: 1px solid #bbf7d0; border-radius: 9px; padding: 5px 7px; }
+      .v68-mbox small { display: block; font-size: .58rem; font-weight: 800; color: #64748b; }
+      .v68-mbox b { display: block; font-size: .75rem; font-weight: 900; color: #065f46; }
+      .v68-abtn {
+        margin-top: 7px; height: 28px; padding: 0 12px; border-radius: 999px;
+        border: none; background: #059669; color: #ffffff; font-size: .7rem; font-weight: 850; cursor: pointer;
+      }
+
+      /* 1-Tap Farmer Question Templates Inside Existing Post/Ask Composer */
+      .v68-comp-tpls {
+        display: flex; align-items: center; gap: 5px; overflow-x: auto;
+        scrollbar-width: none; padding: 4px 0 6px;
+      }
+      .v68-comp-tpls::-webkit-scrollbar { display: none; }
+      .v68-tpl-chip {
+        height: 26px; padding: 0 9.5px; border-radius: 999px;
+        border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a;
+        font-size: .68rem; font-weight: 800; white-space: nowrap; cursor: pointer; flex-shrink: 0;
+      }
+      .v68-tpl-chip:hover { border-color: #059669; background: #ecfdf5; color: #065f46; }
     `;
     document.head.appendChild(style);
   }
 
-  /* 3. Mount Persistent All-Time Header Pill Once (0 Mutation Loops) */
-  function mountHeaderSaathiPill() {
-    const titleRow = document.querySelector(".appbar-v11 .brand-title-row");
-    if (!titleRow) return;
-    let pill = document.getElementById("fpSaathiTopPill");
-    if (!pill) {
-      pill = document.createElement("button");
-      pill.type = "button";
-      pill.id = "fpSaathiTopPill";
-      pill.addEventListener("click", e => {
-        e.stopPropagation();
-        e.preventDefault();
-        toggleAssistant();
-      });
-      titleRow.appendChild(pill);
-    }
+  /* 3. Farm Context & Feature Bridges */
+  function readCtx() {
     const hi = isHi();
-    const nextLang = hi ? "hi" : "en";
-    if (pill.getAttribute("data-lang") !== nextLang) {
-      pill.setAttribute("data-lang", nextLang);
-      pill.title = hi ? "फ़सल साथी — 24/7 प्लेटफ़ॉर्म व खेती सहायक" : "Fasal Saathi — 24/7 App & Farming Assistant (?)";
-      pill.innerHTML = `<i></i><span>${hi ? "साथी" : "Saathi"}</span>`;
-    }
-  }
-
-  /* 4. Live Context, Feature Bridges (Calendar & Visual Diagnose) & Agronomy Math */
-  function triggerDrawerFeatureByKeyword(regex, fallbackFn) {
-    const btns = document.querySelectorAll("#upperQuickDrawer button, .vs-top-stream-bar button, .app button");
-    for (let i = 0; i < btns.length; i++) {
-      const b = btns[i];
-      if (b.id === "fpSaathiTopPill") continue;
-      const txt = (b.textContent || "") + " " + (b.id || "");
-      if (regex.test(txt)) {
-        b.click();
-        return true;
-      }
-    }
-    if (typeof fallbackFn === "function") fallbackFn();
-    return false;
-  }
-
-  function openMeriFasalCalendar() {
-    closeOnMobile();
-    triggerDrawerFeatureByKeyword(/Meri Fasal Calendar|फ़सल कैलेंडर|फसल कैलेंडर|Calendar/i, () => {
-      window.fpSwitchVertical?.("crop");
-    });
-  }
-
-  function openVisualSymptomDiagnose() {
-    closeOnMobile();
-    triggerDrawerFeatureByKeyword(/Visual Symptom|Symptom Diagnose|लक्षण|रोग पहचान/i, () => {
-      window.fpSwitchVertical?.("crop");
-    });
-  }
-
-  function getFarmCtx() {
-    const hi = isHi();
-    const vert = document.body.getAttribute("data-vertical") || "vad";
     const distArr = (typeof DISTRICTS !== "undefined" && Array.isArray(DISTRICTS)) ? DISTRICTS : [];
     const distVal = document.getElementById("dist")?.value || "Jaipur";
     const distObj = distArr.find(d => d.en === distVal) || distArr[0] || { en: distVal, hi: distVal };
@@ -22279,1024 +22195,442 @@ end $$;`;
     const tankL = parseFloat(document.getElementById("tank")?.value) || 16;
     const stCode = (typeof stateCode !== "undefined" && stateCode) ? stateCode : "RJ";
     const crops = (typeof CROPS !== "undefined" && Array.isArray(CROPS)) ? CROPS : [];
-    const curCid = (typeof cropId !== "undefined" && cropId) ? cropId : "wheat";
-    const activeCrop = crops.find(c => c.id === curCid) || crops[0] || { id: curCid, icon: "🌾", name: { en: "Wheat", hi: "गेहूं" } };
-    return { hi, vert, distObj, rawArea, unitLabel, acreEq, tankL, stCode, crops, activeCrop };
+    const cid = (typeof cropId !== "undefined" && cropId) ? cropId : "wheat";
+    const activeCrop = crops.find(c => c.id === cid) || crops[0] || { id: cid, icon: "🌾", name: { en: "Wheat", hi: "गेहूं" } };
+    return { hi, distObj, rawArea, unitLabel, acreEq, tankL, stCode, crops, activeCrop };
   }
 
-  const CROP_ALIASES = {
-    wheat: ["wheat", "gehu", "gehun", "गेहूं", "गेहूँ", "kanak"],
-    mustard: ["mustard", "sarson", "sarso", "raida", "सरसों", "रायड़ा"],
-    gram: ["gram", "chana", "chickpea", "चना"],
-    tomato: ["tomato", "tamatar", "टमाटर"],
-    onion: ["onion", "pyaj", "pyaz", "kanda", "प्याज", "प्याज़"],
-    potato: ["potato", "aloo", "आलू"],
-    chilli: ["chilli", "mirch", "मिर्च"],
-    cotton: ["cotton", "kapas", "narma", "कपास", "नरमा"],
-    paddy: ["paddy", "rice", "dhan", "धान"],
-    soybean: ["soybean", "soya", "सोयाबीन"],
-    maize: ["maize", "makka", "corn", "मक्का"],
-    bajra: ["bajra", "millet", "बाजरा"],
-    jeera: ["jeera", "cumin", "जीरा"],
-    coriander: ["coriander", "dhaniya", "धनिया"],
-    garlic: ["garlic", "lahsun", "लहसुन"],
-    groundnut: ["groundnut", "moongphali", "मूंगफली"],
-    moong: ["moong", "मूंग"],
-    guar: ["guar", "ग्वार"]
-  };
-
-  function resolveCropInText(qLow, ctx) {
-    for (const [cid, words] of Object.entries(CROP_ALIASES)) {
-      if (words.some(w => qLow.includes(w))) {
-        return ctx.crops.find(c => c.id === cid) || { id: cid, icon: "🌾", name: { en: cid, hi: cid } };
+  function clickFeatureByText(rx, fallback) {
+    const btns = document.querySelectorAll("#upperQuickDrawer button, .crop-rail button, .app button");
+    for (let i = 0; i < btns.length; i++) {
+      if (rx.test((btns[i].textContent || "") + " " + (btns[i].id || ""))) {
+        btns[i].click();
+        return;
       }
     }
-    for (let i = 0; i < ctx.crops.length; i++) {
-      const c = ctx.crops[i];
-      if (!c || !c.name) continue;
-      if (qLow.includes(String(c.name.en || "").toLowerCase()) || qLow.includes(String(c.name.hi || ""))) return c;
-    }
-    return ctx.activeCrop;
+    if (typeof fallback === "function") fallback();
   }
 
-  let loadingCropId = "";
-
-  function computeInstantReply(rawQuery) {
-    const q = String(rawQuery || "").trim();
-    const qLow = q.toLowerCase();
-    const ctx = getFarmCtx();
-    const { hi, distObj, rawArea, unitLabel, acreEq, tankL, stCode } = ctx;
-    const crop = resolveCropInText(qLow, ctx);
-
-    /* 1. Visual Symptom Diagnose */
-    if (/(diagnos|symptom|yellow|leaf|spot|curl|wilt|peela|lakshan|पहचान|लक्षण|पीले पत्ते|सूख)/i.test(qLow) && !/(dose|dawa|मात्रा)/i.test(qLow)) {
-      return {
-        badge: hi ? "🔬 लक्षण से रोग पहचान" : "🔬 Visual Symptom Diagnose",
-        text: hi
-          ? "त्तियों के पीलेपन, धब्बे या कीट की 3-टैप में पहचान करने के लिए 'लक्षण से रोग पहचान' खोलें, या सीधे फ़ोटो डालकर विशेषज्ञों से पूछें।"
-          : "Identify leaf yellowing, spots, or pest damage in 3 taps with Visual Symptom Diagnose, or post a field photo for agronomist advice.",
-        cta: hi ? "🔬 रोग पहचान टूल खोलें →" : "🔬 Open Symptom Diagnose →",
-        fn: openVisualSymptomDiagnose
-      };
-    }
-
-    /* 2. Meri Fasal Calendar */
-    if (/(calendar|sowing|buwai|ropai|cri|harvest|days|कैलेंडर|बुवाई|रोपाई|सिंचाई कब|कटाई)/i.test(qLow)) {
-      return {
-        badge: hi ? "📅 मेरी फ़सल कैलेंडर" : "📅 Meri Fasal Calendar",
-        text: hi
-          ? "अपनी बुवाई/रोपाई की तारीख जोड़कर फ़सल की सटीक उम्र (दिन), सिंचाई (जैसे गेहूं में 21 दिन CRI), खाद व स्प्रे का सही समय ट्रैक करें।"
-          : "Track your crop's exact day-age, critical irrigation stages (like Day-21 CRI in Wheat), nutrient alerts, and harvest date.",
-        cta: hi ? "📅 मेरी फ़सल कैलेंडर खोलें →" : "📅 Open Crop Calendar →",
-        fn: openMeriFasalCalendar
-      };
-    }
-
-    /* 3. Live Spray Weather */
-    if (/(weather|rain|wind|frost|spray ok|mausam|barish|pala|मौसम|बारिश|पाला|हवा)/i.test(qLow)) {
-      const wx = (typeof wxState !== "undefined" && wxState && wxState.current) ? wxState : null;
-      const t = wx ? `${Math.round(wx.current.tempC)}°C • ` : "";
-      const b = wx ? (hi ? wx.spray?.badgeHi : wx.spray?.badgeEn) : (hi ? "स्प्रे मौसम" : "Spray Window");
-      const r = wx ? (hi ? wx.spray?.reasonHi : wx.spray?.reasonEn) : (hi ? "स्प्रे से पहले 7-दिन हवा व बारिश देखें।" : "Check 7-day wind & rain forecast before spraying.");
-      return {
-        badge: hi ? `🌦️ ${distObj.hi} मौसम` : `🌦️ ${distObj.en} Weather`,
-        text: `${t}${b}\n${r}`,
-        cta: hi ? "7-दिन स्प्रे मौसम खोलें →" : "Open 7-Day Weather →",
-        fn: () => { closeOnMobile(); if (typeof openSheet === "function") openSheet("weatherSheet"); }
-      };
-    }
-
-    /* 4. Live District Mandi Bhav vs MSP */
-    if (/(mandi|bhav|rate|price|msp|apmc|मंडी|भाव|रेट|दाम|एमएसपी)/i.test(qLow) && typeof getDistrictMandiQuote === "function" && crop?.name) {
-      const qt = getDistrictMandiQuote(distObj.en, crop.id);
-      const cName = hi ? crop.name.hi : crop.name.en;
-      const diff = qt.msp > 0 ? (qt.modal - qt.msp) : 0;
-      const mspLine = qt.msp > 0
-        ? (diff >= 0
-          ? (hi ? `✓ सरकारी MSP (₹${qt.msp}) से +₹${diff}/क्विं. ऊपर` : `✓ +₹${diff}/Q above Official MSP (₹${qt.msp})`)
-          : (hi ? `सरकारी MSP: ₹${qt.msp}/क्विं.` : `Official MSP: ₹${qt.msp}/Q`))
-        : (hi ? "खुला बाज़ार हाजिर भाव" : "Open Market Spot Rate");
-      const lowV = Math.round((qt.yldRange?.[0] || 8) * acreEq * qt.modal).toLocaleString("en-IN");
-      const highV = Math.round((qt.yldRange?.[1] || 12) * acreEq * qt.modal).toLocaleString("en-IN");
-      return {
-        badge: hi ? `📊 ${distObj.hi} मंडी भाव` : `📊 ${distObj.en} Mandi Rate`,
-        metrics: [
-          { k: hi ? "मोडल भाव" : "MODAL", v: `₹${Math.round(qt.modal).toLocaleString("en-IN")}/Q` },
-          { k: hi ? "प्रति किलो" : "PER KG", v: `₹${(qt.modal / 100).toFixed(1)}/kg` },
-          { k: `${rawArea} ${unitLabel}`, v: `₹${lowV}–${highV}` }
-        ],
-        text: `${crop.icon || "🌾"} ${cName} (${hi ? "रेंज" : "Range"}: ₹${qt.min}–₹${qt.max}/Q)\n${mspLine}`,
-        cta: hi ? "सभी 40 फ़सलों के मंडी भाव →" : "Open Full Mandi Board →",
-        fn: () => { closeOnMobile(); if (typeof openSheet === "function") openSheet("mandiSheet"); }
-      };
-    }
-
-    /* 5. Fertilizer / Seed Schedule */
-    if (/(fert|urea|dap|npk|potash|seed|khad|खाद|यूरिया|डीएपी|बीज|उर्वरक)/i.test(qLow) && crop) {
-      if ((!crop.ferts || !crop.ferts.length) && typeof ensureCropLoaded === "function" && loadingCropId !== crop.id) {
-        loadingCropId = crop.id;
-        ensureCropLoaded(crop.id, stCode).then(() => {
-          if (typeof rebuildActiveCropsListForState === "function" && typeof CROPS !== "undefined") CROPS = rebuildActiveCropsListForState(stCode);
-          loadingCropId = "";
-          handleAsk(q, true);
-        }).catch(() => { loadingCropId = ""; });
-      }
-      if (Array.isArray(crop.ferts) && crop.ferts.length) {
-        const cName = hi ? crop.name.hi : crop.name.en;
-        const rows = crop.ferts.slice(0, 4).map(f => {
-          const kg = (f.kg * acreEq).toFixed(0);
-          const bags = (f.kg * acreEq / (f.bag || 50)).toFixed(1);
-          return `• ${hi ? f.n.hi : f.n.en}: ${kg} kg (${bags} ${hi ? "बोरी" : "bags"})`;
-        }).join("\n");
-        return {
-          badge: hi ? `🌱 खाद मात्रा • ${rawArea} ${unitLabel}` : `🌱 Fertilizer • ${rawArea} ${unitLabel}`,
-          text: `${crop.icon || "🌾"} ${cName}:\n${rows}`,
-          cta: hi ? "बीज व खाद कार्ड खोलें →" : "Open Seed & Fertilizer Card →",
-          fn: () => { closeOnMobile(); if (typeof jumpToCropSlide === "function") jumpToCropSlide(crop.id, 0); }
-        };
-      }
-    }
-
-    /* 6. Pest / Disease / Spray Tank Dose Calculation */
-    if (/(dose|spray|pest|disease|aphid|mahu|chepa|blight|thrips|borer|mite|termite|weed|dawa|matra|keeda|rog|स्प्रे|दवा|मात्रा|माहू|चेपा|झुलसा|कीट|रोग|दीमक|खरपतवार)/i.test(qLow) || (crop && Object.entries(CROP_ALIASES).some(([id, ws]) => id === crop.id && ws.some(w => qLow.includes(w))))) {
-      if (crop && (!crop.cards || !crop.cards.length) && typeof ensureCropLoaded === "function" && loadingCropId !== crop.id) {
-        loadingCropId = crop.id;
-        ensureCropLoaded(crop.id, stCode).then(() => {
-          if (typeof rebuildActiveCropsListForState === "function" && typeof CROPS !== "undefined") CROPS = rebuildActiveCropsListForState(stCode);
-          loadingCropId = "";
-          handleAsk(q, true);
-        }).catch(() => { loadingCropId = ""; });
-      }
-      if (crop && Array.isArray(crop.cards) && crop.cards.length) {
-        const words = qLow.split(/\s+/).filter(w => w.length >= 2);
-        let best = crop.cards[0], bestIdx = 1, bestSc = -1;
-        crop.cards.forEach((s, i) => {
-          const meds = (s.meds || []).map(m => `${m.tech} ${(m.brands || []).join(" ")}`).join(" ");
-          const hay = `${s.t?.en || ""} ${s.t?.hi || ""} ${s.sym?.en || ""} ${s.sym?.hi || ""} ${meds}`.toLowerCase();
-          let sc = 0;
-          words.forEach(w => { if (hay.includes(w)) sc += (w.length >= 4 ? 3 : 1); });
-          if (sc > bestSc) { bestSc = sc; best = s; bestIdx = i + 1; }
-        });
-        const m = best?.meds?.[0];
-        if (m) {
-          const tot = (m.acre * acreEq).toFixed(m.acre < 1 ? 2 : 0);
-          const perP = m.water ? `${Math.max(1, Math.round((m.acre * tankL) / m.water))} ${m.unit}` : (hi ? "मिट्टी में" : "Soil mix");
-          const tanks = m.water ? Math.max(1, Math.ceil((m.water * acreEq) / tankL)) : 0;
-          const cName = hi ? crop.name.hi : crop.name.en;
-          return {
-            badge: hi ? `💊 सटीक स्प्रे खुराक (${rawArea} ${unitLabel})` : `💊 Exact Spray Dose (${rawArea} ${unitLabel})`,
-            metrics: [
-              { k: `${tankL}L ${hi ? "प्रति पंप" : "PER PUMP"}`, v: perP },
-              { k: hi ? "कुल दवा" : "TOTAL QTY", v: `${tot} ${m.unit}` },
-              { k: hi ? "पानी टंकी" : "TANKS", v: tanks ? `${tanks} × ${tankL}L` : "Soil" }
-            ],
-            text: `${crop.icon || "🌾"} ${cName} — ${hi ? best.t.hi : best.t.en}\n🧪 ${m.tech}${m.brands?.length ? " (" + m.brands.slice(0, 3).join(", ") + ")" : ""}`,
-            cta: hi ? "पूरा इलाज कार्ड खोलें →" : "Open Visual Cure Card →",
-            fn: () => { closeOnMobile(); if (typeof jumpToCropSlide === "function") jumpToCropSlide(crop.id, bestIdx); }
-          };
-        }
-      }
-    }
-
-    /* 7. Account / @username / Free / PIN / OTP */
-    if (/(free|login|signup|account|pin|otp|username|profile|मुफ़्त|लॉगिन|अकाउंट|पहचान|पिन)/i.test(qLow)) {
-      return {
-        badge: hi ? "🪪 10-सेकंड मुफ़्त @पहचान" : "🪪 10-Sec Free @username",
-        text: hi
-          ? "फ़सल पन्ना 100% मुफ़्त है! फ़सल गाइड, मंडी व ख़बरें बिना लॉग-इन चलती हैं। सवाल पूछने या चैट के लिए सिर्फ़ नाम व 4-अंकीय PIN चुनकर अपनी @पहचान बनाएं।"
-          : "Fasal Panna is 100% free! Browse Crop Guides, Mandi & News without login. Claim your @username in 10s with a 4-digit PIN to post & chat.",
-        cta: hi ? "@प्रोफ़ाइल व PIN सेटिंग खोलें →" : "Open @Profile & PIN Hub →",
-        fn: () => { closeOnMobile(); window.openGlobalIdentityHub?.(); }
-      };
-    }
-
-    /* 8. Posting Photos / 9:16 Reels / Alerts / News */
-    if (/(post|reel|video|photo|question|ask|पोस्ट|रील|फ़ोटो|सवाल)/i.test(qLow)) {
-      return {
-        badge: hi ? "🎬 पोस्ट व 9:16 रील स्टूडियो" : "🎬 Post & 9:16 Reel Studio",
-        text: hi
-          ? "खेत की फ़ोटो या 3-मिनट तक की रील चुनें, मनपसंद आकार (9:16, 4:5, 1:1) सेट करें और पब्लिश करने से पहले 2-बार लाइव कार्ड प्रीव्यू देखें।"
-          : "Attach a field photo or 3-min Reel, frame your aspect ratio (9:16, 4:5, 1:1), and verify the live card preview before publishing.",
-        cta: hi ? "पोस्ट / सवाल स्टूडियो खोलें →" : "Open Post Studio →",
-        fn: () => { closeOnMobile(); window.fpVadSambad?.openComposer?.("text"); }
-      };
-    }
-
-    if (/(alert|notif|bell|phone|chat|dm|अलर्ट|घंटी|चैट|संदेश)/i.test(qLow)) {
-      return {
-        badge: hi ? "🔔 मोबाइल अलर्ट व चैट" : "🔔 Mobile Alerts & Chat",
-        text: hi
-          ? "ऊपर 🔔 घंटी दबाकर 'फ़ोन अलर्ट चालू करें' ताकि आपके सवालों के जवाब, चैट संदेश और मंडी अलर्ट सीधे मोबाइल लॉक-स्क्रीन पर दिखें।"
-          : "Enable Phone Alerts inside the 🔔 Bell hub to get crop replies, direct chats, and frost/Mandi alerts on your phone lock screen.",
-        cta: hi ? "फ़ोन अलर्ट सेटिंग खोलें →" : "Open Notification Hub →",
-        fn: () => { closeOnMobile(); window.openUnifiedNotificationHub?.("activity"); }
-      };
-    }
-
-    /* Default Helpful Platform Summary + Live Tour */
-    return {
-      badge: hi ? "🌱 फ़सल साथी गाइड" : "🌱 Fasal Saathi Guide",
-      text: hi
-        ? "मुझसे किसी भी फ़सल की स्प्रे मात्रा (जैसे 'गेहूं माहू दवा'), खाद ('सरसों खाद'), ताज़ा मंडी भाव, स्प्रे मौसम, या फ़सल कैलेंडर के बारे में पूछें — या नीचे टैप कर स्क्रीन टूर देखें!"
-        : "Ask me for any crop's exact spray dose (e.g. 'wheat aphid dose'), fertilizer bags ('mustard fertilizer'), live Mandi vs MSP, spray weather, or launch the 6-button Live Screen Tour!",
-      cta: hi ? "🎯 6-बटन लाइव स्क्रीन टूर शुरू करें →" : "🎯 Start 6-Button Screen Tour →",
-      fn: () => startSpotlight(0)
-    };
-  }
-
-  /* 5. Voice Read-Aloud & Speech-to-Text (Zero Polling) */
-  function speak(txt, force) {
+  function speakBrief(text) {
     try {
-      if (!("speechSynthesis" in window) || (!st.voiceOn && !force) || !txt) return;
+      if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(String(txt).replace(/[•→✓🎯⚡🔬📅💊📊🌦️🌱🪪🎬🔔]/g, " "));
+      if (!text) return;
+      const u = new SpeechSynthesisUtterance(text);
       u.lang = isHi() ? "hi-IN" : "en-IN";
       u.rate = 0.98;
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
 
-  function stopSpeak() {
+  function stopBrief() {
     try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
   }
 
-  function readCurrentScreenAloud() {
-    const ctx = getFarmCtx();
-    const hi = ctx.hi;
-    let txt = "";
-    if (ctx.vert === "crop") {
-      const card = document.querySelector("#slidesHost .slide.active .scard") || document.querySelector("#slidesHost .scard");
-      txt = card ? card.innerText.replace(/\s+/g, " ").trim().slice(0, 400) : "";
-    } else if (ctx.vert === "news") {
-      const n = document.querySelector("#newsSlidesHost .slide.active") || document.querySelector(".ncard");
-      txt = n ? n.innerText.replace(/\s+/g, " ").trim().slice(0, 400) : "";
-    } else {
-      const p = document.querySelector("#vadSambadStage .vs-card");
-      txt = p ? p.innerText.replace(/\s+/g, " ").trim().slice(0, 340) : "";
-    }
-    if (!txt) {
-      txt = hi
-        ? `आप फ़सल पन्ना पर ${ctx.distObj.hi} क्षेत्र और ${ctx.rawArea} ${ctx.unitLabel} सेटिंग के साथ जुड़े हैं।`
-        : `You are browsing Fasal Panna for ${ctx.distObj.en} (${ctx.rawArea} ${ctx.unitLabel}).`;
-    }
-    st.voiceOn = true;
-    saveState();
-    speak(txt, true);
-    if (typeof showToast === "function") showToast(hi ? "🔊 स्क्रीन पढ़कर सुनाई जा रही है..." : "🔊 Reading active screen aloud...");
-  }
+  /* =====================================================================
+     4. NEW-USER ONBOARDING: 1-TIME SHADOW-DOM WELCOME & FARM CALIBRATION
+        - Shows automatically ONCE for brand-new visitors (no permanent UI!)
+        - Can be reopened anytime from `🔍 -> ऐप गाइड` or `?` on Desktop
+     ===================================================================== */
+  function openWelcomeOnboardingSheet() {
+    document.getElementById("fpV68WelcomePortal")?.remove();
+    const host = document.createElement("div");
+    host.id = "fpV68WelcomePortal";
+    host.style.cssText = "position:fixed;inset:0;z-index:190;contain:layout style";
+    document.body.appendChild(host);
+    const sr = host.attachShadow({ mode: "open" });
 
-  /* 6. Shadow DOM Portal (Lazy-Built on First Open — 0 Main-DOM Reflows!) */
-  let shadow = null;
-  let panelOpen = false;
-  let spotActive = false;
-  let spotIdx = 0;
-  let activeRecog = null;
-  let actionRegistry = [];
-
-  const SHADOW_CSS = `
-    :host { all: initial; font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif; }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
-    .backdrop {
-      position: fixed; inset: 0; display: none; pointer-events: none;
-    }
-    .backdrop.open { display: flex; }
-
-    @media (max-width: 1023px) {
-      .backdrop.open {
-        pointer-events: auto;
-        background: rgba(8, 20, 15, 0.48);
-        align-items: flex-end;
-        justify-content: center;
-      }
-      .panel {
-        width: 100%;
-        max-width: 500px;
-        height: min(530px, 79vh);
-        height: min(530px, 79dvh);
-        border-radius: 22px 22px 0 0;
-      }
+    function closeAndMarkDone() {
+      stopBrief();
+      try { localStorage.setItem(ONBOARD_KEY, "1"); } catch (e) {}
+      host.remove();
     }
 
-    @media (min-width: 1024px) {
-      .backdrop.open {
-        pointer-events: none;
-        background: transparent;
-        align-items: flex-end;
-        justify-content: flex-end;
-        padding: 16px 20px;
-      }
-      .panel {
-        pointer-events: auto;
-        width: 364px;
-        height: min(560px, calc(100vh - 36px));
-        border-radius: 20px;
-        border: 1px solid #cbd5e1;
-        box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(16, 185, 129, 0.18);
-      }
-    }
+    function draw() {
+      const ctx = readCtx();
+      const hi = ctx.hi;
+      const distName = hi ? ctx.distObj.hi : ctx.distObj.en;
 
-    .panel {
-      background: #f8faf9;
-      color: #0f172a;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      transform: translate3d(0, 0, 0);
-      will-change: transform;
-    }
-
-    .hdr {
-      background: #0b2218;
-      color: #ffffff;
-      padding: 11px 13px 10px;
-      flex-shrink: 0;
-    }
-    .hrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .hbrand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .hbadge {
-      width: 32px; height: 32px; border-radius: 10px;
-      background: linear-gradient(145deg, #10b981, #047857);
-      display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;
-    }
-    .htitle { font-size: .88rem; font-weight: 850; color: #ffffff; line-height: 1.2; }
-    .hsub { font-size: .65rem; color: #a7f3d0; font-weight: 600; margin-top: 1px; }
-    .hacts { display: inline-flex; gap: 4px; flex-shrink: 0; }
-    .hbtn {
-      height: 26px; padding: 0 8px; border-radius: 999px;
-      border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08);
-      color: #ecfdf5; font-size: .66rem; font-weight: 800; cursor: pointer;
-    }
-    .hbtn.on { background: #10b981; border-color: #6ee7b7; color: #042f1e; }
-
-    .tabs {
-      display: grid; grid-template-columns: 1.15fr 1fr .88fr; gap: 4px;
-      background: rgba(255,255,255,.1); padding: 3px; border-radius: 10px; margin-top: 9px;
-    }
-    .tab {
-      height: 27px; border: none; border-radius: 7.5px; background: transparent;
-      color: #cbd5e1; font-size: .69rem; font-weight: 800; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    }
-    .tab.on { background: #ffffff; color: #0b2218; }
-    .tcnt {
-      padding: 0.5px 5px; border-radius: 99px; background: #10b981; color: #042f1e; font-size: .6rem; font-weight: 900;
-    }
-
-    .body {
-      flex: 1; overflow-y: auto; overscroll-behavior: contain;
-      padding: 10px 11px; display: flex; flex-direction: column; gap: 8px;
-    }
-
-    .ctx-card {
-      background: #ffffff; border: 1px solid #bbf7d0; border-radius: 13px; padding: 8px 10px; flex-shrink: 0;
-    }
-    .ctx-lbl {
-      font-size: .62rem; font-weight: 900; color: #059669; text-transform: uppercase;
-      letter-spacing: .3px; margin-bottom: 6px;
-    }
-    .ctx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-    .cbtn {
-      height: 29px; padding: 0 8px; border-radius: 8px; border: 1px solid #e2e8f0;
-      background: #f8fafc; color: #0f172a; font-size: .68rem; font-weight: 800;
-      cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .cbtn:hover { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
-
-    .thread { display: flex; flex-direction: column; gap: 7px; }
-    .msg {
-      max-width: 92%; padding: 8.5px 10.5px; border-radius: 13px;
-      font-size: .74rem; line-height: 1.46; white-space: pre-line;
-    }
-    .msg.bot {
-      align-self: flex-start; background: #ffffff; border: 1px solid #e2e8f0;
-      border-bottom-left-radius: 4px; color: #0f172a;
-    }
-    .msg.me {
-      align-self: flex-end; background: #0b2218; color: #ffffff;
-      border-bottom-right-radius: 4px; font-weight: 600;
-    }
-    .mbadge {
-      display: inline-block; font-size: .61rem; font-weight: 900; color: #065f46;
-      background: #dcfce7; padding: 1.5px 7px; border-radius: 99px; margin-bottom: 4px;
-    }
-    .mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 5px 0 6px; }
-    .mbox { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 4px 6px; }
-    .mbox small { display: block; font-size: .56rem; font-weight: 800; color: #64748b; }
-    .mbox b { display: block; font-size: .72rem; font-weight: 900; color: #065f46; }
-    .mcta {
-      margin-top: 6px; height: 26px; padding: 0 10px; border-radius: 999px;
-      border: 1px solid #86efac; background: #ecfdf5; color: #065f46;
-      font-size: .68rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center;
-    }
-
-    .foot {
-      background: #ffffff; border-top: 1px solid #e2e8f0;
-      padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px)); flex-shrink: 0;
-    }
-    .chips { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; }
-    .chips::-webkit-scrollbar { display: none; }
-    .chip {
-      height: 25px; padding: 0 9px; border-radius: 999px; border: 1px solid #cbd5e1;
-      background: #f8fafc; color: #1e293b; font-size: .66rem; font-weight: 800;
-      white-space: nowrap; cursor: pointer; flex-shrink: 0;
-    }
-    .chip:hover { border-color: #059669; background: #ecfdf5; color: #065f46; }
-
-    .form {
-      display: flex; align-items: center; gap: 5px;
-      background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 999px;
-      padding: 2px 3px 2px 11px;
-    }
-    .form:focus-within { border-color: #059669; background: #ffffff; }
-    .inp {
-      flex: 1; min-width: 0; border: none; outline: none; background: transparent;
-      font-size: .75rem; color: #0f172a; height: 28px; font-family: inherit;
-    }
-    .rbtn {
-      width: 28px; height: 28px; border-radius: 50%; border: none;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-      font-size: .78rem; flex-shrink: 0;
-    }
-    .rbtn.mic { background: #e2e8f0; color: #0f172a; }
-    .rbtn.mic.on { background: #fee2e2; color: #dc2626; }
-    .rbtn.go { background: #059669; color: #ffffff; font-weight: 900; }
-
-    /* Tour & Map Cards */
-    .tlaunch {
-      width: 100%; height: 35px; border-radius: 11px; border: none;
-      background: linear-gradient(135deg, #0b2218, #065f46); color: #ffffff;
-      font-size: .74rem; font-weight: 850; cursor: pointer; flex-shrink: 0;
-    }
-    .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 5px; }
-    .rpill {
-      height: 27px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc;
-      color: #334155; font-size: .68rem; font-weight: 800; cursor: pointer;
-    }
-    .rpill.on { background: #0b2218; border-color: #0b2218; color: #ffffff; }
-
-    .scard { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 9px 10px; }
-    .scard.done { border-color: #bbf7d0; background: #f0fdf4; }
-    .stop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .stitle { font-size: .76rem; font-weight: 850; color: #0f172a; }
-    .sdesc { font-size: .7rem; color: #475569; line-height: 1.42; margin: 4px 0 6px; }
-
-    /* Spotlight Inside Shadow Root (0 Main-DOM Mutations!) */
-    .spot-wrap { position: fixed; inset: 0; display: none; pointer-events: none; }
-    .spot-wrap.open { display: block; }
-    .sh { position: fixed; pointer-events: auto; background: transparent; cursor: pointer; }
-    .ring {
-      position: fixed; pointer-events: none; border-radius: 13px;
-      box-shadow: 0 0 0 9999px rgba(6, 18, 13, 0.72), 0 0 0 3px #10b981, 0 0 0 8px rgba(16, 185, 129, 0.25);
-      transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease;
-    }
-    .scard-pop {
-      position: fixed; pointer-events: auto; background: #ffffff; color: #0f172a;
-      border: 1px solid #86efac; border-radius: 16px; padding: 11px 13px;
-      box-shadow: 0 16px 38px rgba(2, 12, 8, 0.4);
-    }
-  `;
-
-  function ensureShadowPortal() {
-    if (shadow) return shadow;
-    let host = document.getElementById("fpSaathiShadowPortal");
-    if (!host) {
-      host = document.createElement("div");
-      host.id = "fpSaathiShadowPortal";
-      document.body.appendChild(host);
-    }
-    shadow = host.shadowRoot || host.attachShadow({ mode: "open" });
-    shadow.innerHTML = `
-      <style>${SHADOW_CSS}</style>
-      <div class="backdrop" id="bd">
-        <div class="panel" id="pnl" role="dialog" aria-label="Fasal Saathi">
-          <div class="hdr">
-            <div class="hrow">
-              <div class="hbrand">
-                <div class="hbadge">🌱</div>
-                <div>
-                  <div class="htitle" id="ht">Fasal Saathi</div>
-                  <div class="hsub" id="hs">24/7 Farming &amp; App Guide</div>
+      sr.innerHTML = `
+        <style>
+          :host { all: initial; font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif; }
+          * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+          .ov {
+            position: fixed; inset: 0; background: rgba(7, 20, 14, 0.56);
+            display: flex; align-items: flex-end; justify-content: center;
+          }
+          @media (min-width: 700px) { .ov { align-items: center; padding: 16px; } }
+          .card {
+            width: 100%; max-width: 450px; background: #ffffff; color: #0f172a;
+            border-radius: 22px 22px 0 0; overflow: hidden;
+            box-shadow: 0 -12px 40px rgba(0,0,0,.28);
+          }
+          @media (min-width: 700px) { .card { border-radius: 22px; } }
+          .top {
+            background: linear-gradient(135deg, #0b2218, #065f46); color: #ffffff;
+            padding: 14px 15px 12px;
+          }
+          .trow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+          .brand { font-size: .96rem; font-weight: 900; letter-spacing: -.2px; }
+          .sub { font-size: .72rem; color: #a7f3d0; margin-top: 3px; line-height: 1.38; }
+          .tbtns { display: inline-flex; gap: 5px; flex-shrink: 0; }
+          .pbtn {
+            height: 28px; padding: 0 10px; border-radius: 999px;
+            border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.12);
+            color: #ffffff; font-size: .7rem; font-weight: 850; cursor: pointer;
+          }
+          .pbtn.hi-act { background: #ffffff; color: #064e3b; border-color: #ffffff; }
+          .body { padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; }
+          .cal-box {
+            background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 14px; padding: 9px 11px;
+          }
+          .cal-lbl { font-size: .66rem; font-weight: 850; color: #065f46; margin-bottom: 6px; }
+          .cal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+          .cal-pill {
+            height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid #86efac;
+            background: #ffffff; color: #0f172a; font-size: .73rem; font-weight: 850;
+            cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+          }
+          .sec-lbl { font-size: .68rem; font-weight: 900; color: #64748b; text-transform: uppercase; letter-spacing: .3px; }
+          .tiles { display: flex; flex-direction: column; gap: 7px; }
+          .tile {
+            width: 100%; padding: 10px 12px; border-radius: 14px; border: 1px solid #e2e8f0;
+            background: #f8fafc; display: flex; align-items: center; gap: 11px;
+            text-align: left; cursor: pointer; transition: border-color .14s, background .14s;
+          }
+          .tile:hover { background: #ecfdf5; border-color: #6ee7b7; }
+          .tico {
+            width: 36px; height: 36px; border-radius: 10px; background: #ffffff;
+            border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center;
+            font-size: 1.12rem; flex-shrink: 0;
+          }
+          .ttxt { min-width: 0; flex: 1; }
+          .ttxt strong { display: block; font-size: .8rem; font-weight: 850; color: #0f172a; }
+          .ttxt small { display: block; font-size: .69rem; color: #475569; margin-top: 1px; line-height: 1.35; }
+          .tarr { color: #059669; font-weight: 900; font-size: .85rem; }
+        </style>
+        <div class="ov" id="ov">
+          <div class="card" role="dialog" aria-label="Welcome to Fasal Panna">
+            <div class="top">
+              <div class="trow">
+                <div class="brand">🌱 ${hi ? "फ़सल पन्ना में स्वागत है" : "Welcome to Fasal Panna"}</div>
+                <div class="tbtns">
+                  <button type="button" class="pbtn" id="vBtn">🔊 ${hi ? "सुनें" : "Listen"}</button>
+                  <button type="button" class="pbtn hi-act" id="lBtn">${hi ? "English" : "हिन्दी"}</button>
+                  <button type="button" class="pbtn" id="xBtn">✕</button>
                 </div>
               </div>
-              <div class="hacts">
-                <button type="button" class="hbtn" id="vBtn">🔈</button>
-                <button type="button" class="hbtn" id="lBtn">हिं</button>
-                <button type="button" class="hbtn" id="xBtn">✕</button>
+              <div class="sub">${hi
+                ? "100% मुफ़्त • बिना लॉग-इन 40 फ़सलों की दवा मात्रा, ताज़ा मंडी भाव, 60w ख़बरें और किसान समुदाय।"
+                : "100% Free • 40-Crop spray doses, live Mandi rates, 60w news & farmer community — no login needed."}</div>
+            </div>
+            <div class="body">
+              <div class="cal-box">
+                <div class="cal-lbl">⚡ ${hi ? "कदम 1: सही दवा मात्रा व मंडी भाव हेतु अपना क्षेत्र चुनें" : "Step 1: Set your region & land for accurate doses"}</div>
+                <div class="cal-row">
+                  <button type="button" class="cal-pill" id="geoBtn">📍 ${esc(distName)} ▾</button>
+                  <button type="button" class="cal-pill" id="unitBtn">⚖️ ${esc(ctx.rawArea + " " + ctx.unitLabel)} • ${ctx.tankL}L ▾</button>
+                </div>
+              </div>
+
+              <div class="sec-lbl">${hi ? "कदम 2: आप क्या देखना चाहते हैं? (सीधे खोलें)" : "Step 2: Where would you like to start?"}</div>
+              <div class="tiles">
+                <button type="button" class="tile" id="goCrop">
+                  <span class="tico">🌾</span>
+                  <div class="ttxt">
+                    <strong>${hi ? "40-फ़सल रोग पहचान व सटीक स्प्रे मात्रा" : "40-Crop Disease Guide & Exact Spray Dose"}</strong>
+                    <small>${hi ? "कीट-रोग फ़ोटो, प्रति पंप खुराक व मेरी फ़सल कैलेंडर" : "Visual symptoms, per-pump tank mix & crop calendar"}</small>
+                  </div>
+                  <span class="tarr">→</span>
+                </button>
+                <button type="button" class="tile" id="goMandi">
+                  <span class="tico">📊</span>
+                  <div class="ttxt">
+                    <strong>${hi ? "आज का मंडी भाव (MSP तुलना) व स्प्रे मौसम" : "Today's APMC Mandi Rates & Spray Weather"}</strong>
+                    <small>${hi ? `${distName} मंडी मोडल भाव और 7-दिन हवा/बारिश अलर्ट` : `Live ${distName} modal prices vs MSP & 7-day spray window`}</small>
+                  </div>
+                  <span class="tarr">→</span>
+                </button>
+                <button type="button" class="tile" id="goVad">
+                  <span class="tico">💬</span>
+                  <div class="ttxt">
+                    <strong>${hi ? "किसान-विशेषज्ञ समुदाय व 60-शब्द ख़बरें" : "Farmer-Expert Community & 60w Agri News"}</strong>
+                    <small>${hi ? "खेत की फ़ोटो डालकर सवाल पूछें या सरकारी योजनाएं पढ़ें" : "Ask field questions with a photo or read verified briefs"}</small>
+                  </div>
+                  <span class="tarr">→</span>
+                </button>
               </div>
             </div>
-            <div class="tabs" id="tbs"></div>
           </div>
-          <div class="body" id="bdy"></div>
-          <div class="foot" id="ft"></div>
-        </div>
-      </div>
-      <div class="spot-wrap" id="spw">
-        <div class="sh" id="shT"></div><div class="sh" id="shB"></div>
-        <div class="sh" id="shL"></div><div class="sh" id="shR"></div>
-        <div class="ring" id="spRing"></div>
-        <div class="scard-pop" id="spCard"></div>
-      </div>
-    `;
-
-    shadow.getElementById("bd").addEventListener("click", e => {
-      if (e.target.id === "bd" && !isDesktop()) closeAssistant();
-    });
-    shadow.getElementById("xBtn").addEventListener("click", closeAssistant);
-    shadow.getElementById("vBtn").addEventListener("click", () => {
-      st.voiceOn = !st.voiceOn; saveState();
-      if (!st.voiceOn) stopSpeak();
-      renderPanel();
-    });
-    shadow.getElementById("lBtn").addEventListener("click", () => {
-      if (typeof toggleLang === "function") toggleLang();
-      setTimeout(() => { mountHeaderSaathiPill(); renderPanel(); }, 45);
-    });
-    ["shT", "shB", "shL", "shR"].forEach(id => {
-      shadow.getElementById(id).addEventListener("click", stopSpotlight);
-    });
-    return shadow;
-  }
-
-  function regAct(fn) {
-    actionRegistry.push(fn);
-    return actionRegistry.length - 1;
-  }
-
-  function getOnboardingSteps() {
-    const ctx = getFarmCtx();
-    const prof = window.fpVadSambad?.getProfile?.() || null;
-    let hasGeo = false;
-    try {
-      const p = JSON.parse(localStorage.getItem("fp_prefs_v12") || "{}");
-      hasGeo = Boolean(p.dist || p.unit || p.area || st.doneSteps.geo);
-    } catch (e) {}
-    const hasCrop = Boolean(st.doneSteps.crop || ctx.vert !== "vad");
-    const hasId   = Boolean(prof && prof.name && prof.username);
-    const hasBell = Boolean(st.doneSteps.bell || (("Notification" in window) && Notification.permission === "granted"));
-
-    return [
-      {
-        id: "geo", done: hasGeo,
-        tEn: `1. District & Land (${ctx.distObj.en} • ${ctx.rawArea} ${ctx.unitLabel})`,
-        tHi: `1. जिला व खेत नाप (${ctx.distObj.hi} • ${ctx.rawArea} ${ctx.unitLabel})`,
-        dEn: "Sets local Mandi rates, 7-day spray weather, and exact pump doses for your Bigha/Acre.",
-        dHi: "इससे आपके जिले का मंडी भाव, मौसम और आपके बीघा/एकड़ के हिसाब से सटीक दवा मात्रा दिखेगी।",
-        cEn: "Set District & Bigha →", cHi: "जिला व बीघा चुनें →",
-        fn: () => { st.doneSteps.geo = 1; saveState(); closeOnMobile(); openSheet("geoSheet"); }
-      },
-      {
-        id: "crop", done: hasCrop,
-        tEn: "2. 40-Crop Guide, Calendar & Symptom Diagnose",
-        tHi: "2. 40-फ़सल गाइड, कैलेंडर व रोग पहचान (बिना लॉग-इन)",
-        dEn: "Check visual pest cures, sowing day-age calendar, and spray tank doses freely.",
-        dHi: "बिना लॉग-इन 40 फ़सलों की दवा मात्रा, बुवाई कैलेंडर और लक्षण से रोग पहचान देखें।",
-        cEn: "Open Crop Guide →", cHi: "फ़सल गाइड खोलें →",
-        fn: () => { st.doneSteps.crop = 1; saveState(); closeOnMobile(); window.fpSwitchVertical?.("crop"); }
-      },
-      {
-        id: "id", done: hasId,
-        tEn: hasId ? `3. Signed in as @${prof.username} ✓` : "3. Claim @username in 10s (4-Digit PIN)",
-        tHi: hasId ? `3. @${prof.username} लॉग-इन है ✓` : "3. 10 सेकंड में @पहचान बनाएं (4-अंकीय PIN)",
-        dEn: "No mandatory OTP wait — pick your Name, Role & 4-digit PIN to post, like, and chat.",
-        dHi: "बिना OTP रुकावट सिर्फ़ नाम व 4-अंकों का PIN डालकर सवाल पूछें, रील डालें और चैट करें।",
-        cEn: hasId ? "View @Profile →" : "Create @username →", cHi: hasId ? "प्रोफ़ाइल देखें →" : "@पहचान बनाएं →",
-        fn: () => { closeOnMobile(); window.openGlobalIdentityHub?.(); }
-      },
-      {
-        id: "bell", done: hasBell,
-        tEn: "4. Ask Field Question & Turn On Phone Alerts",
-        tHi: "4. फ़सल का सवाल पूछें व फ़ोन अलर्ट चालू करें",
-        dEn: "Post a crop photo/Reel with 2-step preview and get lock-screen notifications when peers reply.",
-        dHi: "खेत की फ़ोटो/रील पोस्ट करें और जवाब आने पर सीधे अपने फ़ोन लॉक-स्क्रीन पर अलर्ट पाएं।",
-        cEn: "Enable Phone Alerts →", cHi: "फ़ोन अलर्ट चालू करें →",
-        fn: () => { st.doneSteps.bell = 1; saveState(); closeOnMobile(); window.openUnifiedNotificationHub?.("activity"); }
-      }
-    ];
-  }
-
-  function handleAsk(queryText, replaceLastBot) {
-    const q = String(queryText || "").trim();
-    if (!q) return;
-    const reply = computeInstantReply(q);
-    if (replaceLastBot && st.chat.length && st.chat[st.chat.length - 1].who === "bot") {
-      st.chat[st.chat.length - 1] = Object.assign({ who: "bot", qRef: q }, reply);
-    } else {
-      st.chat.push({ who: "me", text: q });
-      st.chat.push(Object.assign({ who: "bot", qRef: q }, reply));
-    }
-    if (st.chat.length > 12) st.chat = st.chat.slice(-12);
-    st.tab = "help";
-    saveState();
-    renderPanel();
-    if (st.voiceOn && reply.text) speak(reply.text, true);
-    const bdy = shadow?.getElementById("bdy");
-    if (bdy) bdy.scrollTop = bdy.scrollHeight;
-  }
-
-  function toggleVoiceMic() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const hi = isHi();
-    const micBtn = shadow?.getElementById("micBtn");
-    if (!SR) {
-      if (typeof showToast === "function") showToast(hi ? "ℹ️ वॉइस माइक Chrome / Android में उपलब्ध है" : "ℹ️ Voice mic works in Chrome / Android");
-      shadow?.getElementById("cInp")?.focus();
-      return;
-    }
-    if (activeRecog) {
-      try { activeRecog.stop(); } catch (e) {}
-      activeRecog = null;
-      micBtn?.classList.remove("on");
-      return;
-    }
-    try {
-      const rec = new SR();
-      activeRecog = rec;
-      rec.lang = hi ? "hi-IN" : "en-IN";
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-      micBtn?.classList.add("on");
-      rec.onresult = ev => {
-        const t = ev.results?.[0]?.[0]?.transcript || "";
-        if (t) handleAsk(t, false);
-      };
-      rec.onerror = () => { micBtn?.classList.remove("on"); activeRecog = null; };
-      rec.onend   = () => { micBtn?.classList.remove("on"); activeRecog = null; };
-      rec.start();
-    } catch (e) {
-      activeRecog = null;
-      micBtn?.classList.remove("on");
-    }
-  }
-
-  function renderPanel() {
-    const sr = ensureShadowPortal();
-    actionRegistry = [];
-    const ctx = getFarmCtx();
-    const hi = ctx.hi;
-    const steps = getOnboardingSteps();
-    const doneCnt = steps.filter(s => s.done).length;
-
-    sr.getElementById("ht").textContent = hi ? "फ़सल साथी • 24/7 सहायक" : "Fasal Saathi • 24/7 Co-Pilot";
-    sr.getElementById("hs").textContent = isDesktop()
-      ? (hi ? `${ctx.distObj.hi} • ${ctx.rawArea} ${ctx.unitLabel} (लाइव साइड पैनल)` : `${ctx.distObj.en} • ${ctx.rawArea} ${ctx.unitLabel} • Live Side Co-Pilot`)
-      : (hi ? `${ctx.distObj.hi} • ${ctx.rawArea} ${ctx.unitLabel} • सरल भाषा गाइड` : `${ctx.distObj.en} • ${ctx.rawArea} ${ctx.unitLabel} • Instant Guide`);
-
-    const vBtn = sr.getElementById("vBtn");
-    vBtn.classList.toggle("on", Boolean(st.voiceOn));
-    vBtn.textContent = st.voiceOn ? (hi ? "🔊 चालू" : "🔊 ON") : (hi ? "🔈 सुनें" : "🔈 Voice");
-    sr.getElementById("lBtn").textContent = hi ? "EN" : "हिं";
-
-    const tbs = sr.getElementById("tbs");
-    tbs.innerHTML = `
-      <button type="button" class="tab ${st.tab === "help" ? "on" : ""}" data-t="help">${hi ? "⚡ तुरंत मदद" : "⚡ Smart Help"}</button>
-      <button type="button" class="tab ${st.tab === "tour" ? "on" : ""}" data-t="tour"><span>${hi ? "🚀 गाइड" : "🚀 Tour"}</span><span class="tcnt">${doneCnt}/4</span></button>
-      <button type="button" class="tab ${st.tab === "map" ? "on" : ""}" data-t="map">${hi ? "🗺️ ऐप नक्शा" : "🗺️ App Map"}</button>
-    `;
-    tbs.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => {
-      st.tab = b.getAttribute("data-t"); saveState(); renderPanel();
-    }));
-
-    const bdy = sr.getElementById("bdy");
-    const ft  = sr.getElementById("ft");
-
-    /* TAB 1: CONTEXT-AWARE QUICK ACTIONS + LIVE AGRONOMY/APP CHAT */
-    if (st.tab === "help") {
-      ft.style.display = "block";
-      const cName = hi ? ctx.activeCrop.name.hi : ctx.activeCrop.name.en;
-      const quickScreenActs = ctx.vert === "crop"
-        ? [
-            { l: hi ? "🔊 यह कार्ड सुनें" : "🔊 Read Card Aloud", fn: readCurrentScreenAloud },
-            { l: hi ? "📅 फ़सल कैलेंडर" : "📅 Crop Calendar", fn: openMeriFasalCalendar },
-            { l: hi ? "⚖️ बीघा / पंप सेटिंग" : "⚖️ Set Bigha / Pump", fn: () => { closeOnMobile(); openSheet("setupSheet"); } },
-            { l: hi ? "📊 ताज़ा मंडी भाव" : "📊 Live Mandi Rate", fn: () => { closeOnMobile(); openSheet("mandiSheet"); } }
-          ]
-        : (ctx.vert === "news"
-          ? [
-              { l: hi ? "🔊 यह ख़बर सुनें" : "🔊 Read News Aloud", fn: readCurrentScreenAloud },
-              { l: hi ? "📤 ख़बर शेयर करें" : "📤 Share Brief", fn: () => { closeOnMobile(); openSheet("shareSheet"); } },
-              { l: hi ? "🌾 40-फ़सल गाइड" : "🌾 40-Crop Guide", fn: () => { closeOnMobile(); window.fpSwitchVertical?.("crop"); } },
-              { l: hi ? "📊 मंडी व MSP" : "📊 Mandi vs MSP", fn: () => { closeOnMobile(); openSheet("mandiSheet"); } }
-            ]
-          : [
-              { l: hi ? "🎯 लाइव बटन टूर" : "🎯 Live Screen Tour", fn: () => startSpotlight(0) },
-              { l: hi ? "📅 मेरी फ़सल कैलेंडर" : "📅 Crop Calendar", fn: openMeriFasalCalendar },
-              { l: hi ? "🔬 लक्षण रोग पहचान" : "🔬 Symptom Diagnose", fn: openVisualSymptomDiagnose },
-              { l: hi ? "📸 सवाल / पोस्ट डालें" : "📸 Ask w/ Photo", fn: () => { closeOnMobile(); window.fpVadSambad?.openComposerWithPreset?.("text", { intent: "advice", topic: "pest" }); } }
-            ]);
-
-      if (!st.chat.length) {
-        st.chat.push(computeInstantReply("guide"));
-      }
-
-      bdy.innerHTML = `
-        <div class="ctx-card">
-          <div class="ctx-lbl">${hi ? "इस स्क्रीन के त्वरित टूल" : "Quick Actions For This Screen"}</div>
-          <div class="ctx-grid">
-            ${quickScreenActs.map(a => `<button type="button" class="cbtn" data-act="${regAct(a.fn)}">${esc(a.l)}</button>`).join("")}
-          </div>
-        </div>
-        <div class="thread">
-          ${st.chat.map(m => {
-            if (m.who === "me") return `<div class="msg me">${esc(m.text)}</div>`;
-            const fresh = m.qRef ? computeInstantReply(m.qRef) : computeInstantReply("guide");
-            const actId = fresh.fn ? regAct(fresh.fn) : -1;
-            return `
-              <div class="msg bot">
-                <span class="mbadge">${esc(fresh.badge)}</span>
-                ${Array.isArray(fresh.metrics) ? `<div class="mgrid">${fresh.metrics.map(x => `<div class="mbox"><small>${esc(x.k)}</small><b>${esc(x.v)}</b></div>`).join("")}</div>` : ""}
-                <div>${esc(fresh.text)}</div>
-                ${actId >= 0 ? `<button type="button" class="mcta" data-act="${actId}">${esc(fresh.cta)}</button>` : ""}
-              </div>`;
-          }).join("")}
         </div>
       `;
 
-      const prompts = [
-        { l: hi ? `💊 ${cName} स्प्रे मात्रा` : `💊 ${cName} Spray Dose`, q: `${cName} spray dose` },
-        { l: hi ? `🌱 ${cName} खाद बोरी` : `🌱 ${cName} Fertilizer`, q: `${cName} fertilizer` },
-        { l: hi ? "📊 मंडी व MSP" : "📊 Mandi vs MSP", q: `${cName} mandi rate` },
-        { l: hi ? "🌦️ स्प्रे मौसम" : "🌦️ Spray Weather", q: "spray weather" },
-        { l: hi ? "📅 बुवाई कैलेंडर" : "📅 Crop Calendar", q: "crop calendar" },
-        { l: hi ? "🪪 मुफ़्त @पहचान" : "🪪 Free @username", q: "free @username pin" }
-      ];
-
-      ft.innerHTML = `
-        <div class="chips">
-          ${prompts.map((p, i) => `<button type="button" class="chip" data-pr="${i}">${esc(p.l)}</button>`).join("")}
-        </div>
-        <form class="form" id="cForm">
-          <input type="text" class="inp" id="cInp" placeholder="${hi ? "बोलें या लिखें: गेहूं माहू दवा, सरसों खाद, मंडी..." : "Ask: wheat aphid dose, mustard fertilizer, mandi..."}">
-          <button type="button" class="rbtn mic" id="micBtn" title="${hi ? "बोलकर पूछें" : "Voice Mic"}">🎙️</button>
-          <button type="submit" class="rbtn go" aria-label="Send">→</button>
-        </form>
-      `;
-
-      bdy.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
-        actionRegistry[Number(b.getAttribute("data-act"))]?.();
-      }));
-      ft.querySelectorAll("[data-pr]").forEach(b => b.addEventListener("click", () => {
-        handleAsk(prompts[Number(b.getAttribute("data-pr"))].q, false);
-      }));
-      sr.getElementById("micBtn").addEventListener("click", toggleVoiceMic);
-      sr.getElementById("cForm").addEventListener("submit", e => {
-        e.preventDefault();
-        const inp = sr.getElementById("cInp");
-        const v = inp.value.trim();
-        if (!v) return;
-        inp.value = "";
-        handleAsk(v, false);
+      sr.getElementById("ov").addEventListener("click", e => { if (e.target.id === "ov") closeAndMarkDone(); });
+      sr.getElementById("xBtn").addEventListener("click", closeAndMarkDone);
+      sr.getElementById("lBtn").addEventListener("click", () => {
+        const targetCode = hi ? "en" : "hi";
+        if (window.fpIndicLang?.setLang) window.fpIndicLang.setLang(targetCode);
+        else if (typeof window.origToggleLangV30 === "function") window.origToggleLangV30();
+        else if (typeof toggleLang === "function") toggleLang();
+        setTimeout(draw, 50);
       });
-      return;
+      sr.getElementById("vBtn").addEventListener("click", () => {
+        speakBrief(hi
+          ? "फ़सल पन्ना पर आपका स्वागत है। ऊपर अपना जिला और बीघा चुनें, फिर फ़सल रोग पहचान, ताज़ा मंडी भाव, या किसान समुदाय में से किसी भी विकल्प को दबाकर सीधे शुरू करें।"
+          : "Welcome to Fasal Panna. Pick your district and land unit at the top, then tap Crop Guide, Live Mandi Rates, or Farmer Community to start right away.");
+      });
+      sr.getElementById("geoBtn").addEventListener("click", () => { closeAndMarkDone(); openSheet("geoSheet"); });
+      sr.getElementById("unitBtn").addEventListener("click", () => { closeAndMarkDone(); openSheet("setupSheet"); });
+      sr.getElementById("goCrop").addEventListener("click", () => { closeAndMarkDone(); window.fpSwitchVertical?.("crop"); });
+      sr.getElementById("goMandi").addEventListener("click", () => { closeAndMarkDone(); openSheet("mandiSheet"); });
+      sr.getElementById("goVad").addEventListener("click", () => { closeAndMarkDone(); window.fpSwitchVertical?.("vad"); });
     }
 
-    ft.style.display = "none";
+    draw();
+  }
 
-    /* TAB 2: ONBOARDING JOURNEY + ROLE PERSONALIZER + SPOTLIGHT */
-    if (st.tab === "tour") {
-      const roles = {
-        farmer: {
-          nEn: "Farmer", nHi: "किसान",
-          dEn: "Set your District & Bigha/Pump once to unlock exact spray doses, Meri Fasal Calendar alerts, and live Mandi vs MSP.",
-          dHi: "एक बार जिला और बीघा/पंप सेट करें — हर फ़सल की सटीक दवा मात्रा, मेरी फ़सल कैलेंडर और ताज़ा मंडी भाव तुरंत पाएं।",
-          cEn: "Set Bigha & Pump →", cHi: "बीघा व पंप सेट करें →",
-          fn: () => { closeOnMobile(); openSheet("setupSheet"); }
-        },
-        dealer: {
-          nEn: "Krishi Kendra", nHi: "कृषि केंद्र",
-          dEn: "Generate a free co-branded Fasal Panna link stamped with your shop name & WhatsApp inquiry button for farmers.",
-          dHi: "अपनी दुकान या FPO के नाम और व्हाट्सऐप बटन वाला मुफ़्त को-ब्रांडेड फ़सल पन्ना लिंक बनाकर किसानों को भेजें।",
-          cEn: "Create Shop Link →", cHi: "दुकान लिंक बनाएं →",
-          fn: () => { closeOnMobile(); openSheet("dealerSheet"); }
-        },
-        expert: {
-          nEn: "Student / Expert", nHi: "छात्र / विशेषज्ञ",
-          dEn: "Answer farmer field questions, publish BSc/ICAR agronomy notes & 9:16 Reels, and build your verified profile.",
-          dHi: "किसानों के सवालों के जवाब दें, कृषि ज्ञान व 9:16 रील्स साझा करें और अपनी विशेषज्ञ पहचान बनाएं।",
-          cEn: "Browse Questions →", cHi: "किसानों के सवाल देखें →",
-          fn: () => { closeOnMobile(); window.fpSwitchVertical?.("vad"); }
+  /* =====================================================================
+     5. ALL-TIME MOBILE ASSISTANCE #1: 1-TAP QUESTION BUILDER IN COMPOSER
+        (Helps rural farmers ask clear agronomist questions without typing!)
+     ===================================================================== */
+  function enhancePostComposerWithSmartTemplates() {
+    const sheet = document.getElementById("vsComposeSheet");
+    if (!sheet) return;
+    const txtArea = sheet.querySelector("textarea");
+    if (!txtArea || document.getElementById("v68CompTplBar")) return;
+
+    const bar = document.createElement("div");
+    bar.id = "v68CompTplBar";
+    bar.className = "v68-comp-tpls";
+    txtArea.parentNode.insertBefore(bar, txtArea);
+
+    const hi = isHi();
+    const tpls = [
+      {
+        lbl: hi ? "✨ 1-टैप सवाल: 🐛 कीट/रोग" : "✨ 1-Tap Ask: 🐛 Pest/Disease",
+        build: () => {
+          const c = readCtx();
+          return c.hi
+            ? `नमस्ते साथियों, मेरी ${c.activeCrop.name.hi} की फ़सल (${c.rawArea} ${c.unitLabel}, ${c.distObj.hi}) में पत्तियों पर ये लक्षण दिख रहे हैं। कृपया सही दवा और प्रति ${c.tankL}L पंप मात्रा बताएं।`
+            : `Hello peers, my ${c.activeCrop.name.en} crop (${c.rawArea} ${c.unitLabel}, ${c.distObj.en}) is showing these symptoms. Please suggest the right spray and dose per ${c.tankL}L tank.`;
         }
-      };
-      const rk = roles[st.role] ? st.role : "farmer";
-      const ro = roles[rk];
-
-      bdy.innerHTML = `
-        <button type="button" class="tlaunch" id="goSpotBtn">🎯 ${hi ? "6-बटन लाइव स्क्रीन टूर शुरू करें" : "Start 6-Button Live Screen Spotlight"}</button>
-        <div class="scard">
-          <div class="roles">
-            ${Object.keys(roles).map(k => `<button type="button" class="rpill ${k === rk ? "on" : ""}" data-rk="${k}">${esc(hi ? roles[k].nHi : roles[k].nEn)}</button>`).join("")}
-          </div>
-          <div class="sdesc">${esc(hi ? ro.dHi : ro.dEn)}</div>
-          <button type="button" class="mcta" data-act="${regAct(ro.fn)}">${esc(hi ? ro.cHi : ro.cEn)}</button>
-        </div>
-        ${steps.map(s => `
-          <div class="scard ${s.done ? "done" : ""}">
-            <div class="stitle">${esc(hi ? s.tHi : s.tEn)}</div>
-            <div class="sdesc">${esc(hi ? s.dHi : s.dEn)}</div>
-            <button type="button" class="mcta" data-act="${regAct(s.fn)}">${esc(hi ? s.cHi : s.cEn)}</button>
-          </div>
-        `).join("")}
-      `;
-      sr.getElementById("goSpotBtn").addEventListener("click", () => startSpotlight(0));
-      bdy.querySelectorAll("[data-rk]").forEach(b => b.addEventListener("click", () => {
-        st.role = b.getAttribute("data-rk"); saveState(); renderPanel();
-      }));
-      bdy.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
-        actionRegistry[Number(b.getAttribute("data-act"))]?.();
-      }));
-      return;
-    }
-
-    /* TAB 3: PLAIN-LANGUAGE APP MAP */
-    const mapCards = [
-      { tEn: "🌐 Farmer Community & 9:16 Reels", tHi: "🌐 किसान समुदाय और 9:16 रील्स", dEn: "Ask crop questions with photos/Reels, follow peers & agronomists, and chat 1-on-1.", dHi: "फ़ोटो/रील डालकर सवाल पूछें और किसानों व विशेषज्ञों से सीधे जुड़ें।", cEn: "Open Community →", cHi: "समुदाय खोलें →", fn: () => { closeOnMobile(); window.fpSwitchVertical?.("vad"); } },
-      { tEn: "🌾 40-Crop Guide & Spray Tank Calculator", tHi: "🌾 40-फ़सल गाइड व दवा मात्रा कैलकुलेटर", dEn: "Visual pest/disease remedies, exact Bigha/Acre & 15L/16L pump doses, and fertilizer bags.", dHi: "40 फ़सलों के कीट-रोग, पंप व बीघा के हिसाब से दवा और खाद की सटीक मात्रा।", cEn: "Open 40-Crop Guide →", cHi: "फ़सल गाइड खोलें →", fn: () => { closeOnMobile(); window.fpSwitchVertical?.("crop"); } },
-      { tEn: "📅 Meri Fasal Calendar & Symptom Diagnose", tHi: "📅 मेरी फ़सल कैलेंडर व रोग पहचान", dEn: "Track crop age from sowing date and identify leaf symptoms in 3 taps.", dHi: "बुवाई तारीख से सिंचाई/खाद समय ट्रैक करें और 3-टैप में रोग पहचानें।", cEn: "Open Calendar →", cHi: "कैलेंडर खोलें →", fn: openMeriFasalCalendar },
-      { tEn: "⚡ 60w Agri News & Live Mandi Bhav", tHi: "⚡ 60-शब्द ख़बरें व ताज़ा मंडी भाव", dEn: "Verified government schemes, subsidies & MSP comparisons in 60 words.", dHi: "सरकारी योजनाएं, सब्सिडी और ताज़ा मंडी बनाम MSP भाव 60 शब्दों में।", cEn: "Read 60w News →", cHi: "60w ख़बरें पढ़ें →", fn: () => { closeOnMobile(); window.fpSwitchVertical?.("news"); } }
+      },
+      {
+        lbl: hi ? "🌱 खाद/पोषण सलाह" : "🌱 Fertilizer Advice",
+        build: () => {
+          const c = readCtx();
+          return c.hi
+            ? `मेरी ${c.activeCrop.name.hi} फ़सल (${c.rawArea} ${c.unitLabel}, ${c.distObj.hi}) में अभी अगली सिंचाई पर कौन-सी खाद या सूक्ष्म पोषक देना सबसे बेहतर रहेगा?`
+            : `What fertilizer or micronutrient schedule works best at this stage for ${c.activeCrop.name.en} (${c.rawArea} ${c.unitLabel} in ${c.distObj.en})?`;
+        }
+      },
+      {
+        lbl: hi ? "💰 मंडी भाव चर्चा" : "💰 Mandi Rate Check",
+        build: () => {
+          const c = readCtx();
+          return c.hi
+            ? `${c.distObj.hi} व आसपास की मंडियों में आज ${c.activeCrop.name.hi} का किसान साथियों को क्या भाव मिल रहा है? अभी बेचना सही है या रुकें?`
+            : `What farm-gate or APMC rate are peers getting for ${c.activeCrop.name.en} around ${c.distObj.en} today? Hold or sell?`;
+        }
+      }
     ];
 
-    bdy.innerHTML = mapCards.map(m => `
-      <div class="scard">
-        <div class="stitle">${esc(hi ? m.tHi : m.tEn)}</div>
-        <div class="sdesc">${esc(hi ? m.dHi : m.dEn)}</div>
-        <button type="button" class="mcta" data-act="${regAct(m.fn)}">${esc(hi ? m.cHi : m.cEn)}</button>
-      </div>
-    `).join("");
-    bdy.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
-      actionRegistry[Number(b.getAttribute("data-act"))]?.();
+    bar.innerHTML = tpls.map((t, i) => `<button type="button" class="v68-tpl-chip" data-tpl="${i}">${esc(t.lbl)}</button>`).join("");
+    bar.querySelectorAll("[data-tpl]").forEach(b => b.addEventListener("click", () => {
+      const item = tpls[Number(b.getAttribute("data-tpl"))];
+      if (!item) return;
+      txtArea.value = item.build();
+      txtArea.dispatchEvent(new Event("input", { bubbles: true }));
+      txtArea.focus();
     }));
   }
 
-  /* 7. Shadow-Isolated 6-Stop Live Screen Spotlight */
-  function getSpotStops() {
-    return [
-      { sels: ["#gpsTopBtn", ".fpd-cpill[onclick*='geoSheet']"], tEn: "1. Pick District & State", tHi: "1. अपना जिला और राज्य चुनें", dEn: "Sets local Mandi rates, 7-day spray weather, and nearby farmer posts.", dHi: "यहाँ से अपना जिला या GPS चुनें ताकि मंडी भाव व मौसम आपके क्षेत्र के दिखें।", fn: () => openSheet("geoSheet") },
-      { sels: ["#setupSummary", ".fpd-cpill[onclick*='setupSheet']"], tEn: "2. Set Bigha / Acre & Pump Size", tHi: "2. बीघा / एकड़ व स्प्रे पंप चुनें", dEn: "Every crop card automatically calculates medicine & fertilizer quantities for this plot size.", dHi: "यहाँ अपना बीघा/एकड़ व पंप चुनें — हर कार्ड में सटीक दवा मात्रा अपने-आप आ जाएगी।", fn: () => openSheet("setupSheet") },
-      { sels: [".mandi-strip", ".fpd-pulse-tile.mandi", "#fpBnavMandiBtn"], tEn: "3. Live Mandi Bhav & 7-Day Spray Weather", tHi: "3. ताज़ा मंडी भाव व स्प्रे मौसम", dEn: "Compare district APMC Mandi rates vs MSP and check wind/rain spray safety.", dHi: "अपने जिले का ताज़ा मंडी भाव (MSP तुलना) और स्प्रे मौसम यहाँ देखें।", fn: () => openSheet("mandiSheet") },
-      { sels: [".fp-bnav-btn[data-bnav='crop']", "#fpdNavCrop"], tEn: "4. 40-Crop Guide & Sowing Calendar", tHi: "4. 40-फ़सल गाइड व कैलेंडर (बिना लॉग-इन)", dEn: "Browse visual pest cures, tank doses, and sowing calendar freely with zero login.", dHi: "बिना लॉग-इन 40 फ़सलों के कीट-रोग, स्प्रे मात्रा और कैलेंडर देखें।", fn: () => window.fpSwitchVertical?.("crop") },
-      { sels: ["#fpBnavPostBtn", "#fpdNewPostBtn", "#vsQuickTextTrigger"], tEn: "5. Ask a Crop Question or Post a Reel", tHi: "5. फ़सल का सवाल पूछें या रील डालें", dEn: "Upload a field photo or 9:16 Reel with a 2-step live preview.", dHi: "खेत की फ़ोटो या 9:16 रील 2-बार प्रीव्यू देखकर पोस्ट करें।", fn: () => window.fpVadSambad?.openComposer?.("text") },
-      { sels: ["#fpSaathiTopPill"], tEn: "6. Your 24/7 Fasal Saathi Co-Pilot", tHi: "6. आपका 24/7 फ़सल साथी सहायक", dEn: "Tap 'Saathi' right here at the top anytime (or press ? on desktop) for instant doses, Mandi rates, or help!", dHi: "कभी भी किसी भी स्क्रीन पर ऊपर 'साथी' बटन दबाकर तुरंत दवा मात्रा, मंडी या मदद पाएं!", fn: () => openAssistant("help") }
-    ];
-  }
+  /* =====================================================================
+     6. ALL-TIME ASSISTANCE #2: UPGRADE EXISTING `🔍` INTO ACTION & DOSE HUB
+        (0 Extra Header Icons — Lives Inside Existing #searchSheet!)
+     ===================================================================== */
+  const CROP_WORDS = {
+    wheat: ["wheat", "gehu", "gehun", "गेहूं", "गेहूँ"],
+    mustard: ["mustard", "sarson", "sarso", "सरसों", "रायड़ा"],
+    gram: ["gram", "chana", "चना"],
+    tomato: ["tomato", "tamatar", "टमाटर"],
+    onion: ["onion", "pyaj", "pyaz", "प्याज"],
+    potato: ["potato", "aloo", "आलू"],
+    chilli: ["chilli", "mirch", "मिर्च"],
+    cotton: ["cotton", "kapas", "कपास"],
+    paddy: ["paddy", "rice", "dhan", "धान"],
+    soybean: ["soybean", "soya", "सोयाबीन"],
+    jeera: ["jeera", "cumin", "जीरा"]
+  };
 
-  function findVis(sels) {
-    for (let i = 0; i < sels.length; i++) {
-      const el = document.querySelector(sels[i]);
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
-      const cs = window.getComputedStyle(el);
-      if (r.width >= 14 && r.height >= 14 && cs.display !== "none" && cs.visibility !== "hidden") return el;
+  let activeSearchAct = null;
+
+  function renderSmartActionInSearch() {
+    const sList = document.getElementById("searchList");
+    const qInp  = document.getElementById("qInput");
+    if (!sList || !qInp) return;
+    const ctx = readCtx();
+    const hi = ctx.hi;
+
+    let sBar = document.getElementById("v68SearchQuickBar");
+    if (!sBar) {
+      sBar = document.createElement("div");
+      sBar.id = "v68SearchQuickBar";
+      sBar.className = "v68-sbar";
+      sList.parentNode.insertBefore(sBar, sList);
     }
-    return null;
+    let ansBox = document.getElementById("v68SearchAnsBox");
+    if (!ansBox) {
+      ansBox = document.createElement("div");
+      ansBox.id = "v68SearchAnsBox";
+      sList.parentNode.insertBefore(ansBox, sList);
+    }
+
+    const tools = [
+      { pri: true, l: hi ? "🎯 ऐप गाइड (15s)" : "🎯 App Guide (15s)", fn: () => { closeSheets(); openWelcomeOnboardingSheet(); } },
+      { l: hi ? "🩺 लक्षण रोग पहचान" : "🩺 Symptom Diagnose", fn: () => { closeSheets(); clickFeatureByText(/Visual Symptom|लक्षण/i, () => window.fpSwitchVertical?.("crop")); } },
+      { l: hi ? "📅 फ़सल कैलेंडर" : "📅 Crop Calendar", fn: () => { closeSheets(); clickFeatureByText(/Calendar|कैलेंडर/i, () => window.fpSwitchVertical?.("crop")); } },
+      { l: hi ? "⚖️ बीघा / पंप बदलें" : "⚖️ Bigha / Pump", fn: () => { closeSheets(); openSheet("setupSheet"); } },
+      { l: hi ? "📊 मंडी व MSP" : "📊 Mandi & MSP", fn: () => { closeSheets(); openSheet("mandiSheet"); } }
+    ];
+
+    const sig = hi ? "hi" : "en";
+    if (sBar.getAttribute("data-sig") !== sig) {
+      sBar.setAttribute("data-sig", sig);
+      qInp.placeholder = hi
+        ? "फ़सल, रोग, दवा ब्रांड (Tilt, Coragen), @नाम या 'मंडी / बीघा' खोजें..."
+        : "Search crop, pest, brand (Tilt, Coragen), @user, or 'mandi / bigha'...";
+      sBar.innerHTML = tools.map((t, i) => `<button type="button" class="v68-spill ${t.pri ? "pri" : ""}" data-st="${i}">${esc(t.l)}</button>`).join("");
+      sBar.querySelectorAll("[data-st]").forEach(b => b.addEventListener("click", () => tools[Number(b.getAttribute("data-st"))]?.fn()));
+    }
+
+    const q = (qInp.value || "").trim().toLowerCase();
+    if (q.length < 2) { ansBox.innerHTML = ""; return; }
+
+    /* Match Crop + Live Dose or Mandi Command */
+    let crop = null;
+    for (const [cid, ws] of Object.entries(CROP_WORDS)) {
+      if (ws.some(w => q.includes(w))) { crop = ctx.crops.find(c => c.id === cid); break; }
+    }
+    if (!crop) crop = ctx.crops.find(c => q.includes((c.name?.en || "").toLowerCase()) || q.includes(c.name?.hi || "")) || ctx.activeCrop;
+
+    if (/(bigha|acre|pump|tank|बीघा|एकड़|पंप)/i.test(q)) {
+      activeSearchAct = () => { closeSheets(); openSheet("setupSheet"); };
+      ansBox.innerHTML = `<div class="v68-ans"><div class="v68-ans-h">⚖️ ${hi ? "खेत इकाई व स्प्रे पंप सेटअप" : "Land Unit & Spray Pump Setup"}</div><div class="v68-ans-p">${hi ? `वर्तमान सेटिंग: ${ctx.rawArea} ${ctx.unitLabel} • ${ctx.tankL}L पंप` : `Active setup: ${ctx.rawArea} ${ctx.unitLabel} • ${ctx.tankL}L pump`}</div><button type="button" class="v68-abtn" id="v68AnsGo">${hi ? "बीघा / पंप बदलें →" : "Change Bigha / Pump →"}</button></div>`;
+      document.getElementById("v68AnsGo")?.addEventListener("click", activeSearchAct);
+      return;
+    }
+
+    if (/(mandi|bhav|msp|rate|मंडी|भाव|रेट)/i.test(q) && typeof getDistrictMandiQuote === "function" && crop?.name) {
+      const qt = getDistrictMandiQuote(ctx.distObj.en, crop.id);
+      const cn = hi ? crop.name.hi : crop.name.en;
+      activeSearchAct = () => { closeSheets(); openSheet("mandiSheet"); };
+      ansBox.innerHTML = `
+        <div class="v68-ans">
+          <div class="v68-ans-h">${crop.icon || "🌾"} ${esc(cn)} — ${esc(hi ? ctx.distObj.hi : ctx.distObj.en)} ${hi ? "मंडी भाव" : "Mandi Rate"}</div>
+          <div class="v68-mgrid">
+            <div class="v68-mbox"><small>${hi ? "मोडल भाव" : "MODAL"}</small><b>₹${Math.round(qt.modal).toLocaleString("en-IN")}/Q</b></div>
+            <div class="v68-mbox"><small>MSP</small><b>${qt.msp > 0 ? "₹" + qt.msp : "Spot"}</b></div>
+            <div class="v68-mbox"><small>${hi ? "प्रति किलो" : "PER KG"}</small><b>₹${(qt.modal / 100).toFixed(1)}</b></div>
+          </div>
+          <button type="button" class="v68-abtn" id="v68AnsGo">${hi ? "पूरा मंडी बोर्ड खोलें →" : "Open Mandi Board →"}</button>
+        </div>`;
+      document.getElementById("v68AnsGo")?.addEventListener("click", activeSearchAct);
+      return;
+    }
+
+    if (crop && Array.isArray(crop.cards) && crop.cards.length && /(dose|spray|dawa|mahu|aphid|rust|blight|दवा|माहू|रतुआ|झुलसा|स्प्रे|मात्रा)/i.test(q)) {
+      let card = crop.cards[0], sIdx = 1;
+      crop.cards.forEach((s, i) => {
+        const hay = `${s.t?.en || ""} ${s.t?.hi || ""} ${s.sym?.en || ""} ${s.sym?.hi || ""}`.toLowerCase();
+        if (q.split(/\s+/).some(w => w.length >= 3 && hay.includes(w))) { card = s; sIdx = i + 1; }
+      });
+      const m = card?.meds?.[0];
+      if (m) {
+        const tot = (m.acre * ctx.acreEq).toFixed(m.acre < 1 ? 2 : 0);
+        const perP = m.water ? `${Math.max(1, Math.round((m.acre * ctx.tankL) / m.water))} ${m.unit}` : "Soil";
+        const tanks = m.water ? Math.max(1, Math.ceil((m.water * ctx.acreEq) / ctx.tankL)) : 0;
+        activeSearchAct = () => { if (typeof jumpToCropSlide === "function") jumpToCropSlide(crop.id, sIdx); };
+        ansBox.innerHTML = `
+          <div class="v68-ans">
+            <div class="v68-ans-h">${crop.icon || "🌾"} ${esc(hi ? crop.name.hi : crop.name.en)}: ${esc(hi ? card.t.hi : card.t.en)}</div>
+            <div class="v68-mgrid">
+              <div class="v68-mbox"><small>${ctx.tankL}L ${hi ? "प्रति पंप" : "PUMP"}</small><b>${esc(perP)}</b></div>
+              <div class="v68-mbox"><small>${ctx.rawArea} ${esc(ctx.unitLabel)}</small><b>${tot} ${esc(m.unit)}</b></div>
+              <div class="v68-mbox"><small>${hi ? "टंकी" : "TANKS"}</small><b>${tanks ? tanks + " × " + ctx.tankL + "L" : "Soil"}</b></div>
+            </div>
+            <div class="v68-ans-p">🧪 ${esc(m.tech)}</div>
+            <button type="button" class="v68-abtn" id="v68AnsGo">${hi ? "इलाज कार्ड खोलें →" : "Open Cure Card →"}</button>
+          </div>`;
+        document.getElementById("v68AnsGo")?.addEventListener("click", activeSearchAct);
+        return;
+      }
+    }
+
+    ansBox.innerHTML = "";
   }
 
-  function stopSpotlight() {
-    spotActive = false;
-    stopSpeak();
-    shadow?.getElementById("spw")?.classList.remove("open");
-    window.removeEventListener("resize", renderSpotlight);
-  }
+  /* 7. Clean Event-Driven Boot (Zero MutationObservers, Zero Scroll Listeners) */
+  function bootV68() {
+    purgeAllLegacyWidgets();
+    injectV68LayoutCss();
 
-  function renderSpotlight() {
-    if (!spotActive) return;
-    const sr = ensureShadowPortal();
-    const stops = getSpotStops().filter(s => Boolean(findVis(s.sels)));
-    if (!stops.length) { stopSpotlight(); return; }
-    spotIdx = Math.max(0, Math.min(stops.length - 1, spotIdx));
-    const stop = stops[spotIdx];
-    const el = findVis(stop.sels);
-    if (!el) { stopSpotlight(); return; }
+    /* Show 1-Time Welcome Sheet ONLY for genuinely new visitors who haven't configured prefs */
+    let isBrandNewVisitor = false;
+    try {
+      isBrandNewVisitor = !localStorage.getItem(ONBOARD_KEY) && !localStorage.getItem("fp_prefs_v12") && !localStorage.getItem("fp_vs_profile_v18");
+    } catch (e) {}
+    if (isBrandNewVisitor) {
+      setTimeout(() => {
+        if (!document.querySelector(".sheet-backdrop.open")) openWelcomeOnboardingSheet();
+      }, 950);
+    }
 
-    const spw = sr.getElementById("spw");
-    spw.classList.add("open");
+    /* Hook Search Sheet once */
+    if (typeof window.renderSearchList === "function" && !window.renderSearchList._v68) {
+      const orig = window.renderSearchList;
+      window.renderSearchList = function() {
+        const res = orig.apply(this, arguments);
+        renderSmartActionInSearch();
+        return res;
+      };
+      window.renderSearchList._v68 = true;
+    }
+    if (typeof window.openSheet === "function" && !window.openSheet._v68) {
+      const origOpen = window.openSheet;
+      window.openSheet = function(id) {
+        const res = origOpen.apply(this, arguments);
+        if (id === "searchSheet") renderSmartActionInSearch();
+        return res;
+      };
+      window.openSheet._v68 = true;
+    }
 
-    const r = el.getBoundingClientRect();
-    const pad = 5, vw = window.innerWidth, vh = window.innerHeight;
-    const l = Math.max(4, r.left - pad), t = Math.max(4, r.top - pad);
-    const w = Math.min(vw - l - 4, r.width + pad * 2), h = Math.min(vh - t - 4, r.height + pad * 2);
-
-    sr.getElementById("spRing").style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px`;
-    sr.getElementById("shT").style.cssText = `left:0;top:0;width:100%;height:${t}px`;
-    sr.getElementById("shB").style.cssText = `left:0;top:${t + h}px;width:100%;height:${Math.max(0, vh - t - h)}px`;
-    sr.getElementById("shL").style.cssText = `left:0;top:${t}px;width:${l}px;height:${h}px`;
-    sr.getElementById("shR").style.cssText = `left:${l + w}px;top:${t}px;width:${Math.max(0, vw - l - w)}px;height:${h}px`;
-
-    const hi = isHi();
-    const isLast = spotIdx === stops.length - 1;
-    const card = sr.getElementById("spCard");
-    const cw = Math.min(330, vw - 24);
-    card.style.width = cw + "px";
-    card.style.left = Math.max(12, Math.min(vw - cw - 12, l + w / 2 - cw / 2)) + "px";
-    card.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-        <span class="mbadge" style="margin:0">${hi ? `कदम ${spotIdx + 1}/${stops.length}` : `Step ${spotIdx + 1} of ${stops.length}`}</span>
-        <button type="button" class="chip" id="spX" style="height:22px;padding:0 7px">✕</button>
-      </div>
-      <div class="stitle" style="font-size:.82rem">${esc(hi ? stop.tHi : stop.tEn)}</div>
-      <div class="sdesc" style="margin-bottom:8px">${esc(hi ? stop.dHi : stop.dEn)}</div>
-      <div style="display:flex;justify-content:space-between;gap:6px">
-        <button type="button" class="mcta" style="margin:0" id="spTry">⚡ ${hi ? "खोलें" : "Try It"}</button>
-        <div style="display:flex;gap:5px">
-          ${spotIdx > 0 ? `<button type="button" class="chip" id="spPrev">←</button>` : ""}
-          <button type="button" class="mcta" style="margin:0;background:#0b2218;color:#fff;border-color:#0b2218" id="spNext">${isLast ? (hi ? "पूरा ✓" : "Done ✓") : (hi ? "अगला →" : "Next →")}</button>
-        </div>
-      </div>
-    `;
-    const ch = card.offsetHeight || 156;
-    const above = (vh - (t + h) < ch + 18) && (t > vh - (t + h));
-    card.style.top = (above ? Math.max(10, t - ch - 12) : Math.min(vh - ch - 10, t + h + 12)) + "px";
-
-    card.querySelector("#spX").addEventListener("click", stopSpotlight);
-    card.querySelector("#spPrev")?.addEventListener("click", () => { spotIdx--; renderSpotlight(); });
-    card.querySelector("#spNext").addEventListener("click", () => { if (isLast) stopSpotlight(); else { spotIdx++; renderSpotlight(); } });
-    card.querySelector("#spTry").addEventListener("click", () => { const fn = stop.fn; stopSpotlight(); setTimeout(() => fn?.(), 35); });
-    if (st.voiceOn) speak((hi ? stop.tHi : stop.tEn) + ". " + (hi ? stop.dHi : stop.dEn), true);
-  }
-
-  function startSpotlight(idx) {
-    closeAssistant();
-    window.closeUpperQuickDrawer?.();
-    if (typeof closeSheets === "function") closeSheets();
-    spotIdx = Number(idx || 0) || 0;
-    spotActive = true;
-    window.addEventListener("resize", renderSpotlight);
-    setTimeout(renderSpotlight, 45);
-  }
-
-  /* 8. Fast Open / Close / Toggle Controllers */
-  function openAssistant(tabName) {
-    stopSpotlight();
-    window.closeUpperQuickDrawer?.();
-    if (tabName && ["help", "tour", "map"].includes(tabName)) st.tab = tabName;
-    const sr = ensureShadowPortal();
-    renderPanel();
-    panelOpen = true;
-    sr.getElementById("bd").classList.add("open");
-    document.getElementById("fpSaathiTopPill")?.classList.add("active");
-  }
-
-  function closeAssistant() {
-    panelOpen = false;
-    stopSpeak();
-    if (activeRecog) { try { activeRecog.stop(); } catch (e) {} activeRecog = null; }
-    shadow?.getElementById("bd")?.classList.remove("open");
-    document.getElementById("fpSaathiTopPill")?.classList.remove("active");
-  }
-
-  function closeOnMobile() {
-    if (!isDesktop()) closeAssistant();
-  }
-
-  function toggleAssistant() {
-    if (panelOpen) closeAssistant();
-    else openAssistant("help");
-  }
-
-  /* 9. Event-Driven Boot (Zero MutationObservers, Zero Scroll Listeners, Zero Timers) */
-  function bootV67() {
-    purgeLegacySaathiArtifacts();
-    injectHostPageMicroCss();
-    mountHeaderSaathiPill();
-
-    /* Update header pill language label ONLY on language click (passive, 0 observers) */
+    /* Mount 1-Tap Question Templates lazily when user taps Ask / +Post */
     document.addEventListener("click", e => {
       const t = e.target;
       if (!t || !t.closest) return;
-      if (t.closest("#langBtn, #fpLangSheet, #fpdOpenLangBtn")) {
-        setTimeout(() => {
-          mountHeaderSaathiPill();
-          if (panelOpen) renderPanel();
-        }, 60);
-      } else if (panelOpen && isDesktop() && t.closest("[data-bnav], .fpd-vbtn")) {
-        /* Refresh active-screen quick tools when switching verticals on Desktop Side Co-Pilot */
-        setTimeout(() => { if (panelOpen) renderPanel(); }, 50);
+      if (t.closest("#fpBnavPostBtn, #fpdNewPostBtn, #vsQuickTextTrigger, .vs-slim-comp")) {
+        setTimeout(enhancePostComposerWithSmartTemplates, 110);
       }
     }, { passive: true });
 
+    /* Desktop '?' shortcut opens the clean Welcome & Quick-Start Guide */
     window.addEventListener("keydown", e => {
-      if (e.key === "Escape") {
-        if (spotActive) stopSpotlight();
-        else if (panelOpen) closeAssistant();
-        return;
-      }
       const tag = (document.activeElement?.tagName || "").toUpperCase();
-      const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable || (shadow && shadow.activeElement);
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable;
       if (!typing && e.key === "?" && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
-        toggleAssistant();
+        openWelcomeOnboardingSheet();
       }
     });
 
     window.fpSaathiAgent = {
-      open: openAssistant,
-      close: closeAssistant,
-      toggle: toggleAssistant,
-      startSpotlight: startSpotlight,
-      ask: q => { openAssistant("help"); if (q) handleAsk(q, false); },
-      readScreen: readCurrentScreenAloud
+      open: openWelcomeOnboardingSheet,
+      openSearch: () => { if (typeof openSheet === "function") openSheet("searchSheet"); }
     };
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV67, 160));
-  else setTimeout(bootV67, 160);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV68, 180));
+  else setTimeout(bootV68, 180);
 })();

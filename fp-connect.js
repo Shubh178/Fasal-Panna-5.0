@@ -22048,16 +22048,34 @@ end $$;`;
 })();
 
 /* =======================================================================
-   FASAL PANNA v62.0 — "FASAL SAATHI" (फ़सल साथी) ONBOARDING & SIMPLE
-   USER-JOURNEY GUIDE AGENT (Zero-Clutter, Bilingual EN/HI + Hinglish NLU,
-   1-Tap Live Navigation, Progress Checklist & Offline Voice Read-Aloud)
+   FASAL PANNA v64.3 — "FASAL SAATHI 2.5" MODERN UI + INTERACTIVE LIVE
+   ON-SCREEN SPOTLIGHT RING TOUR
+   - Spotlights real live UI buttons (District, 1 Acre/Bigha, Mandi/Weather,
+     40-Crop Guide, +Post/Reel & Bell/Profile) on both Mobile & Desktop
+   - Click-through cutout hole + smart auto-flipped floating coachmark card
+   - Airy Mint-White Feed Card w/ SVG Progress Ring + 3-Tab Guide + Voice Mic
+   - Auto-retires any older v62 / v64.2 elements so zero duplicates appear
    ======================================================================= */
-(function initFasalPannaV62SaathiOnboardingAgent() {
-  const STATE_KEY = "fp_saathi_state_v62";
-  let st = { bannerDismissed: false, doneSteps: {}, voiceOn: false };
+(function initFasalPannaV643SaathiSpotlightAndGuide() {
+  const STATE_KEY = "fp_saathi_ui_v643";
+  let st = {
+    bannerDismissed: false,
+    doneSteps: {},
+    voiceOn: false,
+    role: "farmer",      // "farmer" | "dealer" | "expert"
+    activeTab: "steps",  // "steps" | "map" | "chat"
+    openStepId: "",
+    tourCompleted: false,
+    chatLog: []
+  };
+
   try {
-    st = Object.assign(st, JSON.parse(localStorage.getItem(STATE_KEY) || "{}") || {});
+    const leg1  = JSON.parse(localStorage.getItem("fp_saathi_state_v62") || "{}") || {};
+    const leg2  = JSON.parse(localStorage.getItem("fp_saathi_ui_v642") || "{}") || {};
+    const saved = JSON.parse(localStorage.getItem(STATE_KEY) || "{}") || {};
+    st = Object.assign(st, leg1, leg2, saved);
     if (!st.doneSteps || typeof st.doneSteps !== "object") st.doneSteps = {};
+    if (!Array.isArray(st.chatLog)) st.chatLog = [];
   } catch (e) {}
 
   function saveState() {
@@ -22077,9 +22095,452 @@ end $$;`;
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  /* 1. Live User Progress Detector */
+  /* Clean Vector Icons Matching Fasal Panna Design System */
+  const SVG = {
+    sprout: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>',
+    target: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
+    pin:    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.4-7-11a7 7 0 1 1 14 0c0 5.6-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    book:   '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    user:   '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    bell:   '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+    users:  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    news:   '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>',
+    chat:   '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+    mic:    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>',
+    send:   '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>',
+    volOn:  '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+    volOff: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" x2="17" y1="9" y2="15"/><line x1="17" x2="23" y1="9" y2="15"/></svg>',
+    check:  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    chev:   '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>'
+  };
+
+  /* Retire any older v62 / v64.2 DOM nodes cleanly so zero duplicates appear */
+  function retireLegacyNodes() {
+    [
+      "v62WelcomeStrip", "fpSaathiModal", "fpV62SaathiStyles", "v62DrawerGuideBtn", "v62DeskGuideBtn",
+      "v642SaathiCard", "fpSaathiModalV642", "fpV642SaathiStyles", "v642DrawerGuideBtn", "v642DeskGuideBtn"
+    ].forEach(id => document.getElementById(id)?.remove());
+  }
+
+  /* Smart Visible Target Resolver (Mobile vs Desktop) */
+  function resolveVisibleEl(selectors) {
+    const list = Array.isArray(selectors) ? selectors : [selectors];
+    for (let i = 0; i < list.length; i++) {
+      const sel = list[i];
+      if (!sel) continue;
+      const els = document.querySelectorAll(sel);
+      for (let j = 0; j < els.length; j++) {
+        const el = els[j];
+        const r = el.getBoundingClientRect();
+        const cs = window.getComputedStyle(el);
+        if (r.width >= 14 && r.height >= 14 && cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0") {
+          return el;
+        }
+      }
+    }
+    return null;
+  }
+
+  /* =====================================================================
+     1. INTERACTIVE 6-STOP ON-SCREEN SPOTLIGHT TOUR DEFINITIONS
+     ===================================================================== */
+  function getSpotlightStops() {
+    return [
+      {
+        id: "spot_geo",
+        selectors: ["#gpsTopBtn", ".fpd-cpill[onclick*='geoSheet']"],
+        pad: 6,
+        radius: 14,
+        titleEn: "1. Pick Your District & State",
+        titleHi: "1. अपना जिला और राज्य चुनें",
+        descEn: "Tap here to set your district (or auto-detect via GPS) so Mandi Bhav, weather, and nearby farmer posts match your area.",
+        descHi: "यहाँ टैप करके अपना जिला चुनें (या GPS से सेट करें), ताकि मंडी भाव, मौसम और स्थानीय किसानों की पोस्ट आपके क्षेत्र के हिसाब से दिखें।",
+        tryEn: "Pick District",
+        tryHi: "जिला चुनें",
+        onTry: () => { st.doneSteps.geo = 1; saveState(); if (typeof openSheet === "function") openSheet("geoSheet"); }
+      },
+      {
+        id: "spot_unit",
+        selectors: ["#setupSummary", ".fpd-cpill[onclick*='setupSheet']"],
+        pad: 6,
+        radius: 14,
+        titleEn: "2. Set Bigha / Acre & Spray Pump",
+        titleHi: "2. अपना बीघा / एकड़ व स्प्रे पंप सेट करें",
+        descEn: "Switch between Acre, Pucca/Kachha Bigha, or Hectare and choose your pump size (15L / 16L). Every crop card will calculate exact medicine doses for your plot!",
+        descHi: "अपना बीघा या एकड़ और स्प्रे पंप का साइज़ (15L / 16L) यहाँ चुनें। इसके बाद हर फ़सल कार्ड में आपके खेत के नाप से दवा व पानी की सटीक मात्रा दिखेगी!",
+        tryEn: "Set Farm & Pump",
+        tryHi: "बीघा/पंप सेट करें",
+        onTry: () => { st.doneSteps.geo = 1; saveState(); if (typeof openSheet === "function") openSheet("setupSheet"); }
+      },
+      {
+        id: "spot_pulse",
+        selectors: [".mandi-strip", ".fpd-pulse-tile.mandi", "#fpBnavMandiBtn"],
+        pad: 4,
+        radius: 14,
+        titleEn: "3. Live APMC Mandi Bhav & 7-Day Spray Weather",
+        titleHi: "3. ताज़ा मंडी भाव और 7-दिन स्प्रे मौसम",
+        descEn: "Tap the left side to compare live Mandi modal rates against MSP, or tap 'Spray OK' on the right to check rain & wind before spraying.",
+        descHi: "बाईं तरफ़ टैप करके अपने जिले के ताज़ा मंडी भाव व MSP तुलना देखें, और दाईं तरफ़ मौसम बटन से स्प्रे करने का सुरक्षित समय जानें।",
+        tryEn: "Check Mandi Rates",
+        tryHi: "मंडी भाव देखें",
+        onTry: () => { st.doneSteps.explore = 1; saveState(); if (typeof openSheet === "function") openSheet("mandiSheet"); }
+      },
+      {
+        id: "spot_crop",
+        selectors: [".fp-bnav-btn[data-bnav='crop']", "#fpdNavCrop"],
+        pad: 5,
+        radius: 15,
+        titleEn: "4. 40-Crop Visual Pest & Spray Guide",
+        titleHi: "4. 40-फ़सल कीट-रोग व दवा गाइड (बिना लॉग-इन)",
+        descEn: "Open 40 crops freely with zero login — swipe visual disease cards, nutrition schedules, and tank-mix doses.",
+        descHi: "बिना किसी लॉग-इन के 40 फ़सलों के कीट-रोग की पहचान, पोषण समय-सारणी और स्प्रे टैंक की खुराक यहाँ देखें।",
+        tryEn: "Open Crop Guide",
+        tryHi: "फ़सल गाइड खोलें",
+        onTry: () => { st.doneSteps.explore = 1; saveState(); if (window.fpSwitchVertical) window.fpSwitchVertical("crop"); }
+      },
+      {
+        id: "spot_post",
+        selectors: ["#fpBnavPostBtn", "#fpdNewPostBtn", "#vsQuickTextTrigger"],
+        pad: 6,
+        radius: 999,
+        titleEn: "5. Ask a Crop Question or Post a 9:16 Reel",
+        titleHi: "5. फ़सल का सवाल पूछें या 9:16 रील डालें",
+        descEn: "Share a field photo or 3-minute video Reel. Preview your exact card twice before publishing so every post looks crisp.",
+        descHi: "खेत की फ़ोटो या 3-मिनट की रील जोड़ें और पब्लिश करने से पहले 2-बार लाइव प्रीव्यू देखकर निश्चिंत होकर सवाल पूछें।",
+        tryEn: "Open Post Studio",
+        tryHi: "सवाल / पोस्ट डालें",
+        onTry: () => {
+          st.doneSteps.engage = 1; saveState();
+          if (window.fpVadSambad?.openComposerWithPreset) {
+            window.fpVadSambad.openComposerWithPreset("text", { intent: "advice", topic: "pest" });
+          } else {
+            window.fpVadSambad?.openComposer?.("text");
+          }
+        }
+      },
+      {
+        id: "spot_profile",
+        selectors: ["#topIdentityBtn", "#fpdMeCardBtn", "#notifBellBtn"],
+        pad: 6,
+        radius: 999,
+        titleEn: "6. 10-Sec @username, Phone Alerts & Quick Controls",
+        titleHi: "6. 10-सेकंड @पहचान, फ़ोन अलर्ट व क्विक मेन्यू",
+        descEn: "Claim your @username with a simple 4-digit PIN (no mandatory OTP wait), access saved offline cards, or reopen Fasal Saathi anytime from here!",
+        descHi: "सिर्फ़ 4-अंकों के PIN से अपनी @पहचान बनाएं (बिना OTP रुकावट), सेव किए कार्ड देखें और कभी भी 'फ़सल साथी गाइड' यहाँ से खोलें!",
+        tryEn: "Claim / View @Profile",
+        tryHi: "@पहचान / मेन्यू खोलें",
+        onTry: () => { if (window.openGlobalIdentityHub) window.openGlobalIdentityHub(); }
+      }
+    ];
+  }
+
+  /* =====================================================================
+     2. LIVE ON-SCREEN SPOTLIGHT ENGINE (GPU Cutout + Click-Through Hole)
+     ===================================================================== */
+  let spotActive = false;
+  let spotIdx = 0;
+  let spotCustomStop = null;
+  let spotTargetEl = null;
+  let spotRaf = 0;
+  let spotTargetClickHandler = null;
+
+  function detachSpotTargetListener() {
+    if (spotTargetEl && spotTargetClickHandler) {
+      spotTargetEl.removeEventListener("click", spotTargetClickHandler, true);
+    }
+    spotTargetEl = null;
+    spotTargetClickHandler = null;
+  }
+
+  function stopSpotlightTour(markComplete) {
+    spotActive = false;
+    spotCustomStop = null;
+    if (markComplete) {
+      st.tourCompleted = true;
+      saveState();
+    }
+    stopVoice();
+    detachSpotTargetListener();
+    if (spotRaf) { cancelAnimationFrame(spotRaf); spotRaf = 0; }
+    document.getElementById("fpV643SpotLayer")?.remove();
+    window.removeEventListener("resize", scheduleSpotReposition);
+    window.removeEventListener("scroll", scheduleSpotReposition, true);
+    window.removeEventListener("keydown", onSpotKeyDown);
+    mountSaathiEntryPoints();
+  }
+
+  function onSpotKeyDown(e) {
+    if (!spotActive) return;
+    if (e.key === "Escape") stopSpotlightTour(false);
+    else if (e.key === "ArrowRight") stepSpotlight(1);
+    else if (e.key === "ArrowLeft") stepSpotlight(-1);
+  }
+
+  function scheduleSpotReposition() {
+    if (!spotActive || spotRaf) return;
+    spotRaf = requestAnimationFrame(() => {
+      spotRaf = 0;
+      positionSpotlightGeometry();
+    });
+  }
+
+  function positionSpotlightGeometry() {
+    const layer = document.getElementById("fpV643SpotLayer");
+    if (!layer || !spotActive) return;
+    const stops = getSpotlightStops();
+    const stop = spotCustomStop || stops[spotIdx] || stops[0];
+    const el = resolveVisibleEl(stop.selectors);
+    if (!el) {
+      stopSpotlightTour(false);
+      return;
+    }
+
+    if (spotTargetEl !== el) {
+      detachSpotTargetListener();
+      spotTargetEl = el;
+      spotTargetClickHandler = () => {
+        setTimeout(() => stopSpotlightTour(false), 60);
+      };
+      el.addEventListener("click", spotTargetClickHandler, true);
+    }
+
+    const r = el.getBoundingClientRect();
+    const pad = Number(stop.pad || 6);
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    const hlLeft = Math.max(4, r.left - pad);
+    const hlTop  = Math.max(4, r.top - pad);
+    const hlW    = Math.min(vw - hlLeft - 4, r.width + pad * 2);
+    const hlH    = Math.min(vh - hlTop - 4, r.height + pad * 2);
+    const rad    = Number(stop.radius || 14);
+
+    const ring = document.getElementById("v643SpotRing");
+    if (ring) {
+      ring.style.left   = hlLeft + "px";
+      ring.style.top    = hlTop + "px";
+      ring.style.width  = hlW + "px";
+      ring.style.height = hlH + "px";
+      ring.style.borderRadius = rad + "px";
+    }
+
+    const shTop = document.getElementById("v643ShTop");
+    const shBot = document.getElementById("v643ShBot");
+    const shLft = document.getElementById("v643ShLft");
+    const shRgt = document.getElementById("v643ShRgt");
+    if (shTop && shBot && shLft && shRgt) {
+      shTop.style.cssText = `position:fixed;left:0;top:0;width:100%;height:${hlTop}px`;
+      shBot.style.cssText = `position:fixed;left:0;top:${hlTop + hlH}px;width:100%;height:${Math.max(0, vh - (hlTop + hlH))}px`;
+      shLft.style.cssText = `position:fixed;left:0;top:${hlTop}px;width:${hlLeft}px;height:${hlH}px`;
+      shRgt.style.cssText = `position:fixed;left:${hlLeft + hlW}px;top:${hlTop}px;width:${Math.max(0, vw - (hlLeft + hlW))}px;height:${hlH}px`;
+    }
+
+    const card = document.getElementById("v643SpotCard");
+    if (card) {
+      const cardW = Math.min(344, vw - 24);
+      card.style.width = cardW + "px";
+      const targetCenterX = hlLeft + hlW / 2;
+      const cardLeft = Math.max(12, Math.min(vw - cardW - 12, targetCenterX - cardW / 2));
+      card.style.left = cardLeft + "px";
+
+      const arrowX = Math.max(22, Math.min(cardW - 22, targetCenterX - cardLeft));
+      card.style.setProperty("--v643-arrow-x", arrowX + "px");
+
+      const spaceBelow = vh - (hlTop + hlH);
+      const cardH = card.offsetHeight || 195;
+      const placeAbove = (spaceBelow < cardH + 24) && (hlTop > spaceBelow);
+
+      if (placeAbove) {
+        card.classList.remove("pos-below");
+        card.classList.add("pos-above");
+        card.style.top = Math.max(10, hlTop - cardH - 14) + "px";
+      } else {
+        card.classList.remove("pos-above");
+        card.classList.add("pos-below");
+        card.style.top = Math.min(vh - cardH - 10, hlTop + hlH + 14) + "px";
+      }
+    }
+  }
+
+  function renderSpotlightStep() {
+    injectV643Styles();
+    const stops = getSpotlightStops().filter(s => Boolean(resolveVisibleEl(s.selectors)));
+    if (!stops.length && !spotCustomStop) {
+      stopSpotlightTour(false);
+      return;
+    }
+    if (!spotCustomStop && spotIdx >= stops.length) spotIdx = 0;
+    if (!spotCustomStop && spotIdx < 0) spotIdx = 0;
+
+    const stop = spotCustomStop || stops[spotIdx];
+    const target = resolveVisibleEl(stop.selectors);
+    if (!target) {
+      stopSpotlightTour(false);
+      return;
+    }
+
+    try {
+      target.scrollIntoView({ behavior: "instant", block: "nearest", inline: "nearest" });
+    } catch (e) {}
+
+    let layer = document.getElementById("fpV643SpotLayer");
+    if (!layer) {
+      layer = document.createElement("div");
+      layer.id = "fpV643SpotLayer";
+      layer.innerHTML = `
+        <div id="v643ShTop" class="v643-shield"></div>
+        <div id="v643ShBot" class="v643-shield"></div>
+        <div id="v643ShLft" class="v643-shield"></div>
+        <div id="v643ShRgt" class="v643-shield"></div>
+        <div id="v643SpotRing" class="v643-spot-ring"></div>
+        <div id="v643SpotCard" class="v643-spot-card pos-below" role="dialog" aria-live="polite"></div>
+      `;
+      document.body.appendChild(layer);
+      layer.querySelectorAll(".v643-shield").forEach(sh => {
+        sh.addEventListener("click", () => stopSpotlightTour(false));
+      });
+      window.addEventListener("resize", scheduleSpotReposition);
+      window.addEventListener("scroll", scheduleSpotReposition, true);
+      window.addEventListener("keydown", onSpotKeyDown);
+    }
+
+    const hi = isHi();
+    const isSingle = Boolean(spotCustomStop);
+    const total = isSingle ? 1 : stops.length;
+    const curNum = isSingle ? 1 : (spotIdx + 1);
+    const isLast = isSingle || (spotIdx === stops.length - 1);
+
+    const card = document.getElementById("v643SpotCard");
+    const titleTxt = hi ? stop.titleHi : stop.titleEn;
+    const descTxt  = hi ? stop.descHi  : stop.descEn;
+
+    card.innerHTML = `
+      <div class="v643-sc-arrow"></div>
+      <div class="v643-sc-top">
+        <span class="v643-sc-step">${isSingle ? (hi ? "स्क्रीन गाइड" : "Screen Spotlight") : (hi ? `कदम ${curNum} / ${total}` : `Step ${curNum} of ${total}`)}</span>
+        <div class="v643-sc-tbtns">
+          <button type="button" class="v643-sc-mini ${st.voiceOn ? "on" : ""}" id="v643SpotVoiceBtn" title="Read Aloud">${st.voiceOn ? SVG.volOn : SVG.volOff}</button>
+          <button type="button" class="v643-sc-mini" id="v643SpotLangBtn">${hi ? "EN" : "हिं"}</button>
+          <button type="button" class="v643-sc-mini" id="v643SpotCloseBtn" aria-label="Close">✕</button>
+        </div>
+      </div>
+      <h4 class="v643-sc-title">${esc(titleTxt)}</h4>
+      <p class="v643-sc-desc">${esc(descTxt)}</p>
+      <div class="v643-sc-hint">${hi ? "💡 आप सीधे चमकते बटन को भी दबा सकते हैं" : "💡 Tip: Tap the glowing button directly or use controls below"}</div>
+      <div class="v643-sc-foot">
+        <div class="v643-sc-dots">
+          ${isSingle ? "" : stops.map((_, i) => `<button type="button" class="v643-sdot ${i === spotIdx ? "on" : ""}" data-v643-sdot="${i}" aria-label="Step ${i + 1}"></button>`).join("")}
+        </div>
+        <div class="v643-sc-acts">
+          ${(!isSingle && spotIdx > 0) ? `<button type="button" class="v643-sbtn ghost" id="v643SpotPrevBtn">${hi ? "← पीछे" : "← Back"}</button>` : ""}
+          ${typeof stop.onTry === "function" ? `<button type="button" class="v643-sbtn try" id="v643SpotTryBtn">⚡ ${esc(hi ? stop.tryHi : stop.tryEn)}</button>` : ""}
+          <button type="button" class="v643-sbtn pri" id="v643SpotNextBtn">${isLast ? (hi ? "पूरा हुआ ✓" : "Done ✓") : (hi ? "अगला →" : "Next →")}</button>
+        </div>
+      </div>
+    `;
+
+    card.querySelector("#v643SpotCloseBtn")?.addEventListener("click", () => stopSpotlightTour(false));
+    card.querySelector("#v643SpotLangBtn")?.addEventListener("click", () => {
+      if (typeof toggleLang === "function") toggleLang();
+      setTimeout(() => { renderSpotlightStep(); mountSaathiEntryPoints(); }, 45);
+    });
+    card.querySelector("#v643SpotVoiceBtn")?.addEventListener("click", () => {
+      st.voiceOn = !st.voiceOn;
+      saveState();
+      if (!st.voiceOn) stopVoice();
+      renderSpotlightStep();
+    });
+    card.querySelector("#v643SpotPrevBtn")?.addEventListener("click", () => stepSpotlight(-1));
+    card.querySelector("#v643SpotNextBtn")?.addEventListener("click", () => {
+      if (isLast) stopSpotlightTour(true);
+      else stepSpotlight(1);
+    });
+    card.querySelector("#v643SpotTryBtn")?.addEventListener("click", () => {
+      const fn = stop.onTry;
+      stopSpotlightTour(false);
+      if (typeof fn === "function") setTimeout(fn, 40);
+    });
+    card.querySelectorAll("[data-v643-sdot]").forEach(d => {
+      d.addEventListener("click", () => {
+        spotIdx = Number(d.getAttribute("data-v643-sdot") || 0);
+        renderSpotlightStep();
+      });
+    });
+
+    positionSpotlightGeometry();
+    requestAnimationFrame(positionSpotlightGeometry);
+    if (st.voiceOn) speakText(titleTxt + ". " + descTxt);
+  }
+
+  function stepSpotlight(delta) {
+    const stops = getSpotlightStops().filter(s => Boolean(resolveVisibleEl(s.selectors)));
+    if (!stops.length) { stopSpotlightTour(false); return; }
+    spotIdx = Math.max(0, Math.min(stops.length - 1, spotIdx + delta));
+    renderSpotlightStep();
+  }
+
+  function startSpotlightTour(startIndexOrStopId) {
+    closeSaathi();
+    window.closeUpperQuickDrawer?.();
+    if (typeof closeSheets === "function") {
+      try { closeSheets(); } catch (e) {}
+    }
+    spotCustomStop = null;
+    const stops = getSpotlightStops().filter(s => Boolean(resolveVisibleEl(s.selectors)));
+    if (!stops.length) return;
+
+    if (typeof startIndexOrStopId === "string") {
+      const found = stops.findIndex(s => s.id === startIndexOrStopId);
+      spotIdx = found >= 0 ? found : 0;
+    } else {
+      spotIdx = Number(startIndexOrStopId || 0) || 0;
+    }
+    spotActive = true;
+    setTimeout(renderSpotlightStep, 60);
+  }
+
+  function spotlightSingleStop(stopId) {
+    closeSaathi();
+    window.closeUpperQuickDrawer?.();
+    const hit = getSpotlightStops().find(s => s.id === stopId);
+    if (!hit || !resolveVisibleEl(hit.selectors)) return;
+    spotCustomStop = hit;
+    spotActive = true;
+    setTimeout(renderSpotlightStep, 60);
+  }
+
+  /* =====================================================================
+     3. ROLE PRESETS, 4-STEP PROGRESS, APP MAP & VOICE CHAT
+     ===================================================================== */
+  const ROLE_GUIDES = {
+    farmer: {
+      lblEn: "Farmer", lblHi: "किसान",
+      tipEn: "Check exact spray dose for your Bigha/Acre, compare live Mandi prices, and ask crop questions with photos.",
+      tipHi: "अपने बीघा/एकड़ के हिसाब से दवा की सही मात्रा जानें, ताज़ा मंडी भाव देखें और फ़ोटो डालकर फ़सल का सवाल पूछें।",
+      ctaEn: "Highlight Bigha Setup →", ctaHi: "बीघा सेटिंग स्क्रीन पर देखें →",
+      run: () => spotlightSingleStop("spot_unit")
+    },
+    dealer: {
+      lblEn: "Agri Shop / FPO", lblHi: "कृषि केंद्र / FPO",
+      tipEn: "Create a free co-branded Fasal Panna link stamped with your shop name & WhatsApp inquiry button for local farmers.",
+      tipHi: "अपनी दुकान या FPO के नाम और व्हाट्सऐप बटन के साथ मुफ़्त को-ब्रांडेड फ़सल पन्ना लिंक बनाएं और किसानों को भेजें।",
+      ctaEn: "Create Shop Co-Brand Link →", ctaHi: "दुकान का लिंक बनाएं →",
+      run: () => { closeSaathi(); if (typeof openSheet === "function") openSheet("dealerSheet"); }
+    },
+    expert: {
+      lblEn: "Expert / Student", lblHi: "विशेषज्ञ / छात्र",
+      tipEn: "Share field trials, answer farmer pest queries to earn solution badges, and post 9:16 agronomy Reels.",
+      tipHi: "किसानों के कीट-रोग सवालों के जवाब दें, फ़ील्ड ट्रायल साझा करें और 9:16 कृषि रील्स पोस्ट करके पहचान बनाएं।",
+      ctaEn: "Highlight +Post Studio →", ctaHi: "+पोस्ट बटन स्क्रीन पर देखें →",
+      run: () => spotlightSingleStop("spot_post")
+    }
+  };
+
   function getOnboardingStatus() {
     const prof = (window.fpVadSambad && window.fpVadSambad.getProfile) ? window.fpVadSambad.getProfile() : null;
+    if (prof && prof.role && ROLE_GUIDES[prof.role] && !localStorage.getItem(STATE_KEY)) {
+      st.role = prof.role;
+    }
     let hasPrefs = false;
     try {
       const p = JSON.parse(localStorage.getItem("fp_prefs_v12") || "{}");
@@ -22093,53 +22554,68 @@ end $$;`;
       (hasAccount && window.fpVadSambad?.getPosts && window.fpVadSambad.getPosts().some(p => p && p.uid === prof.uid))
     );
 
+    const distTxt = (document.getElementById("locDistLabel")?.textContent || "Jaipur, RJ").replace("▾", "").trim();
+    const unitTxt = (document.getElementById("setupSummary")?.textContent || "1 Acre").replace("▾", "").trim();
+
     const steps = [
       {
         id: "geo",
+        spotId: "spot_geo",
         done: hasPrefs,
-        ico: "📍",
-        tEn: "1. Pick Your District & Bigha / Acre",
-        tHi: "1. अपना जिला और बीघा / एकड़ चुनें",
-        dEn: "Sets your local Mandi price, 7-day spray weather, and exact medicine dose for your farm size.",
-        dHi: "इससे आपके जिले का मंडी भाव, 7-दिन का स्प्रे मौसम और आपके खेत के हिसाब से दवा की सही मात्रा अपने-आप दिखेगी।",
-        ctaEn: "Set District & Land →",
-        ctaHi: "जिला व खेत सेट करें →",
+        svg: SVG.pin,
+        tEn: "Set Your District & Farm Unit",
+        tHi: "अपना जिला और बीघा / एकड़ चुनें",
+        metaEn: `${distTxt} • ${unitTxt}`,
+        metaHi: `${distTxt} • ${unitTxt}`,
+        dEn: "Automatically tunes Mandi prices, 7-day spray weather, and exact tank medicine doses to your farm.",
+        dHi: "इससे आपके जिले का मंडी भाव, 7-दिन का स्प्रे मौसम और आपके खेत के नाप से दवा की सटीक मात्रा दिखेगी।",
+        ctaEn: "Choose District & Land →",
+        ctaHi: "जिला व खेत चुनें →",
         run: () => { st.doneSteps.geo = 1; saveState(); closeSaathi(); if (typeof openSheet === "function") openSheet("geoSheet"); }
       },
       {
         id: "explore",
+        spotId: "spot_crop",
         done: hasExplored,
-        ico: "🌾",
-        tEn: "2. Check 40-Crop Guide, Spray Dose & Mandi (No Login Needed)",
-        tHi: "2. 40-फ़सल गाइड, स्प्रे मात्रा और मंडी भाव देखें (बिना लॉग-इन)",
-        dEn: "Browse crop disease photos, tank-mix doses, live Mandi rates, and 60-word agri news freely.",
-        dHi: "बिना किसी लॉग-इन के 40 फ़सलों के कीट-रोग, दवा की मात्रा, ताज़ा मंडी भाव और 60-शब्द कृषि खबरें देखें।",
-        ctaEn: "Open Crop Guide →",
-        ctaHi: "फ़सल गाइड खोलें →",
+        svg: SVG.book,
+        tEn: "Explore 40 Crops & Live Mandi",
+        tHi: "40 फ़सल गाइड और मंडी भाव देखें",
+        metaEn: "Free • No Login Needed",
+        metaHi: "मुफ़्त • बिना लॉग-इन",
+        dEn: "Swipe visual pest & nutrition cards, spray tank recipes, APMC Mandi rates, and 60-word agri news.",
+        dHi: "बिना लॉग-इन के 40 फ़सलों के कीट-रोग, स्प्रे पंप की खुराक, मंडी रेट और 60-शब्द कृषि खबरें पढ़ें।",
+        ctaEn: "Open 40-Crop Guide →",
+        ctaHi: "40-फ़सल गाइड खोलें →",
         run: () => { st.doneSteps.explore = 1; saveState(); closeSaathi(); if (window.fpSwitchVertical) window.fpSwitchVertical("crop"); }
       },
       {
         id: "account",
+        spotId: "spot_profile",
         done: hasAccount,
-        ico: "🪪",
-        tEn: "3. Create Your @username in 10 Seconds (No Mandatory OTP)",
-        tHi: "3. 10 सेकंड में अपनी @पहचान बनाएं (बिना OTP झंझट)",
-        dEn: "Just enter your Name, Role (Farmer / Expert / Shop) & a 4-digit PIN to like, comment, and post.",
-        dHi: "सिर्फ़ अपना नाम, भूमिका (किसान / विशेषज्ञ / दुकान) और 4-अंकों का PIN डालें — तुरंत सवाल पूछने और पोस्ट करने के लिए तैयार!",
-        ctaEn: hasAccount ? `Signed in as @${prof.username} ✓` : "Claim @username →",
-        ctaHi: hasAccount ? `@${prof.username} लॉग-इन है ✓` : "अपनी @पहचान बनाएं →",
+        svg: SVG.user,
+        tEn: "Claim @username in 10 Seconds",
+        tHi: "10 सेकंड में @पहचान बनाएं",
+        metaEn: hasAccount ? `@${prof.username}` : "4-Digit PIN • No OTP Wait",
+        metaHi: hasAccount ? `@${prof.username}` : "4-अंकीय PIN • बिना OTP रुकावट",
+        dEn: "Pick your Name, Role, and a 4-digit PIN to ask questions, post Reels, and message peers.",
+        dHi: "बस अपना नाम, भूमिका और 4-अंकों का PIN चुनें — तुरंत सवाल पूछने, रील डालने और चैट के लिए तैयार!",
+        ctaEn: hasAccount ? `View @${prof.username} Profile →` : "Create @username →",
+        ctaHi: hasAccount ? `@${prof.username} प्रोफ़ाइल देखें →` : "अपनी @पहचान बनाएं →",
         run: () => { closeSaathi(); if (window.openGlobalIdentityHub) window.openGlobalIdentityHub(); }
       },
       {
         id: "engage",
+        spotId: "spot_post",
         done: hasNotifOrPost,
-        ico: "🔔",
-        tEn: "4. Ask a Crop Question or Turn On Phone Alerts",
-        tHi: "4. फ़सल का सवाल पूछें या मोबाइल अलर्ट चालू करें",
-        dEn: "Post a field photo/Reel with our 2-step preview, and get notified on your phone when peers reply.",
-        dHi: "खेत की फ़ोटो या रील 2-बार प्रीव्यू देखकर पोस्ट करें, और जवाब आने पर सीधे अपने फ़ोन पर अलर्ट पाएं।",
-        ctaEn: "Ask a Question →",
-        ctaHi: "सवाल / पोस्ट डालें →",
+        svg: SVG.bell,
+        tEn: "Ask a Question & Enable Alerts",
+        tHi: "सवाल पूछें व फ़ोन अलर्ट चालू करें",
+        metaEn: "2-Step Preview • Lock-Screen Push",
+        metaHi: "2-बार प्रीव्यू • मोबाइल अलर्ट",
+        dEn: "Preview your photo or Reel twice before publishing, and get phone notifications when replies arrive.",
+        dHi: "खेत की फ़ोटो या रील 2-बार प्रीव्यू देखकर पोस्ट करें और जवाब आने पर सीधे मोबाइल पर अलर्ट पाएं।",
+        ctaEn: "Ask Field Question →",
+        ctaHi: "फ़सल का सवाल पूछें →",
         run: () => {
           st.doneSteps.engage = 1; saveState(); closeSaathi();
           if (window.fpVadSambad && window.fpVadSambad.openComposerWithPreset) {
@@ -22150,89 +22626,134 @@ end $$;`;
     ];
 
     const doneCount = steps.filter(s => s.done).length;
-    return { steps, doneCount, total: steps.length, prof };
+    const firstPending = (steps.find(s => !s.done) || steps[0]).id;
+    return { steps, doneCount, total: steps.length, firstPending, prof };
   }
 
-  /* 2. Plain-Language Knowledge Base (English + Simple Hindi + Hinglish Intent Matching) */
-  const JOURNEY_TOPICS = [
+  const APP_MAP_CARDS = [
     {
-      id: "journey",
-      chipEn: "🗺️ Full App Tour",
-      chipHi: "🗺️ ऐप में क्या-क्या है?",
-      kw: /(what|journey|tour|explain|use|guide|how does|kya|kaise|samjha|jankari|feature|tab|vertical|शुरू|क्या|कैसे|समझा)/i,
-      ansEn: "Fasal Panna has 3 simple parts:\n1️⃣ Community (समुदाय): Ask crop questions, watch 9:16 farm Reels, and chat with farmers & agronomists.\n2️⃣ Crop Guide (फ़सल गाइड): See pest/disease remedies & exact Bigha/Acre spray tank doses for 40 crops, plus live Mandi Bhav & 7-day spray weather.\n3️⃣ 60w News (कृषि खबरें): Read verified government schemes, MSP & market updates in 60 words.",
-      ansHi: "फ़सल पन्ना के 3 आसान हिस्से हैं:\n1️⃣ समुदाय (Community): यहाँ आप अपनी फ़सल की फ़ोटो या रील डालकर सवाल पूछ सकते हैं और दूसरे किसानों व विशेषज्ञों से जुड़ सकते हैं।\n2️⃣ फ़सल गाइड (Crop Guide): 40 फ़सलों के कीट-रोग की पहचान, अपने बीघा/एकड़ व पंप के हिसाब से दवा की सही मात्रा, ताज़ा मंडी भाव और 7-दिन का स्प्रे मौसम देखें।\n3️⃣ 60-शब्द खबरें (60w News): सरकारी योजनाएं, MSP और बाज़ार की पक्की खबरें सिर्फ़ 60 शब्दों में पढ़ें।",
-      actEn: "Explore 40-Crop Guide →",
-      actHi: "40-फ़सल गाइड देखें →",
-      act: () => { closeSaathi(); window.fpSwitchVertical?.("crop"); }
+      id: "vad",
+      spotId: "spot_post",
+      svg: SVG.users,
+      tone: "emerald",
+      badgeEn: "Live Peer Network", badgeHi: "किसान व विशेषज्ञ नेटवर्क",
+      titleEn: "Farmer Community & 9:16 Reels", titleHi: "किसान समुदाय और 9:16 रील्स",
+      ptsEn: ["Post field photos or 3-min Reels with 2-step preview", "Get answers from progressive farmers & agronomists"],
+      ptsHi: ["2-बार प्रीव्यू देखकर खेत की फ़ोटो या 3-मिनट रील डालें", "प्रगतिशील किसानों और विशेषज्ञों से सीधा समाधान पाएं"],
+      ctaEn: "Open Community →", ctaHi: "समुदाय खोलें →",
+      go: () => { closeSaathi(); window.fpSwitchVertical?.("vad"); }
+    },
+    {
+      id: "crop",
+      spotId: "spot_crop",
+      svg: SVG.sprout,
+      tone: "amber",
+      badgeEn: "No Login Needed", badgeHi: "बिना लॉग-इन उपलब्ध",
+      titleEn: "40-Crop Guide, Spray Dose & Mandi", titleHi: "40-फ़सल गाइड, दवा मात्रा व मंडी",
+      ptsEn: ["Auto-calculates tank dose for your Bigha/Acre & pump", "Live APMC Mandi rates vs MSP & 7-day spray window"],
+      ptsHi: ["आपके बीघा/एकड़ व पंप के हिसाब से दवा की सटीक मात्रा", "ताज़ा मंडी भाव (MSP तुलना) और 7-दिन स्प्रे मौसम"],
+      ctaEn: "Open Crop Guide →", ctaHi: "फ़सल गाइड खोलें →",
+      go: () => { st.doneSteps.explore = 1; saveState(); closeSaathi(); window.fpSwitchVertical?.("crop"); }
+    },
+    {
+      id: "news",
+      spotId: "spot_pulse",
+      svg: SVG.news,
+      tone: "blue",
+      badgeEn: "60-Word Briefs", badgeHi: "60 शब्दों में खबरें",
+      titleEn: "Verified Agri & Scheme News", titleHi: "पक्की कृषि व सरकारी योजना खबरें",
+      ptsEn: ["Subsidies, MSP updates, FPO & market news in 60 words", "1-tap WhatsApp card sharing in Hindi & regional languages"],
+      ptsHi: ["सब्सिडी, MSP, FPO और बाज़ार की खबरें सिर्फ़ 60 शब्दों में", "1-टैप में व्हाट्सऐप पर हिंदी/क्षेत्रीय भाषा में साझा करें"],
+      ctaEn: "Read 60w News →", ctaHi: "60w खबरें पढ़ें →",
+      go: () => { st.doneSteps.explore = 1; saveState(); closeSaathi(); window.fpSwitchVertical?.("news"); }
+    },
+    {
+      id: "inbox",
+      spotId: "spot_profile",
+      svg: SVG.chat,
+      tone: "purple",
+      badgeEn: "1-on-1 & Push Alerts", badgeHi: "सीधी बातचीत व अलर्ट",
+      titleEn: "Direct Messenger & Phone Alerts", titleHi: "सीधी चैट और मोबाइल अलर्ट",
+      ptsEn: ["Send Crop Cards, Mandi rates, voice notes & HD photos", "Enable mobile lock-screen notifications via the Bell icon"],
+      ptsHi: ["चैट में फ़सल कार्ड, मंडी भाव, आवाज़ व फ़ोटो भेजें", "घंटी आइकन से मोबाइल लॉक-स्क्रीन नोटिफ़िकेशन चालू करें"],
+      ctaEn: "Open Messenger →", ctaHi: "मैसेंजर खोलें →",
+      go: () => { closeSaathi(); if (window.fpOpenDmInbox) window.fpOpenDmInbox(); else window.openUnifiedNotificationHub?.("activity"); }
+    }
+  ];
+
+  const QA_TOPICS = [
+    {
+      id: "tour",
+      chipEn: "Show live screen tour",
+      chipHi: "स्क्रीन पर बटन दिखाएं",
+      kw: /(what|journey|tour|spotlight|where|button|explain|use|guide|how does|kya|kaise|kahan|samjha|jankari|शुरू|क्या|कैसे|कहाँ|समझा)/i,
+      ansEn: "Tap below to launch the interactive Spotlight Ring Tour — it highlights your District, Bigha/Acre tank setup, Live Mandi strip, and 40-Crop Guide right on your screen!",
+      ansHi: "नीचे बटन दबाकर 'लाइव स्क्रीन टूर' शुरू करें — यह आपकी स्क्रीन पर जिला, बीघा/पंप सेटिंग, ताज़ा मंडी भाव और 40-फ़सल गाइड के असली बटनों को चमका कर दिखाएगा!",
+      actEn: "🎯 Start Live Screen Tour →", actHi: "🎯 लाइव स्क्रीन टूर शुरू करें →",
+      act: () => startSpotlightTour(0)
     },
     {
       id: "free_otp",
-      chipEn: "🆓 Is it Free? Need OTP?",
-      chipHi: "🆓 क्या यह मुफ़्त है? OTP?",
+      chipEn: "Is it free? Do I need OTP?",
+      chipHi: "क्या यह मुफ़्त है? OTP चाहिए?",
       kw: /(free|cost|price|pay|money|otp|login|signup|account|pin|register|paisa|muft|शुल्क|मुफ्त|मुफ़्त|पैसा|लॉगिन|अकाउंट|खाता)/i,
-      ansEn: "Yes — Fasal Panna is free for farmers! You don't even need an account to check Crop Guides, Mandi rates, Weather, or News.\n\nWhen you want to post or comment, just pick a @username and a 4-digit PIN in 10 seconds — no mandatory OTP wait. (Optional Email/OTP verification is available anytime later for a blue ✓ badge.)",
-      ansHi: "हाँ — किसानों के लिए फ़सल पन्ना बिल्कुल मुफ़्त है! फ़सल गाइड, मंडी भाव, मौसम और खबरें देखने के लिए लॉग-इन की भी ज़रूरत नहीं है।\n\nजब आप सवाल पूछना या पोस्ट करना चाहें, तो बस अपना नाम और 4-अंकों का PIN डालकर 10 सेकंड में @username बना लें — तुरंत OTP की कोई मजबूरी नहीं है।",
-      actEn: "Create Free @username →",
-      actHi: "मुफ़्त @पहचान बनाएं →",
-      act: () => { closeSaathi(); window.openGlobalIdentityHub?.(); }
+      ansEn: "It is free for farmers! You can read Crop Guides, Mandi rates, Weather & News with zero login.\n\nTo post or chat, claim your @username with just a 4-digit PIN in 10 seconds — no mandatory OTP wait.",
+      ansHi: "किसानों के लिए यह बिल्कुल मुफ़्त है! फ़सल गाइड, मंडी भाव, मौसम और खबरें बिना किसी लॉग-इन के देख सकते हैं।\n\nसवाल पूछने या चैट के लिए सिर्फ़ 4-अंकों का PIN डालकर 10 सेकंड में @पहचान बनाएं — तुरंत OTP की कोई मजबूरी नहीं है।",
+      actEn: "Highlight @Profile Button →", actHi: "@प्रोफ़ाइल बटन स्क्रीन पर देखें →",
+      act: () => spotlightSingleStop("spot_profile")
     },
     {
-      id: "dose_crop",
-      chipEn: "🧪 Spray Dose & Bigha",
-      chipHi: "🧪 दवा मात्रा व बीघा सेटिंग",
+      id: "dose",
+      chipEn: "Where is Bigha spray dose?",
+      chipHi: "बीघा व दवा मात्रा कहाँ है?",
       kw: /(dose|spray|medicine|tank|pump|bigha|acre|pest|disease|keeda|rog|dawa|matra|स्प्रे|दवा|कीट|रोग|बीघा|एकड़|पंप)/i,
-      ansEn: "Tap your land unit ('1 Acre ▾') at the top bar to switch between Acre, Pucca/Kachha Bigha, or Hectare and set your spray pump size (e.g. 15L / 16L). Every crop card then calculates the medicine & water quantity for your field!",
-      ansHi: "ऊपर लिखे '1 Acre ▾' बटन को दबाकर अपना बीघा या एकड़ और स्प्रे पंप का साइज़ (जैसे 15 या 16 लीटर) चुनें। इसके बाद हर फ़सल कार्ड में आपके खेत और पंप के हिसाब से दवा और पानी की सटीक मात्रा अपने-आप लिखकर आ जाएगी!",
-      actEn: "Set Bigha / Spray Tank →",
-      actHi: "बीघा / पंप सेट करें →",
-      act: () => { closeSaathi(); if (typeof openSheet === "function") openSheet("setupSheet"); }
+      ansEn: "Tap '1 Acre ▾' in the top header to select Acre, Pucca/Kachha Bigha, or Hectare and your spray pump size (15L / 16L / 200L). Every crop card then updates medicine & water quantities for your plot.",
+      ansHi: "ऊपर '1 Acre ▾' बटन दबाकर अपना बीघा/एकड़ और स्प्रे पंप (15L / 16L) चुनें। हर फ़सल कार्ड में आपके खेत के हिसाब से दवा और पानी की सही मात्रा अपने-आप आ जाएगी।",
+      actEn: "🎯 Highlight '1 Acre ▾' Button →", actHi: "🎯 '1 Acre ▾' बटन दिखाएं →",
+      act: () => spotlightSingleStop("spot_unit")
     },
     {
-      id: "mandi_wx",
-      chipEn: "📊 Mandi Bhav & Weather",
-      chipHi: "📊 मंडी भाव और स्प्रे मौसम",
+      id: "mandi",
+      chipEn: "Check Mandi Bhav & Weather",
+      chipHi: "ताज़ा मंडी भाव और मौसम",
       kw: /(mandi|bhav|rate|price|msp|weather|rain|frost|wind|mausam|barish|pala|मंडी|भाव|रेट|मौसम|बारिश|पाला)/i,
-      ansEn: "Look at the live strip right below the top bar:\n• Tap the left side (Mandi quote) to compare your district's live APMC Mandi modal prices against MSP.\n• Tap the right side ('Spray OK ›') to check the 7-day wind, rain & safe spray timing forecast.",
-      ansHi: "ऊपर वाली पट्टी में दोनों लाइव बटन मौजूद हैं:\n• बाईं तरफ़ मंडी भाव पर टैप करके अपने जिले के ताज़ा मंडी रेट और MSP की तुलना देखें।\n• दाईं तरफ़ मौसम बटन पर टैप करके अगले 7 दिन हवा, बारिश और स्प्रे करने का सही समय जानें।",
-      actEn: "Open Live Mandi Board →",
-      actHi: "ताज़ा मंडी भाव खोलें →",
-      act: () => { closeSaathi(); if (typeof openSheet === "function") openSheet("mandiSheet"); }
+      ansEn: "Tap the live Mandi ticker below the top header to view your district's APMC modal rates vs MSP, or tap 'Spray OK ›' on the right for the 7-day wind & rain spray window.",
+      ansHi: "ऊपर मंडी पट्टी पर टैप करके अपने जिले के ताज़ा मंडी भाव व MSP तुलना देखें, और दाईं तरफ़ मौसम बटन से अगले 7 दिन स्प्रे करने का सही समय जानें।",
+      actEn: "🎯 Highlight Mandi & Weather Bar →", actHi: "🎯 मंडी व मौसम पट्टी दिखाएं →",
+      act: () => spotlightSingleStop("spot_pulse")
     },
     {
-      id: "post_reel",
-      chipEn: "🎬 Post Photo / Reel",
-      chipHi: "🎬 फ़ोटो / रील कैसे डालें?",
+      id: "post",
+      chipEn: "How to post Photo or Reel?",
+      chipHi: "फ़ोटो या रील कैसे डालें?",
       kw: /(post|photo|picture|video|reel|ask|question|ratio|preview|upload|dal|पोस्ट|फ़ोटो|फोटो|रील|वीडियो|सवाल)/i,
-      ansEn: "Tap '+ Post' (or the 📷 / ❓ icon at the top of Community):\n1️⃣ Step 1: Write your question or tip, attach a Photo or up to 3-min Reel, and pick your frame ratio (9:16 Reel, 4:5, 1:1, 16:9).\n2️⃣ Step 2: Preview the live card a second time before tapping Confirm & Publish!",
-      ansHi: "नीचे '+ Post' (या समुदाय में ऊपर 📷 / ❓) दबाएं:\n1️⃣ पहला कदम: अपना सवाल लिखें, खेत की फ़ोटो या 3 मिनट तक की रील जोड़ें और मनपसंद आकार (9:16 रील, 4:5, 1:1) चुनें।\n2️⃣ दूसरा कदम: पब्लिश होने से पहले अपनी पोस्ट का लाइव कार्ड प्रीव्यू देखें और संतुष्ट होकर पोस्ट करें!",
-      actEn: "Open Post Studio →",
-      actHi: "नई पोस्ट / रील बनाएं →",
-      act: () => { closeSaathi(); window.fpVadSambad?.openComposer("text"); }
+      ansEn: "Tap '+ Post' to attach a field Photo or 3-minute Reel. Adjust your aspect ratio (9:16 Reel, 4:5, 1:1, 16:9) in Step 1, verify the live card in Step 2, and publish with confidence!",
+      ansHi: "'+ Post' दबाकर खेत की फ़ोटो या 3-मिनट तक की रील चुनें। पहले कदम में आकार (9:16, 4:5, 1:1) सेट करें और दूसरे कदम में लाइव कार्ड प्रीव्यू देखकर संतुष्ट होकर पब्लिश करें!",
+      actEn: "🎯 Highlight '+ Post' Button →", actHi: "🎯 '+ Post' बटन दिखाएं →",
+      act: () => spotlightSingleStop("spot_post")
     },
     {
-      id: "chat_alerts",
-      chipEn: "💬 Direct Chat & Alerts",
-      chipHi: "💬 सीधी चैट और फ़ोन अलर्ट",
-      kw: /(chat|message|dm|inbox|peer|expert|dealer|notification|alert|bell|चैट|संदेश|मैसेज|अलर्ट|नोटिफिकेशन|विशेषज्ञ)/i,
-      ansEn: "Tap the 💬 Inbox icon at the top to message farmers, agronomists, or local Krishi Kendras 1-on-1 (you can even share Crop Cards & Mandi rates inside chat). Tap the 🔔 Bell icon → 'Enable' to get replies directly on your phone lock screen!",
-      ansHi: "ऊपर 💬 चैट आइकन दबाकर किसी भी किसान साथी, कृषि विशेषज्ञ या कृषि केंद्र से सीधी बात करें। साथ ही 🔔 घंटी आइकन दबाकर 'फ़ोन अलर्ट चालू करें' ताकि जवाब आते ही आपके मोबाइल पर घंटी बजे!",
-      actEn: "Enable Phone Alerts →",
-      actHi: "फ़ोन अलर्ट सेटिंग खोलें →",
+      id: "alerts",
+      chipEn: "Turn on mobile phone alerts",
+      chipHi: "मोबाइल फ़ोन अलर्ट चालू करें",
+      kw: /(chat|message|dm|inbox|notification|alert|bell|phone|चैट|संदेश|मैसेज|अलर्ट|नोटिफिकेशन|घंटी)/i,
+      ansEn: "Tap the Bell icon in the top bar and tap 'Enable' on the green Phone Alerts card. Replies, direct chats & frost/Mandi alerts will appear right on your mobile lock screen.",
+      ansHi: "ऊपर घंटी आइकन दबाएं और 'मोबाइल नोटिफ़िकेशन चालू करें' पर टैप करें। इसके बाद नए जवाब, चैट और मंडी अलर्ट सीधे आपके फ़ोन स्क्रीन पर दिखेंगे।",
+      actEn: "Open Notification Settings →", actHi: "फ़ोन अलर्ट चालू करें →",
       act: () => { closeSaathi(); window.openUnifiedNotificationHub?.("activity"); }
     }
   ];
 
-  /* 3. Offline Native Voice Read-Aloud (hi-IN / en-IN) */
-  function speakGuideText(text) {
+  /* Voice Read-Aloud & Speech-to-Text Mic */
+  function speakText(txt) {
     try {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
-      if (!st.voiceOn || !text) return;
-      const clean = String(text).replace(/[1️⃣2️⃣3️⃣4️⃣🗺️🆓🧪📊🎬💬📍🌾🪪🔔✓→•]/g, " ");
+      if (!st.voiceOn || !txt) return;
+      const clean = String(txt).replace(/[•→✓🎯⚡💡]/g, " ");
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = isHi() ? "hi-IN" : "en-IN";
-      u.rate = 0.96;
+      u.rate = 0.97;
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -22241,355 +22762,1186 @@ end $$;`;
     try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
   }
 
-  /* 4. Inject Clean, Spacious Styles */
-  function injectSaathiStyles() {
-    if (document.getElementById("fpV62SaathiStyles")) return;
+  let activeRecog = null;
+  function triggerVoiceMicInput() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const hi = isHi();
+    if (!SR) {
+      if (typeof showToast === "function") {
+        showToast(hi ? "ℹ️ वॉइस माइक Chrome / Android में उपलब्ध है — कृपया नीचे लिखें" : "ℹ️ Voice mic is supported in Chrome / Android — please type below");
+      }
+      document.getElementById("v643ChatInp")?.focus();
+      return;
+    }
+    const micBtn = document.getElementById("v643MicBtn");
+    if (activeRecog) {
+      try { activeRecog.stop(); } catch (e) {}
+      activeRecog = null;
+      micBtn?.classList.remove("listening");
+      return;
+    }
+    try {
+      const rec = new SR();
+      activeRecog = rec;
+      rec.lang = hi ? "hi-IN" : "en-IN";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      micBtn?.classList.add("listening");
+      rec.onresult = ev => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || "";
+        if (transcript) handleUserChatAsk(transcript);
+      };
+      rec.onerror = () => { micBtn?.classList.remove("listening"); activeRecog = null; };
+      rec.onend   = () => { micBtn?.classList.remove("listening"); activeRecog = null; };
+      rec.start();
+    } catch (e) {
+      activeRecog = null;
+      micBtn?.classList.remove("listening");
+    }
+  }
+
+  /* =====================================================================
+     4. STYLES (EDITORIAL UI + GPU SPOTLIGHT RING & FLOATING COACHMARK)
+     ===================================================================== */
+  function injectV643Styles() {
+    if (document.getElementById("fpV643SaathiStyles")) return;
     const style = document.createElement("style");
-    style.id = "fpV62SaathiStyles";
+    style.id = "fpV643SaathiStyles";
     style.textContent = `
-      .v62-welcome-strip {
-        margin: 0 0 9px; padding: 9px 12px; border-radius: 15px;
-        background: linear-gradient(135deg, #0b2218 0%, #065f46 100%);
-        color: #ffffff; display: flex; align-items: center; justify-content: space-between;
-        gap: 10px; box-shadow: 0 4px 14px rgba(6, 95, 70, 0.16);
+      #fpV643SpotLayer {
+        position: fixed;
+        inset: 0;
+        z-index: 215;
+        pointer-events: none;
       }
-      .v62-ws-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; cursor: pointer; }
-      .v62-ws-av {
-        width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.14);
-        border: 1.5px solid #6ee7b7; display: flex; align-items: center; justify-content: center;
-        font-size: 1.05rem; flex-shrink: 0;
+      .v643-shield {
+        pointer-events: auto;
+        background: transparent;
+        cursor: pointer;
       }
-      .v62-ws-txt strong { display: block; font-size: .79rem; font-weight: 850; line-height: 1.25; color: #ecfdf5; }
-      .v62-ws-txt small { display: block; font-size: .68rem; color: #a7f3d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .v62-ws-acts { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
-      .v62-ws-btn {
-        height: 30px; padding: 0 11px; border-radius: 999px; border: none;
-        background: #ffffff; color: #064e3b; font-size: .72rem; font-weight: 900; cursor: pointer;
+      @keyframes v643RingPulse {
+        0%, 100% {
+          box-shadow: 0 0 0 9999px rgba(6, 18, 13, 0.72), 0 0 0 3px #10b981, 0 0 0 8px rgba(16, 185, 129, 0.28);
+        }
+        50% {
+          box-shadow: 0 0 0 9999px rgba(6, 18, 13, 0.72), 0 0 0 3.5px #34d399, 0 0 0 15px rgba(16, 185, 129, 0.08);
+        }
       }
-      .v62-ws-x {
-        width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
-        background: transparent; color: #cbd5e1; font-size: .72rem; cursor: pointer;
+      .v643-spot-ring {
+        position: fixed;
+        pointer-events: none;
+        transition: left .24s cubic-bezier(.22,1,.36,1), top .24s cubic-bezier(.22,1,.36,1), width .24s cubic-bezier(.22,1,.36,1), height .24s cubic-bezier(.22,1,.36,1), border-radius .2s ease;
+        animation: v643RingPulse 1.9s infinite ease-in-out;
+      }
+      .v643-spot-card {
+        position: fixed;
+        pointer-events: auto;
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #a7f3d0;
+        border-radius: 18px;
+        padding: 13px 14px 12px;
+        box-shadow: 0 18px 44px rgba(2, 12, 8, 0.42);
+        transition: top .22s cubic-bezier(.22,1,.36,1), left .22s cubic-bezier(.22,1,.36,1);
+        --v643-arrow-x: 42px;
+      }
+      .v643-sc-arrow {
+        position: absolute;
+        left: calc(var(--v643-arrow-x) - 7px);
+        width: 14px;
+        height: 14px;
+        background: #ffffff;
+        transform: rotate(45deg);
+      }
+      .v643-spot-card.pos-below .v643-sc-arrow {
+        top: -8px;
+        border-left: 1px solid #a7f3d0;
+        border-top: 1px solid #a7f3d0;
+      }
+      .v643-spot-card.pos-above .v643-sc-arrow {
+        bottom: -8px;
+        border-right: 1px solid #a7f3d0;
+        border-bottom: 1px solid #a7f3d0;
+      }
+      .v643-sc-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .v643-sc-step {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+        font-size: .65rem;
+        font-weight: 900;
+        letter-spacing: .2px;
+      }
+      .v643-sc-tbtns {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .v643-sc-mini {
+        height: 25px;
+        min-width: 25px;
+        padding: 0 7px;
+        border-radius: 999px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #334155;
+        font-size: .67rem;
+        font-weight: 850;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .v643-sc-mini.on {
+        background: #ecfdf5;
+        border-color: #6ee7b7;
+        color: #065f46;
+      }
+      .v643-sc-title {
+        font-size: .86rem;
+        font-weight: 900;
+        color: #0f172a;
+        line-height: 1.28;
+        margin: 0 0 4px;
+      }
+      .v643-sc-desc {
+        font-size: .75rem;
+        line-height: 1.46;
+        color: #334155;
+        margin: 0 0 7px;
+      }
+      .v643-sc-hint {
+        font-size: .66rem;
+        font-weight: 750;
+        color: #059669;
+        background: #f0fdf4;
+        border-radius: 8px;
+        padding: 4px 8px;
+        margin-bottom: 9px;
+      }
+      .v643-sc-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .v643-sc-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .v643-sdot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        border: none;
+        padding: 0;
+        background: #cbd5e1;
+        cursor: pointer;
+        transition: all .15s ease;
+      }
+      .v643-sdot.on {
+        width: 18px;
+        background: #059669;
+      }
+      .v643-sc-acts {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-left: auto;
+      }
+      .v643-sbtn {
+        height: 30px;
+        padding: 0 11px;
+        border-radius: 999px;
+        font-size: .71rem;
+        font-weight: 850;
+        cursor: pointer;
+        border: 1px solid transparent;
+        white-space: nowrap;
+      }
+      .v643-sbtn.ghost {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        color: #334155;
+      }
+      .v643-sbtn.try {
+        background: #ecfdf5;
+        border-color: #6ee7b7;
+        color: #065f46;
+      }
+      .v643-sbtn.pri {
+        background: #0b2218;
+        color: #ffffff;
       }
 
-      #fpSaathiModal .v62-sheet {
-        max-width: 490px !important; padding: 0 !important; overflow: hidden !important;
-        border-radius: 22px 22px 0 0; max-height: 89vh; display: flex; flex-direction: column;
+      .v643-feed-card {
+        margin: 0 0 10px;
+        padding: 10px 12px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+        border: 1px solid #bbf7d0;
+        box-shadow: 0 3px 12px rgba(5, 150, 105, 0.07);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .v643-ring-wrap {
+        position: relative;
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+        cursor: pointer;
+      }
+      .v643-ring-wrap svg {
+        width: 40px;
+        height: 40px;
+        transform: rotate(-90deg);
+      }
+      .v643-ring-num {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .67rem;
+        font-weight: 900;
+        color: #065f46;
+      }
+      .v643-fc-body {
+        min-width: 0;
+        flex: 1;
+        cursor: pointer;
+      }
+      .v643-fc-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: .63rem;
+        font-weight: 850;
+        text-transform: uppercase;
+        letter-spacing: .3px;
+        color: #059669;
+      }
+      .v643-fc-body strong {
+        display: block;
+        font-size: .8rem;
+        font-weight: 850;
+        color: #0f172a;
+        line-height: 1.28;
+        margin-top: 1px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .v643-fc-body small {
+        display: block;
+        font-size: .69rem;
+        color: #475569;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 1px;
+      }
+      .v643-fc-acts {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+      .v643-fc-tour {
+        height: 31px;
+        padding: 0 11px;
+        border-radius: 999px;
+        border: 1px solid #059669;
+        background: #059669;
+        color: #ffffff;
+        font-size: .71rem;
+        font-weight: 850;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .v643-fc-cta {
+        height: 31px;
+        padding: 0 11px;
+        border-radius: 999px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: .71rem;
+        font-weight: 850;
+        cursor: pointer;
+      }
+      .v643-fc-x {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1px solid #d1fae5;
+        background: rgba(255, 255, 255, 0.85);
+        color: #64748b;
+        font-size: .71rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #fpSaathiModalV643 { z-index: 135 !important; }
+      #fpSaathiModalV643 .v643-sheet {
+        width: 100%;
+        max-width: 480px !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        border-radius: 24px 24px 0 0;
+        max-height: 88vh;
+        max-height: 88dvh;
+        display: flex;
+        flex-direction: column;
+        background: #f8faf9;
+        box-shadow: 0 -12px 42px rgba(2, 12, 8, 0.28);
       }
       @media (min-width: 640px) {
-        #fpSaathiModal.open { align-items: center !important; padding: 16px !important; }
-        #fpSaathiModal .v62-sheet { border-radius: 22px !important; }
+        #fpSaathiModalV643.open {
+          align-items: center !important;
+          padding: 16px !important;
+        }
+        #fpSaathiModalV643 .v643-sheet {
+          border-radius: 24px !important;
+          max-height: 650px;
+          border: 1px solid rgba(255, 255, 255, 0.18);
+        }
       }
-      .v62-hdr {
-        padding: 13px 15px; background: linear-gradient(135deg, #0b2218, #065f46); color: #fff;
-        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      .v643-top {
+        background: #ffffff;
+        padding: 14px 16px 11px;
+        border-bottom: 1px solid #e2e8f0;
       }
-      .v62-hdr-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
-      .v62-hdr-ico {
-        width: 38px; height: 38px; border-radius: 12px; background: rgba(16,185,129,.24);
-        border: 1px solid rgba(110,231,183,.5); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+      .v643-handle-bar {
+        width: 36px;
+        height: 4px;
+        border-radius: 999px;
+        background: #cbd5e1;
+        margin: -4px auto 10px;
       }
-      .v62-hbtn {
-        height: 29px; padding: 0 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,.26);
-        background: rgba(255,255,255,.12); color: #fff; font-size: .69rem; font-weight: 850; cursor: pointer;
+      @media (min-width: 640px) { .v643-handle-bar { display: none; } }
+      .v643-hdr-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
       }
-      .v62-hbtn.on { background: #10b981; border-color: #6ee7b7; color: #052e16; }
-      .v62-body { padding: 12px 14px 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; background: #f8fafc; }
+      .v643-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .v643-emblem {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: linear-gradient(145deg, #0b2218, #059669);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .v643-brand h3 {
+        font-size: .95rem;
+        font-weight: 900;
+        color: #0f172a;
+        margin: 0;
+        line-height: 1.2;
+      }
+      .v643-status {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: .69rem;
+        font-weight: 700;
+        color: #64748b;
+        margin-top: 2px;
+      }
+      .v643-dot {
+        width: 6.5px;
+        height: 6.5px;
+        border-radius: 50%;
+        background: #10b981;
+      }
+      .v643-ctrls {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+      .v643-ibtn {
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 999px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #334155;
+        font-size: .7rem;
+        font-weight: 850;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .v643-ibtn.on { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+      .v643-ibtn.close { width: 30px; padding: 0; justify-content: center; }
 
-      .v62-prog-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 15px; padding: 10px 12px; }
-      .v62-prog-top { display: flex; justify-content: space-between; align-items: center; font-size: .74rem; font-weight: 850; color: #0f172a; margin-bottom: 6px; }
-      .v62-prog-bar { height: 7px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-bottom: 9px; }
-      .v62-prog-fill { height: 100%; background: linear-gradient(90deg, #10b981, #059669); border-radius: 999px; transition: width .25s ease; }
+      .v643-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        padding: 3.5px;
+        background: #f1f5f9;
+        border-radius: 12px;
+        margin-top: 11px;
+      }
+      .v643-tab {
+        height: 32px;
+        border: none;
+        border-radius: 9px;
+        background: transparent;
+        color: #475569;
+        font-size: .73rem;
+        font-weight: 850;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+      .v643-tab.on {
+        background: #ffffff;
+        color: #0b2218;
+        box-shadow: 0 1px 5px rgba(15, 23, 42, 0.09);
+      }
+      .v643-tbadge {
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: #d1fae5;
+        color: #065f46;
+        font-size: .63rem;
+        font-weight: 900;
+      }
 
-      .v62-step {
-        display: flex; align-items: flex-start; gap: 9px; padding: 8px 9px; border-radius: 12px;
-        border: 1px solid #e2e8f0; background: #f8fafc; margin-bottom: 6px;
+      .v643-stage {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 15px calc(15px + env(safe-area-inset-bottom, 0px));
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
       }
-      .v62-step:last-child { margin-bottom: 0; }
-      .v62-step.done { background: #f0fdf4; border-color: #bbf7d0; }
-      .v62-step-chk {
-        width: 24px; height: 24px; border-radius: 50%; background: #e2e8f0; color: #334155;
-        font-size: .73rem; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+      .v643-tour-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 15px;
+        background: linear-gradient(135deg, #0b2218, #065f46);
+        color: #ffffff;
       }
-      .v62-step.done .v62-step-chk { background: #059669; color: #fff; }
-      .v62-step-main { min-width: 0; flex: 1; }
-      .v62-step-main strong { display: block; font-size: .77rem; color: #0f172a; line-height: 1.3; }
-      .v62-step-main p { font-size: .7rem; color: #475569; line-height: 1.4; margin: 2px 0 6px; }
-      .v62-step-cta {
-        height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid #10b981;
-        background: #ecfdf5; color: #065f46; font-size: .68rem; font-weight: 850; cursor: pointer;
+      .v643-tour-banner strong {
+        display: block;
+        font-size: .8rem;
+        font-weight: 850;
+      }
+      .v643-tour-banner small {
+        display: block;
+        font-size: .68rem;
+        color: #a7f3d0;
+        margin-top: 1px;
+      }
+      .v643-tour-launch {
+        height: 32px;
+        padding: 0 13px;
+        border-radius: 999px;
+        border: none;
+        background: #ffffff;
+        color: #064e3b;
+        font-size: .72rem;
+        font-weight: 900;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
       }
 
-      .v62-qa-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 15px; padding: 10px 12px; }
-      .v62-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 9px; }
-      .v62-chip {
-        height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid #cbd5e1;
-        background: #f8fafc; color: #1e293b; font-size: .7rem; font-weight: 800; cursor: pointer;
+      .v643-role-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 11px 12px;
       }
-      .v62-chip.on { background: #0b2218; border-color: #0b2218; color: #ffffff; }
-      .v62-ans-box {
-        background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 13px; padding: 10px 11px;
-        font-size: .77rem; line-height: 1.52; color: #0f172a; white-space: pre-line; margin-bottom: 9px;
+      .v643-role-lbl {
+        font-size: .67rem;
+        font-weight: 850;
+        text-transform: uppercase;
+        letter-spacing: .3px;
+        color: #64748b;
+        margin-bottom: 7px;
       }
-      .v62-ask-row { display: flex; gap: 6px; }
-      .v62-ask-inp {
-        flex: 1; height: 36px; border-radius: 10px; border: 1px solid #cbd5e1;
-        padding: 0 11px; font-size: .77rem; background: #f8fafc; color: #0f172a;
+      .v643-role-pills {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+        margin-bottom: 9px;
       }
-      .v62-ask-btn {
-        height: 36px; padding: 0 13px; border-radius: 10px; border: none;
-        background: #059669; color: #ffffff; font-size: .76rem; font-weight: 900; cursor: pointer;
+      .v643-rpill {
+        height: 30px;
+        border-radius: 9px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #334155;
+        font-size: .71rem;
+        font-weight: 800;
+        cursor: pointer;
+        padding: 0 6px;
       }
+      .v643-rpill.on { background: #0b2218; border-color: #0b2218; color: #ffffff; }
+      .v643-role-tip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 9px;
+        padding: 8px 10px;
+        border-radius: 11px;
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        font-size: .73rem;
+        line-height: 1.42;
+        color: #064e3b;
+        flex-wrap: wrap;
+      }
+      .v643-role-go {
+        height: 27px;
+        padding: 0 11px;
+        border-radius: 999px;
+        border: none;
+        background: #059669;
+        color: #ffffff;
+        font-size: .69rem;
+        font-weight: 850;
+        cursor: pointer;
+      }
+
+      .v643-steps-list { display: flex; flex-direction: column; gap: 7px; }
+      .v643-scard {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 15px;
+        overflow: hidden;
+      }
+      .v643-scard.expanded {
+        border-color: #34d399;
+        box-shadow: 0 6px 18px rgba(5, 150, 105, 0.09);
+      }
+      .v643-scard.done:not(.expanded) { background: #f8faf9; border-color: #d1fae5; }
+      .v643-shdr {
+        width: 100%;
+        padding: 10px 12px;
+        border: none;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+        cursor: pointer;
+      }
+      .v643-snum {
+        width: 28px;
+        height: 28px;
+        border-radius: 9px;
+        background: #f1f5f9;
+        color: #334155;
+        font-size: .75rem;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .v643-scard.expanded .v643-snum { background: #0b2218; color: #ffffff; }
+      .v643-scard.done .v643-snum { background: #059669; color: #ffffff; }
+      .v643-stitle-wrap { min-width: 0; flex: 1; }
+      .v643-stitle-wrap strong { display: block; font-size: .8rem; font-weight: 850; color: #0f172a; }
+      .v643-stitle-wrap small { display: block; font-size: .67rem; font-weight: 750; color: #059669; margin-top: 1px; }
+      .v643-schev { color: #94a3b8; transition: transform .18s ease; display: flex; }
+      .v643-scard.expanded .v643-schev { transform: rotate(180deg); color: #0f172a; }
+      .v643-sbody { display: none; padding: 0 12px 12px 50px; }
+      .v643-scard.expanded .v643-sbody { display: block; }
+      .v643-sbody p { font-size: .75rem; line-height: 1.48; color: #475569; margin: 0 0 9px; }
+      .v643-sacts { display: flex; gap: 6px; flex-wrap: wrap; }
+      .v643-scta {
+        height: 31px;
+        padding: 0 13px;
+        border-radius: 10px;
+        border: none;
+        background: #059669;
+        color: #ffffff;
+        font-size: .73rem;
+        font-weight: 850;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .v643-sspot {
+        height: 31px;
+        padding: 0 11px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #0f172a;
+        font-size: .71rem;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .v643-map-grid { display: flex; flex-direction: column; gap: 9px; }
+      .v643-mcard {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 12px 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .v643-mtop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .v643-mico { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+      .v643-mico.emerald { background: #ecfdf5; color: #059669; }
+      .v643-mico.amber   { background: #fffbeb; color: #d97706; }
+      .v643-mico.blue    { background: #eff6ff; color: #2563eb; }
+      .v643-mico.purple  { background: #f5f3ff; color: #7c3aed; }
+      .v643-mbadge { font-size: .63rem; font-weight: 850; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; }
+      .v643-mcard h4 { font-size: .84rem; font-weight: 850; color: #0f172a; margin: 0; }
+      .v643-mpts { margin: 0; padding-left: 15px; font-size: .73rem; color: #475569; line-height: 1.45; }
+      .v643-mgo {
+        height: 29px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #0f172a;
+        font-size: .71rem;
+        font-weight: 850;
+        cursor: pointer;
+      }
+
+      .v643-chat-wrap { display: flex; flex-direction: column; height: 100%; min-height: 330px; }
+      .v643-thread { flex: 1; display: flex; flex-direction: column; gap: 9px; padding-bottom: 8px; }
+      .v643-msg { max-width: 88%; padding: 10px 12px; border-radius: 16px; font-size: .77rem; line-height: 1.5; white-space: pre-line; }
+      .v643-msg.bot { align-self: flex-start; background: #ffffff; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; color: #0f172a; }
+      .v643-msg.me { align-self: flex-end; background: #0b2218; color: #ffffff; border-bottom-right-radius: 4px; font-weight: 600; }
+      .v643-msg-act {
+        margin-top: 8px;
+        height: 29px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: #ecfdf5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
+        font-size: .7rem;
+        font-weight: 850;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+      }
+      .v643-qstrip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px 0 8px; }
+      .v643-qstrip::-webkit-scrollbar { display: none; }
+      .v643-qchip {
+        height: 29px;
+        padding: 0 11px;
+        border-radius: 999px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #1e293b;
+        font-size: .7rem;
+        font-weight: 800;
+        white-space: nowrap;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .v643-cform {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 999px;
+        padding: 4px 5px 4px 12px;
+      }
+      .v643-cinp { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: .78rem; color: #0f172a; height: 30px; }
+      .v643-micbtn, .v643-sendbtn {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .v643-micbtn { background: #f1f5f9; color: #334155; }
+      .v643-micbtn.listening { background: #fee2e2; color: #dc2626; }
+      .v643-sendbtn { background: #059669; color: #ffffff; }
     `;
     document.head.appendChild(style);
   }
 
-  /* 5. Open & Render Fasal Saathi Modal */
-  let activeTopicId = "journey";
+  /* =====================================================================
+     5. SHEET RENDERER & ENTRY POINTS
+     ===================================================================== */
+  function ensureSeedChatGreeting() {
+    if (st.chatLog.length > 0) return;
+    st.chatLog.push({ who: "bot", topicId: "tour" });
+  }
+
+  function handleUserChatAsk(rawText, forcedTopicId) {
+    const q = String(rawText || "").trim();
+    let hit = forcedTopicId ? QA_TOPICS.find(t => t.id === forcedTopicId) : null;
+    if (!hit && q) {
+      for (let i = 0; i < QA_TOPICS.length; i++) {
+        if (QA_TOPICS[i].kw.test(q)) { hit = QA_TOPICS[i]; break; }
+      }
+    }
+    if (!hit) hit = QA_TOPICS[0];
+
+    if (q) st.chatLog.push({ who: "me", text: q });
+    st.chatLog.push({ who: "bot", topicId: hit.id });
+    if (st.chatLog.length > 14) st.chatLog = st.chatLog.slice(-14);
+    saveState();
+
+    st.activeTab = "chat";
+    renderSaathiSheet();
+    const hi = isHi();
+    speakText(hi ? hit.ansHi : hit.ansEn);
+    setTimeout(() => {
+      const stage = document.getElementById("v643Stage");
+      if (stage) stage.scrollTop = stage.scrollHeight;
+    }, 30);
+  }
 
   function closeSaathi() {
     stopVoice();
-    document.getElementById("fpSaathiModal")?.classList.remove("open");
+    if (activeRecog) { try { activeRecog.stop(); } catch (e) {} activeRecog = null; }
+    document.getElementById("fpSaathiModalV643")?.classList.remove("open");
   }
 
-  function matchUserQuestion(rawQ) {
-    const q = String(rawQ || "").trim();
-    if (!q) return null;
-    for (let i = 0; i < JOURNEY_TOPICS.length; i++) {
-      if (JOURNEY_TOPICS[i].kw.test(q)) return JOURNEY_TOPICS[i];
-    }
-    return JOURNEY_TOPICS[0];
-  }
+  function renderSaathiSheet() {
+    retireLegacyNodes();
+    injectV643Styles();
 
-  function renderSaathiModal() {
-    injectSaathiStyles();
-    let modal = document.getElementById("fpSaathiModal");
+    let modal = document.getElementById("fpSaathiModalV643");
     if (!modal) {
-      const wrap = document.createElement("div");
-      wrap.innerHTML = `
-        <div class="sheet-backdrop" id="fpSaathiModal" onclick="if(event.target===this)window.fpSaathiAgent.close()">
-          <div class="sheet v62-sheet">
-            <div class="v62-hdr">
-              <div class="v62-hdr-l">
-                <div class="v62-hdr-ico">🌱</div>
-                <div>
-                  <h3 id="v62HdrTitle" style="font-size:.94rem;font-weight:900;margin:0;color:#fff">Fasal Saathi • Platform Guide</h3>
-                  <small id="v62HdrSub" style="font-size:.69rem;color:#a7f3d0">Simple step-by-step onboarding in your language</small>
+      const host = document.createElement("div");
+      host.innerHTML = `
+        <div class="sheet-backdrop" id="fpSaathiModalV643" onclick="if(event.target===this)window.fpSaathiAgent.close()">
+          <div class="sheet v643-sheet">
+            <div class="v643-top">
+              <div class="v643-handle-bar"></div>
+              <div class="v643-hdr-row">
+                <div class="v643-brand">
+                  <div class="v643-emblem">${SVG.sprout}</div>
+                  <div>
+                    <h3 id="v643Title">Fasal Saathi</h3>
+                    <div class="v643-status"><span class="v643-dot"></span><span id="v643Sub">Interactive Platform Guide</span></div>
+                  </div>
+                </div>
+                <div class="v643-ctrls">
+                  <button type="button" class="v643-ibtn" id="v643VoiceToggle" title="Read Aloud"></button>
+                  <button type="button" class="v643-ibtn" id="v643LangToggle"></button>
+                  <button type="button" class="v643-ibtn close" onclick="window.fpSaathiAgent.close()" aria-label="Close">✕</button>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;gap:5px">
-                <button type="button" class="v62-hbtn" id="v62VoiceBtn">🔈</button>
-                <button type="button" class="v62-hbtn" id="v62LangBtn">हिं / EN</button>
-                <button type="button" class="v62-hbtn" onclick="window.fpSaathiAgent.close()">✕</button>
-              </div>
+              <div class="v643-tabs" id="v643TabBar"></div>
             </div>
-            <div class="v62-body" id="v62ModalBody"></div>
+            <div class="v643-stage" id="v643Stage"></div>
           </div>
         </div>`;
-      document.body.appendChild(wrap.firstElementChild);
-      modal = document.getElementById("fpSaathiModal");
+      document.body.appendChild(host.firstElementChild);
+      modal = document.getElementById("fpSaathiModalV643");
 
-      document.getElementById("v62LangBtn")?.addEventListener("click", () => {
+      document.getElementById("v643LangToggle")?.addEventListener("click", () => {
         if (typeof toggleLang === "function") toggleLang();
-        setTimeout(renderSaathiModal, 40);
+        setTimeout(() => { renderSaathiSheet(); mountSaathiEntryPoints(); }, 45);
       });
-      document.getElementById("v62VoiceBtn")?.addEventListener("click", () => {
+      document.getElementById("v643VoiceToggle")?.addEventListener("click", () => {
         st.voiceOn = !st.voiceOn;
         saveState();
-        renderSaathiModal();
+        if (!st.voiceOn) stopVoice();
+        renderSaathiSheet();
       });
     }
 
     const hi = isHi();
     const status = getOnboardingStatus();
-    const pct = Math.round((status.doneCount / status.total) * 100);
-    const topic = JOURNEY_TOPICS.find(t => t.id === activeTopicId) || JOURNEY_TOPICS[0];
+    if (!st.openStepId) st.openStepId = status.firstPending;
 
-    document.getElementById("v62HdrTitle").textContent = hi ? "फ़सल साथी • आसान प्लेटफ़ॉर्म गाइड" : "Fasal Saathi • Easy Platform Guide";
-    document.getElementById("v62HdrSub").textContent = hi ? "सरल भाषा में फ़सल पन्ना की पूरी जानकारी" : "Learn how Fasal Panna works in simple words";
-    const vBtn = document.getElementById("v62VoiceBtn");
+    const firstName = (status.prof && status.prof.name) ? String(status.prof.name).split(" ")[0] : "";
+    document.getElementById("v643Title").textContent = hi
+      ? (firstName ? `नमस्ते ${firstName} • फ़सल साथी` : "फ़सल साथी • आसान गाइड")
+      : (firstName ? `Namaste ${firstName} • Fasal Saathi` : "Fasal Saathi • App Guide");
+    document.getElementById("v643Sub").textContent = hi
+      ? "स्क्रीन स्पॉटलाइट टूर व सरल भाषा गाइड"
+      : "Live on-screen spotlight & simple tour";
+
+    const vBtn = document.getElementById("v643VoiceToggle");
     if (vBtn) {
       vBtn.classList.toggle("on", Boolean(st.voiceOn));
-      vBtn.textContent = st.voiceOn ? (hi ? "🔊 बोल रहा है" : "🔊 Voice ON") : (hi ? "🔈 सुनें" : "🔈 Listen");
+      vBtn.innerHTML = `${st.voiceOn ? SVG.volOn : SVG.volOff} <span>${st.voiceOn ? (hi ? "चालू" : "ON") : (hi ? "सुनें" : "Listen")}</span>`;
+    }
+    const lBtn = document.getElementById("v643LangToggle");
+    if (lBtn) lBtn.textContent = hi ? "EN" : "हिंदी";
+
+    const tabBar = document.getElementById("v643TabBar");
+    tabBar.innerHTML = `
+      <button type="button" class="v643-tab ${st.activeTab === "steps" ? "on" : ""}" data-v643-tab="steps">
+        <span>${hi ? "शुरुआती कदम" : "Quick Start"}</span>
+        <span class="v643-tbadge">${status.doneCount}/${status.total}</span>
+      </button>
+      <button type="button" class="v643-tab ${st.activeTab === "map" ? "on" : ""}" data-v643-tab="map">
+        <span>${hi ? "ऐप का नक्शा" : "App Map"}</span>
+      </button>
+      <button type="button" class="v643-tab ${st.activeTab === "chat" ? "on" : ""}" data-v643-tab="chat">
+        <span>${hi ? "सवाल पूछें" : "Ask Saathi"}</span>
+      </button>`;
+
+    tabBar.querySelectorAll("[data-v643-tab]").forEach(b => {
+      b.addEventListener("click", () => {
+        st.activeTab = b.getAttribute("data-v643-tab") || "steps";
+        saveState();
+        renderSaathiSheet();
+      });
+    });
+
+    const stage = document.getElementById("v643Stage");
+
+    if (st.activeTab === "steps") {
+      const rKey = ROLE_GUIDES[st.role] ? st.role : "farmer";
+      const rObj = ROLE_GUIDES[rKey];
+      stage.innerHTML = `
+        <div class="v643-tour-banner">
+          <div style="min-width:0;flex:1">
+            <strong>${hi ? "🎯 लाइव स्क्रीन टूर (6 मुख्य बटन)" : "🎯 Interactive Live Screen Tour"}</strong>
+            <small>${hi ? "जिला, बीघा/पंप, मंडी भाव व फ़सल गाइड स्क्रीन पर चमका कर देखें" : "Highlights District, 1 Acre, Mandi & Crop Guide right on screen"}</small>
+          </div>
+          <button type="button" class="v643-tour-launch" id="v643StartTourBtn">${SVG.target} <span>${hi ? "टूर शुरू करें" : "Start Tour"}</span></button>
+        </div>
+
+        <div class="v643-role-card">
+          <div class="v643-role-lbl">${hi ? "आप किस रूप में जुड़े हैं? (सही गाइड चुनें)" : "Personalize Guide For Your Role"}</div>
+          <div class="v643-role-pills">
+            ${Object.keys(ROLE_GUIDES).map(k => `
+              <button type="button" class="v643-rpill ${k === rKey ? "on" : ""}" data-v643-role="${k}">
+                ${esc(hi ? ROLE_GUIDES[k].lblHi : ROLE_GUIDES[k].lblEn)}
+              </button>`).join("")}
+          </div>
+          <div class="v643-role-tip">
+            <span style="flex:1;min-width:170px">${esc(hi ? rObj.tipHi : rObj.tipEn)}</span>
+            <button type="button" class="v643-role-go" id="v643RoleGoBtn">${esc(hi ? rObj.ctaHi : rObj.ctaEn)}</button>
+          </div>
+        </div>
+
+        <div class="v643-steps-list">
+          ${status.steps.map((s, idx) => {
+            const isExp = st.openStepId === s.id;
+            return `
+              <div class="v643-scard ${s.done ? "done" : ""} ${isExp ? "expanded" : ""}">
+                <button type="button" class="v643-shdr" data-v643-toggle="${s.id}">
+                  <span class="v643-snum">${s.done ? SVG.check : (idx + 1)}</span>
+                  <div class="v643-stitle-wrap">
+                    <strong>${esc(hi ? s.tHi : s.tEn)}</strong>
+                    <small>${esc(hi ? s.metaHi : s.metaEn)}</small>
+                  </div>
+                  <span class="v643-schev">${SVG.chev}</span>
+                </button>
+                <div class="v643-sbody">
+                  <p>${esc(hi ? s.dHi : s.dEn)}</p>
+                  <div class="v643-sacts">
+                    <button type="button" class="v643-scta" data-v643-run="${s.id}">${s.svg} <span>${esc(hi ? s.ctaHi : s.ctaEn)}</span></button>
+                    <button type="button" class="v643-sspot" data-v643-spot="${s.spotId}">${SVG.target} <span>${hi ? "स्क्रीन पर दिखाएं" : "Show on Screen"}</span></button>
+                  </div>
+                </div>
+              </div>`;
+          }).join("")}
+        </div>`;
+
+      document.getElementById("v643StartTourBtn")?.addEventListener("click", () => startSpotlightTour(0));
+      stage.querySelectorAll("[data-v643-role]").forEach(b => {
+        b.addEventListener("click", () => {
+          st.role = b.getAttribute("data-v643-role") || "farmer";
+          saveState();
+          renderSaathiSheet();
+        });
+      });
+      document.getElementById("v643RoleGoBtn")?.addEventListener("click", () => rObj.run());
+
+      stage.querySelectorAll("[data-v643-toggle]").forEach(b => {
+        b.addEventListener("click", () => {
+          const id = b.getAttribute("data-v643-toggle");
+          st.openStepId = (st.openStepId === id) ? "" : id;
+          renderSaathiSheet();
+          const hit = status.steps.find(x => x.id === st.openStepId);
+          if (st.voiceOn && hit) speakText(hi ? hit.dHi : hit.dEn);
+        });
+      });
+      stage.querySelectorAll("[data-v643-run]").forEach(b => {
+        b.addEventListener("click", () => {
+          const hit = status.steps.find(x => x.id === b.getAttribute("data-v643-run"));
+          if (hit) hit.run();
+        });
+      });
+      stage.querySelectorAll("[data-v643-spot]").forEach(b => {
+        b.addEventListener("click", () => spotlightSingleStop(b.getAttribute("data-v643-spot")));
+      });
+      return;
     }
 
-    const ansText = hi ? topic.ansHi : topic.ansEn;
-    const bodyEl = document.getElementById("v62ModalBody");
-    bodyEl.innerHTML = `
-      <div class="v62-qa-card">
-        <div style="font-size:.73rem;font-weight:900;color:#065f46;margin-bottom:7px">
-          💬 ${hi ? "पूछें या विषय चुनें (सरल हिंदी / English):" : "Tap a question or ask in simple words:"}
+    if (st.activeTab === "map") {
+      stage.innerHTML = `
+        <div class="v643-map-grid">
+          ${APP_MAP_CARDS.map(c => `
+            <div class="v643-mcard">
+              <div class="v643-mtop">
+                <div style="display:flex;align-items:center;gap:9px">
+                  <div class="v643-mico ${c.tone}">${c.svg}</div>
+                  <h4>${esc(hi ? c.titleHi : c.titleEn)}</h4>
+                </div>
+                <span class="v643-mbadge">${esc(hi ? c.badgeHi : c.badgeEn)}</span>
+              </div>
+              <ul class="v643-mpts">
+                ${(hi ? c.ptsHi : c.ptsEn).map(pt => `<li>${esc(pt)}</li>`).join("")}
+              </ul>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="v643-mgo" data-v643-mapgo="${c.id}">${esc(hi ? c.ctaHi : c.ctaEn)}</button>
+                <button type="button" class="v643-sspot" data-v643-mapspot="${c.spotId}">${SVG.target} <span>${hi ? "बटन दिखाएं" : "Spot Button"}</span></button>
+              </div>
+            </div>`).join("")}
+        </div>`;
+
+      stage.querySelectorAll("[data-v643-mapgo]").forEach(b => {
+        b.addEventListener("click", () => {
+          const c = APP_MAP_CARDS.find(x => x.id === b.getAttribute("data-v643-mapgo"));
+          if (c) c.go();
+        });
+      });
+      stage.querySelectorAll("[data-v643-mapspot]").forEach(b => {
+        b.addEventListener("click", () => spotlightSingleStop(b.getAttribute("data-v643-mapspot")));
+      });
+      return;
+    }
+
+    ensureSeedChatGreeting();
+    stage.innerHTML = `
+      <div class="v643-chat-wrap">
+        <div class="v643-thread">
+          ${st.chatLog.map((m, idx) => {
+            if (m.who === "me") return `<div class="v643-msg me">${esc(m.text)}</div>`;
+            const tObj = QA_TOPICS.find(t => t.id === m.topicId) || QA_TOPICS[0];
+            return `
+              <div class="v643-msg bot">
+                <div>${esc(hi ? tObj.ansHi : tObj.ansEn)}</div>
+                <button type="button" class="v643-msg-act" data-v643-chatact="${tObj.id}" data-idx="${idx}">
+                  ${esc(hi ? tObj.actHi : tObj.actEn)}
+                </button>
+              </div>`;
+          }).join("")}
         </div>
-        <div class="v62-chips">
-          ${JOURNEY_TOPICS.map(t => `
-            <button type="button" class="v62-chip ${t.id === topic.id ? "on" : ""}" data-v62-topic="${t.id}">
+
+        <div class="v643-qstrip">
+          ${QA_TOPICS.map(t => `
+            <button type="button" class="v643-qchip" data-v643-qchip="${t.id}">
               ${esc(hi ? t.chipHi : t.chipEn)}
             </button>`).join("")}
         </div>
-        <div class="v62-ans-box">${esc(ansText)}
-          <div style="margin-top:8px">
-            <button type="button" class="v62-step-cta" id="v62TopicActionBtn" style="background:#059669;color:#fff;border-color:#059669">
-              ${esc(hi ? topic.actHi : topic.actEn)}
-            </button>
-          </div>
-        </div>
-        <form class="v62-ask-row" id="v62AskForm">
-          <input type="text" class="v62-ask-inp" id="v62AskInp" placeholder="${hi ? "यहाँ पूछें: मंडी भाव, दवा मात्रा, रील, लॉगिन..." : "Ask e.g. mandi rate, spray dose, free login, post reel..."}">
-          <button type="submit" class="v62-ask-btn">${hi ? "पूछें →" : "Ask →"}</button>
+
+        <form class="v643-cform" id="v643ChatForm">
+          <input type="text" class="v643-cinp" id="v643ChatInp" placeholder="${hi ? "बोलें या लिखें: बीघा सेटिंग, मंडी भाव, रील..." : "Speak or type: Bigha setup, mandi rate, reel..."}">
+          <button type="button" class="v643-micbtn" id="v643MicBtn" title="${hi ? "बोलकर पूछें" : "Speak question"}">${SVG.mic}</button>
+          <button type="submit" class="v643-sendbtn" aria-label="Send">${SVG.send}</button>
         </form>
-      </div>
+      </div>`;
 
-      <div class="v62-prog-card">
-        <div class="v62-prog-top">
-          <span>🚀 ${hi ? "आपकी शुरुआती यात्रा (4 आसान कदम)" : "Your Quick-Start Journey (4 Simple Steps)"}</span>
-          <span style="color:#059669">${status.doneCount}/${status.total} (${pct}%)</span>
-        </div>
-        <div class="v62-prog-bar"><div class="v62-prog-fill" style="width:${Math.max(8, pct)}%"></div></div>
-        ${status.steps.map((s, idx) => `
-          <div class="v62-step ${s.done ? "done" : ""}">
-            <div class="v62-step-chk">${s.done ? "✓" : (idx + 1)}</div>
-            <div class="v62-step-main">
-              <strong>${s.ico} ${esc(hi ? s.tHi : s.tEn)}</strong>
-              <p>${esc(hi ? s.dHi : s.dEn)}</p>
-              <button type="button" class="v62-step-cta" data-v62-step="${s.id}">${esc(hi ? s.ctaHi : s.ctaEn)}</button>
-            </div>
-          </div>`).join("")}
-      </div>
-    `;
-
-    bodyEl.querySelectorAll("[data-v62-topic]").forEach(b => {
+    stage.querySelectorAll("[data-v643-qchip]").forEach(b => {
       b.addEventListener("click", () => {
-        activeTopicId = b.getAttribute("data-v62-topic") || "journey";
-        renderSaathiModal();
+        const tid = b.getAttribute("data-v643-qchip");
+        const tObj = QA_TOPICS.find(x => x.id === tid);
+        if (tObj) handleUserChatAsk(hi ? tObj.chipHi : tObj.chipEn, tid);
       });
     });
-
-    document.getElementById("v62TopicActionBtn")?.addEventListener("click", () => {
-      if (typeof topic.act === "function") topic.act();
-    });
-
-    bodyEl.querySelectorAll("[data-v62-step]").forEach(b => {
+    stage.querySelectorAll("[data-v643-chatact]").forEach(b => {
       b.addEventListener("click", () => {
-        const stepObj = status.steps.find(x => x.id === b.getAttribute("data-v62-step"));
-        if (stepObj && typeof stepObj.run === "function") stepObj.run();
+        const tObj = QA_TOPICS.find(x => x.id === b.getAttribute("data-v643-chatact"));
+        if (tObj && typeof tObj.act === "function") tObj.act();
       });
     });
-
-    document.getElementById("v62AskForm")?.addEventListener("submit", e => {
+    document.getElementById("v643MicBtn")?.addEventListener("click", triggerVoiceMicInput);
+    document.getElementById("v643ChatForm")?.addEventListener("submit", e => {
       e.preventDefault();
-      const q = document.getElementById("v62AskInp")?.value || "";
-      const hit = matchUserQuestion(q);
-      if (hit) {
-        activeTopicId = hit.id;
-        renderSaathiModal();
-      }
+      const inp = document.getElementById("v643ChatInp");
+      const val = inp ? inp.value.trim() : "";
+      if (!val) return;
+      inp.value = "";
+      handleUserChatAsk(val);
     });
-
-    if (st.voiceOn) speakGuideText(ansText);
   }
 
-  function openSaathi(topicId) {
-    if (topicId) activeTopicId = topicId;
-    renderSaathiModal();
-    document.getElementById("fpSaathiModal")?.classList.add("open");
+  function openSaathi(tabOrTopic) {
+    stopSpotlightTour(false);
+    if (tabOrTopic === "steps" || tabOrTopic === "map" || tabOrTopic === "chat") {
+      st.activeTab = tabOrTopic;
+    } else if (tabOrTopic && QA_TOPICS.some(t => t.id === tabOrTopic)) {
+      st.activeTab = "chat";
+      ensureSeedChatGreeting();
+      if (st.chatLog[st.chatLog.length - 1]?.topicId !== tabOrTopic) {
+        st.chatLog.push({ who: "bot", topicId: tabOrTopic });
+      }
+    }
+    renderSaathiSheet();
+    document.getElementById("fpSaathiModalV643")?.classList.add("open");
   }
 
-  /* 6. Mount Zero-Clutter Entry Points (Dismissible New-User Strip + Quick Drawer + Desktop Rail) */
   function mountSaathiEntryPoints() {
-    injectSaathiStyles();
+    retireLegacyNodes();
+    injectV643Styles();
     const hi = isHi();
     const status = getOnboardingStatus();
+    const nextStep = status.steps.find(s => !s.done) || status.steps[0];
+    const circumference = 100.5;
+    const dashOffset = circumference - (circumference * (status.doneCount / status.total));
 
     const stage = document.getElementById("vadSambadStage");
     const topBar = stage?.querySelector(".vs-top-stream-bar");
-    let strip = document.getElementById("v62WelcomeStrip");
+    let card = document.getElementById("v643SaathiCard");
+
     if (st.bannerDismissed || status.doneCount >= status.total) {
-      if (strip) strip.remove();
-    } else if (topBar && !strip) {
-      strip = document.createElement("div");
-      strip.id = "v62WelcomeStrip";
-      strip.className = "v62-welcome-strip";
-      topBar.insertBefore(strip, topBar.firstChild);
+      if (card) card.remove();
+    } else if (topBar && !card) {
+      card = document.createElement("div");
+      card.id = "v643SaathiCard";
+      card.className = "v643-feed-card";
+      topBar.insertBefore(card, topBar.firstChild);
     }
-    if (strip && !st.bannerDismissed && status.doneCount < status.total) {
-      const sig = `${hi}|${status.doneCount}`;
-      if (strip.getAttribute("data-sig") !== sig) {
-        strip.setAttribute("data-sig", sig);
-        strip.innerHTML = `
-          <div class="v62-ws-left" id="v62StripOpenArea">
-            <div class="v62-ws-av">🌱</div>
-            <div class="v62-ws-txt">
-              <strong>${hi ? "फ़सल पन्ना पर नए हैं? आसान गाइड देखें" : "New to Fasal Panna? Start 30-Sec Guide"}</strong>
-              <small>${hi ? `कदम ${status.doneCount}/${status.total} पूरे • मंडी, दवा मात्रा व समुदाय सरल भाषा में` : `${status.doneCount}/${status.total} steps done • Crop doses, Mandi & Community explained`}</small>
-            </div>
+
+    if (card && !st.bannerDismissed && status.doneCount < status.total) {
+      const sig = `${hi}|${status.doneCount}|${nextStep.id}`;
+      if (card.getAttribute("data-sig") !== sig) {
+        card.setAttribute("data-sig", sig);
+        card.innerHTML = `
+          <div class="v643-ring-wrap" id="v643RingTap" title="Onboarding Progress">
+            <svg viewBox="0 0 38 38">
+              <circle cx="19" cy="19" r="16" fill="none" stroke="#d1fae5" stroke-width="3.4"></circle>
+              <circle cx="19" cy="19" r="16" fill="none" stroke="#059669" stroke-width="3.4"
+                stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset.toFixed(1)}" stroke-linecap="round"></circle>
+            </svg>
+            <span class="v643-ring-num">${status.doneCount}/${status.total}</span>
           </div>
-          <div class="v62-ws-acts">
-            <button type="button" class="v62-ws-btn" id="v62StripStartBtn">${hi ? "समझें →" : "Guide →"}</button>
-            <button type="button" class="v62-ws-x" id="v62StripDismissBtn" title="Hide">✕</button>
+          <div class="v643-fc-body" id="v643BodyTap">
+            <span class="v643-fc-eyebrow">${SVG.sprout} ${hi ? "फ़सल साथी गाइड" : "Fasal Saathi Guide"}</span>
+            <strong>${esc(hi ? `अगला कदम: ${nextStep.tHi}` : `Next: ${nextStep.tEn}`)}</strong>
+            <small>${esc(hi ? "स्क्रीन पर मुख्य बटन चमका कर समझें" : "Interactive on-screen tour & simple guide")}</small>
+          </div>
+          <div class="v643-fc-acts">
+            <button type="button" class="v643-fc-tour" id="v643TourBtn">${SVG.target} <span>${hi ? "टूर" : "Tour"}</span></button>
+            <button type="button" class="v643-fc-cta" id="v643OpenBtn">${hi ? "गाइड" : "Guide"}</button>
+            <button type="button" class="v643-fc-x" id="v643HideBtn" title="${hi ? "छुपाएं" : "Dismiss"}">✕</button>
           </div>`;
-        strip.querySelector("#v62StripOpenArea")?.addEventListener("click", () => openSaathi("journey"));
-        strip.querySelector("#v62StripStartBtn")?.addEventListener("click", () => openSaathi("journey"));
-        strip.querySelector("#v62StripDismissBtn")?.addEventListener("click", e => {
+        card.querySelector("#v643RingTap")?.addEventListener("click", () => openSaathi("steps"));
+        card.querySelector("#v643BodyTap")?.addEventListener("click", () => openSaathi("steps"));
+        card.querySelector("#v643TourBtn")?.addEventListener("click", () => startSpotlightTour(0));
+        card.querySelector("#v643OpenBtn")?.addEventListener("click", () => openSaathi("steps"));
+        card.querySelector("#v643HideBtn")?.addEventListener("click", e => {
           e.stopPropagation();
           st.bannerDismissed = true;
           saveState();
-          strip.remove();
+          card.remove();
         });
       }
     }
 
     const drawerFoot = document.querySelector("#upperQuickDrawer .uqd-foot");
-    if (drawerFoot && !document.getElementById("v62DrawerGuideBtn")) {
+    if (drawerFoot && !document.getElementById("v643DrawerGuideBtn")) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.id = "v62DrawerGuideBtn";
+      btn.id = "v643DrawerGuideBtn";
       btn.className = "uqd-install-cta";
-      btn.style.cssText = "margin:0 0 8px;background:linear-gradient(135deg,#ecfdf5,#f0fdf4);border:1px solid #a7f3d0;color:#064e3b";
+      btn.style.cssText = "margin:0 0 8px;background:linear-gradient(135deg,#ffffff,#f0fdf4);border:1px solid #bbf7d0;color:#064e3b";
       drawerFoot.insertAdjacentElement("beforebegin", btn);
       btn.addEventListener("click", () => {
         window.closeUpperQuickDrawer?.();
-        openSaathi("journey");
+        openSaathi("steps");
       });
     }
-    const dBtn = document.getElementById("v62DrawerGuideBtn");
+    const dBtn = document.getElementById("v643DrawerGuideBtn");
     if (dBtn) {
       dBtn.innerHTML = `
-        <span class="uqd-inst-ico">🌱</span>
+        <span class="uqd-inst-ico" style="color:#059669;display:inline-flex">${SVG.sprout}</span>
         <div style="min-width:0;flex:1;text-align:left">
-          <strong style="display:block;font-size:.78rem;color:#064e3b">${hi ? "फ़सल साथी — ऐप गाइड व मदद" : "Fasal Saathi — App Guide & Tour"}</strong>
-          <small style="font-size:.67rem;color:#047857">${hi ? "सरल भाषा में पूरी यात्रा समझें" : "Simple step-by-step user journey"}</small>
+          <strong style="display:block;font-size:.78rem;color:#0f172a">${hi ? "फ़सल साथी — स्क्रीन टूर व गाइड" : "Fasal Saathi — Tour & Guide"}</strong>
+          <small style="font-size:.67rem;color:#047857">${hi ? "मुख्य बटन चमका कर देखें व सवाल पूछें" : "Live spotlight ring & voice Q&A"}</small>
         </div>
-        <span class="uqd-inst-pill" style="background:#059669;color:#fff">${status.doneCount}/${status.total}</span>`;
+        <span class="uqd-inst-pill" style="background:#0b2218;color:#fff">${status.doneCount}/${status.total}</span>`;
     }
 
     const leftRail = document.getElementById("fpDeskLeftRail");
-    if (leftRail && leftRail.children.length > 0 && !document.getElementById("v62DeskGuideBtn")) {
+    if (leftRail && leftRail.children.length > 0 && !document.getElementById("v643DeskGuideBtn")) {
       const db = document.createElement("button");
       db.type = "button";
-      db.id = "v62DeskGuideBtn";
+      db.id = "v643DeskGuideBtn";
       db.className = "fpd-inbox-bar";
-      db.style.cssText = "margin-top:8px;border-color:#a7f3d0;background:linear-gradient(135deg,#ecfdf5,#ffffff)";
-      db.addEventListener("click", () => openSaathi("journey"));
+      db.style.cssText = "margin-top:8px;border-color:#bbf7d0;background:linear-gradient(135deg,#ffffff,#f0fdf4)";
+      db.addEventListener("click", () => openSaathi("steps"));
       leftRail.appendChild(db);
     }
-    const deskBtn = document.getElementById("v62DeskGuideBtn");
+    const deskBtn = document.getElementById("v643DeskGuideBtn");
     if (deskBtn) {
       deskBtn.innerHTML = `
-        <span class="fpd-inb-ico">🌱</span>
+        <span class="fpd-inb-ico" style="color:#059669;display:inline-flex">${SVG.sprout}</span>
         <div style="min-width:0;flex:1;text-align:left">
-          <strong style="color:#065f46">${hi ? "फ़सल साथी (ऐप गाइड)" : "Fasal Saathi Guide"}</strong>
-          <small style="color:#059669">${hi ? "आसान भाषा में उपयोग सीखें" : "Onboarding & simple tour"}</small>
+          <strong style="color:#0f172a">${hi ? "फ़सल साथी (स्क्रीन टूर)" : "Fasal Saathi Tour"}</strong>
+          <small style="color:#059669">${hi ? "सरल भाषा व लाइव स्पॉटलाइट" : "Live spotlight & voice Q&A"}</small>
         </div>
-        <span class="fpd-inb-badge" style="background:#059669">${status.doneCount}/${status.total}</span>`;
+        <span class="fpd-inb-badge" style="background:#0b2218">${status.doneCount}/${status.total}</span>`;
     }
   }
 
   window.fpSaathiAgent = {
     open: openSaathi,
     close: closeSaathi,
+    startSpotlight: startSpotlightTour,
+    spotStop: spotlightSingleStop,
+    stopSpotlight: () => stopSpotlightTour(false),
+    ask: q => { openSaathi("chat"); if (q) handleUserChatAsk(q); },
     refresh: mountSaathiEntryPoints
   };
 
-  function bootV62() {
+  function bootV643() {
     mountSaathiEntryPoints();
     document.getElementById("langBtn")?.addEventListener("click", () => setTimeout(mountSaathiEntryPoints, 60));
     document.getElementById("topIdentityBtn")?.addEventListener("click", () => setTimeout(mountSaathiEntryPoints, 30));
@@ -22603,6 +23955,6 @@ end $$;`;
     }
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV62, 320));
-  else setTimeout(bootV62, 320);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV643, 340));
+  else setTimeout(bootV643, 340);
 })();

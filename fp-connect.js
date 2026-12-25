@@ -23901,413 +23901,333 @@ end $$;`;
 })();
 
 /* =======================================================================
-   FASAL PANNA v72.2 — "FASAL DOCTOR" (@fasal.doctor) MULTILINGUAL AI AGENT
-   File: FasalDoctor.gs (Google Sheet -> Extensions -> Apps Script)
-   -----------------------------------------------------------------------
-   QUICK DIAGNOSTIC & PERMISSION AUTHORIZER:
-   1. Add Script Property `FP_GEMINI_API_KEY` (Project Settings ⚙️ -> Script Properties).
-   2. In the top toolbar dropdown of Apps Script, select `testFasalDoctorSetup`
-      and click `▶ Run` ONCE — click "Review Permissions -> Allow" if prompted,
-      and check the Execution Log for "✅ Fasal Doctor Ready!".
-   3. In `Code.gs`, route `ai_doctor_ping`, `ai_diagnose_reply`, and
-      `ai_generate_feed_post` inside `doPost(e)` / `routeApiAction_(body)`.
-   4. Click `Deploy -> Manage deployments -> Edit (✏️) -> Version: New version -> Deploy`.
+   FASAL PANNA v72.2 — "@fasal.doctor" DIRECT-CORS DIAGNOSTIC & FEED HOOK
+   Fixes Over v72.1:
+   1. Bypasses opaque/no-cors `postGas` batching by calling the Apps Script
+      Web App URL directly (`Content-Type: text/plain;charset=utf-8` +
+      `redirect: "follow"`) so the full JSON reply & exact errors come back!
+   2. Never marks `🩺 AI Cure ✓` when a request fails — resets to `🩺 AI Cure`
+      and shows the exact diagnostic reason.
+   3. Passes recent comment questions (e.g. "कौन सी फसल है?") so photo-only
+      posts answer the exact thread question in that language!
    ======================================================================= */
+(function initFasalDoctorMultilingualAgentV722() {
+  if (window._fpDoctorV722Booted) return;
+  window._fpDoctorV722Booted = true;
 
-const FD_BOT_PROFILE = {
-  uid: "fp_ai_fasal_doctor",
-  username: "fasal.doctor",
-  authorName: "Fasal Doctor • AI Agronomist",
-  role: "expert",
-  position: "AI Crop & Disease Desk",
-  location: "ICAR / SAU IPM Ref",
-  avatar: "./icon-192.png",
-  verified: true
-};
-
-const FD_LANG_NAMES = {
-  en:  { code: "en", name: "Indian English", script: "Latin (English)", sample: "Spray Propiconazole 25% EC @ 15 ml per 15L pump." },
-  hi:  { code: "hi", name: "Hindi (हिन्दी)", script: "Devanagari (देवनागरी)", sample: "प्रति 15 लीटर पंप में 15 ml दवा मिलाकर छिड़काव करें।" },
-  "hi-Latn": { code: "hi-Latn", name: "Romanized Hindi (Hinglish)", script: "Roman/Latin letters ONLY (no Devanagari)", sample: "Prati 15 litre pump mein 15 ml dawa milakar spray karein." },
-  mr:  { code: "mr", name: "Marathi (मराठी)", script: "Devanagari Marathi (मराठी — do not use Hindi)", sample: "प्रति १५ लिटर पंपात १५ मि.ली. औषध मिसळून फवारणी करावी." },
-  "mr-Latn": { code: "mr-Latn", name: "Romanized Marathi", script: "Roman/Latin letters ONLY (Marathi grammar)", sample: "Prati 15 litre pump madhe 15 ml aushadh misalun favarni karavi." },
-  pa:  { code: "pa", name: "Punjabi (ਪੰਜਾਬੀ)", script: "Gurmukhi (ਗੁਰਮੁਖੀ)", sample: "ਪ੍ਰਤੀ 15 ਲੀਟਰ ਪੰਪ ਵਿੱਚ 15 ਮਿ.ਲੀ. ਦਵਾਈ ਮਿਲਾ ਕੇ ਸਪਰੇਅ ਕਰੋ।" },
-  gu:  { code: "gu", name: "Gujarati (ગુજરાતી)", script: "Gujarati (ગુજરાતી)", sample: "પ્રતિ 15 લિટર પંપમાં 15 મિ.લી. દવા ભેળવીને છંટકાવ કરો." },
-  te:  { code: "te", name: "Telugu (తెలుగు)", script: "Telugu (తెలుగు)", sample: "15 లీటర్ల పంపుకు 15 మి.లీ. మందు కలిపి పిచికారీ చేయండి." },
-  ta:  { code: "ta", name: "Tamil (தமிழ்)", script: "Tamil (தமிழ்)", sample: "15 லிட்டர் டேங்கிற்கு 15 மி.லி மருந்து கலந்து தெளிக்கவும்." },
-  kn:  { code: "kn", name: "Kannada (ಕನ್ನಡ)", script: "Kannada (ಕನ್ನಡ)", sample: "ಪ್ರತಿ 15 ಲೀಟರ್ ಪಂಪ್‌ಗೆ 15 ಮಿ.ಲೀ ಔಷಧಿ ಬೆರೆಸಿ ಸಿಂಪಡಿಸಿ." },
-  ml:  { code: "ml", name: "Malayalam (മലയാളം)", script: "Malayalam (മലയാളം)", sample: "15 ലിറ്റർ പമ്പിൽ 15 മില്ലി മരുന്ന് കലർത്തി തളിക്കുക." },
-  bn:  { code: "bn", name: "Bengali (বাংলা)", script: "Bengali (বাংলা)", sample: "প্রতি ১৫ লিটার পাম্পে ১৫ মি.লি. ওষুধ মিশিয়ে স্প্রে করুন।" },
-  or:  { code: "or", name: "Odia (ଓଡ଼ିଆ)", script: "Odia (ଓଡ଼ିଆ)", sample: "ପ୍ରତି ୧୫ ଲିଟର ପମ୍ପରେ ୧୫ ମି.ଲି. ଔଷଧ ମିଶାଇ ସ୍ପ୍ରେ କରନ୍ତୁ।" },
-  as:  { code: "as", name: "Assamese (অসমীয়া)", script: "Assamese (অসমীয়া)", sample: "প্ৰতি ১৫ লিটাৰ পাম্পত ১৫ মি.লি. ঔষধ মিহলাই স্প্ৰে কৰক।" },
-  ur:  { code: "ur", name: "Urdu (اردو)", script: "Perso-Arabic Nastaliq (اردو)", sample: "فی 15 لیٹر پمپ میں 15 ملی لیٹر دوا ملا کر اسپرے کریں۔" },
-  ne:  { code: "ne", name: "Nepali (नेपाली)", script: "Devanagari Nepali (नेपाली)", sample: "प्रति १५ लिटर पम्पमा १५ मि.ली. विषादी मिसाएर छर्नुहोस्।" },
-  sat: { code: "sat", name: "Santali (ᱥᱟᱱᱛᱟᱲᱤ)", script: "Ol Chiki (ᱥᱟᱱᱛᱟᱲᱤ)", sample: "" }
-};
-
-/* 1. Language & Script Detector (Caption -> Thread Question -> PostLang -> Location -> ViewerLang) */
-function detectPostLanguageSpec_(body) {
-  const combinedSource = String(body.text || "").trim() || String(body.threadContext || "").trim();
-  const cleanText = combinedSource
-    .replace(/https?:\/\/\S+/gi, " ")
-    .replace(/@[a-z0-9_.-]+/gi, " ")
-    .replace(/[0-9.,!?()[\]{}"':;/\\|+\-*=_~`]+/g, " ")
-    .trim();
-
-  if (cleanText.length >= 2) {
-    if (/[\u0A00-\u0A7F]/.test(cleanText)) return FD_LANG_NAMES.pa;
-    if (/[\u0A80-\u0AFF]/.test(cleanText)) return FD_LANG_NAMES.gu;
-    if (/[\u0B00-\u0B7F]/.test(cleanText)) return FD_LANG_NAMES.or;
-    if (/[\u0B80-\u0BFF]/.test(cleanText)) return FD_LANG_NAMES.ta;
-    if (/[\u0C00-\u0C7F]/.test(cleanText)) return FD_LANG_NAMES.te;
-    if (/[\u0C80-\u0CFF]/.test(cleanText)) return FD_LANG_NAMES.kn;
-    if (/[\u0D00-\u0D7F]/.test(cleanText)) return FD_LANG_NAMES.ml;
-    if (/[\u1C50-\u1C7F]/.test(cleanText)) return FD_LANG_NAMES.sat;
-    if (/[\u0600-\u06FF]/.test(cleanText)) return FD_LANG_NAMES.ur;
-    if (/[\u0980-\u09FF]/.test(cleanText)) {
-      return /[ৰৱ]|অসম|খেতি/.test(cleanText) ? FD_LANG_NAMES.as : FD_LANG_NAMES.bn;
-    }
-    if (/[\u0900-\u097F]/.test(cleanText)) {
-      if (/ळ|\b(आहे|आहेत|नाही|शेतकरी|शेती|पिक|पीक|फवारणी|करपा|पाने|कांदा|टोमॅटो|कापूस|काय|करावे|सांगा|मध्ये|च्या)\b/.test(cleanText)) {
-        return FD_LANG_NAMES.mr;
-      }
-      if (/\b(छ|छन्|गर्नुहोस्|बाली|हुन्छ|कस्तो)\b/.test(cleanText)) {
-        return FD_LANG_NAMES.ne;
-      }
-      return FD_LANG_NAMES.hi;
-    }
-
-    const low = " " + cleanText.toLowerCase() + " ";
-    if (/\b(aahe|ahe|kaay|favarni|sheti|panavar|karpa|kanda|kapus|sangaa|karave|madhe|pikala)\b/.test(low)) {
-      return FD_LANG_NAMES["mr-Latn"];
-    }
-    if (/\b(hai|hain|mein|kya|kaise|kare|karein|dawa|dawai|keeda|patte|peele|fasal|khet|bigha|gehu|gehun|sarson|sarso|chana|pyaj|tamatar|mirch|lag|gaya|raha|rahe|batao|bataiye|dale|dalein|kaunsa|konsi)\b/.test(low)) {
-      return FD_LANG_NAMES["hi-Latn"];
-    }
-    return FD_LANG_NAMES.en;
-  }
-
-  const pLang = String(body.postLang || "").trim();
-  if (pLang && FD_LANG_NAMES[pLang]) return FD_LANG_NAMES[pLang];
-
-  const loc = String(body.location || "").toLowerCase();
-  if (loc) {
-    if (/\b(mh|maharashtra|pune|nashik|nagpur|aurangabad|solapur|kolhapur|ahmednagar|jalgaon|latur|satara|sangli|amravati|nanded|akola)\b/.test(loc)) return FD_LANG_NAMES.mr;
-    if (/\b(gj|gujarat|ahmedabad|rajkot|surat|vadodara|junagadh|bhavnagar|mehsana|banaskantha|kutch|anand)\b/.test(loc)) return FD_LANG_NAMES.gu;
-    if (/\b(pb|punjab|ludhiana|bathinda|amritsar|patiala|jalandhar|mansa|moga|sangrur|fazilka|ferozepur)\b/.test(loc)) return FD_LANG_NAMES.pa;
-    if (/\b(tg|ts|ap|telangana|andhra|hyderabad|jagtial|warangal|karimnagar|nizamabad|khammam|guntur|vijayawada|kurnool|nellore|anantapur)\b/.test(loc)) return FD_LANG_NAMES.te;
-    if (/\b(tn|tamil|chennai|coimbatore|madurai|salem|trichy|tiruchirappalli|erode|thanjavur|vellore|tirunelveli)\b/.test(loc)) return FD_LANG_NAMES.ta;
-    if (/\b(ka|karnataka|bengaluru|bangalore|mysuru|hubli|dharwad|belagavi|bellary|shimoga|tumkur|raichur|davangere)\b/.test(loc)) return FD_LANG_NAMES.kn;
-    if (/\b(wb|bengal|kolkata|siliguri|bardhaman|burdwan|hooghly|nadia|malda|murshidabad|medinipur)\b/.test(loc)) return FD_LANG_NAMES.bn;
-    if (/\b(kl|kerala|kochi|thiruvananthapuram|kozhikode|thrissur|palakkad|wayanad|idukki|kottayam)\b/.test(loc)) return FD_LANG_NAMES.ml;
-    if (/\b(od|or|odisha|orissa|bhubaneswar|cuttack|sambalpur|berhampur|balasore|bargarh)\b/.test(loc)) return FD_LANG_NAMES.or;
-    if (/\b(as|assam|guwahati|dibrugarh|jorhat|silchar|tezpur|nagaon)\b/.test(loc)) return FD_LANG_NAMES.as;
-    if (/\b(rj|rajasthan|jaipur|dausa|alwar|sikar|kota|jodhpur|udaipur|bikaner|bharatpur|ajmer|ganganagar|hanumangarh|up|mp|bihar|haryana|hp|himachal|mandi|shimla|kangra|kullu|solan|uttarakhand|cg|chhattisgarh|jharkhand|delhi|indore|bhopal|lucknow|varanasi|patna|hisar|karnal)\b/.test(loc)) return FD_LANG_NAMES.hi;
-  }
-
-  const vLang = String(body.viewerLang || "").trim();
-  if (vLang && FD_LANG_NAMES[vLang]) return FD_LANG_NAMES[vLang];
-  return FD_LANG_NAMES.en;
-}
-
-/* 2. Active 2026 Gemini Flash Model Resolver + Thinking-Safe Output Extractor */
-function resolveGeminiModelList_() {
-  const custom = PropertiesService.getScriptProperties().getProperty("FP_GEMINI_MODEL");
-  const defaults = [
-    "gemini-3.8-flash",
-    "gemini-3.7-flash",
-    "gemini-3.5-flash",
-    "gemini-flash-latest",
-    "gemini-2.5-flash"
-  ];
-  return custom ? [custom.trim()].concat(defaults) : defaults;
-}
-
-function discoverLiveFlashModel_(apiKey) {
-  const cache = CacheService.getScriptCache();
-  const cached = cache.get("fp_live_gemini_flash_v722");
-  if (cached) return cached;
+  const AUTO_REPLIED_KEY = "fp_ai_doc_replied_v722";
+  let repliedMap = {};
   try {
-    const res = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(apiKey), { muteHttpExceptions: true });
-    if (res.getResponseCode() === 200) {
-      const data = JSON.parse(res.getContentText() || "{}");
-      const models = Array.isArray(data.models) ? data.models : [];
-      const hit = models.find(m =>
-        m && m.name && /flash/i.test(m.name) && !/8b|tts|image|audio|embedding/i.test(m.name) &&
-        Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.indexOf("generateContent") >= 0
-      );
-      if (hit) {
-        const slug = String(hit.name).replace(/^models\//, "");
-        cache.put("fp_live_gemini_flash_v722", slug, 21600);
-        return slug;
-      }
-    }
+    repliedMap = JSON.parse(localStorage.getItem(AUTO_REPLIED_KEY) || "{}") || {};
   } catch (e) {}
-  return "";
-}
 
-function extractVisibleGeminiText_(rawBodyText) {
-  const json = JSON.parse(rawBodyText || "{}");
-  const parts = json?.candidates?.[0]?.content?.parts;
-  if (!Array.isArray(parts)) return "";
-  const visible = parts.filter(p => p && !p.thought && typeof p.text === "string").map(p => p.text).join("").trim();
-  return visible || parts.map(p => (p && p.text) ? p.text : "").join("").trim();
-}
-
-function getCleanGeminiApiKey_() {
-  const props = PropertiesService.getScriptProperties();
-  const raw = props.getProperty("FP_GEMINI_API_KEY") || props.getProperty("GEMINI_API_KEY") || "";
-  return String(raw).trim();
-}
-
-function callGeminiMultilingualAgronomist_(promptText, imageUrl, langSpec) {
-  const apiKey = getCleanGeminiApiKey_();
-  if (!apiKey) {
-    throw new Error("FP_GEMINI_API_KEY not found in Apps Script -> Project Settings -> Script Properties");
-  }
-
-  const parts = [{ text: promptText }];
-  if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+  function markReplied(pid) {
+    if (!pid) return;
+    repliedMap[pid] = Date.now();
     try {
-      const imgRes = UrlFetchApp.fetch(imageUrl, { muteHttpExceptions: true });
-      if (imgRes.getResponseCode() === 200) {
-        const blob = imgRes.getBlob();
-        if (blob.getBytes().length <= 4 * 1024 * 1024) {
-          parts.push({
-            inline_data: {
-              mime_type: blob.getContentType() || "image/jpeg",
-              data: Utilities.base64Encode(blob.getBytes())
-            }
-          });
-        }
-      }
+      const keys = Object.keys(repliedMap);
+      if (keys.length > 250) keys.slice(0, 80).forEach(k => delete repliedMap[k]);
+      localStorage.setItem(AUTO_REPLIED_KEY, JSON.stringify(repliedMap));
     } catch (e) {}
   }
 
-  const sysPrompt =
-    "You are Fasal Doctor (@fasal.doctor), a practical Indian AI Agronomist on Fasal Panna.\n" +
-    "CRITICAL LANGUAGE & SCRIPT RULE:\n" +
-    "- Write your ENTIRE reply strictly in " + langSpec.name + " using " + langSpec.script + ".\n" +
-    (langSpec.sample ? "- Tone & unit style example: " + langSpec.sample + "\n" : "") +
-    "- Do NOT mix other scripts, do NOT add parenthetical translations, and do not confuse Marathi with Hindi, Telugu with Kannada, or Urdu with Hindi.\n\n" +
-    "AGRONOMY & IPM RESPONSE STRUCTURE:\n" +
-    "- If a thread question asks what crop is shown in the photo, clearly identify the crop first.\n" +
-    "- If the photo shows harvested produce with no disease complaint, identify the crop/produce, share 1 curing/storage tip, and 1 preventive disease/clump sanitation step.\n" +
-    "- If a crop pest, disease, or nutrient deficiency is visible or asked:\n" +
-    "  1) Probable Identification: Name the likely crop and probable issue (briefly note visual uncertainty if photo angle is unclear).\n" +
-    "  2) Field Sanitation / Bio-Control (IPM): Give 2 practical cultural, drainage, trap, or biological steps (ICAR / SAU aligned).\n" +
-    "  3) Spray / Dose Management: Give standard CIB&RC-registered molecule/organic treatment with exact dose per litre AND per 15L–16L knapsack pump (note organic-belt caution for hill states like Himachal or Sikkim where relevant, plus PHI harvest wait).\n" +
-    "- Keep under 135 words, warm farmer-peer tone, short bullets, no markdown tables.";
+  const isAdmin = location.hostname.startsWith("admin.") ||
+    /\/admin(\.html)?$/i.test(location.pathname) ||
+    /(?:\?|&)fp_admin=1(?:&|$)/.test(location.search) ||
+    sessionStorage.getItem("fp_admin_tools_unlocked") === "1";
 
-  const payload = {
-    system_instruction: { parts: [{ text: sysPrompt }] },
-    contents: [{ role: "user", parts: parts }],
-    generationConfig: { temperature: 0.25, maxOutputTokens: 1400 }
+  function getActiveUiLang() {
+    const code = window.fpIndicLang?.getCode?.();
+    if (code) return code;
+    return (typeof lang !== "undefined" && lang === "hi") ? "hi" : "en";
+  }
+
+  const BTN_LABELS = {
+    en: { ask: "🩺 AI Cure", busy: "🩺 Analyzing...", done: "🩺 AI Cure ✓" },
+    hi: { ask: "🩺 AI इलाज", busy: "🩺 जाँच जारी...", done: "🩺 AI इलाज ✓" },
+    mr: { ask: "🩺 AI उपाय", busy: "🩺 तपासणी...", done: "🩺 AI उपाय ✓" },
+    te: { ask: "🩺 AI సలహా", busy: "🩺 పరిశీలిస్తోంది...", done: "🩺 AI సలహా ✓" },
+    ta: { ask: "🩺 AI தீர்வு", busy: "🩺 ஆய்கிறது...", done: "🩺 AI தீர்வு ✓" },
+    pa: { ask: "🩺 AI ਇਲਾਜ", busy: "🩺 ਜਾਂਚ ਜਾਰੀ...", done: "🩺 AI ਇਲਾਜ ✓" },
+    gu: { ask: "🩺 AI ઉપાય", busy: "🩺 તપાસ ચાલુ...", done: "🩺 AI ઉપાય ✓" },
+    kn: { ask: "🩺 AI ಪರಿಹಾರ", busy: "🩺 ಪರಿಶೀಲನೆ...", done: "🩺 AI ಪರಿಹಾರ ✓" },
+    bn: { ask: "🩺 AI প্রতিকার", busy: "🩺 যাচাই হচ্ছে...", done: "🩺 AI প্রতিকার ✓" }
   };
 
-  const candidates = resolveGeminiModelList_();
-  const discovered = discoverLiveFlashModel_(apiKey);
-  if (discovered && candidates.indexOf(discovered) === -1) candidates.unshift(discovered);
+  function uiLbl() {
+    const c = getActiveUiLang();
+    return BTN_LABELS[c] || BTN_LABELS[c === "hi" ? "hi" : "en"];
+  }
 
-  let lastErr = "";
-  for (let i = 0; i < candidates.length; i++) {
-    const slug = candidates[i];
-    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(slug) + ":generateContent?key=" + encodeURIComponent(apiKey);
-    const res = UrlFetchApp.fetch(url, {
-      method: "post",
-      contentType: "application/json",
-      payload: JSON.stringify(payload),
-      muteHttpExceptions: true
+  ["fpDoctorV72Css", "fpDoctorV721Css"].forEach(id => document.getElementById(id)?.remove());
+  const st = document.createElement("style");
+  st.id = "fpDoctorV722Css";
+  st.textContent = `
+    .fp-ai-doc-btn {
+      height: 27px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid #86efac; background: #f0fdf4; color: #065f46;
+      font-size: .69rem; font-weight: 850; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-left: 6px; white-space: nowrap; transition: background .14s ease, color .14s ease;
+    }
+    .fp-ai-doc-btn:hover, .fp-ai-doc-btn.done { background: #059669; color: #ffffff; border-color: #059669; }
+    .fp-ai-doc-btn[disabled] { opacity: .65; cursor: wait; }
+    ${!isAdmin ? `[data-fp-restorable-banner="1"] { display: none !important; }` : ""}
+  `;
+  document.head.appendChild(st);
+
+  function hideRestorableBannerForPublic() {
+    if (isAdmin) return;
+    document.querySelectorAll("#vadSambadStage div, .vs-top-stream-bar div").forEach(el => {
+      if (el.children.length <= 3 && /hidden post\(s\) restorable|छुपी पोस्ट/i.test((el.textContent || "").trim()) && el.offsetHeight < 80) {
+        el.setAttribute("data-fp-restorable-banner", "1");
+      }
     });
-    const code = res.getResponseCode();
-    if (code === 200) {
-      const text = extractVisibleGeminiText_(res.getContentText());
-      if (text) return text;
-    }
-    let apiMsg = "";
-    try { apiMsg = JSON.parse(res.getContentText() || "{}")?.error?.message || ""; } catch (e) {}
-    lastErr = "Gemini HTTP " + code + " (" + slug + "): " + (apiMsg || res.getContentText().slice(0, 140));
-    if (code === 403 || code === 429 || /API_KEY_INVALID|API key not valid/i.test(apiMsg)) break;
   }
 
-  throw new Error(lastErr || "Empty Gemini response");
-}
-
-/* 3. Server-Side Persistence Into VS_Comments / VS_Posts If Handlers Exist in Code.gs */
-function persistAiPostToSheetIfAvailable_(postObj) {
-  try {
-    if (typeof handleVsPostCreate_ === "function") {
-      handleVsPostCreate_({
-        action: "vs_post_create",
-        post: postObj,
-        uid: FD_BOT_PROFILE.uid,
-        username: FD_BOT_PROFILE.username,
-        authorName: FD_BOT_PROFILE.authorName
-      });
+  function resolveGasExecUrl() {
+    if (typeof APP_CONFIG !== "undefined" && APP_CONFIG && APP_CONFIG.analyticsEndpoint) {
+      return String(APP_CONFIG.analyticsEndpoint).split("?")[0];
     }
-  } catch (e) {}
-}
-
-function persistAiCommentToSheetIfAvailable_(postId, commentObj) {
-  try {
-    if (typeof handleVsCommentCreate_ === "function") {
-      handleVsCommentCreate_({
-        action: "vs_comment_create",
-        postId: postId,
-        comment: commentObj,
-        text: commentObj.text,
-        uid: FD_BOT_PROFILE.uid,
-        username: FD_BOT_PROFILE.username,
-        authorName: FD_BOT_PROFILE.authorName
-      });
+    if (window.APP_CONFIG && window.APP_CONFIG.analyticsEndpoint) {
+      return String(window.APP_CONFIG.analyticsEndpoint).split("?")[0];
     }
-  } catch (e) {}
-}
-
-/* 4. Main Route Handler (Call from doPost / routeApiAction_ in Code.gs) */
-function handleFasalDoctorAction_(body) {
-  const out = obj => ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-  try {
-    if (body.action === "ai_doctor_ping") {
-      const hasKey = Boolean(getCleanGeminiApiKey_());
-      return out({ ok: hasKey, version: "v72.2", hasKey: hasKey, error: hasKey ? "" : "Missing FP_GEMINI_API_KEY in Script Properties" });
-    }
-
-    if (body.action === "ai_diagnose_reply") {
-      const langSpec = detectPostLanguageSpec_(body);
-      const prompt = [
-        "Farmer Name: " + (body.authorName || "Farmer"),
-        "Farmer Region/District: " + (body.location || "India"),
-        "Tagged Crop: " + (body.crop || "Unspecified"),
-        "Farmer Post Caption: " + (body.text || "(No caption — photo-only post)"),
-        body.threadContext ? ("Recent Question in Comments: " + body.threadContext) : ""
-      ].filter(Boolean).join("\n");
-
-      const replyText = callGeminiMultilingualAgronomist_(prompt, body.imageUrl || "", langSpec);
-      const commentObj = {
-        id: "c_ai_" + Date.now().toString(36),
-        uid: FD_BOT_PROFILE.uid,
-        username: FD_BOT_PROFILE.username,
-        authorName: FD_BOT_PROFILE.authorName,
-        avatar: FD_BOT_PROFILE.avatar,
-        verified: true,
-        isAiAgent: true,
-        langName: langSpec.name,
-        text: replyText,
-        ts: Date.now()
-      };
-      persistAiCommentToSheetIfAvailable_(body.postId, commentObj);
-      return out({ ok: true, postId: body.postId, detectedLanguage: langSpec.name, comment: commentObj });
-    }
-
-    if (body.action === "ai_generate_feed_post") {
-      const langSpec = detectPostLanguageSpec_({
-        text: "",
-        postLang: body.postLang || "",
-        location: body.location || "",
-        viewerLang: body.viewerLang || "hi"
-      });
-      const topicPrompt =
-        "Create a practical seasonal Indian crop disease scouting & management post for the Fasal Panna Community Feed.\n" +
-        "Target Region / Belt: " + (body.location || "Rajasthan & North-Central India") + "\n" +
-        "Crop & Disease Focus: " + (body.focus || "Current winter Rabi crops (Wheat Yellow Rust, Mustard White Rust & Aphid, Chickpea Wilt, Potato/Tomato Late Blight)") + "\n" +
-        "Include: early scouting symptoms, 1 preventive cultural/bio-control IPM step, and standard 15L–16L knapsack pump dose with PHI safety wait.";
-
-      const postText = callGeminiMultilingualAgronomist_(topicPrompt, "", langSpec);
-      const newPost = {
-        id: "p_ai_" + Date.now().toString(36),
-        uid: FD_BOT_PROFILE.uid,
-        username: FD_BOT_PROFILE.username,
-        authorName: FD_BOT_PROFILE.authorName,
-        role: FD_BOT_PROFILE.role,
-        position: FD_BOT_PROFILE.position,
-        location: body.location || "Regional Crop Advisory",
-        avatar: FD_BOT_PROFILE.avatar,
-        verified: true,
-        isAiAgent: true,
-        postLang: langSpec.code || body.postLang || "hi",
-        crop: body.crop || "All Crops",
-        topic: "pest",
-        intent: "tip",
-        text: postText,
-        ts: Date.now()
-      };
-      if (body.autoSave !== false) persistAiPostToSheetIfAvailable_(newPost);
-      return out({ ok: true, detectedLanguage: langSpec.name, post: newPost });
-    }
-
-    return out({ ok: false, error: "Unknown AI action: " + body.action });
-  } catch (err) {
-    return out({ ok: false, error: String(err.message || err) });
+    try {
+      const lsUrl = localStorage.getItem("fp_admin_endpoint") || localStorage.getItem("fp_gas_endpoint") || "";
+      if (/^https:\/\/script\.google\.com\/macros\/s\//i.test(lsUrl)) return lsUrl.split("?")[0];
+    } catch (e) {}
+    return "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
   }
-}
 
-/* 5. ONE-CLICK EDITOR SELF-TEST (Run this once in Apps Script to authorize UrlFetchApp & verify key!) */
-function testFasalDoctorSetup() {
-  const key = getCleanGeminiApiKey_();
-  if (!key) {
-    Logger.log("❌ Missing FP_GEMINI_API_KEY in Project Settings -> Script Properties!");
-    return;
+  async function callDoctorGasDirect(payload) {
+    const url = resolveGasExecUrl();
+    const res = await fetch(url, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const raw = await res.text();
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) {}
+    if (!parsed) {
+      if (/script\.google\.com|ServiceLogin|Moved Temporarily|Exception:/i.test(raw)) {
+        throw new Error("Run testFasalDoctorSetup() once in Apps Script & Deploy -> New version");
+      }
+      throw new Error("Non-JSON Apps Script response (HTTP " + res.status + ")");
+    }
+    return parsed;
   }
-  Logger.log("✓ Found FP_GEMINI_API_KEY (" + key.slice(0, 7) + "...). Testing Gemini call...");
-  const sample = callGeminiMultilingualAgronomist_(
-    "Farmer in Jaipur, RJ asks: गेहूं में पीला रतुआ के शुरुआती लक्षण और प्रति 15L पंप दवा बताएं।",
-    "",
-    FD_LANG_NAMES.hi
-  );
-  Logger.log("✅ Fasal Doctor Ready! Sample Hindi reply:\n" + sample);
-}
 
-/* 6. OPTIONAL 7:00 AM DAILY SEASONAL DISEASE ADVISORY TRIGGER
-      Run `installDaily7AmTriggerOnce()` once in the Apps Script editor to schedule! */
-function runDaily7AmFasalDoctorAdvisory() {
-  const dayRotations = [
-    { location: "Jaipur, RJ", postLang: "hi", crop: "Mustard", focus: "Mustard Aphid (माहू/चेपा) & White Rust scouting and 15L/16L pump IPM management" },
-    { location: "Dausa, RJ",  postLang: "hi", crop: "Wheat",   focus: "Wheat Yellow Rust (पीला रतुआ) & root aphid early border-row scouting and management" },
-    { location: "Pune, MH",   postLang: "mr", crop: "Onion",   focus: "Onion Purple Blotch (जांभळा करपा) & Thrips management in Rabi onion" },
-    { location: "Indore, MP", postLang: "hi", crop: "Gram",    focus: "Chickpea Wilt (उकठा रोग) & Pod Borer pheromone trap + bio/chemical IPM" },
-    { location: "Jagtial, TG", postLang: "te", crop: "Paddy",  focus: "Rabi Paddy nursery cold/zinc management & stem borer preventive IPM" },
-    { location: "Ludhiana, PB", postLang: "pa", crop: "Wheat", focus: "Wheat Yellow Rust & Phalaris minor / foliar nutrition management" },
-    { location: "Rajkot, GJ", postLang: "gu", crop: "Cumin",   focus: "Jeera (Cumin) Blight (કાળિયો) & Powdery Mildew dew-weather prevention" }
-  ];
-  const pick = dayRotations[new Date().getDay() % dayRotations.length];
-  const langSpec = FD_LANG_NAMES[pick.postLang] || FD_LANG_NAMES.hi;
-  const text = callGeminiMultilingualAgronomist_(
-    "Morning 7 AM Daily Field Alert for farmers in " + pick.location + ".\nFocus: " + pick.focus,
-    "",
-    langSpec
-  );
-  const postObj = {
-    id: "p_ai_daily_" + Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyyMMdd"),
-    uid: FD_BOT_PROFILE.uid,
-    username: FD_BOT_PROFILE.username,
-    authorName: FD_BOT_PROFILE.authorName,
-    role: FD_BOT_PROFILE.role,
-    position: FD_BOT_PROFILE.position,
-    location: pick.location,
-    avatar: FD_BOT_PROFILE.avatar,
-    verified: true,
-    isAiAgent: true,
-    postLang: pick.postLang,
-    crop: pick.crop,
-    topic: "pest",
-    intent: "tip",
-    text: text,
-    ts: Date.now()
+  function explainBackendError(errStr) {
+    const s = String(errStr || "");
+    if (/Unknown action|unknown_action|unrecognized/i.test(s)) {
+      return "Apps Script needs Redeploy: Deploy -> Manage deployments -> Edit -> New version";
+    }
+    if (/FP_GEMINI_API_KEY/i.test(s)) {
+      return "Add FP_GEMINI_API_KEY in Apps Script -> Project Settings (⚙️) -> Script Properties";
+    }
+    if (/API_KEY_INVALID|API key not valid|403/i.test(s)) {
+      return "Gemini API key invalid or HTTP-referrer restricted in AI Studio (set restriction to None)";
+    }
+    if (/permission|UrlFetchApp/i.test(s)) {
+      return "Open Apps Script -> select testFasalDoctorSetup -> click Run (▶) once to Allow permissions";
+    }
+    return s.slice(0, 110) || "Check Apps Script deployment (New version)";
+  }
+
+  function postAlreadyHasDoctorReply(post) {
+    if (!post) return false;
+    const list = post.comments || post.replies || [];
+    return Array.isArray(list) && list.some(c => c && (c.username === "fasal.doctor" || c.isAiAgent));
+  }
+
+  function isPestOrCropMediaPost(post) {
+    if (!post || post.username === "fasal.doctor" || post.isAiAgent) return false;
+    const hasImg = Boolean(post.image || post.mediaUrl || (post.media && post.media.type === "image" && post.media.url));
+    const txt = String(post.text || post.body || "");
+    const pestIntent = post.topic === "pest" || post.intent === "advice" ||
+      /(rog|keeda|dawa|spray|blight|rust|aphid|mahu|chepa|wilt|yellow|spot|rot|रोग|कीट|दवा|स्प्रे|पीला|झुलसा|रतुआ|माहू|करपा|फवारणी|తెగులు|நோய்|ਕੁੰਗੀ|રોગ)/i.test(txt);
+    return hasImg || pestIntent;
+  }
+
+  const inflightPosts = {};
+
+  async function requestAiDiseaseReplyForPost(postId, btnEl, silentAuto) {
+    if (!window.fpVadSambad || !postId || inflightPosts[postId]) return;
+    const posts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
+    const post = posts.find(p => p && String(p.id) === String(postId));
+    if (!post) return;
+    if (silentAuto && (repliedMap[post.id] || postAlreadyHasDoctorReply(post))) return;
+
+    inflightPosts[postId] = true;
+    let succeeded = false;
+    const lbl = uiLbl();
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.classList.remove("done");
+      btnEl.textContent = lbl.busy;
+    }
+
+    try {
+      const imgUrl = post.image || post.mediaUrl || (post.media && post.media.url) || "";
+      const existingComments = Array.isArray(post.comments) ? post.comments : (Array.isArray(post.replies) ? post.replies : []);
+      const latestHumanQ = existingComments.length
+        ? String(existingComments[existingComments.length - 1]?.text || "").slice(0, 180)
+        : "";
+
+      const res = await callDoctorGasDirect({
+        action: "ai_diagnose_reply",
+        postId: post.id,
+        authorName: post.authorName || post.name || "Farmer",
+        location: post.location || document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "",
+        crop: post.crop || "",
+        text: post.text || post.body || "",
+        threadContext: latestHumanQ,
+        postLang: post.lang || post.postLang || "",
+        viewerLang: getActiveUiLang(),
+        imageUrl: imgUrl
+      });
+
+      if (res && res.ok && res.comment) {
+        succeeded = true;
+        markReplied(post.id);
+        const nextComments = existingComments.slice();
+        nextComments.push(res.comment);
+        const updated = Object.assign({}, post, {
+          comments: nextComments,
+          replies: nextComments,
+          commentsCount: nextComments.length,
+          repliesCount: nextComments.length
+        });
+        window.fpVadSambad.ingestLivePostWs?.("upsert", updated);
+        window.fpVadSambad.postGas?.({
+          action: "vs_comment_create",
+          postId: post.id,
+          comment: res.comment,
+          text: res.comment.text,
+          uid: res.comment.uid,
+          username: res.comment.username,
+          authorName: res.comment.authorName
+        });
+        if (!silentAuto && typeof showToast === "function") {
+          showToast("🌱 @fasal.doctor replied (" + (res.detectedLanguage || "matched language") + ")!");
+        }
+        if (!silentAuto && window.fpVadSambad.focusPost) {
+          window.fpVadSambad.focusPost(post.id, true);
+        }
+      } else {
+        const why = explainBackendError(res && (res.error || res.message || JSON.stringify(res)));
+        console.warn("[FasalDoctor] Backend returned error:", res);
+        if (!silentAuto && typeof showToast === "function") showToast("⚠️ " + why);
+      }
+    } catch (e) {
+      console.warn("[FasalDoctor] Request failed:", e);
+      if (!silentAuto && typeof showToast === "function") {
+        showToast("⚠️ " + explainBackendError(e && e.message));
+      }
+    } finally {
+      delete inflightPosts[postId];
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.classList.toggle("done", succeeded);
+        btnEl.textContent = succeeded ? uiLbl().done : uiLbl().ask;
+      }
+    }
+  }
+
+  async function publishAiAdvisoryToFeed(focusTopic, targetLangCode, customLocation) {
+    const langToUse = targetLangCode || getActiveUiLang();
+    const locTxt = customLocation || document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "Jaipur, RJ";
+    if (typeof showToast === "function") showToast("🌱 Generating seasonal disease advisory...");
+
+    try {
+      const res = await callDoctorGasDirect({
+        action: "ai_generate_feed_post",
+        focus: focusTopic || "",
+        postLang: langToUse,
+        viewerLang: langToUse,
+        location: locTxt
+      });
+      if (res && res.ok && res.post) {
+        markReplied(res.post.id);
+        window.fpVadSambad?.ingestLivePostWs?.("upsert", res.post);
+        window.fpVadSambad?.postGas?.({ action: "vs_post_create", post: res.post });
+        if (typeof showToast === "function") {
+          showToast("✓ @fasal.doctor published advisory (" + (res.detectedLanguage || langToUse) + ")!");
+        }
+        return res;
+      } else {
+        if (typeof showToast === "function") showToast("⚠️ " + explainBackendError(res && res.error));
+        return res;
+      }
+    } catch (e) {
+      if (typeof showToast === "function") showToast("⚠️ " + explainBackendError(e && e.message));
+      return { ok: false, error: String(e && e.message) };
+    }
+  }
+
+  function hookPostGasForAutoReplyOnce() {
+    if (!window.fpVadSambad || !window.fpVadSambad.postGas || window.fpVadSambad.postGas._v722Wrapped) return;
+    const origPostGas = window.fpVadSambad.postGas;
+    const wrapped = async function(payload) {
+      if (payload && (payload.action === "vs_post_create" || payload.action === "save_post") && payload.post && !payload.post.isAiAgent) {
+        if (!payload.post.postLang) payload.post.postLang = getActiveUiLang();
+      }
+      const result = await origPostGas.apply(this, arguments);
+      try {
+        const pObj = payload && (payload.post || (payload.action === "vs_post_create" ? payload : null));
+        if (pObj && pObj.id && !pObj.isAiAgent && !postAlreadyHasDoctorReply(pObj) && isPestOrCropMediaPost(pObj)) {
+          setTimeout(() => requestAiDiseaseReplyForPost(pObj.id, null, true), 3200);
+        }
+      } catch (e) {}
+      return result;
+    };
+    wrapped._v722Wrapped = true;
+    window.fpVadSambad.postGas = wrapped;
+  }
+
+  function decorateVisibleCards() {
+    hideRestorableBannerForPublic();
+    hookPostGasForAutoReplyOnce();
+    const lbl = uiLbl();
+    const allPosts = window.fpVadSambad?.getPosts?.() || [];
+
+    document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(card => {
+      const pid = card.getAttribute("data-post-id");
+      const foot = card.querySelector(".vs-sb-left, .vs-card-foot, footer");
+      if (!pid || !foot) return;
+      const postObj = allPosts.find(p => p && String(p.id) === String(pid));
+      if (postObj && (postObj.username === "fasal.doctor" || postObj.isAiAgent)) return;
+
+      const hasAi = postAlreadyHasDoctorReply(postObj);
+      let btn = card.querySelector(".fp-ai-doc-btn");
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fp-ai-doc-btn" + (hasAi ? " done" : "");
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          requestAiDiseaseReplyForPost(pid, btn, false);
+        });
+        foot.appendChild(btn);
+      }
+      if (!btn.disabled) {
+        btn.classList.toggle("done", hasAi);
+        btn.textContent = hasAi ? lbl.done : lbl.ask;
+      }
+    });
+  }
+
+  setTimeout(decorateVisibleCards, 750);
+  setTimeout(decorateVisibleCards, 2200);
+  document.addEventListener("click", () => setTimeout(decorateVisibleCards, 180), { passive: true });
+  document.addEventListener("touchend", () => setTimeout(decorateVisibleCards, 320), { passive: true });
+
+  window.fpFasalDoctor = {
+    ping: () => callDoctorGasDirect({ action: "ai_doctor_ping" }),
+    replyToPost: id => requestAiDiseaseReplyForPost(id, null, false),
+    postSeasonalAdvisory: publishAiAdvisoryToFeed
   };
-  persistAiPostToSheetIfAvailable_(postObj);
-  Logger.log("✅ Published 7 AM Daily Advisory for " + pick.location + " (" + langSpec.name + ")");
-}
+})();
 
-function installDaily7AmTriggerOnce() {
-  ScriptApp.getProjectTriggers().forEach(t => {
-    if (t.getHandlerFunction() === "runDaily7AmFasalDoctorAdvisory") ScriptApp.deleteTrigger(t);
-  });
-  ScriptApp.newTrigger("runDaily7AmFasalDoctorAdvisory")
-    .timeBased()
-    .inTimezone("Asia/Kolkata")
-    .everyDays(1)
-    .atHour(7)
-    .create();
-  Logger.log("✅ Installed 7:00 AM IST daily @fasal.doctor advisory trigger!");
-}

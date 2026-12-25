@@ -23901,21 +23901,30 @@ end $$;`;
 })();
 
 /* =======================================================================
-   FASAL PANNA v72.2 — "@fasal.doctor" DIRECT-CORS DIAGNOSTIC & FEED HOOK
-   Fixes Over v72.1:
-   1. Bypasses opaque/no-cors `postGas` batching by calling the Apps Script
-      Web App URL directly (`Content-Type: text/plain;charset=utf-8` +
-      `redirect: "follow"`) so the full JSON reply & exact errors come back!
-   2. Never marks `🩺 AI Cure ✓` when a request fails — resets to `🩺 AI Cure`
-      and shows the exact diagnostic reason.
-   3. Passes recent comment questions (e.g. "कौन सी फसल है?") so photo-only
-      posts answer the exact thread question in that language!
+   FASAL PANNA v72.3 — "@fasal.doctor" LIVE ENDPOINT AUTO-DISCOVERY & FEED AGENT
+   Root-Cause Fix for "⚠️ Failed to fetch" in v72.2:
+   1. Eliminates the stale hardcoded v52 fallback `/exec` URL. In Fasal Panna,
+      `APP_CONFIG` is scoped inside `fp-core.js` / `fp-community.js`, so
+      `window.APP_CONFIG` was undefined and v72.2 fell back to an older URL
+      (which returns a non-CORS Google HTML page -> `Failed to fetch`).
+   2. 4-Tier Live Endpoint Resolution:
+      a) Calls `window.fpVadSambad.postGas(payload)` first (uses `fp-community.js`'s
+         exact active Web App URL & pipeline).
+      b) Auto-discovers the active `https://script.google.com/macros/s/.../exec` URL
+         from live `performance.getEntriesByType("resource")` network entries,
+      c) Scans all `localStorage` keys for any saved `script.google.com/macros/s/` URL,
+      d) Reads same-origin cached `./fp-community.js` / `./fp-core.js` text once to
+         extract the exact deployed `/exec` URL — zero hardcoded stale IDs!
+   3. Pure CORS-Simple POST: Sends `body: JSON.stringify(payload)` with NO custom
+      `headers` object so browsers/SWs never trigger an OPTIONS preflight.
+   4. Reliable Crop Image Extraction: Captures `post.mediaUrl`, `post.media_url`,
+      `post.image`, `post.url`, or the live card `<img>` `src` on screen.
    ======================================================================= */
-(function initFasalDoctorMultilingualAgentV722() {
-  if (window._fpDoctorV722Booted) return;
-  window._fpDoctorV722Booted = true;
+(function initFasalDoctorMultilingualAgentV723() {
+  if (window._fpDoctorV723Booted) return;
+  window._fpDoctorV723Booted = true;
 
-  const AUTO_REPLIED_KEY = "fp_ai_doc_replied_v722";
+  const AUTO_REPLIED_KEY = "fp_ai_doc_replied_v723";
   let repliedMap = {};
   try {
     repliedMap = JSON.parse(localStorage.getItem(AUTO_REPLIED_KEY) || "{}") || {};
@@ -23959,9 +23968,9 @@ end $$;`;
     return BTN_LABELS[c] || BTN_LABELS[c === "hi" ? "hi" : "en"];
   }
 
-  ["fpDoctorV72Css", "fpDoctorV721Css"].forEach(id => document.getElementById(id)?.remove());
+  ["fpDoctorV72Css", "fpDoctorV721Css", "fpDoctorV722Css"].forEach(id => document.getElementById(id)?.remove());
   const st = document.createElement("style");
-  st.id = "fpDoctorV722Css";
+  st.id = "fpDoctorV723Css";
   st.textContent = `
     .fp-ai-doc-btn {
       height: 27px; padding: 0 10px; border-radius: 999px;
@@ -23985,55 +23994,123 @@ end $$;`;
     });
   }
 
-  function resolveGasExecUrl() {
-    if (typeof APP_CONFIG !== "undefined" && APP_CONFIG && APP_CONFIG.analyticsEndpoint) {
-      return String(APP_CONFIG.analyticsEndpoint).split("?")[0];
-    }
-    if (window.APP_CONFIG && window.APP_CONFIG.analyticsEndpoint) {
-      return String(window.APP_CONFIG.analyticsEndpoint).split("?")[0];
-    }
-    try {
-      const lsUrl = localStorage.getItem("fp_admin_endpoint") || localStorage.getItem("fp_gas_endpoint") || "";
-      if (/^https:\/\/script\.google\.com\/macros\/s\//i.test(lsUrl)) return lsUrl.split("?")[0];
-    } catch (e) {}
-    return "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
+  /* =====================================================================
+     LIVE APPS SCRIPT `/exec` ENDPOINT AUTO-DISCOVERY (ZERO STALE URLS!)
+     ===================================================================== */
+  let cachedLiveGasUrl = "";
+  const GAS_URL_RX = /https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{25,}\/exec/;
+
+  if (typeof window.fetch === "function" && !window.fetch._fpGasSpyV723) {
+    const origFetch = window.fetch;
+    const spiedFetch = function(input) {
+      try {
+        const u = typeof input === "string" ? input : (input && input.url) || "";
+        const m = String(u).match(GAS_URL_RX);
+        if (m) cachedLiveGasUrl = m[0];
+      } catch (e) {}
+      return origFetch.apply(this, arguments);
+    };
+    spiedFetch._fpGasSpyV723 = true;
+    window.fetch = spiedFetch;
   }
 
-  async function callDoctorGasDirect(payload) {
-    const url = resolveGasExecUrl();
+  async function discoverLiveGasExecUrl() {
+    if (cachedLiveGasUrl) return cachedLiveGasUrl;
+
+    try {
+      const cfgUrl = (typeof APP_CONFIG !== "undefined" && APP_CONFIG?.analyticsEndpoint) || window.APP_CONFIG?.analyticsEndpoint || "";
+      const m0 = String(cfgUrl).match(GAS_URL_RX);
+      if (m0) { cachedLiveGasUrl = m0[0]; return cachedLiveGasUrl; }
+    } catch (e) {}
+
+    try {
+      const entries = performance.getEntriesByType?.("resource") || [];
+      for (let i = entries.length - 1; i >= 0; i--) {
+        const m1 = String(entries[i]?.name || "").match(GAS_URL_RX);
+        if (m1) { cachedLiveGasUrl = m1[0]; return cachedLiveGasUrl; }
+      }
+    } catch (e) {}
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const v = localStorage.getItem(k) || "";
+        if (v.includes("script.google.com/macros/s/")) {
+          const m2 = v.match(GAS_URL_RX);
+          if (m2) { cachedLiveGasUrl = m2[0]; return cachedLiveGasUrl; }
+        }
+      }
+    } catch (e) {}
+
+    const scripts = ["./fp-community.js", "./fp-core.js"];
+    for (let i = 0; i < scripts.length; i++) {
+      try {
+        const r = await fetch(scripts[i], { cache: "force-cache" });
+        if (r.ok) {
+          const txt = await r.text();
+          const m3 = txt.match(GAS_URL_RX);
+          if (m3) { cachedLiveGasUrl = m3[0]; return cachedLiveGasUrl; }
+        }
+      } catch (e) {}
+    }
+
+    return "";
+  }
+
+  async function invokeDoctorBackend(payload) {
+    /* Path A: Native fp-community.js `postGas` (guaranteed active endpoint) */
+    if (window.fpVadSambad && typeof window.fpVadSambad.postGas === "function") {
+      try {
+        const viaPostGas = await window.fpVadSambad.postGas(payload);
+        if (viaPostGas && typeof viaPostGas === "object" && ("ok" in viaPostGas || "comment" in viaPostGas || "post" in viaPostGas || "error" in viaPostGas)) {
+          return viaPostGas;
+        }
+      } catch (e) {
+        console.warn("[FasalDoctor] postGas threw, trying direct simple POST:", e);
+      }
+    }
+
+    /* Path B: Direct CORS-simple POST (no custom headers -> 0 preflight) to auto-discovered live URL */
+    const url = await discoverLiveGasExecUrl();
+    if (!url) {
+      throw new Error("Could not locate active Apps Script /exec URL");
+    }
+
     const res = await fetch(url, {
       method: "POST",
       redirect: "follow",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
     const raw = await res.text();
     let parsed = null;
     try { parsed = JSON.parse(raw); } catch (e) {}
     if (!parsed) {
-      if (/script\.google\.com|ServiceLogin|Moved Temporarily|Exception:/i.test(raw)) {
-        throw new Error("Run testFasalDoctorSetup() once in Apps Script & Deploy -> New version");
+      if (/ServiceLogin|accounts\.google\.com|Moved Temporarily/i.test(raw)) {
+        throw new Error("Apps Script access locked — set 'Who has access: Anyone' & Deploy New version");
       }
-      throw new Error("Non-JSON Apps Script response (HTTP " + res.status + ")");
+      if (/SyntaxError|ReferenceError|Exception:/i.test(raw)) {
+        throw new Error("Apps Script error: " + raw.replace(/<[^>]+>/g, " ").trim().slice(0, 90));
+      }
+      throw new Error("Non-JSON response from Apps Script (HTTP " + res.status + ")");
     }
     return parsed;
   }
 
   function explainBackendError(errStr) {
     const s = String(errStr || "");
+    if (/Failed to fetch|NetworkError|Load failed/i.test(s)) {
+      return "Apps Script blocked CORS — run testFasalDoctorSetup (Allow) & Deploy -> Manage deployments -> Edit -> Who has access: Anyone -> New version";
+    }
     if (/Unknown action|unknown_action|unrecognized/i.test(s)) {
-      return "Apps Script needs Redeploy: Deploy -> Manage deployments -> Edit -> New version";
+      return "Redeploy needed: Deploy -> Manage deployments -> Edit (✏️) -> Version: New version -> Deploy";
     }
     if (/FP_GEMINI_API_KEY/i.test(s)) {
       return "Add FP_GEMINI_API_KEY in Apps Script -> Project Settings (⚙️) -> Script Properties";
     }
     if (/API_KEY_INVALID|API key not valid|403/i.test(s)) {
-      return "Gemini API key invalid or HTTP-referrer restricted in AI Studio (set restriction to None)";
+      return "Gemini key invalid or HTTP-referrer restricted in AI Studio (set Application restriction to None)";
     }
-    if (/permission|UrlFetchApp/i.test(s)) {
-      return "Open Apps Script -> select testFasalDoctorSetup -> click Run (▶) once to Allow permissions";
-    }
-    return s.slice(0, 110) || "Check Apps Script deployment (New version)";
+    return s.slice(0, 130) || "Check Apps Script deployment (New version)";
   }
 
   function postAlreadyHasDoctorReply(post) {
@@ -24042,12 +24119,25 @@ end $$;`;
     return Array.isArray(list) && list.some(c => c && (c.username === "fasal.doctor" || c.isAiAgent));
   }
 
+  function extractPostImageUrl(post, cardEl) {
+    const cand = post.image || post.mediaUrl || post.media_url || post.img || post.photoUrl ||
+      (post.media && (post.media.url || post.media.src)) ||
+      ((post.mediaType === "image" || !post.mediaType) && /^https?:\/\/.+\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(post.url || "") ? post.url : "") ||
+      "";
+    if (cand && /^https?:\/\//i.test(cand)) return cand;
+    if (cardEl) {
+      const domImg = cardEl.querySelector(".vs-media img, .vs-card-media img, figure img, img[src*='supabase'], img[src*='fasal-media']");
+      if (domImg && /^https?:\/\//i.test(domImg.src || "")) return domImg.src;
+    }
+    return "";
+  }
+
   function isPestOrCropMediaPost(post) {
     if (!post || post.username === "fasal.doctor" || post.isAiAgent) return false;
-    const hasImg = Boolean(post.image || post.mediaUrl || (post.media && post.media.type === "image" && post.media.url));
+    const hasImg = Boolean(extractPostImageUrl(post, null));
     const txt = String(post.text || post.body || "");
     const pestIntent = post.topic === "pest" || post.intent === "advice" ||
-      /(rog|keeda|dawa|spray|blight|rust|aphid|mahu|chepa|wilt|yellow|spot|rot|रोग|कीट|दवा|स्प्रे|पीला|झुलसा|रतुआ|माहू|करपा|फवारणी|తెగులు|நோய்|ਕੁੰਗੀ|રોગ)/i.test(txt);
+      /(rog|keeda|dawa|spray|blight|rust|aphid|mahu|chepa|wilt|yellow|spot|rot|borer|रोग|कीट|दवा|स्प्रे|पीला|झुलसा|रतुआ|माहू|इल्ली|करपा|फवारणी|తెగులు|நோய்|ਕੁੰਗੀ|રોગ)/i.test(txt);
     return hasImg || pestIntent;
   }
 
@@ -24063,6 +24153,9 @@ end $$;`;
     inflightPosts[postId] = true;
     let succeeded = false;
     const lbl = uiLbl();
+    const escId = (typeof CSS !== "undefined" && CSS.escape) ? CSS.escape(String(postId)) : String(postId).replace(/"/g, '\\"');
+    const cardEl = btnEl?.closest?.(".vs-card") || document.querySelector(`#vadSambadStage .vs-card[data-post-id="${escId}"]`);
+
     if (btnEl) {
       btnEl.disabled = true;
       btnEl.classList.remove("done");
@@ -24070,13 +24163,13 @@ end $$;`;
     }
 
     try {
-      const imgUrl = post.image || post.mediaUrl || (post.media && post.media.url) || "";
+      const imgUrl = extractPostImageUrl(post, cardEl);
       const existingComments = Array.isArray(post.comments) ? post.comments : (Array.isArray(post.replies) ? post.replies : []);
       const latestHumanQ = existingComments.length
         ? String(existingComments[existingComments.length - 1]?.text || "").slice(0, 180)
         : "";
 
-      const res = await callDoctorGasDirect({
+      const res = await invokeDoctorBackend({
         action: "ai_diagnose_reply",
         postId: post.id,
         authorName: post.authorName || post.name || "Farmer",
@@ -24101,15 +24194,17 @@ end $$;`;
           repliesCount: nextComments.length
         });
         window.fpVadSambad.ingestLivePostWs?.("upsert", updated);
-        window.fpVadSambad.postGas?.({
-          action: "vs_comment_create",
-          postId: post.id,
-          comment: res.comment,
-          text: res.comment.text,
-          uid: res.comment.uid,
-          username: res.comment.username,
-          authorName: res.comment.authorName
-        });
+        if (!res.persistedOnServer) {
+          window.fpVadSambad.postGas?.({
+            action: "vs_comment_create",
+            postId: post.id,
+            comment: res.comment,
+            text: res.comment.text,
+            uid: res.comment.uid,
+            username: res.comment.username,
+            authorName: res.comment.authorName
+          });
+        }
         if (!silentAuto && typeof showToast === "function") {
           showToast("🌱 @fasal.doctor replied (" + (res.detectedLanguage || "matched language") + ")!");
         }
@@ -24118,11 +24213,11 @@ end $$;`;
         }
       } else {
         const why = explainBackendError(res && (res.error || res.message || JSON.stringify(res)));
-        console.warn("[FasalDoctor] Backend returned error:", res);
+        console.warn("[FasalDoctor v72.3] Backend returned error:", res);
         if (!silentAuto && typeof showToast === "function") showToast("⚠️ " + why);
       }
     } catch (e) {
-      console.warn("[FasalDoctor] Request failed:", e);
+      console.warn("[FasalDoctor v72.3] Request failed:", e, "Resolved URL:", cachedLiveGasUrl);
       if (!silentAuto && typeof showToast === "function") {
         showToast("⚠️ " + explainBackendError(e && e.message));
       }
@@ -24142,7 +24237,7 @@ end $$;`;
     if (typeof showToast === "function") showToast("🌱 Generating seasonal disease advisory...");
 
     try {
-      const res = await callDoctorGasDirect({
+      const res = await invokeDoctorBackend({
         action: "ai_generate_feed_post",
         focus: focusTopic || "",
         postLang: langToUse,
@@ -24152,7 +24247,9 @@ end $$;`;
       if (res && res.ok && res.post) {
         markReplied(res.post.id);
         window.fpVadSambad?.ingestLivePostWs?.("upsert", res.post);
-        window.fpVadSambad?.postGas?.({ action: "vs_post_create", post: res.post });
+        if (!res.persistedOnServer) {
+          window.fpVadSambad?.postGas?.({ action: "vs_post_create", post: res.post });
+        }
         if (typeof showToast === "function") {
           showToast("✓ @fasal.doctor published advisory (" + (res.detectedLanguage || langToUse) + ")!");
         }
@@ -24168,7 +24265,7 @@ end $$;`;
   }
 
   function hookPostGasForAutoReplyOnce() {
-    if (!window.fpVadSambad || !window.fpVadSambad.postGas || window.fpVadSambad.postGas._v722Wrapped) return;
+    if (!window.fpVadSambad || !window.fpVadSambad.postGas || window.fpVadSambad.postGas._v723Wrapped) return;
     const origPostGas = window.fpVadSambad.postGas;
     const wrapped = async function(payload) {
       if (payload && (payload.action === "vs_post_create" || payload.action === "save_post") && payload.post && !payload.post.isAiAgent) {
@@ -24183,7 +24280,7 @@ end $$;`;
       } catch (e) {}
       return result;
     };
-    wrapped._v722Wrapped = true;
+    wrapped._v723Wrapped = true;
     window.fpVadSambad.postGas = wrapped;
   }
 
@@ -24225,9 +24322,9 @@ end $$;`;
   document.addEventListener("touchend", () => setTimeout(decorateVisibleCards, 320), { passive: true });
 
   window.fpFasalDoctor = {
-    ping: () => callDoctorGasDirect({ action: "ai_doctor_ping" }),
+    getResolvedUrl: discoverLiveGasExecUrl,
+    ping: () => invokeDoctorBackend({ action: "ai_doctor_ping" }),
     replyToPost: id => requestAiDiseaseReplyForPost(id, null, false),
     postSeasonalAdvisory: publishAiAdvisoryToFeed
   };
 })();
-

@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.2: Unified Core + Clean Reply Sheet (1-Min Edit/Delete) + Cinema-Clean Reels + Fasal Saathi & Fasal Doctor (AI Cure) Script Integration */
+/* FASAL PANNA v65.3: Unified Core + Native Built-In AI Cure (Fasal Doctor v73.6) + Native Shadow-DOM Fasal Saathi (v71.1) + Clean Reply Sheet & Cinema-Clean Reels */

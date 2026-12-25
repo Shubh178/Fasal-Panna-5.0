@@ -23899,3 +23899,246 @@ end $$;`;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV71, 280));
   else setTimeout(bootV71, 280);
 })();
+
+/* =======================================================================
+   FASAL PANNA v72.1 — "@fasal.doctor" MULTILINGUAL DISEASE REPLY & FEED AGENT
+   - Replies in the EXACT language & script of each post (22 Indian languages,
+     Romanized Hinglish/Marathi, English, or Location-matched for photo-only posts)
+   - Auto-replies ~3.2s after a new crop photo / pest-advice post is published
+   - Adds 1-Tap localized "🩺 AI Cure" button on existing feed cards
+   - Zero DOM-Tree Observers • Zero Scroll Listeners • Smooth 60/120Hz UI
+   ======================================================================= */
+(function initFasalDoctorMultilingualAgentV721() {
+  if (window._fpDoctorV721Booted) return;
+  window._fpDoctorV721Booted = true;
+
+  const AUTO_REPLIED_KEY = "fp_ai_doc_replied_v721";
+  let repliedMap = {};
+  try {
+    repliedMap = JSON.parse(localStorage.getItem(AUTO_REPLIED_KEY) || "{}") || {};
+  } catch (e) {}
+
+  function markReplied(pid) {
+    if (!pid) return;
+    repliedMap[pid] = Date.now();
+    try {
+      const keys = Object.keys(repliedMap);
+      if (keys.length > 250) keys.slice(0, 80).forEach(k => delete repliedMap[k]);
+      localStorage.setItem(AUTO_REPLIED_KEY, JSON.stringify(repliedMap));
+    } catch (e) {}
+  }
+
+  const isAdmin = location.hostname.startsWith("admin.") ||
+    /\/admin(\.html)?$/i.test(location.pathname) ||
+    /(?:\?|&)fp_admin=1(?:&|$)/.test(location.search) ||
+    sessionStorage.getItem("fp_admin_tools_unlocked") === "1";
+
+  function getActiveUiLang() {
+    const code = window.fpIndicLang?.getCode?.();
+    if (code) return code;
+    return (typeof lang !== "undefined" && lang === "hi") ? "hi" : "en";
+  }
+
+  const BTN_LABELS = {
+    en: { ask: "🩺 AI Cure", busy: "🩺 Analyzing...", done: "🩺 AI Cure ✓" },
+    hi: { ask: "🩺 AI इलाज", busy: "🩺 जाँच जारी...", done: "🩺 AI इलाज ✓" },
+    mr: { ask: "🩺 AI उपाय", busy: "🩺 तपासणी...", done: "🩺 AI उपाय ✓" },
+    te: { ask: "🩺 AI సలహా", busy: "🩺 పరిశీలిస్తోంది...", done: "🩺 AI సలహా ✓" },
+    ta: { ask: "🩺 AI தீர்வு", busy: "🩺 ஆய்கிறது...", done: "🩺 AI தீர்வு ✓" },
+    pa: { ask: "🩺 AI ਇਲਾਜ", busy: "🩺 ਜਾਂਚ ਜਾਰੀ...", done: "🩺 AI ਇਲਾਜ ✓" },
+    gu: { ask: "🩺 AI ઉપાય", busy: "🩺 તપાસ ચાલુ...", done: "🩺 AI ઉપાય ✓" },
+    kn: { ask: "🩺 AI ಪರಿಹಾರ", busy: "🩺 ಪರಿಶೀಲನೆ...", done: "🩺 AI ಪರಿಹಾರ ✓" },
+    bn: { ask: "🩺 AI প্রতিকার", busy: "🩺 যাচাই হচ্ছে...", done: "🩺 AI প্রতিকার ✓" }
+  };
+
+  function uiLbl() {
+    const c = getActiveUiLang();
+    return BTN_LABELS[c] || BTN_LABELS[c === "hi" ? "hi" : "en"];
+  }
+
+  document.getElementById("fpDoctorV72Css")?.remove();
+  const st = document.createElement("style");
+  st.id = "fpDoctorV721Css";
+  st.textContent = `
+    .fp-ai-doc-btn {
+      height: 27px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid #86efac; background: #f0fdf4; color: #065f46;
+      font-size: .69rem; font-weight: 850; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-left: 6px; white-space: nowrap; transition: background .14s ease, color .14s ease;
+    }
+    .fp-ai-doc-btn:hover { background: #059669; color: #ffffff; border-color: #059669; }
+    .fp-ai-doc-btn[disabled] { opacity: .65; cursor: wait; }
+    ${!isAdmin ? `[data-fp-restorable-banner="1"] { display: none !important; }` : ""}
+  `;
+  document.head.appendChild(st);
+
+  function hideRestorableBannerForPublic() {
+    if (isAdmin) return;
+    document.querySelectorAll("#vadSambadStage div, .vs-top-stream-bar div").forEach(el => {
+      if (el.children.length <= 3 && /hidden post\(s\) restorable|छुपी पोस्ट/i.test((el.textContent || "").trim()) && el.offsetHeight < 80) {
+        el.setAttribute("data-fp-restorable-banner", "1");
+      }
+    });
+  }
+
+  function postAlreadyHasDoctorReply(post) {
+    if (!post) return false;
+    if (repliedMap[post.id]) return true;
+    return Array.isArray(post.comments) && post.comments.some(c => c && (c.username === "fasal.doctor" || c.isAiAgent));
+  }
+
+  function isPestOrCropMediaPost(post) {
+    if (!post || post.username === "fasal.doctor" || post.isAiAgent) return false;
+    const hasImg = Boolean(post.image || post.mediaUrl || (post.media && post.media.type === "image" && post.media.url));
+    const txt = String(post.text || post.body || "");
+    const pestIntent = post.topic === "pest" || post.intent === "advice" ||
+      /(rog|keeda|dawa|spray|blight|rust|aphid|mahu|chepa|wilt|yellow|spot|rot|रोग|कीट|दवा|स्प्रे|पीला|झुलसा|रतुआ|माहू|करपा|फवारणी|తెగులు|நோய்|ਕੁੰਗੀ|રોગ)/i.test(txt);
+    return hasImg || pestIntent;
+  }
+
+  const inflightPosts = {};
+
+  async function requestAiDiseaseReplyForPost(postId, btnEl, silentAuto) {
+    if (!window.fpVadSambad || !postId || inflightPosts[postId]) return;
+    const posts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
+    const post = posts.find(p => p && String(p.id) === String(postId));
+    if (!post) return;
+    if (silentAuto && postAlreadyHasDoctorReply(post)) return;
+
+    inflightPosts[postId] = true;
+    const lbl = uiLbl();
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = lbl.busy;
+    }
+
+    try {
+      const imgUrl = post.image || post.mediaUrl || (post.media && post.media.url) || "";
+      const res = await window.fpVadSambad.postGas({
+        action: "ai_diagnose_reply",
+        postId: post.id,
+        authorName: post.authorName || post.name || "Farmer",
+        location: post.location || document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "",
+        crop: post.crop || "",
+        text: post.text || post.body || "",
+        postLang: post.lang || post.postLang || "",
+        viewerLang: getActiveUiLang(),
+        imageUrl: imgUrl
+      });
+
+      if (res && res.ok && res.comment) {
+        markReplied(post.id);
+        const nextComments = Array.isArray(post.comments) ? post.comments.slice() : [];
+        nextComments.push(res.comment);
+        const updated = Object.assign({}, post, {
+          comments: nextComments,
+          repliesCount: nextComments.length
+        });
+        window.fpVadSambad.ingestLivePostWs?.("upsert", updated);
+        window.fpVadSambad.postGas?.({ action: "save_post", post: updated });
+        if (!silentAuto && typeof showToast === "function") {
+          showToast("🌱 @fasal.doctor replied in " + (res.detectedLanguage || "post language") + "!");
+        }
+      } else if (!silentAuto && typeof showToast === "function") {
+        showToast("⚠️ AI Reply unavailable — verify FP_GEMINI_API_KEY in Apps Script");
+      }
+    } catch (e) {
+      if (!silentAuto && typeof showToast === "function") {
+        showToast("⚠️ Could not reach AI Agronomist backend");
+      }
+    } finally {
+      delete inflightPosts[postId];
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = uiLbl().done;
+      }
+    }
+  }
+
+  async function publishAiAdvisoryToFeed(focusTopic, targetLangCode) {
+    if (!window.fpVadSambad?.postGas) return;
+    const langToUse = targetLangCode || getActiveUiLang();
+    const locTxt = document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "India";
+    if (typeof showToast === "function") showToast("🌱 Generating seasonal disease advisory...");
+
+    const res = await window.fpVadSambad.postGas({
+      action: "ai_generate_feed_post",
+      focus: focusTopic || "",
+      postLang: langToUse,
+      viewerLang: langToUse,
+      location: locTxt
+    });
+    if (res && res.ok && res.post) {
+      markReplied(res.post.id);
+      window.fpVadSambad.ingestLivePostWs?.("upsert", res.post);
+      window.fpVadSambad.postGas?.({ action: "save_post", post: res.post });
+      if (typeof showToast === "function") {
+        showToast("✓ @fasal.doctor published advisory (" + (res.detectedLanguage || langToUse) + ")!");
+      }
+    }
+  }
+
+  function hookPostGasForAutoReplyOnce() {
+    if (!window.fpVadSambad || !window.fpVadSambad.postGas || window.fpVadSambad.postGas._v721Wrapped) return;
+    const origPostGas = window.fpVadSambad.postGas;
+    const wrapped = async function(payload) {
+      if (payload && payload.action === "save_post" && payload.post && !payload.post.isAiAgent) {
+        if (!payload.post.postLang) payload.post.postLang = getActiveUiLang();
+      }
+      const result = await origPostGas.apply(this, arguments);
+      try {
+        if (payload && payload.action === "save_post" && payload.post &&
+            !payload.post.isAiAgent && !postAlreadyHasDoctorReply(payload.post) &&
+            isPestOrCropMediaPost(payload.post)) {
+          const newPid = payload.post.id;
+          setTimeout(() => requestAiDiseaseReplyForPost(newPid, null, true), 3200);
+        }
+      } catch (e) {}
+      return result;
+    };
+    wrapped._v721Wrapped = true;
+    window.fpVadSambad.postGas = wrapped;
+  }
+
+  function decorateVisibleCards() {
+    hideRestorableBannerForPublic();
+    hookPostGasForAutoReplyOnce();
+    const lbl = uiLbl();
+    const allPosts = window.fpVadSambad?.getPosts?.() || [];
+
+    document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(card => {
+      const pid = card.getAttribute("data-post-id");
+      const foot = card.querySelector(".vs-sb-left, .vs-card-foot, footer");
+      if (!pid || !foot) return;
+      const postObj = allPosts.find(p => p && String(p.id) === String(pid));
+      if (postObj && (postObj.username === "fasal.doctor" || postObj.isAiAgent)) return;
+
+      const hasAi = postAlreadyHasDoctorReply(postObj);
+      let btn = card.querySelector(".fp-ai-doc-btn");
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fp-ai-doc-btn";
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          requestAiDiseaseReplyForPost(pid, btn, false);
+        });
+        foot.appendChild(btn);
+      }
+      if (!btn.disabled) {
+        btn.textContent = hasAi ? lbl.done : lbl.ask;
+      }
+    });
+  }
+
+  setTimeout(decorateVisibleCards, 750);
+  setTimeout(decorateVisibleCards, 2200);
+  document.addEventListener("click", () => setTimeout(decorateVisibleCards, 180), { passive: true });
+  document.addEventListener("touchend", () => setTimeout(decorateVisibleCards, 320), { passive: true });
+
+  window.fpFasalDoctor = {
+    replyToPost: id => requestAiDiseaseReplyForPost(id, null, false),
+    postSeasonalAdvisory: publishAiAdvisoryToFeed
+  };
+})();

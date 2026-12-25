@@ -2274,8 +2274,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_3")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_3", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_4")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_4", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -10358,6 +10358,10 @@ end $$;`;
 
   /* ---------------- 5. Navigation Option #2: Android Back (<) Stack + Safe Double-Tap Close/Return ---------------- */
   function closeTopmostLayerOrStepBack(triggerSource) {
+    if (window.fpSaathi && typeof window.fpSaathi.isActive === "function" && window.fpSaathi.isActive()) {
+      window.fpSaathi.close();
+      return true;
+    }
     const imgModal = document.getElementById("imgModal");
     if (imgModal && imgModal.classList.contains("open")) {
       imgModal.classList.remove("open");
@@ -10460,7 +10464,7 @@ end $$;`;
       const t = e.target;
       if (!t || !t.closest) return;
 
-      if (t.closest("button, a, input, textarea, select, label, video, audio, canvas, [data-zoom-img], .vs-post-img, .fp-dm-img, [data-dbl-like], [data-rdbl], .fp-ph-emojipop, .fp-ph-attachpop, .cpill, .ntopic-pill, .vtopic-pill, .vs-sf-chip")) {
+      if (t.id === "fpSaathiV71Portal" || t.closest("#fpSaathiV71Portal, button, a, input, textarea, select, label, video, audio, canvas, [data-zoom-img], .vs-post-img, .fp-dm-img, [data-dbl-like], [data-rdbl], .fp-ph-emojipop, .fp-ph-attachpop, .cpill, .ntopic-pill, .vtopic-pill, .vs-sf-chip")) {
         lastTapTime = 0;
         return;
       }
@@ -10486,7 +10490,7 @@ end $$;`;
     document.addEventListener("dblclick", e => {
       const t = e.target;
       if (!t || !t.closest) return;
-      if (t.closest("button, a, input, textarea, select, label, video, img, [data-dbl-like], [data-rdbl]")) return;
+      if (t.id === "fpSaathiV71Portal" || t.closest("#fpSaathiV71Portal, button, a, input, textarea, select, label, video, img, [data-dbl-like], [data-rdbl]")) return;
       if (t.classList.contains("sheet-backdrop") || t.closest(".sheet-hdr, .vs-pop-hdr, .fp-ph-lhdr, .fp-ph-rhdr")) {
         closeTopmostLayerOrStepBack("doubletap");
       }
@@ -16019,9 +16023,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.3",
+    version: "v65.4",
     getReport: () => ({
-      version: "v65.3",
+      version: "v65.4",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16072,7 +16076,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.3",
+      version: "v65.4",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -22995,7 +22999,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.3 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.4 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23321,7 +23325,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.3 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.4 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24005,6 +24009,7 @@ end $$;`;
   }
 
   window.fpOpenAiCureForPost = pid => runAiCureDiagnosisForPost(pid, false);
+  window._fpEnsureAiCureDecorated = decorateFeedCardsWithAiCure;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootNativeAiCure);
   else bootNativeAiCure();
@@ -24012,18 +24017,33 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.3 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
-   & ONBOARDING ASSISTANT (v71.1 COMPATIBLE FALLBACK + RAIL/DRAWER LINKS)
+   FASAL PANNA v65.4 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
+   - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
+   - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
+   - 60fps rAF + Scroll (capture) + Resize live coordinate tracker
+   - Smart 2D card placement (respects Desktop 3-rail layout & Mobile bottom dock)
+   - Optional Voice Read-Aloud (🔊) & 22-Language Regional Translation Sync
    ======================================================================= */
-(function initFasalPannaV653NativeSaathiAssistant() {
-  const TUCK_KEY = "fp_saathi_tucked_v71";
-  const ROLE_KEY = "fp_saathi_role_v71";
+(function initFasalPannaV654NativeSaathiAssistant() {
+  const TUCK_KEY  = "fp_saathi_tucked_v71";
+  const ROLE_KEY  = "fp_saathi_role_v71";
+  const VOICE_KEY = "fp_saathi_tour_voice_v654";
+
+  let regionalStopCache = {}; // langCode -> [{ title, desc, tryLbl }, ...]
 
   function isHi() {
     if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
       return window.fpIndicLang.getMeta().base === "hi";
     }
     return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function getLangCode() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getCode === "function") {
+      return window.fpIndicLang.getCode() || "en";
+    }
+    return isHi() ? "hi" : "en";
   }
 
   function esc(s) {
@@ -24039,49 +24059,56 @@ end $$;`;
         return;
       }
       const extPortal = document.getElementById("fpSaathiV71Portal");
-      const extBtn = extPortal?.shadowRoot?.querySelector("button, .saathi-orb, #saathiOrb");
+      const extBtn = extPortal?.shadowRoot?.querySelector("#saathiMainOrb, button");
       if (extBtn) extBtn.click();
     };
 
+    const hi = isHi();
     const leftDock = document.querySelector("#fpDeskLeftRail .fpd-bottom-dock");
-    if (leftDock && !document.getElementById("fpdOpenSaathiBtn")) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "fpdOpenSaathiBtn";
-      btn.className = "fpd-inbox-bar";
-      btn.style.cssText = "background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-color:#6ee7b7;margin-bottom:6px";
-      btn.innerHTML = `
+    let leftBtn = document.getElementById("fpdOpenSaathiBtn");
+    if (leftDock && !leftBtn) {
+      leftBtn = document.createElement("button");
+      leftBtn.type = "button";
+      leftBtn.id = "fpdOpenSaathiBtn";
+      leftBtn.className = "fpd-inbox-bar";
+      leftBtn.style.cssText = "background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-color:#6ee7b7;margin-bottom:6px";
+      leftBtn.addEventListener("click", triggerOpen);
+      leftDock.insertBefore(leftBtn, leftDock.firstChild);
+    }
+    if (leftBtn) {
+      leftBtn.innerHTML = `
         <span class="fpd-inb-ico">🧭</span>
         <div style="min-width:0;flex:1;text-align:left">
-          <strong style="color:#064e3b" id="fpdSaathiTitle">${isHi() ? "फ़सल सारथी • AI गाइड" : "Fasal Saathi • AI Guide"}</strong>
-          <small style="color:#047857" id="fpdSaathiSub">${isHi() ? "ऐप टूर व बोलकर नेविगेशन →" : "App Tour & Voice Navigation →"}</small>
+          <strong style="color:#064e3b" id="fpdSaathiTitle">${hi ? "फ़सल सारथी • AI गाइड" : "Fasal Saathi • AI Guide"}</strong>
+          <small style="color:#047857" id="fpdSaathiSub">${hi ? "ऐप टूर व बोलकर नेविगेशन →" : "App Tour & Voice Navigation →"}</small>
         </div>
       `;
-      btn.addEventListener("click", triggerOpen);
-      leftDock.insertBefore(btn, leftDock.firstChild);
     }
 
     const uqd = document.getElementById("upperQuickDrawer");
     const uqdTop = uqd?.querySelector(".uqd-top");
-    if (uqdTop && !document.getElementById("uqdSaathiBanner")) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.id = "uqdSaathiBanner";
-      b.className = "uqd-install-cta";
-      b.style.cssText = "display:flex;background:linear-gradient(135deg,#064e3b,#059669);border-color:#10b981;color:#fff;margin-bottom:7px";
-      b.innerHTML = `
-        <span class="uqd-inst-ico">🧭</span>
-        <div style="min-width:0;flex:1;text-align:left">
-          <strong style="color:#fff">${isHi() ? "फ़सल सारथी — AI सहायक" : "Fasal Saathi — AI Assistant"}</strong>
-          <small style="color:#a7f3d0">${isHi() ? "1-टैप ऐप नेविगेशन, टूर व आवाज़ सहायता" : "1-Tap App Navigation, Tour & Voice Help"}</small>
-        </div>
-        <span class="uqd-inst-pill" style="background:#fff;color:#064e3b">${isHi() ? "खोलें →" : "Open →"}</span>
-      `;
-      b.addEventListener("click", () => {
+    let uqdBtn = document.getElementById("uqdSaathiBanner");
+    if (uqdTop && !uqdBtn) {
+      uqdBtn = document.createElement("button");
+      uqdBtn.type = "button";
+      uqdBtn.id = "uqdSaathiBanner";
+      uqdBtn.className = "uqd-install-cta";
+      uqdBtn.style.cssText = "display:flex;background:linear-gradient(135deg,#064e3b,#059669);border-color:#10b981;color:#fff;margin-bottom:7px";
+      uqdBtn.addEventListener("click", () => {
         if (typeof closeUpperQuickDrawer === "function") closeUpperQuickDrawer();
         triggerOpen();
       });
-      uqdTop.insertAdjacentElement("afterend", b);
+      uqdTop.insertAdjacentElement("afterend", uqdBtn);
+    }
+    if (uqdBtn) {
+      uqdBtn.innerHTML = `
+        <span class="uqd-inst-ico">🧭</span>
+        <div style="min-width:0;flex:1;text-align:left">
+          <strong style="color:#fff">${hi ? "फ़सल सारथी — AI सहायक" : "Fasal Saathi — AI Assistant"}</strong>
+          <small style="color:#a7f3d0">${hi ? "1-टैप ऐप नेविगेशन, टूर व आवाज़ सहायता" : "1-Tap App Navigation, Tour & Voice Help"}</small>
+        </div>
+        <span class="uqd-inst-pill" style="background:#fff;color:#064e3b">${hi ? "खोलें →" : "Open →"}</span>
+      `;
     }
   }
 
@@ -24097,57 +24124,430 @@ end $$;`;
     let activeTab = "start";
     let activeRole = "farmer";
     let tourIdx = -1;
+    let tourOriginVertical = "";
+    let tourVoiceOn = false;
+    let tourRafId = 0;
+    let tourTrackUntil = 0;
+    let lastBreakpointDesk = window.innerWidth >= 1024;
     let chatLog = [];
 
     try {
       isTucked = localStorage.getItem(TUCK_KEY) === "1";
       activeRole = localStorage.getItem(ROLE_KEY) || "farmer";
+      tourVoiceOn = localStorage.getItem(VOICE_KEY) === "1";
     } catch (e) {}
 
     const host = document.createElement("div");
     host.id = "fpSaathiV71Portal";
-    host.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:9990;";
+    host.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:10020;";
+    /* Prevent Shadow-DOM retargeted taps from triggering global mobile double-tap reset */
+    host.addEventListener("touchend", e => e.stopPropagation(), { passive: true });
+    host.addEventListener("dblclick", e => e.stopPropagation());
     document.body.appendChild(host);
     const root = host.attachShadow({ mode: "open" });
 
-    function getTourStops(hi) {
+    /* ---------------- 1. Cross-Device Visible Target & Scroll Engine ---------------- */
+    function isNodeRenderVisible(el) {
+      if (!el || !el.isConnected) return false;
+      let cur = el;
+      while (cur && cur !== document.documentElement) {
+        const cs = window.getComputedStyle(cur);
+        if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
+        cur = cur.parentElement;
+      }
+      const r = el.getBoundingClientRect();
+      return r.width >= 10 && r.height >= 10;
+    }
+
+    function findFirstVisibleNode(selectors) {
+      for (let i = 0; i < selectors.length; i++) {
+        const list = document.querySelectorAll(selectors[i]);
+        for (let j = 0; j < list.length; j++) {
+          if (isNodeRenderVisible(list[j])) return list[j];
+        }
+      }
+      return null;
+    }
+
+    function findScrollableAncestor(el) {
+      let cur = el ? el.parentElement : null;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        const cs = window.getComputedStyle(cur);
+        if ((cs.overflowY === "auto" || cs.overflowY === "scroll") && cur.scrollHeight > cur.clientHeight + 6) {
+          return cur;
+        }
+        cur = cur.parentElement;
+      }
+      return null;
+    }
+
+    function scrollElementIntoSafeViewport(el) {
+      if (!el) return;
+      const scroller = findScrollableAncestor(el);
+      if (scroller) {
+        const sr = scroller.getBoundingClientRect();
+        const er = el.getBoundingClientRect();
+        const padTop = 24;
+        const padBot = Math.min(180, Math.round(sr.height * 0.36));
+        if (er.top < sr.top + padTop || er.bottom > sr.bottom - padBot) {
+          const desiredTop = scroller.scrollTop + (er.top - sr.top) - Math.max(24, Math.round(sr.height * 0.24));
+          try {
+            scroller.scrollTo({ top: Math.max(0, desiredTop), behavior: "smooth" });
+          } catch (e) {
+            scroller.scrollTop = Math.max(0, desiredTop);
+          }
+        }
+      } else {
+        const er = el.getBoundingClientRect();
+        const topSafe = 68;
+        const botSafe = window.innerWidth >= 1024 ? 160 : 220;
+        if (er.top < topSafe || er.bottom > window.innerHeight - botSafe) {
+          const winY = (window.pageYOffset || document.documentElement.scrollTop || 0) + er.top - Math.round(window.innerHeight * 0.26);
+          try { window.scrollTo({ top: Math.max(0, winY), behavior: "smooth" }); } catch (e) {}
+        }
+      }
+    }
+
+    function getBaseTourStops(hi) {
       return [
         {
-          sel: "#gpsTopBtn, #fpdLocTxt",
-          title: hi ? "1/6 • अपना जिला व खेत इकाई चुनें" : "1/6 • Set District & Bigha/Acre",
-          desc: hi ? "यहाँ से अपना राज्य, जिला (या GPS) और बीघा/एकड़ व स्प्रे टंकी सेट करें — सारी खुराक अपने-आप बदल जाएगी।" : "Tap here to pick your State, District (or GPS) and Bigha/Acre + tank size so every dose scales automatically."
+          id: "region_unit",
+          vert: "any",
+          deskSels: ["#fpDeskLeftRail .fpd-ctx-pills", ".appbar-v11 .loc-sub-row", "#gpsTopBtn"],
+          mobSels:  [".appbar-v11 .loc-sub-row", "#gpsTopBtn", "#setupSummary"],
+          title: hi ? "1/6 • अपना जिला व बीघा/एकड़ चुनें" : "1/6 • Set District & Bigha/Acre",
+          desc:  hi ? "यहाँ से अपना राज्य, जिला (या GPS) और बीघा/एकड़ व स्प्रे टंकी सेट करें — हर कार्ड की खुराक अपने-आप बदल जाएगी।" : "Pick your State, District (or GPS) and Bigha/Acre + tank size here so every dose scales automatically.",
+          tryLbl: hi ? "⚙️ खेत सेटअप खोलें" : "⚙️ Open Setup",
+          tryAct: "setup"
         },
         {
-          sel: "#vadSambadStage .vs-top-stream-bar, #fpBnavPostBtn, #fpdNavVad",
-          title: hi ? "2/6 • किसान चौपाल व फ़ोटो सवाल" : "2/6 • Community & Crop Photo Q&A",
-          desc: hi ? "अपने खेत का अनुभव, फ़ोटो या 15-सेकंड रील साझा करें और देश भर के किसानों व विशेषज्ञों से जुड़ें।" : "Share your field photos, 15s Reels, or crop questions with farmers and verified agronomists."
+          id: "community_feed",
+          vert: "vad_feed",
+          deskSels: ["#vadSambadStage .vs-top-stream-bar", "#vadSambadStage .vs-slim-comp", "#fpdContextSubnav", "#fpdNavVad"],
+          mobSels:  ["#vadSambadStage .vs-top-stream-bar", "#vadSambadStage .vs-slim-comp", "#fpBnavPostBtn", "#fpBottomDock [data-bnav='vad']"],
+          title: hi ? "2/6 • किसान चौपाल, रील्स व सवाल" : "2/6 • Community Feed, Reels & Q&A",
+          desc:  hi ? "अपने खेत का अनुभव, फ़सल फ़ोटो या 15-सेकंड रील साझा करें और देश भर के किसानों व विशेषज्ञों से जुड़ें।" : "Share field updates, crop photos, 15s Reels, or questions with farmers and verified agronomists.",
+          tryLbl: hi ? "📸 पोस्ट लिखें" : "📸 Create Post",
+          tryAct: "post_photo"
         },
         {
-          sel: ".fp-v653-aicure-btn, #vadSambadStage .vs-card",
+          id: "ai_cure_photo",
+          vert: "vad_aicure",
+          deskSels: ["#vadSambadStage .fp-v653-aicure-btn", "#vadSambadStage .vs-card .vs-sleek-foot", "#vadSambadStage .vs-card"],
+          mobSels:  ["#vadSambadStage .fp-v653-aicure-btn", "#vadSambadStage .vs-card .vs-sleek-foot", "#vadSambadStage .vs-card"],
           title: hi ? "3/6 • फ़ोटो पर 🩺 AI इलाज (Fasal Doctor)" : "3/6 • 🩺 AI Cure on Any Crop Photo",
-          desc: hi ? "किसी भी फ़सल फ़ोटो के नीचे '🩺 AI इलाज' दबाकर 27 भाषाओं में तुरंत रोग पहचान व स्प्रे खुराक पाएं।" : "Tap '🩺 AI Cure' below any crop photo post for instant 27-language pest/disease diagnosis & WhatsApp slip."
+          desc:  hi ? "किसी भी फ़सल फ़ोटो के नीचे '🩺 AI इलाज' दबाकर 27 भाषाओं में तुरंत रोग पहचान, दवा खुराक व WhatsApp स्लिप पाएं।" : "Tap '🩺 AI Cure' in any crop photo's footer for instant 27-language diagnosis, spray dose & WhatsApp slip.",
+          tryLbl: hi ? "🩺 AI इलाज देखें" : "🩺 Try AI Cure",
+          tryAct: "ai_cure"
         },
         {
-          sel: "#fpTabCropBtn, #fpdNavCrop, [data-bnav='crop']",
+          id: "crop_guide_40",
+          vert: "crop",
+          deskSels: ["#cropBar", ".crop-rail-wrap", "#stageWrap .scard.active, #stageWrap .slide.active .scard", "#fpdNavCrop"],
+          mobSels:  ["#cropBar", ".crop-rail-wrap", "#fpBottomDock [data-bnav='crop']", "#fpTabCropBtn"],
           title: hi ? "4/6 • 40-फ़सल वैज्ञानिक गाइड व फोटो निदान" : "4/6 • 40-Crop Scientific Guide & Photo Triage",
-          desc: hi ? "बीज दर, खाद बोरी, असली HD लक्षण फ़ोटो, प्रमुख प्राइवेट ब्रांड और सुरक्षित टंकी घोल नियम देखें।" : "Check seed rate, fertilizer bags, HD symptom comparison, private brands, and W-A-L-E tank-mixing rules."
+          desc:  hi ? "यहाँ से कोई भी फ़सल या 'Diagnose' चुनें — बीज दर, खाद बोरी, असली HD लक्षण फ़ोटो व प्राइवेट ब्रांड खुराक देखें।" : "Pick any of 40 crops or tap 'Diagnose' for seed rates, fertilizer bags, HD symptom comparison & brand doses.",
+          tryLbl: hi ? "🔍 HD फोटो निदान" : "🔍 HD Diagnose",
+          tryAct: "photo_diagnose"
         },
         {
-          sel: ".mandi-strip, .pulse-widget, #fpBnavMandiBtn",
+          id: "mandi_weather",
+          vert: "mandi_wx",
+          deskSels: ["#fpDeskRightRail .pulse-widget", ".mandi-strip", "#wxStripBtn"],
+          mobSels:  [".mandi-strip", "#fpBnavMandiBtn", "#wxStripBtn"],
           title: hi ? "5/6 • लाइव मंडी भाव व 7-दिन स्प्रे मौसम" : "5/6 • Live APMC Mandi & 7-Day Spray Weather",
-          desc: hi ? "अपनी नज़दीकी मंडी का ताज़ा भाव, MSP तुलना और आज स्प्रे करने का सही समय एक टैप में देखें।" : "View live regional APMC rates vs. MSP and check whether wind/rain conditions are safe for spraying today."
+          desc:  hi ? "अपनी नज़दीकी मंडी का ताज़ा भाव (MSP तुलना सहित) और आज स्प्रे के लिए हवा/बारिश अनुकूल है या नहीं — तुरंत जांचें।" : "Check live regional APMC Mandi rates vs. MSP and verify whether today's wind & rain window is safe for spraying.",
+          tryLbl: hi ? "📊 मंडी बोर्ड खोलें" : "📊 Mandi Board",
+          tryAct: "mandi"
         },
         {
-          sel: "#topInboxBtn, #langBtn, #fpdOpenLangBtn",
+          id: "inbox_22langs",
+          vert: "any",
+          unionSels: ["#topInboxBtn", "#langBtn"],
+          deskSels:  [".appbar-v11 .actions-v11", "#fpdOpenInboxBtn", "#fpdOpenLangBtn"],
+          mobSels:   [".appbar-v11 .actions-v11", "#topInboxBtn", "#langBtn"],
           title: hi ? "6/6 • सीधा चैट इनबॉक्स व 22 भारतीय भाषाएं" : "6/6 • Direct Peer Inbox & 22 Indian Languages",
-          desc: hi ? "किसी भी किसान या विशेषज्ञ से 1-on-1 संवाद करें और ऐप को अपनी मातृभाषा में चलाएं।" : "Message any peer directly in the 2-pane Messenger and switch the entire platform across 22 Indian languages."
+          desc:  hi ? "यहाँ से किसानों व विशेषज्ञों को सीधा 1-on-1 संदेश भेजें (💬) और पूरे ऐप को अपनी मातृभाषा (🌐) में बदलें।" : "Open your 1-on-1 Direct Messenger (💬) or switch the entire app across 22 Indian languages (🌐) anytime.",
+          tryLbl: hi ? "🌐 भाषा चुनें" : "🌐 Pick Language",
+          tryAct: "lang"
         }
       ];
     }
 
+    function getLocalizedTourStops() {
+      const code = getLangCode();
+      const base = getBaseTourStops(isHi());
+      const cached = regionalStopCache[code];
+      if (cached && cached.length === base.length) {
+        return base.map((s, i) => Object.assign({}, s, cached[i]));
+      }
+      if (window.fpIndicLang && typeof window.fpIndicLang.isRegionalActive === "function" && window.fpIndicLang.isRegionalActive() && typeof window.fpIndicLang.translateBatchTexts === "function" && !regionalStopCache["__loading_" + code]) {
+        regionalStopCache["__loading_" + code] = true;
+        const flat = [];
+        base.forEach(s => { flat.push(s.title, s.desc, s.tryLbl); });
+        window.fpIndicLang.translateBatchTexts(flat).then(tr => {
+          delete regionalStopCache["__loading_" + code];
+          if (Array.isArray(tr) && tr.length === flat.length) {
+            regionalStopCache[code] = base.map((s, i) => ({
+              title: tr[i * 3] || s.title,
+              desc: tr[i * 3 + 1] || s.desc,
+              tryLbl: tr[i * 3 + 2] || s.tryLbl
+            }));
+            if (tourIdx >= 0) renderPortal();
+          }
+        }).catch(() => { delete regionalStopCache["__loading_" + code]; });
+      }
+      return base;
+    }
+
+    /* Resolve exact target element + tight clamped viewport rect for current device */
+    function resolveActiveStepRect(stp, alsoScroll) {
+      const isDesk = window.innerWidth >= 1024;
+
+      /* Special tight union rect (e.g. Stop 6: 💬 Inbox through 🌐 Language in top bar) */
+      if (Array.isArray(stp.unionSels) && stp.unionSels.length >= 2) {
+        const nodes = stp.unionSels.map(s => document.querySelector(s)).filter(isNodeRenderVisible);
+        if (nodes.length >= 2) {
+          if (alsoScroll) scrollElementIntoSafeViewport(nodes[0]);
+          const rects = nodes.map(n => n.getBoundingClientRect());
+          const left = Math.min(...rects.map(r => r.left));
+          const top = Math.min(...rects.map(r => r.top));
+          const right = Math.max(...rects.map(r => r.right));
+          const bottom = Math.max(...rects.map(r => r.bottom));
+          return { el: nodes[0], rect: clampRectToScroller(nodes[0], { left, top, width: right - left, height: bottom - top }) };
+        }
+      }
+
+      const orderedSels = isDesk ? stp.deskSels : stp.mobSels;
+      const target = findFirstVisibleNode(orderedSels) || findFirstVisibleNode(isDesk ? stp.mobSels : stp.deskSels);
+      if (!target) {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        return { el: null, rect: { top: Math.round(vh * 0.16), left: Math.round(vw / 2 - 110), width: 220, height: 48 } };
+      }
+      if (alsoScroll) scrollElementIntoSafeViewport(target);
+      const r = target.getBoundingClientRect();
+      /* Cap overly tall cards (e.g. full feed post fallback) so ring + tooltip both stay on screen */
+      const maxRingH = Math.round(window.innerHeight * 0.42);
+      const rawRect = {
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: Math.min(r.height, maxRingH)
+      };
+      return { el: target, rect: clampRectToScroller(target, rawRect) };
+    }
+
+    function clampRectToScroller(el, rect) {
+      const scroller = findScrollableAncestor(el);
+      if (!scroller) return rect;
+      const sr = scroller.getBoundingClientRect();
+      const top = Math.max(sr.top, rect.top);
+      const bot = Math.min(sr.bottom, rect.top + rect.height);
+      const left = Math.max(sr.left, rect.left);
+      const right = Math.min(sr.right, rect.left + rect.width);
+      if (bot - top < 12 || right - left < 12) return rect;
+      return { top, left, width: right - left, height: bot - top };
+    }
+
+    function computeTourCardCoords(rect, cardEl) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const isDesk = vw >= 1024;
+      const cardW = (cardEl && cardEl.offsetWidth) ? cardEl.offsetWidth : Math.min(Math.round(vw * 0.92), 356);
+      const cardH = (cardEl && cardEl.offsetHeight) ? cardEl.offsetHeight : 196;
+      const topSafe = 12;
+      const botSafe = isDesk ? 16 : 78; /* Keep clear of #fpBottomDock on mobile */
+      const gap = 14;
+
+      /* Horizontal: center over target, clamped cleanly inside viewport margins */
+      const targetCenterX = rect.left + rect.width / 2;
+      const left = Math.round(Math.max(12, Math.min(vw - cardW - 12, targetCenterX - cardW / 2)));
+
+      /* Vertical: prefer below target; else above target; else dock at bottom safe zone */
+      const spaceBelow = (vh - botSafe) - (rect.top + rect.height + gap);
+      const spaceAbove = (rect.top - gap) - topSafe;
+
+      let top;
+      let arrowDir = "up"; // tooltip is below target, arrow points up
+      if (spaceBelow >= cardH) {
+        top = rect.top + rect.height + gap;
+        arrowDir = "up";
+      } else if (spaceAbove >= cardH) {
+        top = rect.top - gap - cardH;
+        arrowDir = "down";
+      } else if (spaceBelow >= spaceAbove) {
+        top = Math.max(topSafe, Math.min(vh - botSafe - cardH, rect.top + rect.height + 10));
+        arrowDir = "up";
+      } else {
+        top = Math.max(topSafe, rect.top - cardH - 10);
+        arrowDir = "down";
+      }
+
+      const arrowX = Math.round(Math.max(22, Math.min(cardW - 22, targetCenterX - left)));
+      return { top: Math.round(top), left, arrowDir, arrowX };
+    }
+
+    /* Mutates .st-ring & .st-card inline styles at 60fps without rebuilding Shadow DOM */
+    function updateActiveTourOverlayCoords(alsoScroll) {
+      if (tourIdx < 0) return;
+      const stops = getLocalizedTourStops();
+      const stp = stops[tourIdx];
+      if (!stp) return;
+
+      const ringEl = root.querySelector(".st-ring");
+      const cardEl = root.querySelector(".st-card");
+      const arrowEl = root.querySelector(".st-arrow");
+      if (!ringEl || !cardEl) return;
+
+      const { rect } = resolveActiveStepRect(stp, Boolean(alsoScroll));
+      const pad = 5;
+      ringEl.style.top    = `${Math.round(rect.top - pad)}px`;
+      ringEl.style.left   = `${Math.round(rect.left - pad)}px`;
+      ringEl.style.width  = `${Math.round(rect.width + pad * 2)}px`;
+      ringEl.style.height = `${Math.round(rect.height + pad * 2)}px`;
+
+      const pos = computeTourCardCoords(rect, cardEl);
+      cardEl.style.top  = `${pos.top}px`;
+      cardEl.style.left = `${pos.left}px`;
+      if (arrowEl) {
+        arrowEl.setAttribute("data-dir", pos.arrowDir);
+        arrowEl.style.left = `${pos.arrowX}px`;
+      }
+    }
+
+    function startLivePositionTrackingWindow(durationMs) {
+      tourTrackUntil = performance.now() + (durationMs || 620);
+      if (tourRafId) cancelAnimationFrame(tourRafId);
+      const tick = now => {
+        if (tourIdx < 0) { tourRafId = 0; return; }
+        updateActiveTourOverlayCoords(false);
+        if (now < tourTrackUntil) {
+          tourRafId = requestAnimationFrame(tick);
+        } else {
+          tourRafId = 0;
+        }
+      };
+      tourRafId = requestAnimationFrame(tick);
+    }
+
+    function speakTourStopIfEnabled(stp) {
+      if (!("speechSynthesis" in window)) return;
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      if (!tourVoiceOn || !stp) return;
+      try {
+        const cleanTitle = String(stp.title || "").replace(/^\d+\/\d+\s*•\s*/, "");
+        const u = new SpeechSynthesisUtterance(`${cleanTitle}. ${stp.desc || ""}`);
+        const lCode = getLangCode();
+        u.lang = lCode === "en" ? "en-IN" : (lCode + "-IN");
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    /* Prepare active vertical, sub-filter & scroll state for each stop on Mobile & Desktop */
+    function prepareStepScreenState(idx) {
+      const stops = getLocalizedTourStops();
+      const stp = stops[idx];
+      if (!stp) return 0;
+
+      if (typeof window.closeSheets === "function") window.closeSheets();
+      if (typeof window.closeUpperQuickDrawer === "function") window.closeUpperQuickDrawer();
+      document.getElementById("fpAiCureModalV653")?.classList.remove("open");
+
+      const curV = document.body.getAttribute("data-vertical") || "vad";
+      const isDesk = window.innerWidth >= 1024;
+      let switched = false;
+
+      if (stp.vert === "vad_feed" || stp.vert === "vad_aicure") {
+        if (curV !== "vad") {
+          window.fpSwitchVertical?.("vad");
+          switched = true;
+        }
+        const stage = document.getElementById("vadSambadStage");
+        if (stage && (stage.classList.contains("reels-mode") || !stage.querySelector(".vs-card"))) {
+          window.fpVadSambad?.openFilter?.("all");
+          switched = true;
+        }
+        if (stp.vert === "vad_feed" && stage) {
+          try { stage.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { stage.scrollTop = 0; }
+        }
+        if (stp.vert === "vad_aicure" && typeof window._fpEnsureAiCureDecorated === "function") {
+          window._fpEnsureAiCureDecorated();
+        }
+      } else if (stp.vert === "crop") {
+        if (curV !== "crop") {
+          window.fpSwitchVertical?.("crop");
+          switched = true;
+        }
+      } else if (stp.vert === "mandi_wx") {
+        if (isDesk) {
+          const rr = document.getElementById("fpDeskRightRail");
+          if (rr) { try { rr.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { rr.scrollTop = 0; } }
+        } else if (curV !== "crop") {
+          /* On mobile, Crop Guide exposes the live dual .mandi-strip (APMC Rate + Spray Weather) */
+          window.fpSwitchVertical?.("crop");
+          switched = true;
+        }
+      }
+
+      if (stp.id === "region_unit" && isDesk) {
+        const lr = document.getElementById("fpDeskLeftRail");
+        if (lr) { try { lr.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { lr.scrollTop = 0; } }
+      }
+
+      return switched ? 110 : 25;
+    }
+
+    function goToTourStep(nextIdx) {
+      const stops = getLocalizedTourStops();
+      if (nextIdx < 0 || nextIdx >= stops.length) {
+        finishOrCloseTour(true);
+        return;
+      }
+      isOpen = false;
+      tourIdx = nextIdx;
+      const settleMs = prepareStepScreenState(tourIdx);
+      renderPortal();
+      updateActiveTourOverlayCoords(true);
+      startLivePositionTrackingWindow(680);
+
+      setTimeout(() => {
+        if (tourIdx !== nextIdx) return;
+        if (stops[tourIdx]?.vert === "vad_aicure" && typeof window._fpEnsureAiCureDecorated === "function") {
+          window._fpEnsureAiCureDecorated();
+        }
+        updateActiveTourOverlayCoords(true);
+        startLivePositionTrackingWindow(520);
+        speakTourStopIfEnabled(getLocalizedTourStops()[tourIdx]);
+      }, settleMs);
+    }
+
+    function launchTourFromStart() {
+      tourOriginVertical = document.body.getAttribute("data-vertical") || "vad";
+      goToTourStep(0);
+    }
+
+    function finishOrCloseTour(restoreOrigin) {
+      tourIdx = -1;
+      if (tourRafId) { cancelAnimationFrame(tourRafId); tourRafId = 0; }
+      if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      if (restoreOrigin && tourOriginVertical) {
+        const curV = document.body.getAttribute("data-vertical") || "vad";
+        if (curV !== tourOriginVertical) {
+          window.fpSwitchVertical?.(tourOriginVertical);
+        }
+      }
+      tourOriginVertical = "";
+      renderPortal();
+    }
+
     function executeNavAction(act) {
       isOpen = false;
+      tourIdx = -1;
+      tourOriginVertical = "";
+      if (tourRafId) { cancelAnimationFrame(tourRafId); tourRafId = 0; }
+      if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
       renderPortal();
+
       if (act === "post_photo") {
         window.fpSwitchVertical?.("vad");
         setTimeout(() => {
@@ -24157,14 +24557,15 @@ end $$;`;
       } else if (act === "ai_cure") {
         window.fpSwitchVertical?.("vad");
         setTimeout(() => {
+          if (typeof window._fpEnsureAiCureDecorated === "function") window._fpEnsureAiCureDecorated();
           const firstBtn = document.querySelector("#vadSambadStage .fp-v653-aicure-btn");
           if (firstBtn) {
-            firstBtn.scrollIntoView({ behavior: "smooth", block: "center" });
+            scrollElementIntoSafeViewport(firstBtn);
             firstBtn.click();
           } else {
             window.fpVadSambad?.openComposer?.("text");
           }
-        }, 120);
+        }, 130);
       } else if (act === "crop_guide") {
         window.fpSwitchVertical?.("crop");
       } else if (act === "photo_diagnose") {
@@ -24198,6 +24599,15 @@ end $$;`;
       const mandiTxt = document.getElementById("mandiTickerTxt")?.textContent?.trim() || "Live APMC Rate";
       const wxTxt = document.getElementById("wxStripTxt")?.textContent?.trim() || "Spray Weather";
 
+      if (/tour|guide|how to use|टूर|गाइड|कैसे चलाएं/.test(q)) {
+        return {
+          txt: hi
+            ? "🧭 मैं आपको 6 आसान चरणों में पूरे फ़सल पन्ना ऐप का लाइव स्क्रीन टूर करा सकता हूँ:"
+            : "🧭 I can walk you through all 6 key features on screen with an interactive spotlight tour:",
+          ctaLbl: hi ? "✨ 6-स्टेप स्क्रीन टूर चलाएं →" : "✨ Start 6-Stop Screen Tour →",
+          ctaAct: "__tour__"
+        };
+      }
       if (/mandi|bhav|rate|price|मंडी|भाव|दाम|msp/.test(q)) {
         return {
           txt: hi
@@ -24263,14 +24673,14 @@ end $$;`;
 
     function renderPortal() {
       const hi = isHi();
-      const stops = getTourStops(hi);
+      const stops = getLocalizedTourStops();
       if (!chatLog.length) {
         chatLog.push({
           who: "bot",
           txt: hi
             ? "🙏 नमस्ते! मैं फ़सल सारथी हूँ। बोलकर या लिखकर पूछें — जैसे 'सरसों मंडी भाव', 'फ़ोटो से रोग पहचान', 'आज स्प्रे मौसम', या 'भाषा बदलें'।"
             : "🙏 Namaste! I'm Fasal Saathi. Ask by voice or text — e.g., 'Mandi rate', 'Diagnose leaf photo', 'Spray weather', or 'Change language'.",
-          ctaLbl: hi ? "✨ 30-सेकंड ऐप टूर शुरू करें" : "✨ Start 30-Sec App Tour",
+          ctaLbl: hi ? "✨ 6-स्टेप ऐप टूर शुरू करें" : "✨ Start 6-Stop App Tour",
           ctaAct: "__tour__"
         });
       }
@@ -24278,26 +24688,27 @@ end $$;`;
       let tourHtml = "";
       if (tourIdx >= 0 && tourIdx < stops.length) {
         const stp = stops[tourIdx];
-        const target = document.querySelector(stp.sel);
-        let rect = { top: 72, left: 20, width: 220, height: 44 };
-        if (target) {
-          try { target.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
-          const r = target.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0) rect = r;
-        }
-        const cardTop = (rect.top + rect.height + 170 < window.innerHeight)
-          ? Math.max(16, rect.top + rect.height + 14)
-          : Math.max(16, rect.top - 162);
+        const dotsHtml = stops.map((_, di) =>
+          `<button type="button" class="st-dot ${di === tourIdx ? "on" : (di < tourIdx ? "done" : "")}" data-st-jump="${di}" aria-label="Step ${di + 1}">${di + 1}</button>`
+        ).join("");
 
         tourHtml = `
-          <div class="st-backdrop">
-            <div class="st-ring" style="top:${Math.round(rect.top - 5)}px;left:${Math.round(rect.left - 5)}px;width:${Math.round(rect.width + 10)}px;height:${Math.round(rect.height + 10)}px"></div>
-            <div class="st-card" style="top:${Math.round(cardTop)}px">
+          <div class="st-backdrop" id="stBackdrop">
+            <div class="st-ring"></div>
+            <div class="st-card" role="dialog" aria-modal="true">
+              <span class="st-arrow" data-dir="up"></span>
               <div class="st-hdr">
                 <strong>🧭 ${esc(stp.title)}</strong>
-                <button type="button" data-st-close="1">✕</button>
+                <div class="st-hacts">
+                  <button type="button" class="st-vbtn ${tourVoiceOn ? "on" : ""}" data-st-voice="1" title="${hi ? "बोलकर सुनाएं" : "Voice Guide"}">${tourVoiceOn ? "🔊" : "🔈"}</button>
+                  <button type="button" class="st-xbtn" data-st-close="1" title="${hi ? "बंद करें" : "Close"}">✕</button>
+                </div>
               </div>
               <p>${esc(stp.desc)}</p>
+              <div class="st-mid">
+                <div class="st-dots">${dotsHtml}</div>
+                ${stp.tryAct ? `<button type="button" class="st-try" data-st-try="${esc(stp.tryAct)}">${esc(stp.tryLbl)}</button>` : ""}
+              </div>
               <div class="st-foot">
                 <button type="button" class="st-btn" data-st-prev="1" ${tourIdx === 0 ? "disabled" : ""}>← ${hi ? "पीछे" : "Back"}</button>
                 <button type="button" class="st-btn pri" data-st-next="1">${tourIdx + 1 >= stops.length ? (hi ? "✓ पूरा हुआ" : "✓ Finish") : (hi ? "आगे →" : "Next →")}</button>
@@ -24373,7 +24784,7 @@ end $$;`;
             pointer-events: auto;
             display: inline-flex;
             align-items: center;
-            z-index: 9992;
+            z-index: 10022;
             transition: right .2s ease;
           }
           @media (min-width: 1024px) {
@@ -24405,7 +24816,7 @@ end $$;`;
           .panel-backdrop {
             position: fixed; inset: 0; background: rgba(2,6,23,.42);
             pointer-events: auto; display: flex; align-items: flex-end; justify-content: center;
-            z-index: 9995;
+            z-index: 10025;
           }
           @media (min-width: 768px) {
             .panel-backdrop { align-items: center; justify-content: flex-end; padding-right: 22px; background: rgba(2,6,23,.24); }
@@ -24492,28 +24903,92 @@ end $$;`;
             background: #064e3b; color: #fff; font-size: .78rem; font-weight: 850; cursor: pointer;
           }
           .cbtn.mic { background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; }
-          .st-backdrop { position: fixed; inset: 0; pointer-events: auto; z-index: 9998; }
+
+          /* Interactive 6-Stop Spotlight Tour Overlay */
+          .st-backdrop {
+            position: fixed; inset: 0; pointer-events: auto; z-index: 10030;
+          }
           .st-ring {
-            position: fixed; border-radius: 12px;
-            box-shadow: 0 0 0 9999px rgba(2,6,23,.62), 0 0 0 3px #34d399;
-            pointer-events: none; transition: all .22s ease;
+            position: fixed;
+            border-radius: 14px;
+            box-shadow: 0 0 0 9999px rgba(2,6,23,.64), 0 0 0 3px #34d399, 0 0 22px rgba(52,211,153,.55);
+            pointer-events: none;
+            transition: top .16s ease-out, left .16s ease-out, width .16s ease-out, height .16s ease-out;
+            will-change: top, left, width, height;
           }
           .st-card {
-            position: fixed; left: 50%; transform: translateX(-50%);
-            width: min(92vw, 360px); background: #ffffff; border-radius: 16px;
-            padding: 12px 14px; box-shadow: 0 16px 38px rgba(0,0,0,.35);
+            position: fixed;
+            width: min(92vw, 356px);
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 12px 14px 13px;
+            box-shadow: 0 20px 44px rgba(2,6,23,.38);
             border: 1.5px solid #10b981;
+            transition: top .16s ease-out, left .16s ease-out;
+            will-change: top, left;
+            z-index: 10032;
           }
-          .st-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-          .st-hdr strong { font-size: .84rem; color: #064e3b; }
-          .st-hdr button { border: none; background: #f1f5f9; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; }
-          .st-card p { margin: 0 0 10px; font-size: .78rem; line-height: 1.45; color: #334155; }
+          .st-arrow {
+            position: absolute;
+            width: 12px; height: 12px;
+            background: #ffffff;
+            transform: translateX(-50%) rotate(45deg);
+            pointer-events: none;
+          }
+          .st-arrow[data-dir="up"] {
+            top: -7px;
+            border-left: 1.5px solid #10b981;
+            border-top: 1.5px solid #10b981;
+          }
+          .st-arrow[data-dir="down"] {
+            bottom: -7px;
+            border-right: 1.5px solid #10b981;
+            border-bottom: 1.5px solid #10b981;
+          }
+          .st-hdr {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            gap: 8px; margin-bottom: 6px;
+          }
+          .st-hdr strong { font-size: .85rem; color: #064e3b; line-height: 1.3; }
+          .st-hacts { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+          .st-vbtn, .st-xbtn {
+            border: 1px solid #e2e8f0; background: #f8fafc;
+            border-radius: 50%; width: 26px; height: 26px;
+            cursor: pointer; font-size: .74rem;
+            display: inline-flex; align-items: center; justify-content: center;
+          }
+          .st-vbtn.on { background: #ecfdf5; border-color: #34d399; color: #065f46; }
+          .st-card p {
+            margin: 0 0 10px; font-size: .79rem; line-height: 1.46; color: #334155;
+          }
+          .st-mid {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 6px; margin-bottom: 10px; flex-wrap: wrap;
+          }
+          .st-dots { display: inline-flex; align-items: center; gap: 4px; }
+          .st-dot {
+            width: 22px; height: 22px; border-radius: 50%;
+            border: 1px solid #cbd5e1; background: #f8fafc;
+            color: #475569; font-size: .68rem; font-weight: 850;
+            cursor: pointer; padding: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+          }
+          .st-dot.done { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
+          .st-dot.on { background: #064e3b; border-color: #064e3b; color: #ffffff; transform: scale(1.06); }
+          .st-try {
+            height: 24px; padding: 0 9px; border-radius: 999px;
+            border: 1px solid #6ee7b7; background: #ecfdf5;
+            color: #065f46; font-size: .69rem; font-weight: 850;
+            cursor: pointer; white-space: nowrap;
+          }
+          .st-try:hover { background: #d1fae5; }
           .st-foot { display: flex; justify-content: space-between; gap: 8px; }
           .st-btn {
-            flex: 1; height: 33px; border-radius: 9px; border: 1px solid #cbd5e1;
-            background: #f8fafc; font-size: .75rem; font-weight: 850; cursor: pointer;
+            flex: 1; height: 35px; border-radius: 10px; border: 1px solid #cbd5e1;
+            background: #f8fafc; color: #0f172a; font-size: .77rem; font-weight: 850; cursor: pointer;
           }
-          .st-btn.pri { background: #059669; border-color: #059669; color: #fff; }
+          .st-btn:disabled { opacity: .45; cursor: default; }
+          .st-btn.pri { background: #059669; border-color: #059669; color: #ffffff; }
         </style>
 
         ${tourHtml}
@@ -24623,26 +25098,40 @@ end $$;`;
         try { localStorage.setItem(ROLE_KEY, activeRole); } catch (e) {}
         renderPortal();
       }));
-      root.getElementById("saathiStartTourBtn")?.addEventListener("click", () => {
-        isOpen = false;
-        tourIdx = 0;
-        renderPortal();
-      });
+      root.getElementById("saathiStartTourBtn")?.addEventListener("click", launchTourFromStart);
       root.querySelectorAll("[data-snav]").forEach(b => b.addEventListener("click", () => {
         const act = b.getAttribute("data-snav");
-        if (act === "__tour__") {
-          isOpen = false;
-          tourIdx = 0;
-          renderPortal();
-        } else {
-          executeNavAction(act);
-        }
+        if (act === "__tour__") launchTourFromStart();
+        else executeNavAction(act);
       }));
-      root.querySelector("[data-st-close]")?.addEventListener("click", () => { tourIdx = -1; renderPortal(); });
-      root.querySelector("[data-st-prev]")?.addEventListener("click", () => { tourIdx = Math.max(0, tourIdx - 1); renderPortal(); });
+
+      /* Tour Controls */
+      root.getElementById("stBackdrop")?.addEventListener("click", e => {
+        if (e.target.id === "stBackdrop") finishOrCloseTour(true);
+      });
+      root.querySelector("[data-st-close]")?.addEventListener("click", () => finishOrCloseTour(true));
+      root.querySelector("[data-st-prev]")?.addEventListener("click", () => {
+        if (tourIdx > 0) goToTourStep(tourIdx - 1);
+      });
       root.querySelector("[data-st-next]")?.addEventListener("click", () => {
-        tourIdx = (tourIdx + 1 >= stops.length) ? -1 : (tourIdx + 1);
+        if (tourIdx + 1 >= stops.length) finishOrCloseTour(true);
+        else goToTourStep(tourIdx + 1);
+      });
+      root.querySelectorAll("[data-st-jump]").forEach(b => b.addEventListener("click", () => {
+        const targetStep = Number(b.getAttribute("data-st-jump"));
+        if (!isNaN(targetStep) && targetStep !== tourIdx) goToTourStep(targetStep);
+      }));
+      root.querySelector("[data-st-try]")?.addEventListener("click", e => {
+        const act = e.currentTarget.getAttribute("data-st-try");
+        if (act) executeNavAction(act);
+      });
+      root.querySelector("[data-st-voice]")?.addEventListener("click", () => {
+        tourVoiceOn = !tourVoiceOn;
+        try { localStorage.setItem(VOICE_KEY, tourVoiceOn ? "1" : "0"); } catch (e) {}
         renderPortal();
+        updateActiveTourOverlayCoords(false);
+        if (tourVoiceOn) speakTourStopIfEnabled(getLocalizedTourStops()[tourIdx]);
+        else if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
       });
 
       const form = root.getElementById("saathiChatForm");
@@ -24666,7 +25155,8 @@ end $$;`;
           return;
         }
         const rec = new SR();
-        rec.lang = hi ? "hi-IN" : "en-IN";
+        const lCode = getLangCode();
+        rec.lang = lCode === "en" ? "en-IN" : (lCode + "-IN");
         rec.onresult = ev => {
           const spoken = ev.results?.[0]?.[0]?.transcript || "";
           if (spoken) {
@@ -24678,17 +25168,63 @@ end $$;`;
         };
         rec.start();
       });
+
+      if (tourIdx >= 0) {
+        requestAnimationFrame(() => updateActiveTourOverlayCoords(false));
+      }
     }
 
+    /* Live Scroll, Resize & Keyboard Sync Across Mobile & Desktop */
+    document.addEventListener("scroll", () => {
+      if (tourIdx >= 0 && !tourRafId) {
+        tourRafId = requestAnimationFrame(() => {
+          tourRafId = 0;
+          updateActiveTourOverlayCoords(false);
+        });
+      }
+    }, { passive: true, capture: true });
+
+    const onViewportResize = () => {
+      if (tourIdx < 0) return;
+      const nowDesk = window.innerWidth >= 1024;
+      if (nowDesk !== lastBreakpointDesk) {
+        lastBreakpointDesk = nowDesk;
+        prepareStepScreenState(tourIdx);
+      }
+      updateActiveTourOverlayCoords(false);
+      startLivePositionTrackingWindow(260);
+    };
+    window.addEventListener("resize", onViewportResize, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", onViewportResize, { passive: true });
+    }
+
+    document.addEventListener("keydown", e => {
+      if (tourIdx < 0 && !isOpen) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (tourIdx >= 0) finishOrCloseTour(true);
+        else { isOpen = false; renderPortal(); }
+      } else if (tourIdx >= 0 && (e.key === "ArrowRight" || e.key === "Enter")) {
+        e.preventDefault();
+        goToTourStep(tourIdx + 1);
+      } else if (tourIdx >= 0 && e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (tourIdx > 0) goToTourStep(tourIdx - 1);
+      }
+    });
+
     window.fpSaathi = {
-      open: (tab) => { if (tab) activeTab = tab; isOpen = true; isTucked = false; renderPortal(); },
-      close: () => { isOpen = false; tourIdx = -1; renderPortal(); },
-      startTour: () => { isOpen = false; tourIdx = 0; renderPortal(); }
+      open: (tab) => { if (tab) activeTab = tab; tourIdx = -1; isOpen = true; isTucked = false; renderPortal(); },
+      close: () => { if (tourIdx >= 0) finishOrCloseTour(true); else { isOpen = false; renderPortal(); } },
+      startTour: () => launchTourFromStart(),
+      isActive: () => Boolean(isOpen || tourIdx >= 0)
     };
 
     renderPortal();
     wireGlobalSaathiShortcuts();
     window.addEventListener("fp:langchange", () => {
+      chatLog = [];
       wireGlobalSaathiShortcuts();
       renderPortal();
     });
@@ -24696,11 +25232,11 @@ end $$;`;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
-      setTimeout(wireGlobalSaathiShortcuts, 450);
-      setTimeout(mountBuiltInShadowSaathi, 950);
+      setTimeout(wireGlobalSaathiShortcuts, 350);
+      setTimeout(mountBuiltInShadowSaathi, 550);
     });
   } else {
-    setTimeout(wireGlobalSaathiShortcuts, 450);
-    setTimeout(mountBuiltInShadowSaathi, 950);
+    setTimeout(wireGlobalSaathiShortcuts, 350);
+    setTimeout(mountBuiltInShadowSaathi, 550);
   }
 })();

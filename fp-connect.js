@@ -23901,30 +23901,30 @@ end $$;`;
 })();
 
 /* =======================================================================
-   FASAL PANNA v72.3 — "@fasal.doctor" LIVE ENDPOINT AUTO-DISCOVERY & FEED AGENT
-   Root-Cause Fix for "⚠️ Failed to fetch" in v72.2:
-   1. Eliminates the stale hardcoded v52 fallback `/exec` URL. In Fasal Panna,
-      `APP_CONFIG` is scoped inside `fp-core.js` / `fp-community.js`, so
-      `window.APP_CONFIG` was undefined and v72.2 fell back to an older URL
-      (which returns a non-CORS Google HTML page -> `Failed to fetch`).
-   2. 4-Tier Live Endpoint Resolution:
-      a) Calls `window.fpVadSambad.postGas(payload)` first (uses `fp-community.js`'s
-         exact active Web App URL & pipeline).
-      b) Auto-discovers the active `https://script.google.com/macros/s/.../exec` URL
-         from live `performance.getEntriesByType("resource")` network entries,
-      c) Scans all `localStorage` keys for any saved `script.google.com/macros/s/` URL,
-      d) Reads same-origin cached `./fp-community.js` / `./fp-core.js` text once to
-         extract the exact deployed `/exec` URL — zero hardcoded stale IDs!
-   3. Pure CORS-Simple POST: Sends `body: JSON.stringify(payload)` with NO custom
-      `headers` object so browsers/SWs never trigger an OPTIONS preflight.
-   4. Reliable Crop Image Extraction: Captures `post.mediaUrl`, `post.media_url`,
-      `post.image`, `post.url`, or the live card `<img>` `src` on screen.
+   FASAL PANNA v72.4 — "@fasal.doctor" DIRECT FLAT-JSON & MULTI-ENDPOINT AGENT
+   Fixes the False "Redeploy needed" Loop in v72.3:
+   1. Bypasses `window.fpVadSambad.postGas` for AI requests! In `fp-community.js`,
+      `postGas(action, data)` takes 2 arguments — passing a 1-arg object caused
+      `postGas` to send `{ action: { action: "ai_diagnose_reply" } }`, which
+      `Code.gs` converted via `String(body.action)` into `"[object Object]"` ->
+      `"Unknown action: [object Object]"` -> false `"Redeploy needed"` toast!
+   2. Pure CORS-Simple Flat-JSON POST (`fetch` with NO custom headers = 0 preflight)
+      plus Automatic Failover across:
+      - Any custom override URL (`localStorage.fp_doctor_gas_url`),
+      - The freshly deployed `Untitled project` Web App URL (`...dSOIT/exec`), AND
+      - The live site `/exec` URL discovered from `fp-community.js` / `fp-core.js`.
+   3. Transparent Error Reporting: Never masks `"Unknown action"` with a generic
+      message — shows the exact backend response + endpoint suffix if anything fails.
    ======================================================================= */
-(function initFasalDoctorMultilingualAgentV723() {
-  if (window._fpDoctorV723Booted) return;
-  window._fpDoctorV723Booted = true;
+(function initFasalDoctorMultilingualAgentV724() {
+  if (window._fpDoctorV724Booted) return;
+  window._fpDoctorV724Booted = true;
 
-  const AUTO_REPLIED_KEY = "fp_ai_doc_replied_v723";
+  /* Exact Web App URL from your deployed Apps Script project ("Untitled project" -> Manage deployments) */
+  const KNOWN_DOCTOR_EXEC_URL = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
+  const GAS_URL_RX = /https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{25,}\/exec/;
+
+  const AUTO_REPLIED_KEY = "fp_ai_doc_replied_v724";
   let repliedMap = {};
   try {
     repliedMap = JSON.parse(localStorage.getItem(AUTO_REPLIED_KEY) || "{}") || {};
@@ -23968,9 +23968,9 @@ end $$;`;
     return BTN_LABELS[c] || BTN_LABELS[c === "hi" ? "hi" : "en"];
   }
 
-  ["fpDoctorV72Css", "fpDoctorV721Css", "fpDoctorV722Css"].forEach(id => document.getElementById(id)?.remove());
+  ["fpDoctorV72Css", "fpDoctorV721Css", "fpDoctorV722Css", "fpDoctorV723Css"].forEach(id => document.getElementById(id)?.remove());
   const st = document.createElement("style");
-  st.id = "fpDoctorV723Css";
+  st.id = "fpDoctorV724Css";
   st.textContent = `
     .fp-ai-doc-btn {
       height: 27px; padding: 0 10px; border-radius: 999px;
@@ -23995,87 +23995,75 @@ end $$;`;
   }
 
   /* =====================================================================
-     LIVE APPS SCRIPT `/exec` ENDPOINT AUTO-DISCOVERY (ZERO STALE URLS!)
+     MULTI-ENDPOINT DISCOVERY & DIRECT FLAT-JSON CALLER (NO postGas NESTING!)
      ===================================================================== */
-  let cachedLiveGasUrl = "";
-  const GAS_URL_RX = /https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{25,}\/exec/;
+  let verifiedWorkingUrl = "";
+  let spiedSiteGasUrl = "";
 
-  if (typeof window.fetch === "function" && !window.fetch._fpGasSpyV723) {
+  if (typeof window.fetch === "function" && !window.fetch._fpGasSpyV724) {
     const origFetch = window.fetch;
     const spiedFetch = function(input) {
       try {
         const u = typeof input === "string" ? input : (input && input.url) || "";
         const m = String(u).match(GAS_URL_RX);
-        if (m) cachedLiveGasUrl = m[0];
+        if (m) spiedSiteGasUrl = m[0];
       } catch (e) {}
       return origFetch.apply(this, arguments);
     };
-    spiedFetch._fpGasSpyV723 = true;
+    spiedFetch._fpGasSpyV724 = true;
     window.fetch = spiedFetch;
   }
 
-  async function discoverLiveGasExecUrl() {
-    if (cachedLiveGasUrl) return cachedLiveGasUrl;
+  async function gatherCandidateGasUrls() {
+    const urls = [];
+    const add = u => {
+      const m = String(u || "").match(GAS_URL_RX);
+      if (m && urls.indexOf(m[0]) === -1) urls.push(m[0]);
+    };
+
+    if (verifiedWorkingUrl) add(verifiedWorkingUrl);
+
+    try { add(localStorage.getItem("fp_doctor_gas_url")); } catch (e) {}
+    add(spiedSiteGasUrl);
 
     try {
-      const cfgUrl = (typeof APP_CONFIG !== "undefined" && APP_CONFIG?.analyticsEndpoint) || window.APP_CONFIG?.analyticsEndpoint || "";
-      const m0 = String(cfgUrl).match(GAS_URL_RX);
-      if (m0) { cachedLiveGasUrl = m0[0]; return cachedLiveGasUrl; }
+      add((typeof APP_CONFIG !== "undefined" && APP_CONFIG?.analyticsEndpoint) || window.APP_CONFIG?.analyticsEndpoint);
     } catch (e) {}
 
     try {
       const entries = performance.getEntriesByType?.("resource") || [];
-      for (let i = entries.length - 1; i >= 0; i--) {
-        const m1 = String(entries[i]?.name || "").match(GAS_URL_RX);
-        if (m1) { cachedLiveGasUrl = m1[0]; return cachedLiveGasUrl; }
-      }
+      for (let i = entries.length - 1; i >= 0; i--) add(entries[i]?.name);
     } catch (e) {}
 
     try {
       for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        const v = localStorage.getItem(k) || "";
-        if (v.includes("script.google.com/macros/s/")) {
-          const m2 = v.match(GAS_URL_RX);
-          if (m2) { cachedLiveGasUrl = m2[0]; return cachedLiveGasUrl; }
-        }
+        const v = localStorage.getItem(localStorage.key(i)) || "";
+        if (v.includes("script.google.com/macros/s/")) add(v);
       }
     } catch (e) {}
 
-    const scripts = ["./fp-community.js", "./fp-core.js"];
-    for (let i = 0; i < scripts.length; i++) {
-      try {
-        const r = await fetch(scripts[i], { cache: "force-cache" });
-        if (r.ok) {
-          const txt = await r.text();
-          const m3 = txt.match(GAS_URL_RX);
-          if (m3) { cachedLiveGasUrl = m3[0]; return cachedLiveGasUrl; }
-        }
-      } catch (e) {}
-    }
+    /* Always include the deployed "Untitled project" Web App URL as automatic failover! */
+    add(KNOWN_DOCTOR_EXEC_URL);
 
-    return "";
-  }
-
-  async function invokeDoctorBackend(payload) {
-    /* Path A: Native fp-community.js `postGas` (guaranteed active endpoint) */
-    if (window.fpVadSambad && typeof window.fpVadSambad.postGas === "function") {
-      try {
-        const viaPostGas = await window.fpVadSambad.postGas(payload);
-        if (viaPostGas && typeof viaPostGas === "object" && ("ok" in viaPostGas || "comment" in viaPostGas || "post" in viaPostGas || "error" in viaPostGas)) {
-          return viaPostGas;
-        }
-      } catch (e) {
-        console.warn("[FasalDoctor] postGas threw, trying direct simple POST:", e);
+    if (urls.length <= 1) {
+      const scripts = ["./fp-community.js", "./fp-core.js"];
+      for (let i = 0; i < scripts.length; i++) {
+        try {
+          const r = await fetch(scripts[i], { cache: "force-cache" });
+          if (r.ok) add(await r.text());
+        } catch (e) {}
       }
     }
+    return urls;
+  }
 
-    /* Path B: Direct CORS-simple POST (no custom headers -> 0 preflight) to auto-discovered live URL */
-    const url = await discoverLiveGasExecUrl();
-    if (!url) {
-      throw new Error("Could not locate active Apps Script /exec URL");
-    }
+  function shortUrlId(u) {
+    const m = String(u || "").match(/\/macros\/s\/([A-Za-z0-9_-]+)\/exec/);
+    return m ? ("..." + m[1].slice(-8) + "/exec") : u;
+  }
 
+  async function postFlatJsonToUrl(url, payload) {
+    /* Pure CORS-simple POST: no custom headers -> zero OPTIONS preflight! */
     const res = await fetch(url, {
       method: "POST",
       redirect: "follow",
@@ -24086,31 +24074,65 @@ end $$;`;
     try { parsed = JSON.parse(raw); } catch (e) {}
     if (!parsed) {
       if (/ServiceLogin|accounts\.google\.com|Moved Temporarily/i.test(raw)) {
-        throw new Error("Apps Script access locked — set 'Who has access: Anyone' & Deploy New version");
+        return { ok: false, _nonJson: true, error: "Access locked on " + shortUrlId(url) + " (set Who has access: Anyone)" };
       }
-      if (/SyntaxError|ReferenceError|Exception:/i.test(raw)) {
-        throw new Error("Apps Script error: " + raw.replace(/<[^>]+>/g, " ").trim().slice(0, 90));
-      }
-      throw new Error("Non-JSON response from Apps Script (HTTP " + res.status + ")");
+      return { ok: false, _nonJson: true, error: "Non-JSON HTTP " + res.status + " from " + shortUrlId(url) };
     }
     return parsed;
   }
 
+  async function invokeDoctorBackend(payload) {
+    const urls = await gatherCandidateGasUrls();
+    if (!urls.length) throw new Error("No Apps Script /exec URL found");
+
+    let lastResult = null;
+    let lastUrl = urls[0];
+
+    for (let i = 0; i < urls.length; i++) {
+      const u = urls[i];
+      lastUrl = u;
+      try {
+        const res = await postFlatJsonToUrl(u, payload);
+        lastResult = res;
+        const errTxt = String((res && res.error) || "");
+        /* If this endpoint knows the AI action (either succeeded OR returned a Gemini/key error rather than Unknown action), lock onto it! */
+        if (res && (res.ok || (!/Unknown action|unknown_action|unrecognized/i.test(errTxt) && !res._nonJson))) {
+          verifiedWorkingUrl = u;
+          return res;
+        }
+      } catch (e) {
+        lastResult = { ok: false, error: (e && e.message ? e.message : String(e)) + " (" + shortUrlId(u) + ")" };
+      }
+    }
+
+    if (lastResult && lastResult.error) {
+      lastResult.error = lastResult.error + " [" + shortUrlId(lastUrl) + "]";
+    }
+    return lastResult || { ok: false, error: "All endpoints failed" };
+  }
+
+  /* Safe helper to call fpVadSambad.postGas whether it expects (action, body) OR ({action, ...}) */
+  function safeCallCommunityPostGas(actionName, dataObj) {
+    if (!window.fpVadSambad || typeof window.fpVadSambad.postGas !== "function") return;
+    try {
+      const fn = window.fpVadSambad.postGas;
+      if (fn.length >= 2) {
+        fn.call(window.fpVadSambad, actionName, dataObj);
+      } else {
+        fn.call(window.fpVadSambad, Object.assign({ action: actionName }, dataObj));
+      }
+    } catch (e) {}
+  }
+
   function explainBackendError(errStr) {
     const s = String(errStr || "");
-    if (/Failed to fetch|NetworkError|Load failed/i.test(s)) {
-      return "Apps Script blocked CORS — run testFasalDoctorSetup (Allow) & Deploy -> Manage deployments -> Edit -> Who has access: Anyone -> New version";
-    }
-    if (/Unknown action|unknown_action|unrecognized/i.test(s)) {
-      return "Redeploy needed: Deploy -> Manage deployments -> Edit (✏️) -> Version: New version -> Deploy";
-    }
     if (/FP_GEMINI_API_KEY/i.test(s)) {
       return "Add FP_GEMINI_API_KEY in Apps Script -> Project Settings (⚙️) -> Script Properties";
     }
-    if (/API_KEY_INVALID|API key not valid|403/i.test(s)) {
-      return "Gemini key invalid or HTTP-referrer restricted in AI Studio (set Application restriction to None)";
+    if (/API_KEY_INVALID|API key not valid|401|403/i.test(s)) {
+      return "Gemini key error: " + s.slice(0, 115);
     }
-    return s.slice(0, 130) || "Check Apps Script deployment (New version)";
+    return s.slice(0, 140) || "AI request failed";
   }
 
   function postAlreadyHasDoctorReply(post) {
@@ -24195,8 +24217,7 @@ end $$;`;
         });
         window.fpVadSambad.ingestLivePostWs?.("upsert", updated);
         if (!res.persistedOnServer) {
-          window.fpVadSambad.postGas?.({
-            action: "vs_comment_create",
+          safeCallCommunityPostGas("vs_comment_create", {
             postId: post.id,
             comment: res.comment,
             text: res.comment.text,
@@ -24213,11 +24234,11 @@ end $$;`;
         }
       } else {
         const why = explainBackendError(res && (res.error || res.message || JSON.stringify(res)));
-        console.warn("[FasalDoctor v72.3] Backend returned error:", res);
+        console.warn("[FasalDoctor v72.4] Backend error:", res);
         if (!silentAuto && typeof showToast === "function") showToast("⚠️ " + why);
       }
     } catch (e) {
-      console.warn("[FasalDoctor v72.3] Request failed:", e, "Resolved URL:", cachedLiveGasUrl);
+      console.warn("[FasalDoctor v72.4] Request failed:", e);
       if (!silentAuto && typeof showToast === "function") {
         showToast("⚠️ " + explainBackendError(e && e.message));
       }
@@ -24248,7 +24269,7 @@ end $$;`;
         markReplied(res.post.id);
         window.fpVadSambad?.ingestLivePostWs?.("upsert", res.post);
         if (!res.persistedOnServer) {
-          window.fpVadSambad?.postGas?.({ action: "vs_post_create", post: res.post });
+          safeCallCommunityPostGas("vs_post_create", { post: res.post });
         }
         if (typeof showToast === "function") {
           showToast("✓ @fasal.doctor published advisory (" + (res.detectedLanguage || langToUse) + ")!");
@@ -24264,23 +24285,27 @@ end $$;`;
     }
   }
 
+  /* Compatible with BOTH `postGas(action, body)` AND `postGas(payload)` */
   function hookPostGasForAutoReplyOnce() {
-    if (!window.fpVadSambad || !window.fpVadSambad.postGas || window.fpVadSambad.postGas._v723Wrapped) return;
+    if (!window.fpVadSambad || !window.fpVadSambad.postGas || window.fpVadSambad.postGas._v724Wrapped) return;
     const origPostGas = window.fpVadSambad.postGas;
-    const wrapped = async function(payload) {
-      if (payload && (payload.action === "vs_post_create" || payload.action === "save_post") && payload.post && !payload.post.isAiAgent) {
-        if (!payload.post.postLang) payload.post.postLang = getActiveUiLang();
+    const wrapped = async function(arg1, arg2) {
+      const actName = typeof arg1 === "string" ? arg1 : (arg1 && arg1.action);
+      const bodyObj = typeof arg1 === "string" ? arg2 : arg1;
+      const pObj = bodyObj && (bodyObj.post || (actName === "vs_post_create" ? bodyObj : null));
+      if (pObj && typeof pObj === "object" && !pObj.isAiAgent && !pObj.postLang) {
+        pObj.postLang = getActiveUiLang();
       }
       const result = await origPostGas.apply(this, arguments);
       try {
-        const pObj = payload && (payload.post || (payload.action === "vs_post_create" ? payload : null));
-        if (pObj && pObj.id && !pObj.isAiAgent && !postAlreadyHasDoctorReply(pObj) && isPestOrCropMediaPost(pObj)) {
+        if ((actName === "vs_post_create" || actName === "save_post") && pObj && pObj.id &&
+            !pObj.isAiAgent && !postAlreadyHasDoctorReply(pObj) && isPestOrCropMediaPost(pObj)) {
           setTimeout(() => requestAiDiseaseReplyForPost(pObj.id, null, true), 3200);
         }
       } catch (e) {}
       return result;
     };
-    wrapped._v723Wrapped = true;
+    wrapped._v724Wrapped = true;
     window.fpVadSambad.postGas = wrapped;
   }
 
@@ -24322,7 +24347,8 @@ end $$;`;
   document.addEventListener("touchend", () => setTimeout(decorateVisibleCards, 320), { passive: true });
 
   window.fpFasalDoctor = {
-    getResolvedUrl: discoverLiveGasExecUrl,
+    getCandidateUrls: gatherCandidateGasUrls,
+    setEndpointUrl: u => { try { localStorage.setItem("fp_doctor_gas_url", u); verifiedWorkingUrl = u; } catch (e) {} },
     ping: () => invokeDoctorBackend({ action: "ai_doctor_ping" }),
     replyToPost: id => requestAiDiseaseReplyForPost(id, null, false),
     postSeasonalAdvisory: publishAiAdvisoryToFeed

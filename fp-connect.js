@@ -23900,39 +23900,36 @@ end $$;`;
   else setTimeout(bootV71, 280);
 })();
 
-
 /* =======================================================================
-   FASAL PANNA v73.0 TURBO — INSTANT "🩺 AI CURE" ICON + NATIVE REPLY POPUP
+   FASAL PANNA v73.2 PRECISION + INSTANT — REEL-AWARE "@fasal.doctor" MODULE
    Single-File Update for the bottom of `fp-connect.js`
    -----------------------------------------------------------------------
-   ALL 5 TURBO SPEED + CLEAN FEED UPGRADES:
-   1. 0ms Instant Popup Feedback: Tapping `🩺 AI Cure` opens the Reply popup
-      immediately with a live native-language scanning banner so farmers
-      never stare at a frozen feed card.
-   2. 512px ~28KB Fast Thumbnail Capture (200ms max cap): Compresses already-
-      rendered post images in the browser so Apps Script skips downloading &
-      Base64-encoding multi-megabyte Supabase photos.
-   3. Non-Blocking Sheet Save (`fastReturn: true`): Displays `@fasal.doctor`'s
-      reply ~2–4s faster while syncing `vs_comment_create` to Google Sheets
-      asynchronously in the background.
-   4. Endpoint Pinning + 1.2s Idle Cold-Start Pre-Warm: Prioritizes your
-      verified `/exec` URL in `localStorage` and wakes up Apps Script on page
-      load before the user even clicks `🩺 AI Cure`.
-   5. Clean Feed Guaranteed: Keeps ONLY the compact `🩺 AI Cure` icon pill
-      next to Like (`♡`) and Reply (`💬`) on every feed card (never touches
-      post buttons, never clutters the feed), with the 27-Language Regional
-      Switcher + `📲 WhatsApp` share bar mounted inside the Reply popup.
+   FIXES ALL 4 FIELD ACCURACY, REEL VISION & SPEED BOTTLENECKS:
+   1. Fixes `post.mediaThumb` (`data:image/...`) & Chrome CORS Cache Bug:
+      - Preserves inline `data:image/jpeg;base64,...` thumbnails stored in
+        `VS_Posts.mediaThumb` (0ms instant visual fallback for Reels & Photos!).
+      - Appends a CORS cache-bypass param (`?_fpv=1`) when capturing 640px
+        photo/video frames so Chrome never fails on cached `no-cors` media,
+        and checks pixel luminance/variance so black video frames are skipped!
+      - Sends BOTH the live Reel video frame AND `mediaThumb` on Video Reels.
+   2. Permanent In-Place Overwrite on `🔄 फिर जाँचें` (Re-Scan):
+      - Overwrites old inaccurate replies (like "Chilli" on Sanjay Suthar's
+        Mustard Reel) in the modal, on the feed preview line, AND permanently
+        in Google Sheets (`VS_Comments`) via background `persist_comment`!
+   3. Fast Non-Blocking Pipeline + Compact 2-Row Mobile Toolbar:
+      - Opens Reply Popup in 0ms, skips 3s Sheet lock via background server
+        sync, and uses a sleek 2-row toolbar so full 3-part replies fit cleanly.
    ======================================================================= */
-(function initFasalDoctorTurboV730() {
-  if (window._fpDoctorV730Booted) return;
-  window._fpDoctorV730Booted = true;
+(function initFasalDoctorPrecisionV732() {
+  if (window._fpDoctorV732Booted) return;
+  window._fpDoctorV732Booted = true;
 
   const KNOWN_DOCTOR_EXEC_URL = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
   const GAS_URL_RX = /https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{25,}\/exec/;
-  const VERIFIED_URL_KEY = "fp_ai_doc_verified_url_v730";
-  const AUTO_REPLIED_KEY = "fp_ai_doc_replied_v730";
-  const PREF_LANG_KEY = "fp_ai_doc_pref_lang_v730";
-  const TRANS_CACHE_KEY = "fp_ai_doc_trans_cache_v730";
+  const VERIFIED_URL_KEY = "fp_ai_doc_verified_url_v732";
+  const AUTO_REPLIED_KEY = "fp_ai_doc_replied_v732";
+  const PREF_LANG_KEY = "fp_ai_doc_pref_lang_v732";
+  const TRANS_CACHE_KEY = "fp_ai_doc_trans_cache_v732";
 
   const REGIONAL_LANGS = [
     { code: "hi",      gtx: "hi",       v725: true,  quick: true,  native: "हिन्दी",     label: "हिन्दी (Hindi)" },
@@ -23970,8 +23967,9 @@ end $$;`;
   let repliedMap = {};
   let transCache = {};
   let verifiedWorkingUrl = "";
-  let backendIsTurboV730 = false;
+  let backendIsTurbo = false;
   let backendSupportsSubTranslate = false;
+  let backendSupportsServerPersist = false;
 
   try { repliedMap = JSON.parse(localStorage.getItem(AUTO_REPLIED_KEY) || "{}") || {}; } catch (e) {}
   try { transCache = JSON.parse(localStorage.getItem(TRANS_CACHE_KEY) || "{}") || {}; } catch (e) {}
@@ -24070,16 +24068,16 @@ end $$;`;
   };
 
   const SCANNING_TEXT = {
-    hi:  "🩺 @fasal.doctor फसल फोटो व लक्षण की त्वरित जाँच कर रहे हैं...",
-    raj: "🩺 @fasal.doctor फसल फोटो अर लक्षण री जाँच कर रया है सा...",
-    mr:  "🩺 @fasal.doctor पिकाचा फोटो आणि लक्षणांची तपासणी करत आहेत...",
-    pa:  "🩺 @fasal.doctor ਫ਼ਸਲ ਦੀ ਫੋਟੋ ਅਤੇ ਲੱਛਣਾਂ ਦੀ ਜਾਂਚ ਕਰ ਰਹੇ ਹਨ...",
-    gu:  "🩺 @fasal.doctor પાકનો ફોટો અને લક્ષણોની તપાસ કરી રહ્યા છે...",
-    te:  "🩺 @fasal.doctor పంట ఫోటో మరియు లక్షణాలను పరిశీలిస్తున్నారు...",
-    ta:  "🩺 @fasal.doctor பயிர் புகைப்படம் மற்றும் அறிகுறிகளை ஆய்வு செய்கிறார்...",
-    kn:  "🩺 @fasal.doctor ಬೆಳೆ ಫೋಟೋ ಮತ್ತು ಲಕ್ಷಣಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದ್ದಾರೆ...",
-    bn:  "🩺 @fasal.doctor ফসলের ছবি ও লক্ষণ পরীক্ষা করছেন...",
-    en:  "🩺 @fasal.doctor is scanning crop symptoms & dose..."
+    hi:  "🩺 @fasal.doctor फसल फोटो/रील फ्रेम की सटीक जाँच कर रहे हैं...",
+    raj: "🩺 @fasal.doctor फसल फोटो/रील री सटीक जाँच कर रया है सा...",
+    mr:  "🩺 @fasal.doctor पिकाचा फोटो/रील आणि लक्षणांची तपासणी करत आहेत...",
+    pa:  "🩺 @fasal.doctor ਫ਼ਸਲ ਦੀ ਫੋਟੋ/ਰੀਲ ਦੀ ਜਾਂਚ ਕਰ ਰਹੇ ਹਨ...",
+    gu:  "🩺 @fasal.doctor પાકનો ફોટો/રીલ તપાસી રહ્યા છે...",
+    te:  "🩺 @fasal.doctor పంట ఫోటో/రీల్ పరిశీలిస్తున్నారు...",
+    ta:  "🩺 @fasal.doctor பயிர் படம்/ரீல் ஆய்வு செய்கிறார்...",
+    kn:  "🩺 @fasal.doctor ಬೆಳೆ ಫೋಟೋ/ರೀಲ್ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದಾರೆ...",
+    bn:  "🩺 @fasal.doctor ফসলের ছবি/রিল পরীক্ষা করছেন...",
+    en:  "🩺 @fasal.doctor is analyzing the crop frame & symptoms..."
   };
 
   function uiLbl() {
@@ -24088,35 +24086,37 @@ end $$;`;
   }
 
   function injectStylesOnce() {
-    if (document.getElementById("fpDoctorV730Css")) return;
-    ["fpDoctorV72Css", "fpDoctorV721Css", "fpDoctorV722Css", "fpDoctorV723Css", "fpDoctorV724Css", "fpDoctorV726Css", "fpDoctorV727Css", "fpDoctorV728Css", "fpDoctorV729Css"].forEach(function(id) {
+    if (document.getElementById("fpDoctorV732Css")) return;
+    ["fpDoctorV72Css", "fpDoctorV721Css", "fpDoctorV722Css", "fpDoctorV723Css", "fpDoctorV724Css", "fpDoctorV726Css", "fpDoctorV727Css", "fpDoctorV728Css", "fpDoctorV729Css", "fpDoctorV730Css", "fpDoctorV731Css"].forEach(function(id) {
       const old = document.getElementById(id);
       if (old) old.remove();
     });
     const target = document.head || document.documentElement;
     if (!target) return;
     const st = document.createElement("style");
-    st.id = "fpDoctorV730Css";
+    st.id = "fpDoctorV732Css";
     st.textContent =
-      "@keyframes fpDocPulse730 { 0%,100%{opacity:1} 50%{opacity:.45} }" +
+      "@keyframes fpDocPulse732 { 0%,100%{opacity:1} 50%{opacity:.45} }" +
       ".vs-sb-left { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }" +
       ".vs-sb-left > * { flex-shrink: 0; }" +
       ".fp-ai-doc-btn { height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid #86efac; background: #f0fdf4; color: #065f46; font-size: .69rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; white-space: nowrap; flex-shrink: 0; transition: background .14s ease, color .14s ease, border-color .14s ease; }" +
       ".fp-ai-doc-btn:hover, .fp-ai-doc-btn.done { background: #059669; color: #ffffff; border-color: #059669; }" +
       ".fp-ai-doc-btn[disabled] { opacity: .72; cursor: wait; }" +
-      ".fp-doc-live-skel { margin: 8px 10px; padding: 10px 12px; border-radius: 11px; border: 1px solid #6ee7b7; background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); color: #065f46; font-size: .78rem; font-weight: 850; display: flex; align-items: center; gap: 8px; animation: fpDocPulse730 1.15s ease-in-out infinite; }" +
-      ".fp-doc-lang-bar { display: flex; flex-direction: column; gap: 6px; background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border: 1px solid #bbf7d0; border-radius: 10px; padding: 7px 9px; margin: 4px 0 8px; }" +
-      ".fp-doc-lang-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }" +
-      ".fp-doc-badge { display: inline-flex; align-items: center; gap: 4px; font-size: .71rem; font-weight: 900; color: #065f46; }" +
-      ".fp-doc-actions-right { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }" +
-      ".fp-doc-lang-select { height: 25px; padding: 0 7px; border-radius: 7px; border: 1px solid #6ee7b7; background: #ffffff; color: #064e3b; font-size: .69rem; font-weight: 800; cursor: pointer; outline: none; max-width: 158px; }" +
-      ".fp-doc-wa-btn { height: 25px; padding: 0 8px; border-radius: 7px; border: 1px solid #22c55e; background: #16a34a; color: #ffffff; font-size: .67rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }" +
+      ".fp-doc-live-skel { margin: 6px 10px; padding: 9px 11px; border-radius: 10px; border: 1px solid #6ee7b7; background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); color: #065f46; font-size: .77rem; font-weight: 850; display: flex; align-items: center; gap: 8px; animation: fpDocPulse732 1.1s ease-in-out infinite; }" +
+      ".fp-doc-lang-bar { display: flex; flex-direction: column; gap: 5px; background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border: 1px solid #bbf7d0; border-radius: 9px; padding: 6px 8px; margin: 2px 0 7px; }" +
+      ".fp-doc-lang-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: nowrap; }" +
+      ".fp-doc-lang-select { height: 24px; padding: 0 5px; border-radius: 6px; border: 1px solid #6ee7b7; background: #ffffff; color: #064e3b; font-size: .68rem; font-weight: 800; cursor: pointer; outline: none; min-width: 0; flex: 1 1 auto; max-width: 140px; }" +
+      ".fp-doc-actions-right { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }" +
+      ".fp-doc-rescan-btn { height: 24px; padding: 0 7px; border-radius: 6px; border: 1px solid #6ee7b7; background: #ffffff; color: #065f46; font-size: .66rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }" +
+      ".fp-doc-rescan-btn:hover { background: #d1fae5; }" +
+      ".fp-doc-rescan-btn[disabled] { opacity: .55; cursor: wait; }" +
+      ".fp-doc-wa-btn { height: 24px; padding: 0 7px; border-radius: 6px; border: 1px solid #22c55e; background: #16a34a; color: #ffffff; font-size: .66rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }" +
       ".fp-doc-wa-btn:hover { background: #15803d; }" +
-      ".fp-doc-quick-row { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }" +
+      ".fp-doc-quick-row { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding-bottom: 1px; scrollbar-width: none; }" +
       ".fp-doc-quick-row::-webkit-scrollbar { display: none; }" +
-      ".fp-doc-chip { border: 1px solid #a7f3d0; background: #ffffff; color: #065f46; border-radius: 999px; padding: 2px 8px; font-size: .66rem; font-weight: 800; cursor: pointer; white-space: nowrap; transition: all .12s ease; }" +
+      ".fp-doc-chip { border: 1px solid #a7f3d0; background: #ffffff; color: #065f46; border-radius: 999px; padding: 2px 7px; font-size: .65rem; font-weight: 800; cursor: pointer; white-space: nowrap; transition: all .12s ease; }" +
       ".fp-doc-chip:hover, .fp-doc-chip.active { background: #059669; color: #ffffff; border-color: #059669; }" +
-      ".fp-doc-reply-body { white-space: pre-line; line-height: 1.54; font-size: .82rem; color: #0f172a; word-break: break-word; }" +
+      ".fp-doc-reply-body { white-space: pre-line; line-height: 1.54; font-size: .83rem; color: #0f172a; word-break: break-word; }" +
       ".fp-doc-reply-body strong { color: #064e3b; font-weight: 850; }" +
       ".fp-doc-reply-body.translating { opacity: .5; }" +
       (!isAdmin ? "[data-fp-restorable-banner='1'] { display: none !important; }" : "");
@@ -24148,11 +24148,11 @@ end $$;`;
   }
 
   /* =====================================================================
-     1. PINNED ENDPOINT CALLER + IDLE PRE-WARM (ZERO COLD-START / FAILOVER)
+     1. PINNED ENDPOINT CALLER + IDLE PRE-WARM
      ===================================================================== */
   let spiedSiteGasUrl = "";
 
-  if (typeof window.fetch === "function" && !window.fetch._fpGasSpyV730) {
+  if (typeof window.fetch === "function" && !window.fetch._fpGasSpyV732) {
     const origFetch = window.fetch;
     const spiedFetch = function(input) {
       try {
@@ -24162,7 +24162,7 @@ end $$;`;
       } catch (e) {}
       return origFetch.apply(this, arguments);
     };
-    spiedFetch._fpGasSpyV730 = true;
+    spiedFetch._fpGasSpyV732 = true;
     window.fetch = spiedFetch;
   }
 
@@ -24172,7 +24172,6 @@ end $$;`;
       const m = String(u || "").match(GAS_URL_RX);
       if (m && urls.indexOf(m[0]) === -1) urls.push(m[0]);
     };
-    /* TURBO: Put verified & known Doctor Web App URL FIRST so we never waste 2s on old telemetry URLs! */
     try { add(localStorage.getItem("fp_doctor_gas_url")); } catch (e) {}
     if (verifiedWorkingUrl) add(verifiedWorkingUrl);
     add(KNOWN_DOCTOR_EXEC_URL);
@@ -24194,8 +24193,9 @@ end $$;`;
         const errTxt = String((parsed && parsed.error) || "");
         if (parsed && (parsed.ok || (!/Unknown action|unknown_action/i.test(errTxt) && !parsed._nonJson))) {
           saveVerifiedUrl(urls[i]);
-          if (parsed.turbo) backendIsTurboV730 = true;
+          if (parsed.turbo) backendIsTurbo = true;
           if (parsed.supportsSubTranslate) backendSupportsSubTranslate = true;
+          if (parsed.supportsServerPersist) backendSupportsServerPersist = true;
           return parsed;
         }
       } catch (e) {
@@ -24205,17 +24205,32 @@ end $$;`;
     return lastResult || { ok: false, error: "Backend unreachable" };
   }
 
-  /* Pre-warm Apps Script V8 container 1.2s after page load so first click has 0s cold start! */
   setTimeout(function() {
     invokeDoctorBackend({ action: "ai_doctor_ping" }).catch(function() {});
-  }, 1200);
+  }, 900);
 
   /* =====================================================================
-     2. FAST 512px ~28KB BROWSER THUMBNAIL COMPRESSOR (200ms MAX CAP)
+     2. CACHE-SAFE PHOTO + DUAL-FRAME VIDEO REEL CAPTURE (ZERO .mp4 LEAK)
      ===================================================================== */
-  function drawSourceTo512DataUrl(srcEl, w, h) {
-    if (!w || !h) return "";
-    const maxDim = 512;
+  function isVideoUrl(u) {
+    return /\.(mp4|webm|mov|m4v|3gp|mkv|avi)(\?|#|$)/i.test(String(u || ""));
+  }
+
+  function isInlineDataImage(u) {
+    const s = String(u || "").trim();
+    return /^data:image\/[a-zA-Z0-9.+-]+;base64,/i.test(s) && s.length > 200;
+  }
+
+  function withCorsCacheBust(url) {
+    const s = String(url || "").trim();
+    if (!/^https?:\/\//i.test(s)) return s;
+    return s + (s.indexOf("?") >= 0 ? "&" : "?") + "_fpv=732";
+  }
+
+  /* Draws image/video onto a 640px JPEG canvas AND verifies it isn't a solid black video frame! */
+  function drawSourceTo640Checked(srcEl, w, h, checkNonBlack) {
+    if (!w || !h) return { dataUrl: "", usable: false };
+    const maxDim = 640;
     const scale = Math.min(1, maxDim / Math.max(w, h));
     const tw = Math.max(1, Math.round(w * scale));
     const th = Math.max(1, Math.round(h * scale));
@@ -24223,45 +24238,223 @@ end $$;`;
     cv.width = tw;
     cv.height = th;
     const ctx = cv.getContext("2d");
-    if (!ctx) return "";
+    if (!ctx) return { dataUrl: "", usable: false };
     ctx.drawImage(srcEl, 0, 0, tw, th);
-    return cv.toDataURL("image/jpeg", 0.70);
+
+    if (checkNonBlack) {
+      try {
+        const sampleW = Math.min(32, tw);
+        const sampleH = Math.min(32, th);
+        const px = ctx.getImageData(Math.floor((tw - sampleW) / 2), Math.floor((th - sampleH) / 2), sampleW, sampleH).data;
+        let sum = 0, sumSq = 0, count = 0;
+        for (let i = 0; i < px.length; i += 16) {
+          const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+          sum += lum;
+          sumSq += lum * lum;
+          count++;
+        }
+        const mean = count ? (sum / count) : 0;
+        const variance = count ? Math.max(0, (sumSq / count) - (mean * mean)) : 0;
+        if (mean < 13 || variance < 20) {
+          return { dataUrl: cv.toDataURL("image/jpeg", 0.75), usable: false };
+        }
+      } catch (e) {}
+    }
+
+    return { dataUrl: cv.toDataURL("image/jpeg", 0.76), usable: true };
   }
 
-  async function captureFastThumbDataUrl(cardEl, imgUrl) {
-    /* Attempt 1 (0–5ms): Draw already-rendered feed <img> directly if CORS-clean */
-    if (cardEl) {
-      const domImg = cardEl.querySelector(".vs-media img, .vs-card-media img, figure img, img[src*='supabase'], img[src*='fasal-media']");
-      if (domImg && domImg.complete && domImg.naturalWidth > 0) {
-        try {
-          const d = drawSourceTo512DataUrl(domImg, domImg.naturalWidth, domImg.naturalHeight);
-          if (d && d.length > 200) return d;
-        } catch (e) {}
+  function extractPostMediaInfo(post, cardEl) {
+    const p = post || {};
+    const domVideo = cardEl ? cardEl.querySelector("video") : null;
+    const domImg = cardEl ? cardEl.querySelector(".vs-media img, .vs-card-media img, figure img, img[src*='supabase'], img[src*='fasal-media']") : null;
+
+    let videoUrl = "";
+    const rawMedia = p.videoUrl || p.mediaUrl || p.media_url || (p.media && (p.media.url || p.media.src)) || p.url || "";
+    if (p.mediaType === "video" || isVideoUrl(rawMedia)) {
+      if (/^https?:\/\//i.test(rawMedia)) videoUrl = rawMedia;
+    }
+    if (!videoUrl && domVideo) {
+      const vSrc = domVideo.currentSrc || domVideo.src || (domVideo.querySelector("source") && domVideo.querySelector("source").src) || "";
+      if (/^https?:\/\//i.test(vSrc)) videoUrl = vSrc;
+    }
+
+    /* CRITICAL FIX: Preserve `data:image/jpeg;base64,...` stored in `post.mediaThumb` / `domVideo.poster`! */
+    const thumbCandidates = [
+      p.mediaThumb, p.thumbUrl, p.thumbnail, p.poster,
+      (domVideo && domVideo.poster ? domVideo.poster : ""),
+      p.image, p.img, p.photoUrl,
+      (p.mediaType !== "video" ? p.mediaUrl : ""),
+      (p.mediaType !== "video" ? p.media_url : ""),
+      (domImg && domImg.src ? domImg.src : "")
+    ];
+
+    let inlineThumbDataUrl = "";
+    let remoteImageUrl = "";
+
+    for (let i = 0; i < thumbCandidates.length; i++) {
+      const c = String(thumbCandidates[i] || "").trim();
+      if (!c || isVideoUrl(c)) continue;
+      if (!inlineThumbDataUrl && isInlineDataImage(c)) {
+        inlineThumbDataUrl = c;
+      } else if (!remoteImageUrl && /^https?:\/\//i.test(c)) {
+        remoteImageUrl = c;
       }
     }
-    /* Attempt 2 (capped at 200ms): Cached CORS blob -> ImageBitmap -> 512px JPEG */
-    if (!imgUrl || !/^https?:\/\//i.test(imgUrl) || typeof createImageBitmap !== "function") return "";
-    const fastJob = (async function() {
+
+    return {
+      isVideo: Boolean(videoUrl || domVideo || p.mediaType === "video"),
+      videoUrl: videoUrl,
+      inlineThumbDataUrl: inlineThumbDataUrl,
+      remoteImageUrl: remoteImageUrl,
+      domVideo: domVideo,
+      domImg: domImg
+    };
+  }
+
+  /* Captures live video frame using CORS cache-bust (`?_fpv=732`) + non-black frame check! */
+  async function captureLiveFrameFromVideoReel(domVideo, videoUrl, timeoutMs) {
+    if (domVideo && domVideo.readyState >= 2 && domVideo.videoWidth > 0) {
       try {
-        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timer = ctrl ? setTimeout(function() { ctrl.abort(); }, 190) : null;
-        const r = await fetch(imgUrl, { mode: "cors", cache: "force-cache", signal: ctrl ? ctrl.signal : undefined });
-        if (timer) clearTimeout(timer);
-        if (!r.ok) return "";
-        const bmp = await createImageBitmap(await r.blob());
-        const d = drawSourceTo512DataUrl(bmp, bmp.width, bmp.height);
-        if (bmp.close) bmp.close();
-        return (d && d.length > 200) ? d : "";
-      } catch (e) { return ""; }
-    })();
-    return Promise.race([
-      fastJob,
-      new Promise(function(resolve) { setTimeout(function() { resolve(""); }, 200); })
-    ]);
+        const direct = drawSourceTo640Checked(domVideo, domVideo.videoWidth, domVideo.videoHeight, true);
+        if (direct.usable && direct.dataUrl.length > 500) return direct.dataUrl;
+      } catch (e) {}
+    }
+
+    const rawSrc = videoUrl || (domVideo && (domVideo.currentSrc || domVideo.src)) || "";
+    if (!rawSrc || !/^https?:\/\//i.test(rawSrc)) return "";
+
+    const targetTime = (domVideo && domVideo.currentTime > 0.45) ? domVideo.currentTime : 1.4;
+    const corsSrc = withCorsCacheBust(rawSrc);
+
+    return new Promise(function(resolve) {
+      let finished = false;
+      let retriedBlack = false;
+      let fallbackFrame = "";
+      const v = document.createElement("video");
+
+      const cleanup = function(resStr) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        try {
+          v.pause();
+          v.removeAttribute("src");
+          v.load();
+        } catch (e) {}
+        resolve(resStr || fallbackFrame || "");
+      };
+
+      const timer = setTimeout(function() { cleanup(""); }, timeoutMs || 1600);
+
+      v.crossOrigin = "anonymous";
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = "auto";
+
+      const grabFrame = function() {
+        if (v.videoWidth > 0 && v.videoHeight > 0) {
+          try {
+            const res = drawSourceTo640Checked(v, v.videoWidth, v.videoHeight, true);
+            if (res.dataUrl && res.dataUrl.length > 500) fallbackFrame = res.dataUrl;
+            if (res.usable && res.dataUrl.length > 500) {
+              cleanup(res.dataUrl);
+              return;
+            }
+            /* If first frame was dark/black fade-in, step +1.4s forward once! */
+            if (!retriedBlack) {
+              retriedBlack = true;
+              const dur = (v.duration && isFinite(v.duration)) ? v.duration : 0;
+              const nextT = dur > 2 ? Math.min(dur - 0.3, (v.currentTime || 0) + 1.5) : 1.8;
+              v.currentTime = nextT;
+              return;
+            }
+          } catch (e) {}
+        }
+        cleanup("");
+      };
+
+      v.addEventListener("error", function() { cleanup(""); }, { once: true });
+      v.addEventListener("seeked", grabFrame);
+      v.addEventListener("loadeddata", function() {
+        try {
+          const dur = (v.duration && isFinite(v.duration)) ? v.duration : 0;
+          const seekTo = dur > 0.8 ? Math.min(targetTime, Math.max(0.4, dur - 0.25)) : 0.6;
+          if (Math.abs((v.currentTime || 0) - seekTo) < 0.15) grabFrame();
+          else v.currentTime = seekTo;
+        } catch (e) { grabFrame(); }
+      }, { once: true });
+
+      v.src = corsSrc;
+      try { v.load(); } catch (e) {}
+    });
+  }
+
+  async function captureFastPhotoDataUrl(domImg, remoteImgUrl, timeoutMs) {
+    if (domImg && domImg.complete && domImg.naturalWidth > 0) {
+      try {
+        const direct = drawSourceTo640Checked(domImg, domImg.naturalWidth, domImg.naturalHeight, false);
+        if (direct.dataUrl && direct.dataUrl.length > 500) return direct.dataUrl;
+      } catch (e) {}
+    }
+    if (!remoteImgUrl || !/^https?:\/\//i.test(remoteImgUrl)) return "";
+
+    /* Bypass Chrome's non-CORS `<img>` cache via `?_fpv=732` so 640px compression succeeds fast! */
+    const corsImgUrl = withCorsCacheBust(remoteImgUrl);
+    return new Promise(function(resolve) {
+      let done = false;
+      const finish = function(val) {
+        if (done) return;
+        done = true;
+        clearTimeout(tId);
+        resolve(val || "");
+      };
+      const tId = setTimeout(function() { finish(""); }, timeoutMs || 950);
+
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = function() {
+        try {
+          const d = drawSourceTo640Checked(im, im.naturalWidth || im.width, im.naturalHeight || im.height, false);
+          finish((d.dataUrl && d.dataUrl.length > 500) ? d.dataUrl : "");
+        } catch (e) { finish(""); }
+      };
+      im.onerror = function() { finish(""); };
+      im.src = corsImgUrl;
+    });
+  }
+
+  async function captureVisualPayloadForPost(post, cardEl) {
+    const info = extractPostMediaInfo(post, cardEl);
+    if (info.isVideo) {
+      /* If `mediaThumb` (`data:image/...`) already exists, tighten video seek cap to 1.3s; otherwise allow 2.2s */
+      const seekBudget = info.inlineThumbDataUrl ? 1350 : 2200;
+      const liveReelFrame = await captureLiveFrameFromVideoReel(info.domVideo, info.videoUrl, seekBudget);
+      let remoteThumbB64 = "";
+      if (!liveReelFrame && !info.inlineThumbDataUrl && info.remoteImageUrl) {
+        remoteThumbB64 = await captureFastPhotoDataUrl(info.domImg, info.remoteImageUrl, 900);
+      }
+      const primaryFrame = liveReelFrame || info.inlineThumbDataUrl || remoteThumbB64 || "";
+      const secondaryFrame = (liveReelFrame && info.inlineThumbDataUrl) ? info.inlineThumbDataUrl : "";
+      return {
+        imageDataUrl: primaryFrame,
+        extraImageDataUrl: secondaryFrame,
+        imageUrl: info.remoteImageUrl || "",
+        isVideoFrame: true
+      };
+    }
+
+    const compressedPhoto = await captureFastPhotoDataUrl(info.domImg, info.remoteImageUrl, info.inlineThumbDataUrl ? 700 : 1100);
+    return {
+      imageDataUrl: compressedPhoto || info.inlineThumbDataUrl || "",
+      extraImageDataUrl: "",
+      imageUrl: info.remoteImageUrl || "",
+      isVideoFrame: false
+    };
   }
 
   /* =====================================================================
-     3. NATIVE-FIRST LANGUAGE DETECTION & INSTANT (~150ms) GTX SWITCHER
+     3. NATIVE-FIRST LANGUAGE DETECTION & INSTANT (~150ms) GTX TRANSLATOR
      ===================================================================== */
   function detectScriptLangCode(text) {
     const s = String(text || "");
@@ -24391,7 +24584,6 @@ end $$;`;
     return out.trim();
   }
 
-  /* TURBO: Runs ~150ms browser GTX translation FIRST for instant chip switching, with server LLM fallback */
   async function translateDoctorTextToLang(origText, targetCode) {
     const langObj = LANG_BY_CODE[targetCode] || LANG_BY_CODE.hi;
     const structured = structureAgronomyText(origText);
@@ -24404,9 +24596,7 @@ end $$;`;
     }
 
     let translated = "";
-    try {
-      translated = await translateViaClientGtx(structured, langObj);
-    } catch (e) {}
+    try { translated = await translateViaClientGtx(structured, langObj); } catch (e) {}
 
     if (!translated && backendSupportsSubTranslate) {
       try {
@@ -24428,7 +24618,7 @@ end $$;`;
   }
 
   /* =====================================================================
-     4. MODAL REPLY 27-LANGUAGE SWITCHER + 0ms LIVE SCANNING SKELETON
+     4. SLEEK 2-ROW MODAL TOOLBAR (27 LANGUAGES + 🔄 RE-SCAN + 📲 WHATSAPP)
      ===================================================================== */
   const aiCommentRegistry = {};
 
@@ -24443,19 +24633,22 @@ end $$;`;
     return String(s || "").replace(/\s+/g, " ").trim();
   }
 
-  function registerAiCommentObj(c) {
+  function registerAiCommentObj(c, postId) {
     if (!c || !c.text) return null;
     const cid = String(c.id || ("c_ai_" + Math.abs(hashStr(c.text))));
     if (!aiCommentRegistry[cid]) {
       const initLang = c._activeLang || c.langCode || detectScriptLangCode(c.text);
       aiCommentRegistry[cid] = {
         id: cid,
+        postId: postId || c.postId || "",
         ref: c,
         origText: structureAgronomyText(c._origText || c.text),
         activeLang: initLang,
         currentText: structureAgronomyText(c.text),
         autoTranslatedOnce: false
       };
+    } else if (postId && !aiCommentRegistry[cid].postId) {
+      aiCommentRegistry[cid].postId = postId;
     }
     return aiCommentRegistry[cid];
   }
@@ -24474,15 +24667,15 @@ end $$;`;
       if (!formRow || !formRow.parentNode) return;
 
       const skel = document.createElement("div");
-      skel.id = "fpDocLiveSkel730";
+      skel.id = "fpDocLiveSkel732";
       skel.className = "fp-doc-live-skel";
       skel.textContent = SCANNING_TEXT[langCode] || SCANNING_TEXT.hi;
       formRow.parentNode.insertBefore(skel, formRow);
-    }, 60);
+    }, 50);
   }
 
   function removeLiveScanningSkeleton() {
-    const el = document.getElementById("fpDocLiveSkel730");
+    const el = document.getElementById("fpDocLiveSkel732");
     if (el) el.remove();
   }
 
@@ -24506,14 +24699,14 @@ end $$;`;
     }).join("");
 
     const optsHtml = REGIONAL_LANGS.map(function(l) {
-      return "<option value=\"" + l.code + "\"" + (l.code === entry.activeLang ? " selected" : "") + ">" + l.label + "</option>";
+      return "<option value=\"" + l.code + "\"" + (l.code === entry.activeLang ? " selected" : "") + ">🌐 " + l.label + "</option>";
     }).join("");
 
     bar.innerHTML =
       "<div class=\"fp-doc-lang-top\">" +
-        "<span class=\"fp-doc-badge\">🩺 @fasal.doctor • भाषा चुनें:</span>" +
+        "<select class=\"fp-doc-lang-select\" aria-label=\"Select regional language\">" + optsHtml + "</select>" +
         "<span class=\"fp-doc-actions-right\">" +
-          "<select class=\"fp-doc-lang-select\" aria-label=\"Select regional language\">" + optsHtml + "</select>" +
+          (entry.postId ? "<button type=\"button\" class=\"fp-doc-rescan-btn\" title=\"रील/फोटो की फिर से सटीक जाँच करें (Re-scan)\">🔄 फिर जाँचें</button>" : "") +
           "<button type=\"button\" class=\"fp-doc-wa-btn\" title=\"WhatsApp पर भेजें\">📲 WhatsApp</button>" +
         "</span>" +
       "</div>" +
@@ -24528,6 +24721,7 @@ end $$;`;
     box.appendChild(bodyDiv);
 
     const sel = bar.querySelector(".fp-doc-lang-select");
+    const rescanBtn = bar.querySelector(".fp-doc-rescan-btn");
     const waBtn = bar.querySelector(".fp-doc-wa-btn");
     const chips = bar.querySelectorAll(".fp-doc-chip");
 
@@ -24558,6 +24752,25 @@ end $$;`;
     sel.addEventListener("change", function(e) { e.stopPropagation(); switchReplyLang(sel.value, true); });
     sel.addEventListener("click", function(e) { e.stopPropagation(); });
     waBtn.addEventListener("click", function(e) { e.stopPropagation(); shareDoctorReplyOnWhatsApp(entry); });
+
+    if (rescanBtn && entry.postId) {
+      rescanBtn.addEventListener("click", async function(e) {
+        e.stopPropagation();
+        rescanBtn.disabled = true;
+        rescanBtn.textContent = "🔄 जाँच जारी...";
+        bodyDiv.classList.add("translating");
+        try {
+          await requestAiDiseaseReplyForPost(entry.postId, null, false, entry.activeLang, true);
+          bodyDiv.dir = /[\u0600-\u06FF]/.test(entry.currentText) ? "rtl" : "ltr";
+          bodyDiv.innerHTML = formatAgronomyReplyHtml(entry.currentText);
+        } finally {
+          bodyDiv.classList.remove("translating");
+          rescanBtn.disabled = false;
+          rescanBtn.textContent = "🔄 फिर जाँचें";
+        }
+      });
+    }
+
     chips.forEach(function(chip) {
       chip.addEventListener("click", function(e) {
         e.stopPropagation();
@@ -24584,7 +24797,7 @@ end $$;`;
       if (Array.isArray(list)) {
         list.forEach(function(c) {
           if (isAiDoctorComment(c)) {
-            const reg = registerAiCommentObj(c);
+            const reg = registerAiCommentObj(c, p.id);
             if (reg) entries.push({ entry: reg, loc: p.location || "" });
           }
         });
@@ -24599,16 +24812,16 @@ end $$;`;
       const cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
       if (cs && cs.whiteSpace === "nowrap") return false;
       const len = (el.textContent || "").trim().length;
-      return len >= 45 && len <= 3000 && el.querySelectorAll("div").length <= 1;
+      return len >= 30 && len <= 3800 && el.querySelectorAll("div").length <= 1;
     });
 
     entries.forEach(function(item) {
       const entry = item.entry;
-      const curSnip = normTxt(entry.currentText).slice(0, 28);
-      const origSnip = normTxt(entry.origText).slice(0, 28);
+      const curSnip = normTxt(entry.currentText).slice(0, 26);
+      const origSnip = normTxt(entry.origText).slice(0, 26);
       const hits = candidates.filter(function(el) {
         const nt = normTxt(el.textContent);
-        return nt.length >= 45 && ((curSnip && nt.indexOf(curSnip) >= 0) || (origSnip && nt.indexOf(origSnip) >= 0));
+        return nt.length >= 30 && ((curSnip && nt.indexOf(curSnip) >= 0) || (origSnip && nt.indexOf(origSnip) >= 0));
       });
       hits.forEach(function(el) {
         const childHit = Array.from(el.querySelectorAll("div, p")).some(function(ch) { return hits.indexOf(ch) >= 0; });
@@ -24625,7 +24838,7 @@ end $$;`;
   }
 
   /* =====================================================================
-     5. ALWAYS-ON COMPACT "🩺 AI CURE" ICON + TURBO REQUEST PIPELINE
+     5. ALWAYS-ON COMPACT "🩺 AI CURE" ICON + BACKGROUND IN-PLACE SHEET SYNC
      ===================================================================== */
   function safeCallCommunityPostGas(actionName, dataObj) {
     if (!window.fpVadSambad || typeof window.fpVadSambad.postGas !== "function") return;
@@ -24634,6 +24847,33 @@ end $$;`;
       if (fn.length >= 2) fn.call(window.fpVadSambad, actionName, dataObj);
       else fn.call(window.fpVadSambad, Object.assign({ action: actionName }, dataObj));
     } catch (e) {}
+  }
+
+  function persistDiagnosisCommentInBackground(postId, commentObj, isRescanOverwrite) {
+    setTimeout(function() {
+      invokeDoctorBackend({
+        action: "ai_diagnose_reply",
+        subAction: "persist_comment",
+        postId: postId,
+        replaceExistingAi: Boolean(isRescanOverwrite),
+        comment: commentObj
+      }).then(function(r) {
+        if (!r || !r.persistedOnServer) {
+          if (!isRescanOverwrite) {
+            safeCallCommunityPostGas("vs_comment_create", {
+              id: commentObj.id,
+              postId: postId,
+              text: commentObj.text,
+              uid: commentObj.uid,
+              authorName: commentObj.authorName,
+              role: "expert",
+              position: "ICAR / SAU AI Crop & Disease Desk",
+              authorAvatar: "./icon-192.png"
+            });
+          }
+        }
+      }).catch(function() {});
+    }, 45);
   }
 
   function getLatestAiComment(post) {
@@ -24646,22 +24886,9 @@ end $$;`;
     return null;
   }
 
-  function extractPostImageUrl(post, cardEl) {
-    const p = post || {};
-    const cand = p.image || p.mediaUrl || p.media_url || p.img || p.photoUrl ||
-      (p.media && (p.media.url || p.media.src)) ||
-      ((p.mediaType === "image" || !p.mediaType) && /^https?:\/\/.+\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(p.url || "") ? p.url : "") || "";
-    if (cand && /^https?:\/\//i.test(cand)) return cand;
-    if (cardEl) {
-      const domImg = cardEl.querySelector(".vs-media img, .vs-card-media img, figure img, img[src*='supabase'], img[src*='fasal-media']");
-      if (domImg && /^https?:\/\//i.test(domImg.src || "")) return domImg.src;
-    }
-    return "";
-  }
-
   const inflightPosts = {};
 
-  async function requestAiDiseaseReplyForPost(postId, btnEl, silentAuto, explicitLangCode) {
+  async function requestAiDiseaseReplyForPost(postId, btnEl, silentAuto, explicitLangCode, forceRescan) {
     if (!window.fpVadSambad || !postId || inflightPosts[postId]) return;
     const posts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
     const post = posts.find(function(p) { return p && String(p.id) === String(postId); });
@@ -24672,13 +24899,12 @@ end $$;`;
     const locStr = post.location || getCurrentHeaderLocation();
     const chosenCode = (explicitLangCode && explicitLangCode !== "auto") ? explicitLangCode : "";
 
-    /* Already diagnosed -> Instant 0ms open of Reply Popup with 27-language switcher */
-    if (existingAi && !silentAuto) {
-      registerAiCommentObj(existingAi);
+    if (existingAi && !forceRescan && !silentAuto) {
+      registerAiCommentObj(existingAi, post.id);
       if (window.fpVadSambad.focusPost) {
         window.fpVadSambad.focusPost(post.id, true);
-        setTimeout(decorateModalDoctorReplies, 120);
-        setTimeout(decorateModalDoctorReplies, 340);
+        setTimeout(decorateModalDoctorReplies, 90);
+        setTimeout(decorateModalDoctorReplies, 280);
       }
       return;
     }
@@ -24689,7 +24915,8 @@ end $$;`;
     let succeeded = false;
     const lbl = uiLbl();
     const escId = (typeof CSS !== "undefined" && CSS.escape) ? CSS.escape(String(postId)) : String(postId);
-    const cardEl = (btnEl && btnEl.closest(".vs-card")) || document.querySelector("#vadSambadStage .vs-card[data-post-id=\"" + escId + "\"]");
+    /* Finds post card across Feed, Reels, Saved, and Profile views! */
+    const cardEl = (btnEl && btnEl.closest("[data-post-id]")) || document.querySelector("[data-post-id=\"" + escId + "\"]");
 
     if (btnEl) {
       btnEl.disabled = true;
@@ -24698,42 +24925,52 @@ end $$;`;
     }
 
     const rawCaption = String(post.text || post.body || "").trim();
+    const rawCropTag = String(post.cropTag || post.crop || "").trim();
     const humanComments = existingComments.filter(function(c) { return !isAiDoctorComment(c); });
     const latestHumanQ = humanComments.length ? String(humanComments[humanComments.length - 1].text || "").slice(0, 180) : "";
     const targetCode = chosenCode || inferNativeLangForPost(rawCaption, latestHumanQ, locStr, post.lang || post.postLang || "");
     const langSpecObj = LANG_BY_CODE[targetCode] || LANG_BY_CODE.hi;
 
-    /* TURBO STEP 5: Open Reply Popup IMMEDIATELY at 0ms with live native scanning indicator! */
-    if (!silentAuto && window.fpVadSambad.focusPost) {
+    /* Start capturing live Reel/Photo frame BEFORE opening modal so playing video isn't paused first */
+    const visualPromise = captureVisualPayloadForPost(post, cardEl);
+
+    if (!silentAuto && !forceRescan && window.fpVadSambad.focusPost) {
       window.fpVadSambad.focusPost(post.id, true);
+      showLiveScanningSkeletonInModal(targetCode);
+    } else if (forceRescan) {
       showLiveScanningSkeletonInModal(targetCode);
     }
 
     try {
-      const imgUrl = extractPostImageUrl(post, cardEl);
-      /* TURBO STEP 1: Grab 512px ~28KB thumbnail (capped at 200ms) so server skips 3MB download! */
-      const thumbDataUrl = imgUrl ? await captureFastThumbDataUrl(cardEl, imgUrl) : "";
-      const backendLang = (backendIsTurboV730 || langSpecObj.v725) ? targetCode : "hi";
+      const visual = await visualPromise;
+      const backendLang = (backendIsTurbo || langSpecObj.v725) ? targetCode : "hi";
 
       const payload = {
         action: "ai_diagnose_reply",
         fastReturn: true,
+        forceRefresh: Boolean(forceRescan),
+        replaceCommentId: (forceRescan && existingAi && existingAi.id) ? existingAi.id : "",
+        isVideoFrame: Boolean(visual.isVideoFrame),
         postId: post.id,
         authorName: post.authorName || post.name || "Farmer",
         location: locStr,
+        cropTag: rawCropTag,
+        postTopic: String(post.topic || ""),
+        postIntent: String(post.intent || ""),
         crop: [
-          post.crop || "Crop",
+          rawCropTag || "Unspecified",
           rawCaption ? ("Farmer Caption: " + rawCaption) : "",
           latestHumanQ ? ("Farmer Thread Question: " + latestHumanQ) : ""
         ].filter(Boolean).join(" | "),
         text: "",
         origText: rawCaption,
-        threadContext: "",
+        threadContext: latestHumanQ,
         targetLang: targetCode,
         postLang: backendLang,
         viewerLang: backendLang,
-        imageUrl: imgUrl,
-        imageDataUrl: thumbDataUrl
+        imageUrl: visual.imageUrl,
+        imageDataUrl: visual.imageDataUrl,
+        extraImageDataUrl: visual.extraImageDataUrl || ""
       };
 
       const res = await invokeDoctorBackend(payload);
@@ -24747,18 +24984,42 @@ end $$;`;
           try { finalReplyText = await translateViaClientGtx(finalReplyText, langSpecObj); } catch (e) {}
         }
 
-        const enrichedComment = Object.assign({}, res.comment, {
-          author: res.comment.authorName,
-          name: res.comment.authorName,
-          handle: "@fasal.doctor",
-          text: finalReplyText,
-          _origText: finalReplyText,
-          _activeLang: targetCode
-        });
-        registerAiCommentObj(enrichedComment);
+        let nextComments;
+        let enrichedComment;
 
-        const nextComments = existingComments.slice();
-        nextComments.push(enrichedComment);
+        if (forceRescan && existingAi) {
+          existingAi.text = finalReplyText;
+          existingAi._origText = finalReplyText;
+          existingAi._activeLang = targetCode;
+          existingAi.username = "fasal.doctor";
+          existingAi.authorAvatar = "./icon-192.png";
+          existingAi.verified = true;
+          existingAi.ts = Date.now();
+          enrichedComment = existingAi;
+          const reg = registerAiCommentObj(existingAi, post.id);
+          if (reg) {
+            reg.origText = finalReplyText;
+            reg.currentText = finalReplyText;
+            reg.activeLang = targetCode;
+          }
+          nextComments = existingComments.slice();
+        } else {
+          enrichedComment = Object.assign({}, res.comment, {
+            author: res.comment.authorName,
+            name: res.comment.authorName,
+            username: "fasal.doctor",
+            handle: "@fasal.doctor",
+            authorAvatar: "./icon-192.png",
+            verified: true,
+            text: finalReplyText,
+            _origText: finalReplyText,
+            _activeLang: targetCode
+          });
+          registerAiCommentObj(enrichedComment, post.id);
+          nextComments = existingComments.slice();
+          nextComments.push(enrichedComment);
+        }
+
         const updated = Object.assign({}, post, {
           comments: nextComments,
           replies: nextComments,
@@ -24769,22 +25030,16 @@ end $$;`;
 
         if (!silentAuto && window.fpVadSambad.focusPost) {
           window.fpVadSambad.focusPost(post.id, true);
-          setTimeout(decorateModalDoctorReplies, 100);
-          setTimeout(decorateModalDoctorReplies, 320);
+          setTimeout(decorateModalDoctorReplies, 80);
+          setTimeout(decorateModalDoctorReplies, 260);
         }
 
-        /* TURBO STEP 2: Persist comment to Google Sheets asynchronously in background (0ms UI block!) */
-        if (!res.persistedOnServer) {
-          setTimeout(function() {
-            safeCallCommunityPostGas("vs_comment_create", {
-              postId: post.id,
-              comment: enrichedComment,
-              text: enrichedComment.text,
-              uid: enrichedComment.uid,
-              username: enrichedComment.username,
-              authorName: enrichedComment.authorName
-            });
-          }, 50);
+        if (!res.persistedOnServer && !res.needsMediaClarification) {
+          persistDiagnosisCommentInBackground(post.id, enrichedComment, Boolean(forceRescan && existingAi));
+        }
+
+        if (forceRescan && typeof showToast === "function") {
+          showToast("✅ @fasal.doctor ने सटीक जाँच अपडेट कर दी!");
         }
       } else if (!silentAuto && typeof showToast === "function") {
         showToast("⚠️ " + String((res && res.error) || "AI request failed").slice(0, 130));
@@ -24820,14 +25075,14 @@ end $$;`;
 
   function hookVadSambadMethodsOnce() {
     if (!window.fpVadSambad) return;
-    if (window.fpVadSambad.ingestLivePostWs && !window.fpVadSambad.ingestLivePostWs._v730Hooked) {
+    if (window.fpVadSambad.ingestLivePostWs && !window.fpVadSambad.ingestLivePostWs._v732Hooked) {
       const origIngest = window.fpVadSambad.ingestLivePostWs;
       const wrappedIngest = function() {
         const r = origIngest.apply(this, arguments);
-        scheduleDecorate(70);
+        scheduleDecorate(65);
         return r;
       };
-      wrappedIngest._v730Hooked = true;
+      wrappedIngest._v732Hooked = true;
       window.fpVadSambad.ingestLivePostWs = wrappedIngest;
     }
   }
@@ -24841,7 +25096,7 @@ end $$;`;
     const lbl = uiLbl();
     const allPosts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
 
-    document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(function(card) {
+    document.querySelectorAll("#vadSambadStage .vs-card[data-post-id], .vs-card[data-post-id]").forEach(function(card) {
       const pid = card.getAttribute("data-post-id");
       const foot = card.querySelector(".vs-sb-left, .vs-card-foot, footer");
       if (!pid || !foot) return;
@@ -24858,7 +25113,7 @@ end $$;`;
         btn = document.createElement("button");
         btn.type = "button";
         btn.className = "fp-ai-doc-btn" + (hasAi ? " done" : "");
-        btn.title = hasAi ? "View @fasal.doctor solution in 27 Indian languages" : "Instant @fasal.doctor crop diagnosis in your native language";
+        btn.title = hasAi ? "View or re-scan @fasal.doctor diagnosis" : "Get @fasal.doctor crop diagnosis in your native language";
         btn.addEventListener("click", function(e) {
           e.stopPropagation();
           requestAiDiseaseReplyForPost(pid, btn, false);
@@ -24878,7 +25133,7 @@ end $$;`;
   let decTimer = null;
   function scheduleDecorate(delay) {
     clearTimeout(decTimer);
-    decTimer = setTimeout(decorateVisibleCards, delay || 90);
+    decTimer = setTimeout(decorateVisibleCards, delay || 85);
   }
 
   let observerAttached = false;
@@ -24891,7 +25146,7 @@ end $$;`;
       for (let i = 0; i < muts.length; i++) {
         const t = muts[i].target;
         if (t && t.nodeType === 1 && !(t.closest && t.closest(".fp-doc-modal-widget, .fp-doc-lang-bar, .fp-doc-reply-body, .fp-doc-live-skel, .fp-ai-doc-btn"))) {
-          scheduleDecorate(100);
+          scheduleDecorate(95);
           break;
         }
       }
@@ -24902,13 +25157,13 @@ end $$;`;
   ensureObserver();
   document.addEventListener("DOMContentLoaded", function() { ensureObserver(); decorateVisibleCards(); });
   window.addEventListener("load", decorateVisibleCards);
-  window.addEventListener("scroll", function() { scheduleDecorate(200); }, { passive: true });
-  document.addEventListener("click", function() { scheduleDecorate(130); }, { passive: true });
-  document.addEventListener("touchend", function() { scheduleDecorate(220); }, { passive: true });
+  window.addEventListener("scroll", function() { scheduleDecorate(180); }, { passive: true });
+  document.addEventListener("click", function() { scheduleDecorate(120); }, { passive: true });
+  document.addEventListener("touchend", function() { scheduleDecorate(200); }, { passive: true });
 
   setInterval(function() {
     ensureObserver();
-    const cards = document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]");
+    const cards = document.querySelectorAll("#vadSambadStage .vs-card[data-post-id], .vs-card[data-post-id]");
     for (let i = 0; i < cards.length; i++) {
       if (!cards[i].querySelector(".fp-ai-doc-btn")) {
         decorateVisibleCards();
@@ -24917,17 +25172,20 @@ end $$;`;
     }
   }, 900);
 
-  setTimeout(decorateVisibleCards, 300);
-  setTimeout(decorateVisibleCards, 1200);
-  setTimeout(decorateVisibleCards, 2800);
+  setTimeout(decorateVisibleCards, 280);
+  setTimeout(decorateVisibleCards, 1100);
+  setTimeout(decorateVisibleCards, 2600);
 
   window.fpFasalDoctor = {
-    version: "v73.0-turbo",
+    version: "v73.2-precision-instant",
     languages: REGIONAL_LANGS,
     setEndpointUrl: function(u) { try { localStorage.setItem("fp_doctor_gas_url", u); saveVerifiedUrl(u); } catch (e) {} },
     translateText: translateDoctorTextToLang,
-    replyToPost: function(id, langCode) { return requestAiDiseaseReplyForPost(id, null, false, langCode || getSavedPrefLang()); },
+    replyToPost: function(id, langCode) { return requestAiDiseaseReplyForPost(id, null, false, langCode || getSavedPrefLang(), false); },
+    rescanPost: function(id, langCode) { return requestAiDiseaseReplyForPost(id, null, false, langCode || getSavedPrefLang(), true); },
     decorateNow: decorateVisibleCards,
     ping: function() { return invokeDoctorBackend({ action: "ai_doctor_ping" }); }
   };
 })();
+
+

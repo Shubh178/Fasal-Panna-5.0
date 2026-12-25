@@ -23901,33 +23901,41 @@ end $$;`;
 })();
 
 /* =======================================================================
-   FASAL PANNA v73.5 — PHOTO & TEXT ONLY "@fasal.doctor" (REELS DISABLED)
+   FASAL PANNA v73.6 — CLEAN SLATE UI + MAX 2 REPLIES/POST "@fasal.doctor"
    Single-File Update for the bottom of `fp-connect.js`
    -----------------------------------------------------------------------
-   1. ZERO REELS / ZERO VIDEOS:
-      - Completely removes & blocks `🩺 AI Cure` on ALL Video / Reel posts
-        (`<video>`, `mediaType === "video"`, `REEL •`, `.mp4/.webm/.mov`).
-      - Immediately strips any old `@fasal.doctor` / `@fasal.doctor.ai.agro`
-        comments from Video Reel cards, feed previews, and Reel reply popups,
-        and triggers a 1-time server purge (`purge_reel_ai_comments`) to delete
-        wrong Reel comments (like Sanjay Suthar's Reel) from `VS_Comments`.
-   2. FAST & ACCURATE ON CROP PHOTOS & TEXT POSTS ONLY:
-      - Compact `🩺 AI Cure` (`🩺 AI इलाज`) pill next to Like & Reply ONLY on
-        Photo and Text crop posts.
-      - Opens Reply popup in 0ms, sends compressed 640px JPEG photo, and
-        includes 27-Language Regional Switcher + `🔄 फिर जाँचें` + `📲 WhatsApp`.
+   1. ERASES ALL EXISTING AI CURE RESPONSES ON UI & SERVER AS OF NOW:
+      - Instantly strips every pre-v73.6 `@fasal.doctor` / `@fasal.doctor.ai.agro`
+        comment from live `fpVadSambad` memory, `localStorage` feed caches,
+        feed card `@fasal.doctor...` preview lines, and open reply modals,
+        resetting all photo/text posts to a 100% clean slate!
+      - Automatically triggers a 1-time server wipe (`erase_all_ai_responses_once`)
+        to mark all historical AI comments in `VS_Comments` as `DELETED`.
+   2. STRICT MAX 2 REPLIES PER POST THREAD (ANTI-SPAM CAP = 2/2):
+      - Limits `@fasal.doctor` to at most 2 replies within any post thread:
+        • `0/2`: `🩺 AI Cure` -> generates initial 3-part diagnosis (`1/2`).
+        • `1/2`: `🩺 AI Cure (1/2)` -> opens thread popup (or answers a new
+          farmer follow-up comment as Reply `2/2`, or via `➕ दूसरी सलाह (2/2)`).
+        • `2/2`: `🩺 AI Cure ✓ (2/2)` -> HARD LOCKED (`🔒 2/2 सीमा पूर्ण`).
+          Opening/translating into 27 regional languages & WhatsApp share keep
+          working in-place without ever adding a 3rd reply!
+   3. REELS REMAIN 100% DISABLED (Crop Photos & Text Posts Only).
    ======================================================================= */
-(function initFasalDoctorPhotosOnlyV735() {
-  if (window._fpDoctorV735Booted) return;
-  window._fpDoctorV735Booted = true;
+(function initFasalDoctorMax2CleanSlateV736() {
+  if (window._fpDoctorV736Booted) return;
+  window._fpDoctorV736Booted = true;
 
+  const MAX_AI_REPLIES_PER_POST = 2;
+  const CLEAN_SLATE_EPOCH_MS = 1798225440000; /* 2026-12-26 00:34:00 IST */
   const KNOWN_DOCTOR_EXEC_URL = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
   const GAS_URL_RX = /https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{25,}\/exec/;
-  const VERIFIED_URL_KEY = "fp_ai_doc_verified_url_v735";
-  const AUTO_REPLIED_KEY = "fp_ai_doc_replied_v735";
-  const REEL_PURGE_DONE_KEY = "fp_ai_doc_reel_purge_v735";
-  const PREF_LANG_KEY = "fp_ai_doc_pref_lang_v735";
-  const TRANS_CACHE_KEY = "fp_ai_doc_trans_cache_v735";
+
+  const VERIFIED_URL_KEY = "fp_ai_doc_verified_url_v736";
+  const SERVER_WIPE_DONE_KEY = "fp_ai_doc_server_wiped_v736";
+  const LOCAL_CACHE_SCRUB_KEY = "fp_ai_doc_local_scrub_v736";
+  const ALLOWED_IDS_KEY = "fp_ai_doc_allowed_cids_v736";
+  const PREF_LANG_KEY = "fp_ai_doc_pref_lang_v736";
+  const TRANS_CACHE_KEY = "fp_ai_doc_trans_cache_v736";
 
   const REGIONAL_LANGS = [
     { code: "hi",      gtx: "hi",       v725: true,  quick: true,  native: "हिन्दी",     label: "हिन्दी (Hindi)" },
@@ -23962,15 +23970,22 @@ end $$;`;
   const LANG_BY_CODE = {};
   REGIONAL_LANGS.forEach(function(l) { LANG_BY_CODE[l.code] = l; });
 
-  let repliedMap = {};
   let transCache = {};
+  let allowedFreshCids = {};
   let verifiedWorkingUrl = "";
   let backendIsTurbo = false;
   let backendSupportsSubTranslate = false;
+  let runtimeWipeCutoffMs = CLEAN_SLATE_EPOCH_MS;
 
-  try { repliedMap = JSON.parse(localStorage.getItem(AUTO_REPLIED_KEY) || "{}") || {}; } catch (e) {}
   try { transCache = JSON.parse(localStorage.getItem(TRANS_CACHE_KEY) || "{}") || {}; } catch (e) {}
+  try { allowedFreshCids = JSON.parse(localStorage.getItem(ALLOWED_IDS_KEY) || "{}") || {}; } catch (e) {}
   try { verifiedWorkingUrl = localStorage.getItem(VERIFIED_URL_KEY) || ""; } catch (e) {}
+
+  function rememberFreshCommentId(cid) {
+    if (!cid) return;
+    allowedFreshCids[cid] = Date.now();
+    try { localStorage.setItem(ALLOWED_IDS_KEY, JSON.stringify(allowedFreshCids)); } catch (e) {}
+  }
 
   function saveVerifiedUrl(u) {
     if (!u) return;
@@ -23992,16 +24007,6 @@ end $$;`;
 
   function setSavedPrefLang(code) {
     try { localStorage.setItem(PREF_LANG_KEY, code || "auto"); } catch (e) {}
-  }
-
-  function markReplied(pid) {
-    if (!pid) return;
-    repliedMap[pid] = Date.now();
-    try {
-      const keys = Object.keys(repliedMap);
-      if (keys.length > 250) keys.slice(0, 80).forEach(function(k) { delete repliedMap[k]; });
-      localStorage.setItem(AUTO_REPLIED_KEY, JSON.stringify(repliedMap));
-    } catch (e) {}
   }
 
   try {
@@ -24052,29 +24057,29 @@ end $$;`;
   }
 
   const BTN_LABELS = {
-    en:  { ask: "🩺 AI Cure",  busy: "🩺 ...", done: "🩺 AI Cure ✓" },
-    hi:  { ask: "🩺 AI इलाज", busy: "🩺 ...", done: "🩺 AI इलाज ✓" },
-    raj: { ask: "🩺 AI इलाज", busy: "🩺 ...", done: "🩺 AI इलाज ✓" },
-    mr:  { ask: "🩺 AI उपाय",  busy: "🩺 ...", done: "🩺 AI उपाय ✓" },
-    te:  { ask: "🩺 AI సలహా", busy: "🩺 ...", done: "🩺 AI సలహా ✓" },
-    ta:  { ask: "🩺 AI தீர்வு", busy: "🩺 ...", done: "🩺 AI தீர்வு ✓" },
-    pa:  { ask: "🩺 AI ਇਲਾਜ", busy: "🩺 ...", done: "🩺 AI ਇਲਾਜ ✓" },
-    gu:  { ask: "🩺 AI ઉપાય",  busy: "🩺 ...", done: "🩺 AI ઉપાય ✓" },
-    kn:  { ask: "🩺 AI ಪರಿಹಾರ", busy: "🩺 ...", done: "🩺 AI ಪರಿಹಾರ ✓" },
-    bn:  { ask: "🩺 AI প্রতিকার", busy: "🩺 ...", done: "🩺 AI প্রতিকার ✓" }
+    en:  { ask: "🩺 AI Cure",  busy: "🩺 ...", half: "🩺 AI Cure (1/2)",  full: "🩺 AI Cure ✓ (2/2)" },
+    hi:  { ask: "🩺 AI इलाज", busy: "🩺 ...", half: "🩺 AI इलाज (1/2)", full: "🩺 AI इलाज ✓ (2/2)" },
+    raj: { ask: "🩺 AI इलाज", busy: "🩺 ...", half: "🩺 AI इलाज (1/2)", full: "🩺 AI इलाज ✓ (2/2)" },
+    mr:  { ask: "🩺 AI उपाय",  busy: "🩺 ...", half: "🩺 AI उपाय (1/2)",  full: "🩺 AI उपाय ✓ (2/2)" },
+    te:  { ask: "🩺 AI సలహా", busy: "🩺 ...", half: "🩺 AI సలహా (1/2)", full: "🩺 AI సలహా ✓ (2/2)" },
+    ta:  { ask: "🩺 AI தீர்வு", busy: "🩺 ...", half: "🩺 AI தீர்வு (1/2)", full: "🩺 AI தீர்வு ✓ (2/2)" },
+    pa:  { ask: "🩺 AI ਇਲਾਜ", busy: "🩺 ...", half: "🩺 AI ਇਲਾਜ (1/2)", full: "🩺 AI ਇਲਾਜ ✓ (2/2)" },
+    gu:  { ask: "🩺 AI ઉપાય",  busy: "🩺 ...", half: "🩺 AI ઉપાય (1/2)",  full: "🩺 AI ઉપાય ✓ (2/2)" },
+    kn:  { ask: "🩺 AI ಪರಿಹಾರ", busy: "🩺 ...", half: "🩺 AI ಪರಿಹಾರ (1/2)", full: "🩺 AI ಪರಿಹಾರ ✓ (2/2)" },
+    bn:  { ask: "🩺 AI প্রতিকার", busy: "🩺 ...", half: "🩺 AI প্রতিকার (1/2)", full: "🩺 AI প্রতিকার ✓ (2/2)" }
   };
 
   const SCANNING_TEXT = {
-    hi:  "🩺 @fasal.doctor फसल फोटो व लक्षणों की जाँच कर रहे हैं...",
-    raj: "🩺 @fasal.doctor फसल फोटो अर लक्षण री जाँच कर रया है सा...",
-    mr:  "🩺 @fasal.doctor पिकाचा फोटो आणि लक्षणांची तपासणी करत आहेत...",
+    hi:  "🩺 @fasal.doctor फसल फोटो व सवाल की जाँच कर रहे हैं...",
+    raj: "🩺 @fasal.doctor फसल फोटो अर सवाल री जाँच कर रया है सा...",
+    mr:  "🩺 @fasal.doctor पिकाचा फोटो आणि प्रश्नाची तपासणी करत आहेत...",
     pa:  "🩺 @fasal.doctor ਫ਼ਸਲ ਦੀ ਫੋਟੋ ਦੀ ਜਾਂਚ ਕਰ ਰਹੇ ਹਨ...",
     gu:  "🩺 @fasal.doctor પાકનો ફોટો તપાસી રહ્યા છે...",
     te:  "🩺 @fasal.doctor పంట ఫోటోను పరిశీలిస్తున్నారు...",
     ta:  "🩺 @fasal.doctor பயிர் படத்தை ஆய்வு செய்கிறார்...",
     kn:  "🩺 @fasal.doctor ಬೆಳೆ ಫೋಟೋ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದಾರೆ...",
     bn:  "🩺 @fasal.doctor ফসলের ছবি পরীক্ষা করছেন...",
-    en:  "🩺 @fasal.doctor is analyzing the crop photo & symptoms..."
+    en:  "🩺 @fasal.doctor is analyzing the crop photo & query..."
   };
 
   function uiLbl() {
@@ -24082,31 +24087,40 @@ end $$;`;
     return BTN_LABELS[c] || BTN_LABELS.en;
   }
 
+  function formatBtnTextForCount(count) {
+    const lbl = uiLbl();
+    if (count >= MAX_AI_REPLIES_PER_POST) return lbl.full;
+    if (count === 1) return lbl.half;
+    return lbl.ask;
+  }
+
   function injectStylesOnce() {
-    if (document.getElementById("fpDoctorV735Css")) return;
-    ["fpDoctorV72Css", "fpDoctorV721Css", "fpDoctorV722Css", "fpDoctorV723Css", "fpDoctorV724Css", "fpDoctorV726Css", "fpDoctorV727Css", "fpDoctorV728Css", "fpDoctorV729Css", "fpDoctorV730Css", "fpDoctorV731Css", "fpDoctorV732Css", "fpDoctorV733Css"].forEach(function(id) {
+    if (document.getElementById("fpDoctorV736Css")) return;
+    ["fpDoctorV72Css", "fpDoctorV721Css", "fpDoctorV722Css", "fpDoctorV723Css", "fpDoctorV724Css", "fpDoctorV726Css", "fpDoctorV727Css", "fpDoctorV728Css", "fpDoctorV729Css", "fpDoctorV730Css", "fpDoctorV731Css", "fpDoctorV732Css", "fpDoctorV733Css", "fpDoctorV735Css"].forEach(function(id) {
       const old = document.getElementById(id);
       if (old) old.remove();
     });
     const target = document.head || document.documentElement;
     if (!target) return;
     const st = document.createElement("style");
-    st.id = "fpDoctorV735Css";
+    st.id = "fpDoctorV736Css";
     st.textContent =
-      "@keyframes fpDocPulse735 { 0%,100%{opacity:1} 50%{opacity:.45} }" +
+      "@keyframes fpDocPulse736 { 0%,100%{opacity:1} 50%{opacity:.45} }" +
       ".vs-sb-left { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }" +
       ".vs-sb-left > * { flex-shrink: 0; }" +
-      ".fp-ai-doc-btn { height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid #86efac; background: #f0fdf4; color: #065f46; font-size: .69rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; white-space: nowrap; flex-shrink: 0; transition: background .14s ease, color .14s ease, border-color .14s ease; }" +
+      ".fp-ai-doc-btn { height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid #86efac; background: #f0fdf4; color: #065f46; font-size: .68rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; white-space: nowrap; flex-shrink: 0; transition: background .14s ease, color .14s ease, border-color .14s ease; }" +
       ".fp-ai-doc-btn:hover, .fp-ai-doc-btn.done { background: #059669; color: #ffffff; border-color: #059669; }" +
+      ".fp-ai-doc-btn.maxed { background: #047857; color: #ecfdf5; border-color: #047857; }" +
       ".fp-ai-doc-btn[disabled] { opacity: .72; cursor: wait; }" +
-      ".fp-doc-live-skel { margin: 6px 10px; padding: 9px 11px; border-radius: 10px; border: 1px solid #6ee7b7; background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); color: #065f46; font-size: .77rem; font-weight: 850; display: flex; align-items: center; gap: 8px; animation: fpDocPulse735 1.1s ease-in-out infinite; }" +
+      ".fp-doc-live-skel { margin: 6px 10px; padding: 9px 11px; border-radius: 10px; border: 1px solid #6ee7b7; background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); color: #065f46; font-size: .77rem; font-weight: 850; display: flex; align-items: center; gap: 8px; animation: fpDocPulse736 1.1s ease-in-out infinite; }" +
       ".fp-doc-lang-bar { display: flex; flex-direction: column; gap: 5px; background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border: 1px solid #bbf7d0; border-radius: 9px; padding: 6px 8px; margin: 2px 0 7px; }" +
       ".fp-doc-lang-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: nowrap; }" +
-      ".fp-doc-lang-select { height: 24px; padding: 0 5px; border-radius: 6px; border: 1px solid #6ee7b7; background: #ffffff; color: #064e3b; font-size: .68rem; font-weight: 800; cursor: pointer; outline: none; min-width: 0; flex: 1 1 auto; max-width: 140px; }" +
+      ".fp-doc-lang-select { height: 24px; padding: 0 5px; border-radius: 6px; border: 1px solid #6ee7b7; background: #ffffff; color: #064e3b; font-size: .68rem; font-weight: 800; cursor: pointer; outline: none; min-width: 0; flex: 1 1 auto; max-width: 136px; }" +
       ".fp-doc-actions-right { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }" +
-      ".fp-doc-rescan-btn { height: 24px; padding: 0 7px; border-radius: 6px; border: 1px solid #6ee7b7; background: #ffffff; color: #065f46; font-size: .66rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }" +
-      ".fp-doc-rescan-btn:hover { background: #d1fae5; }" +
-      ".fp-doc-rescan-btn[disabled] { opacity: .55; cursor: wait; }" +
+      ".fp-doc-followup-btn { height: 24px; padding: 0 7px; border-radius: 6px; border: 1px solid #34d399; background: #ffffff; color: #065f46; font-size: .65rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }" +
+      ".fp-doc-followup-btn:hover { background: #d1fae5; }" +
+      ".fp-doc-followup-btn[disabled] { opacity: .55; cursor: wait; }" +
+      ".fp-doc-cap-pill { height: 24px; padding: 0 7px; border-radius: 6px; border: 1px solid #a7f3d0; background: #ecfdf5; color: #047857; font-size: .64rem; font-weight: 850; display: inline-flex; align-items: center; white-space: nowrap; }" +
       ".fp-doc-wa-btn { height: 24px; padding: 0 7px; border-radius: 6px; border: 1px solid #22c55e; background: #16a34a; color: #ffffff; font-size: .66rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }" +
       ".fp-doc-wa-btn:hover { background: #15803d; }" +
       ".fp-doc-quick-row { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding-bottom: 1px; scrollbar-width: none; }" +
@@ -24116,7 +24130,7 @@ end $$;`;
       ".fp-doc-reply-body { white-space: pre-line; line-height: 1.54; font-size: .83rem; color: #0f172a; word-break: break-word; }" +
       ".fp-doc-reply-body strong { color: #064e3b; font-weight: 850; }" +
       ".fp-doc-reply-body.translating { opacity: .5; }" +
-      "[data-fp-reel-ai-hidden='1'] { display: none !important; }" +
+      "[data-fp-erased-ai-ui='1'] { display: none !important; }" +
       (!isAdmin ? "[data-fp-restorable-banner='1'] { display: none !important; }" : "");
     target.appendChild(st);
   }
@@ -24126,7 +24140,6 @@ end $$;`;
     return /\.(mp4|webm|mov|m4v|3gp|mkv|avi)(\?|#|$)/i.test(String(u || ""));
   }
 
-  /* STRICT REEL / VIDEO DETECTOR: Returns true for ANY Reel or Video post */
   function isVideoOrReelPost(postObj, cardEl) {
     if (postObj && typeof postObj === "object") {
       const mType = String(postObj.mediaType || postObj.type || "").trim().toLowerCase();
@@ -24159,18 +24172,76 @@ end $$;`;
     const aname = String(c.authorName || c.author || c.name || "");
     const cid = String(c.id || "");
     const txt = String(c.text || c.body || "");
-    if (/fp_ai_fasal_doctor/i.test(uid) || /^c_ai_/i.test(cid)) return true;
+    if (/fp_ai_fasal_doctor/i.test(uid) || /^c_ai_|^c_fd736_/i.test(cid)) return true;
     if (/fasal\.?doctor/i.test(uname) || /fasal\.?doctor|AI Agronomist|फ़सल डॉक्टर/i.test(aname)) return true;
     if (/@fasal\.doctor|I am Fasal Doctor|मैं फ़सल डॉक्टर|1\)\s*Probable Identification:/i.test(txt)) return true;
     return false;
   }
 
+  /* Returns TRUE only for brand-new replies created AFTER the v73.6 clean-slate reset! */
+  function isFreshPostResetAiComment(c) {
+    if (!c || !isAiDoctorComment(c)) return false;
+    if (c._v736Fresh === true) return true;
+    const cid = String(c.id || c.cid || "");
+    if (allowedFreshCids[cid]) return true;
+    if (/^c_fd736_([a-z0-9]+)/i.test(cid)) {
+      const m = cid.match(/^c_fd736_([a-z0-9]+)/i);
+      const parsedTs = m ? parseInt(m[1], 36) : 0;
+      return !parsedTs || parsedTs >= runtimeWipeCutoffMs;
+    }
+    return false;
+  }
+
+  /* One-time localStorage cleanup of older v72–v73.5 keys & cached pre-reset AI comments */
+  function scrubLegacyLocalStorageOnce() {
+    try {
+      if (localStorage.getItem(LOCAL_CACHE_SCRUB_KEY) === "1") return;
+      [
+        "fp_ai_doc_replied_v724", "fp_ai_doc_replied_v726", "fp_ai_doc_replied_v727",
+        "fp_ai_doc_replied_v728", "fp_ai_doc_replied_v729", "fp_ai_doc_replied_v730",
+        "fp_ai_doc_replied_v731", "fp_ai_doc_replied_v732", "fp_ai_doc_replied_v733",
+        "fp_ai_doc_replied_v735", "fp_ai_doc_healed_reels_v733"
+      ].forEach(function(k) { try { localStorage.removeItem(k); } catch (e) {} });
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i) || "";
+        if (!/vs_posts|vadsambad|community|feed/i.test(key) || /fp_ai_doc_/i.test(key)) continue;
+        const raw = localStorage.getItem(key) || "";
+        if (raw.indexOf("fasal.doctor") < 0 && raw.indexOf("fp_ai_fasal_doctor") < 0) continue;
+        try {
+          const parsed = JSON.parse(raw);
+          const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed && parsed.posts) ? parsed.posts : null);
+          if (arr) {
+            let dirty = false;
+            arr.forEach(function(p) {
+              if (!p || typeof p !== "object") return;
+              ["comments", "replies"].forEach(function(field) {
+                if (Array.isArray(p[field])) {
+                  const clean = p[field].filter(function(c) { return !isAiDoctorComment(c) || isFreshPostResetAiComment(c); });
+                  if (clean.length !== p[field].length) {
+                    p[field] = clean;
+                    p.commentsCount = clean.length;
+                    p.repliesCount = clean.length;
+                    dirty = true;
+                  }
+                }
+              });
+            });
+            if (dirty) localStorage.setItem(key, JSON.stringify(parsed));
+          }
+        } catch (e) {}
+      }
+      localStorage.setItem(LOCAL_CACHE_SCRUB_KEY, "1");
+    } catch (e) {}
+  }
+  scrubLegacyLocalStorageOnce();
+
   /* =====================================================================
-     1. ENDPOINT CALLER + AUTOMATIC SERVER REEL COMMENT PURGE
+     1. ENDPOINT CALLER + AUTOMATIC SERVER CLEAN-SLATE WIPE
      ===================================================================== */
   let spiedSiteGasUrl = "";
 
-  if (typeof window.fetch === "function" && !window.fetch._fpGasSpyV735) {
+  if (typeof window.fetch === "function" && !window.fetch._fpGasSpyV736) {
     const origFetch = window.fetch;
     const spiedFetch = function(input) {
       try {
@@ -24180,7 +24251,7 @@ end $$;`;
       } catch (e) {}
       return origFetch.apply(this, arguments);
     };
-    spiedFetch._fpGasSpyV735 = true;
+    spiedFetch._fpGasSpyV736 = true;
     window.fetch = spiedFetch;
   }
 
@@ -24209,7 +24280,7 @@ end $$;`;
         try { parsed = JSON.parse(raw); } catch (e) { parsed = { ok: false, _nonJson: true, error: "HTTP " + res.status }; }
         lastResult = parsed;
         const errTxt = String((parsed && parsed.error) || "");
-        if (parsed && (parsed.ok || parsed.skippedReel || (!/Unknown action|unknown_action/i.test(errTxt) && !parsed._nonJson))) {
+        if (parsed && (parsed.ok || parsed.limitReached || parsed.skippedReel || (!/Unknown action|unknown_action/i.test(errTxt) && !parsed._nonJson))) {
           saveVerifiedUrl(urls[i]);
           if (parsed.turbo) backendIsTurbo = true;
           if (parsed.supportsSubTranslate) backendSupportsSubTranslate = true;
@@ -24222,27 +24293,43 @@ end $$;`;
     return lastResult || { ok: false, error: "Backend unreachable" };
   }
 
-  let serverReelPurgeTriggered = false;
-  function triggerServerReelPurgeOnce(forceNow) {
-    if (serverReelPurgeTriggered && !forceNow) return;
-    serverReelPurgeTriggered = true;
+  let serverCleanSlateSent = false;
+  function triggerServerCleanSlateOnce() {
+    if (serverCleanSlateSent) return;
+    serverCleanSlateSent = true;
     invokeDoctorBackend({
       action: "ai_diagnose_reply",
-      subAction: "purge_reel_ai_comments"
+      subAction: "erase_all_ai_responses_once"
     }).then(function(r) {
       if (r && r.ok) {
-        try { localStorage.setItem(REEL_PURGE_DONE_KEY, String(Date.now())); } catch (e) {}
+        try { localStorage.setItem(SERVER_WIPE_DONE_KEY, "1"); } catch (e) {}
       }
     }).catch(function() {});
   }
 
+  /* Manual full wipe callable anytime via `window.fpFasalDoctor.eraseAllResponsesNow()` */
+  async function forceEraseAllAiResponsesEverywhere() {
+    runtimeWipeCutoffMs = Date.now() + 500;
+    allowedFreshCids = {};
+    try { localStorage.removeItem(ALLOWED_IDS_KEY); } catch (e) {}
+    const allPosts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+    purgeLegacyAiResponsesFromMemory(allPosts, true);
+    decorateVisibleCards();
+    const res = await invokeDoctorBackend({
+      action: "ai_diagnose_reply",
+      subAction: "force_erase_all_ai_responses"
+    });
+    if (typeof showToast === "function") showToast("🧹 सभी पुराने @fasal.doctor जवाब हटा दिए गए!");
+    return res;
+  }
+
   setTimeout(function() {
     invokeDoctorBackend({ action: "ai_doctor_ping" }).catch(function() {});
-    if (!localStorage.getItem(REEL_PURGE_DONE_KEY)) triggerServerReelPurgeOnce(false);
-  }, 1000);
+    if (localStorage.getItem(SERVER_WIPE_DONE_KEY) !== "1") triggerServerCleanSlateOnce();
+  }, 850);
 
   /* =====================================================================
-     2. FAST 640px STILL PHOTO CAPTURE (PHOTOS ONLY — NO VIDEO SEEKING)
+     2. FAST 640px STILL PHOTO CAPTURE (PHOTOS ONLY)
      ===================================================================== */
   function isInlineDataImage(u) {
     const s = String(u || "").trim();
@@ -24292,7 +24379,7 @@ end $$;`;
     }
 
     if (remoteUrl) {
-      const corsUrl = remoteUrl + (remoteUrl.indexOf("?") >= 0 ? "&" : "?") + "_fpv=735";
+      const corsUrl = remoteUrl + (remoteUrl.indexOf("?") >= 0 ? "&" : "?") + "_fpv=736";
       const fetchedB64 = await new Promise(function(resolve) {
         let done = false;
         const finish = function(v) { if (!done) { done = true; clearTimeout(t); resolve(v || ""); } };
@@ -24341,7 +24428,7 @@ end $$;`;
 
     const cap = String(rawCaption || "").trim();
     const thr = String(latestHumanQ || "").trim();
-    const indicSource = /[^\u0000-\u007F]/.test(cap) ? cap : (/[^\u0000-\u007F]/.test(thr) ? thr : "");
+    const indicSource = /[^\u0000-\u007F]/.test(thr) ? thr : (/[^\u0000-\u007F]/.test(cap) ? cap : "");
     if (indicSource) {
       const sc = detectScriptLangCode(indicSource);
       if (sc !== "en") return sc;
@@ -24475,6 +24562,778 @@ end $$;`;
     }
     return translated || structured;
   }
+
+  /* =====================================================================
+     4. UI MEMORY & DOM ERASER FOR ALL PRE-v73.6 AI CURE RESPONSES
+     ===================================================================== */
+  const aiCommentRegistry = {};
+  const scrubbedPostSyncMap = {};
+
+  function hashStr(s) {
+    let h = 0;
+    const str = String(s || "");
+    for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+    return h;
+  }
+
+  function normTxt(s) {
+    return String(s || "").replace(/\s+/g, " ").trim();
+  }
+
+  function getFreshAiCommentsForPost(post) {
+    if (!post) return [];
+    const list = Array.isArray(post.comments) ? post.comments : (Array.isArray(post.replies) ? post.replies : []);
+    return list.filter(isFreshPostResetAiComment).slice(0, MAX_AI_REPLIES_PER_POST);
+  }
+
+  /* Strips all pre-v73.6 AI comments (and any >2 excess AI comments) out of `fpVadSambad` live memory! */
+  function purgeLegacyAiResponsesFromMemory(allPosts, forceResyncAll) {
+    if (!Array.isArray(allPosts)) return;
+    let foundLegacyServerAi = false;
+
+    allPosts.forEach(function(p) {
+      if (!p || typeof p !== "object") return;
+      const list = Array.isArray(p.comments) ? p.comments : (Array.isArray(p.replies) ? p.replies : []);
+      const isReel = isVideoOrReelPost(p, null);
+
+      let freshAiSeen = 0;
+      const cleaned = [];
+      let removedAny = false;
+
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        if (!isAiDoctorComment(c)) {
+          cleaned.push(c);
+          continue;
+        }
+        /* Erase ALL AI comments on Reels, ALL pre-v73.6 AI comments, and any >2 excess AI comments */
+        if (isReel || !isFreshPostResetAiComment(c) || freshAiSeen >= MAX_AI_REPLIES_PER_POST) {
+          removedAny = true;
+          if (!isFreshPostResetAiComment(c)) foundLegacyServerAi = true;
+        } else {
+          freshAiSeen++;
+          cleaned.push(c);
+        }
+      }
+
+      const stalePreviewObj = (isAiDoctorComment(p.lastComment) && !isFreshPostResetAiComment(p.lastComment)) ||
+                              (isAiDoctorComment(p.topComment) && !isFreshPostResetAiComment(p.topComment));
+
+      if (removedAny || stalePreviewObj || forceResyncAll) {
+        p.comments = cleaned;
+        p.replies = cleaned;
+        p.commentsCount = cleaned.length;
+        p.repliesCount = cleaned.length;
+        p.lastComment = cleaned.length ? cleaned[cleaned.length - 1] : null;
+        p.topComment = cleaned.length ? cleaned[0] : null;
+
+        const syncSig = p.id + "::" + cleaned.length;
+        if (scrubbedPostSyncMap[p.id] !== syncSig && window.fpVadSambad && window.fpVadSambad.ingestLivePostWs) {
+          scrubbedPostSyncMap[p.id] = syncSig;
+          try { window.fpVadSambad.ingestLivePostWs("upsert", p); } catch (e) {}
+        }
+      }
+    });
+
+    if (foundLegacyServerAi) triggerServerCleanSlateOnce();
+  }
+
+  /* =====================================================================
+     5. MODAL TOOLBAR (27 LANGUAGES + 1/2 FOLLOW-UP OR 2/2 CAP LOCK + WHATSAPP)
+     ===================================================================== */
+  function registerAiCommentObj(c, postId, slotIndex) {
+    if (!c || !c.text) return null;
+    const cid = String(c.id || ("c_fd736_" + Math.abs(hashStr(c.text))));
+    if (!aiCommentRegistry[cid]) {
+      const initLang = c._activeLang || c.langCode || detectScriptLangCode(c.text);
+      aiCommentRegistry[cid] = {
+        id: cid,
+        postId: postId || c.postId || "",
+        slotIndex: slotIndex || c.replySlot || 1,
+        ref: c,
+        origText: structureAgronomyText(c._origText || c.text),
+        activeLang: initLang,
+        currentText: structureAgronomyText(c.text),
+        autoTranslatedOnce: false
+      };
+    } else {
+      if (postId && !aiCommentRegistry[cid].postId) aiCommentRegistry[cid].postId = postId;
+      if (slotIndex) aiCommentRegistry[cid].slotIndex = slotIndex;
+      aiCommentRegistry[cid].ref = c;
+    }
+    return aiCommentRegistry[cid];
+  }
+
+  function syncRenderedWidgetsForEntry(entry) {
+    if (!entry) return;
+    document.querySelectorAll("[data-fp-doc-cid=\"" + entry.id + "\"]").forEach(function(host) {
+      const b = host.querySelector(".fp-doc-reply-body");
+      const s = host.querySelector(".fp-doc-lang-select");
+      if (b) {
+        b.dir = /[\u0600-\u06FF]/.test(entry.currentText) ? "rtl" : "ltr";
+        b.innerHTML = formatAgronomyReplyHtml(entry.currentText);
+      }
+      if (s) s.value = entry.activeLang;
+      host.querySelectorAll(".fp-doc-chip").forEach(function(ch) {
+        ch.classList.toggle("active", ch.getAttribute("data-lcode") === entry.activeLang);
+      });
+    });
+  }
+
+  function showLiveScanningSkeletonInModal(langCode) {
+    removeLiveScanningSkeleton();
+    setTimeout(function() {
+      if (!document.body) return;
+      const inputs = Array.from(document.querySelectorAll("textarea, input[type='text'], input:not([type])"));
+      const modalInput = inputs.find(function(el) {
+        if (el.closest("#vadSambadStage, .vs-card, header, nav")) return false;
+        return el.offsetParent !== null && /reply|tag|comment|जवाब|टिप्पणी|@/.test((el.placeholder || "") + " " + (el.getAttribute("aria-label") || ""));
+      });
+      if (!modalInput) return;
+      const formRow = modalInput.parentElement;
+      if (!formRow || !formRow.parentNode) return;
+
+      const skel = document.createElement("div");
+      skel.id = "fpDocLiveSkel736";
+      skel.className = "fp-doc-live-skel";
+      skel.textContent = SCANNING_TEXT[langCode] || SCANNING_TEXT.hi;
+      formRow.parentNode.insertBefore(skel, formRow);
+    }, 45);
+  }
+
+  function removeLiveScanningSkeleton() {
+    const el = document.getElementById("fpDocLiveSkel736");
+    if (el) el.remove();
+  }
+
+  function shareDoctorReplyOnWhatsApp(entry) {
+    const langMeta = LANG_BY_CODE[entry.activeLang];
+    const header = "🩺 *Fasal Doctor (@fasal.doctor)" + (langMeta ? " • " + langMeta.native : "") + "*\n\n";
+    const cleanBody = structureAgronomyText(entry.currentText).replace(/\*\*([^*]+)\*\*/g, "*$1*");
+    const footer = "\n\n🌱 *Fasal Panna किसान समुदाय:* https://fasalpanna.in/#tab=community";
+    window.open("https://wa.me/?text=" + encodeURIComponent(header + cleanBody + footer), "_blank", "noopener");
+  }
+
+  function buildInteractiveDoctorWidget(entry, preferredDefaultLang, totalPostAiCount) {
+    const box = document.createElement("div");
+    box.className = "fp-doc-modal-widget";
+
+    const bar = document.createElement("div");
+    bar.className = "fp-doc-lang-bar";
+
+    const quickChipsHtml = REGIONAL_LANGS.filter(function(l) { return l.quick; }).map(function(l) {
+      return "<button type=\"button\" class=\"fp-doc-chip" + (l.code === entry.activeLang ? " active" : "") + "\" data-lcode=\"" + l.code + "\">" + l.native + "</button>";
+    }).join("");
+
+    const optsHtml = REGIONAL_LANGS.map(function(l) {
+      return "<option value=\"" + l.code + "\"" + (l.code === entry.activeLang ? " selected" : "") + ">🌐 " + l.label + "</option>";
+    }).join("");
+
+    const canRequestSecondReply = Boolean(entry.postId && totalPostAiCount < MAX_AI_REPLIES_PER_POST);
+    const slotActionHtml = canRequestSecondReply
+      ? "<button type=\"button\" class=\"fp-doc-followup-btn\" title=\"इस पोस्ट पर दूसरी व अंतिम फॉलो-अप AI सलाह लें (2/2)\">➕ दूसरी सलाह (2/2)</button>"
+      : "<span class=\"fp-doc-cap-pill\" title=\"इस पोस्ट पर अधिकतम 2 AI सलाह सीमा पूरी हो चुकी है\">✓ " + Math.min(totalPostAiCount, MAX_AI_REPLIES_PER_POST) + "/2 सलाह पूर्ण</span>";
+
+    bar.innerHTML =
+      "<div class=\"fp-doc-lang-top\">" +
+        "<select class=\"fp-doc-lang-select\" aria-label=\"Select regional language\">" + optsHtml + "</select>" +
+        "<span class=\"fp-doc-actions-right\">" +
+          slotActionHtml +
+          "<button type=\"button\" class=\"fp-doc-wa-btn\" title=\"WhatsApp पर भेजें\">📲 WhatsApp</button>" +
+        "</span>" +
+      "</div>" +
+      "<div class=\"fp-doc-quick-row\">" + quickChipsHtml + "</div>";
+
+    const bodyDiv = document.createElement("div");
+    bodyDiv.className = "fp-doc-reply-body";
+    bodyDiv.dir = /[\u0600-\u06FF]/.test(entry.currentText) ? "rtl" : "ltr";
+    bodyDiv.innerHTML = formatAgronomyReplyHtml(entry.currentText);
+
+    box.appendChild(bar);
+    box.appendChild(bodyDiv);
+
+    const sel = bar.querySelector(".fp-doc-lang-select");
+    const followBtn = bar.querySelector(".fp-doc-followup-btn");
+    const waBtn = bar.querySelector(".fp-doc-wa-btn");
+    const chips = bar.querySelectorAll(".fp-doc-chip");
+
+    async function switchReplyLang(newCode, savePref) {
+      if (!newCode || bodyDiv.classList.contains("translating")) return;
+      if (savePref !== false) setSavedPrefLang(newCode);
+      bodyDiv.classList.add("translating");
+      try {
+        const nextTxt = await translateDoctorTextToLang(entry.origText, newCode);
+        entry.activeLang = newCode;
+        entry.currentText = nextTxt;
+        if (entry.ref) {
+          entry.ref._origText = entry.origText;
+          entry.ref._activeLang = newCode;
+          entry.ref.text = nextTxt;
+        }
+        syncRenderedWidgetsForEntry(entry);
+      } catch (err) {
+        if (typeof showToast === "function") showToast("⚠️ Language switch failed — please tap again");
+      } finally {
+        bodyDiv.classList.remove("translating");
+      }
+    }
+
+    sel.addEventListener("change", function(e) { e.stopPropagation(); switchReplyLang(sel.value, true); });
+    sel.addEventListener("click", function(e) { e.stopPropagation(); });
+    waBtn.addEventListener("click", function(e) { e.stopPropagation(); shareDoctorReplyOnWhatsApp(entry); });
+
+    if (followBtn && entry.postId) {
+      followBtn.addEventListener("click", async function(e) {
+        e.stopPropagation();
+        followBtn.disabled = true;
+        followBtn.textContent = "🩺 जाँच जारी...";
+        try {
+          await requestAiDiseaseReplyForPost(entry.postId, null, false, entry.activeLang, true);
+        } finally {
+          if (followBtn.isConnected) {
+            followBtn.disabled = false;
+            followBtn.textContent = "➕ दूसरी सलाह (2/2)";
+          }
+        }
+      });
+    }
+
+    chips.forEach(function(chip) {
+      chip.addEventListener("click", function(e) {
+        e.stopPropagation();
+        switchReplyLang(chip.getAttribute("data-lcode"), true);
+      });
+    });
+
+    box._fpSwitchLang = switchReplyLang;
+
+    if (preferredDefaultLang && preferredDefaultLang !== "en" && entry.activeLang === "en" && !entry.autoTranslatedOnce) {
+      entry.autoTranslatedOnce = true;
+      setTimeout(function() { switchReplyLang(preferredDefaultLang, false); }, 40);
+    }
+
+    return box;
+  }
+
+  function decorateModalDoctorReplies() {
+    const posts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+    const entries = [];
+    const validSnippets = [];
+
+    posts.forEach(function(p) {
+      if (!p || isVideoOrReelPost(p, null)) return;
+      const freshList = getFreshAiCommentsForPost(p);
+      freshList.forEach(function(c, idx) {
+        const reg = registerAiCommentObj(c, p.id, idx + 1);
+        if (reg) {
+          entries.push({ entry: reg, loc: p.location || "", totalCount: freshList.length });
+          validSnippets.push(normTxt(reg.currentText).slice(0, 25));
+          validSnippets.push(normTxt(reg.origText).slice(0, 25));
+        }
+      });
+    });
+
+    /* Hide any stale pre-v73.6 `@fasal.doctor` / `@fasal.doctor.ai.agro` comment bubble still lingering in an open modal */
+    document.querySelectorAll("div").forEach(function(el) {
+      if (el.closest("#vadSambadStage, .vs-card, .fp-doc-modal-widget, header, nav")) return;
+      if (el.querySelector("textarea, input")) return;
+      const t = normTxt(el.textContent);
+      if (t.length >= 28 && t.length <= 1800 && /Fasal Doctor\s*•\s*AI Agronomist|@fasal\.doctor\.ai\.agro/i.test(t) && el.children.length <= 5) {
+        const matchesFresh = validSnippets.some(function(sn) { return sn && t.indexOf(sn) >= 0; });
+        if (!matchesFresh && !el.querySelector("[data-fp-doc-decorated='1']")) {
+          el.setAttribute("data-fp-erased-ai-ui", "1");
+        }
+      }
+    });
+
+    if (!entries.length) return;
+
+    const candidates = Array.from(document.querySelectorAll("div, p")).filter(function(el) {
+      if (el.getAttribute("data-fp-doc-decorated") === "1") return false;
+      if (el.closest("#vadSambadStage, .vs-card, .fp-doc-modal-widget, .fp-doc-lang-bar, .fp-doc-reply-body, .fp-doc-live-skel, [data-fp-erased-ai-ui='1'], button, select, textarea, nav, header")) return false;
+      if (el.querySelector("img, video, svg, textarea, input, select, button, [data-act-like], [data-open-engage], [data-act]")) return false;
+      const cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if (cs && cs.whiteSpace === "nowrap") return false;
+      const len = (el.textContent || "").trim().length;
+      return len >= 28 && len <= 3800 && el.querySelectorAll("div").length <= 1;
+    });
+
+    entries.forEach(function(item) {
+      const entry = item.entry;
+      const curSnip = normTxt(entry.currentText).slice(0, 25);
+      const origSnip = normTxt(entry.origText).slice(0, 25);
+      const hits = candidates.filter(function(el) {
+        const nt = normTxt(el.textContent);
+        return nt.length >= 28 && ((curSnip && nt.indexOf(curSnip) >= 0) || (origSnip && nt.indexOf(origSnip) >= 0));
+      });
+      hits.forEach(function(el) {
+        const childHit = Array.from(el.querySelectorAll("div, p")).some(function(ch) { return hits.indexOf(ch) >= 0; });
+        if (!childHit && el.getAttribute("data-fp-doc-decorated") !== "1") {
+          el.setAttribute("data-fp-doc-decorated", "1");
+          el.setAttribute("data-fp-doc-cid", entry.id);
+          const widget = buildInteractiveDoctorWidget(entry, getEffectiveDefaultNativeLang(item.loc), item.totalCount);
+          el.innerHTML = "";
+          el.appendChild(widget);
+          el._fpSwitchLang = widget._fpSwitchLang;
+        }
+      });
+    });
+  }
+
+  /* =====================================================================
+     6. STRICT MAX-2 DIAGNOSIS HANDLER (ANTI-SPAM THREAD CONTROLLER)
+     ===================================================================== */
+  function safeCallCommunityPostGas(actionName, dataObj) {
+    if (!window.fpVadSambad || typeof window.fpVadSambad.postGas !== "function") return;
+    try {
+      const fn = window.fpVadSambad.postGas;
+      if (fn.length >= 2) fn.call(window.fpVadSambad, actionName, dataObj);
+      else fn.call(window.fpVadSambad, Object.assign({ action: actionName }, dataObj));
+    } catch (e) {}
+  }
+
+  function persistDiagnosisCommentInBackground(postId, commentObj) {
+    setTimeout(function() {
+      invokeDoctorBackend({
+        action: "ai_diagnose_reply",
+        subAction: "persist_comment",
+        postId: postId,
+        comment: commentObj
+      }).then(function(r) {
+        if (!r || (!r.persistedOnServer && !r.limitReached)) {
+          safeCallCommunityPostGas("vs_comment_create", {
+            id: commentObj.id,
+            postId: postId,
+            text: commentObj.text,
+            uid: commentObj.uid,
+            authorName: commentObj.authorName,
+            role: "expert",
+            position: "ICAR / SAU AI Crop & Disease Desk",
+            authorAvatar: "./icon-192.png"
+          });
+        }
+      }).catch(function() {});
+    }, 40);
+  }
+
+  /* Checks if a human comment was posted AFTER the last AI reply in the post's comment array */
+  function hasNewHumanQuestionAfterFirstAi(allComments, firstAiObj) {
+    if (!Array.isArray(allComments) || !firstAiObj) return false;
+    const idx = allComments.indexOf(firstAiObj);
+    if (idx < 0) return false;
+    for (let i = idx + 1; i < allComments.length; i++) {
+      if (allComments[i] && !isAiDoctorComment(allComments[i]) && String(allComments[i].text || "").trim().length >= 2) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  const inflightPosts = {};
+
+  async function requestAiDiseaseReplyForPost(postId, btnEl, silentAuto, explicitLangCode, requestSecondFollowUp) {
+    if (!window.fpVadSambad || !postId || inflightPosts[postId]) return;
+    const posts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
+    const post = posts.find(function(p) { return p && String(p.id) === String(postId); });
+    if (!post) return;
+
+    const escId = (typeof CSS !== "undefined" && CSS.escape) ? CSS.escape(String(postId)) : String(postId);
+    const cardEl = (btnEl && btnEl.closest("[data-post-id]")) || document.querySelector("[data-post-id=\"" + escId + "\"]");
+
+    if (isVideoOrReelPost(post, cardEl)) {
+      if (btnEl) btnEl.remove();
+      return;
+    }
+
+    purgeLegacyAiResponsesFromMemory([post], false);
+    const existingComments = Array.isArray(post.comments) ? post.comments : (Array.isArray(post.replies) ? post.replies : []);
+    const freshAiReplies = getFreshAiCommentsForPost(post);
+    const currentAiCount = freshAiReplies.length;
+
+    /* HARD CAP (2/2): Once 2 AI replies exist in this thread, NEVER post a 3rd reply! Just open the thread popup. */
+    if (currentAiCount >= MAX_AI_REPLIES_PER_POST) {
+      if (!silentAuto) {
+        if (window.fpVadSambad.focusPost) {
+          window.fpVadSambad.focusPost(post.id, true);
+          setTimeout(decorateModalDoctorReplies, 85);
+          setTimeout(decorateModalDoctorReplies, 260);
+        }
+        if (requestSecondFollowUp && typeof showToast === "function") {
+          showToast("ℹ️ इस पोस्ट पर @fasal.doctor की अधिकतम 2 सलाह (2/2) पूरी हो चुकी हैं।");
+        }
+      }
+      return;
+    }
+
+    /* ANTI-SPAM ON 1/2: If 1 AI reply already exists, a card tap ONLY opens the popup unless a farmer
+       posted a new follow-up comment after Reply #1 OR explicitly tapped `➕ दूसरी सलाह (2/2)`! */
+    const hasUnansweredFollowUp = currentAiCount === 1 && hasNewHumanQuestionAfterFirstAi(existingComments, freshAiReplies[0]);
+    if (currentAiCount === 1 && !requestSecondFollowUp && !hasUnansweredFollowUp) {
+      if (!silentAuto && window.fpVadSambad.focusPost) {
+        window.fpVadSambad.focusPost(post.id, true);
+        setTimeout(decorateModalDoctorReplies, 85);
+        setTimeout(decorateModalDoctorReplies, 260);
+      }
+      return;
+    }
+
+    if (silentAuto && currentAiCount >= 1) return;
+
+    inflightPosts[postId] = true;
+    const lbl = uiLbl();
+    const locStr = post.location || getCurrentHeaderLocation();
+    const chosenCode = (explicitLangCode && explicitLangCode !== "auto") ? explicitLangCode : "";
+
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = lbl.busy;
+    }
+
+    const rawCaption = String(post.text || post.body || "").trim();
+    const rawCropTag = String(post.cropTag || post.crop || "").trim();
+    const humanComments = existingComments.filter(function(c) { return !isAiDoctorComment(c); });
+    const latestHumanQ = humanComments.length ? String(humanComments[humanComments.length - 1].text || "").slice(0, 200) : "";
+    const targetCode = chosenCode || inferNativeLangForPost(rawCaption, latestHumanQ, locStr, post.lang || post.postLang || "");
+    const langSpecObj = LANG_BY_CODE[targetCode] || LANG_BY_CODE.hi;
+    const nextSlot = currentAiCount + 1;
+
+    const photoPromise = capturePhotoPayload(post, cardEl);
+
+    if (!silentAuto && window.fpVadSambad.focusPost) {
+      window.fpVadSambad.focusPost(post.id, true);
+      showLiveScanningSkeletonInModal(targetCode);
+    }
+
+    try {
+      const photo = await photoPromise;
+      const backendLang = (backendIsTurbo || langSpecObj.v725) ? targetCode : "hi";
+
+      const payload = {
+        action: "ai_diagnose_reply",
+        fastReturn: true,
+        currentAiCount: currentAiCount,
+        previousAiReply: (currentAiCount === 1 && freshAiReplies[0]) ? String(freshAiReplies[0].text || "").slice(0, 420) : "",
+        mediaType: String(post.mediaType || "image"),
+        postId: post.id,
+        authorName: post.authorName || post.name || "Farmer",
+        location: locStr,
+        cropTag: rawCropTag,
+        crop: [
+          rawCropTag || "Unspecified",
+          rawCaption ? ("Farmer Caption: " + rawCaption) : "",
+          latestHumanQ ? ("Farmer Thread Question: " + latestHumanQ) : ""
+        ].filter(Boolean).join(" | "),
+        text: "",
+        origText: rawCaption,
+        threadContext: latestHumanQ,
+        targetLang: targetCode,
+        postLang: backendLang,
+        viewerLang: backendLang,
+        imageUrl: photo.imageUrl,
+        imageDataUrl: photo.imageDataUrl
+      };
+
+      const res = await invokeDoctorBackend(payload);
+      removeLiveScanningSkeleton();
+
+      if (res && res.skippedReel) {
+        if (btnEl) btnEl.remove();
+        return;
+      }
+
+      if (res && res.limitReached) {
+        if (!silentAuto && typeof showToast === "function") {
+          showToast("ℹ️ इस पोस्ट पर @fasal.doctor की अधिकतम 2 सलाह (2/2) पूरी हो चुकी हैं।");
+        }
+        return;
+      }
+
+      if (res && res.ok && res.comment) {
+        let finalReplyText = structureAgronomyText(res.comment.text);
+        if (!res.turbo && !langSpecObj.v725) {
+          try { finalReplyText = await translateViaClientGtx(finalReplyText, langSpecObj); } catch (e) {}
+        }
+
+        const freshCid = /^c_fd736_/i.test(String(res.comment.id || ""))
+          ? String(res.comment.id)
+          : ("c_fd736_" + Date.now().toString(36) + "_" + nextSlot);
+
+        if (!res.needsMediaClarification) rememberFreshCommentId(freshCid);
+
+        const enrichedComment = Object.assign({}, res.comment, {
+          id: freshCid,
+          author: res.comment.authorName,
+          name: res.comment.authorName,
+          username: "fasal.doctor",
+          handle: "@fasal.doctor",
+          authorAvatar: "./icon-192.png",
+          verified: true,
+          replySlot: nextSlot,
+          _v736Fresh: true,
+          text: finalReplyText,
+          _origText: finalReplyText,
+          _activeLang: targetCode
+        });
+        registerAiCommentObj(enrichedComment, post.id, nextSlot);
+
+        const nextComments = existingComments.slice();
+        nextComments.push(enrichedComment);
+
+        const updated = Object.assign({}, post, {
+          comments: nextComments,
+          replies: nextComments,
+          lastComment: enrichedComment,
+          topComment: nextComments[0] || enrichedComment,
+          commentsCount: nextComments.length,
+          repliesCount: nextComments.length
+        });
+        scrubbedPostSyncMap[post.id] = post.id + "::" + nextComments.length;
+        if (window.fpVadSambad.ingestLivePostWs) window.fpVadSambad.ingestLivePostWs("upsert", updated);
+
+        if (!silentAuto && window.fpVadSambad.focusPost) {
+          window.fpVadSambad.focusPost(post.id, true);
+          setTimeout(decorateModalDoctorReplies, 75);
+          setTimeout(decorateModalDoctorReplies, 240);
+        }
+
+        if (!res.persistedOnServer && !res.needsMediaClarification) {
+          persistDiagnosisCommentInBackground(post.id, enrichedComment);
+        }
+
+        if (!silentAuto && typeof showToast === "function") {
+          showToast("🌱 @fasal.doctor सलाह (" + nextSlot + "/" + MAX_AI_REPLIES_PER_POST + ") पोस्ट हो गई!");
+        }
+      } else if (!silentAuto && typeof showToast === "function") {
+        showToast("⚠️ " + String((res && res.error) || "AI request failed").slice(0, 130));
+      }
+    } catch (e) {
+      removeLiveScanningSkeleton();
+      if (!silentAuto && typeof showToast === "function") showToast("⚠️ " + String((e && e.message) || e).slice(0, 130));
+    } finally {
+      removeLiveScanningSkeleton();
+      delete inflightPosts[postId];
+      if (btnEl && btnEl.isConnected) {
+        btnEl.disabled = false;
+        const cntNow = getFreshAiCommentsForPost(post).length;
+        btnEl.classList.toggle("done", cntNow >= 1);
+        btnEl.classList.toggle("maxed", cntNow >= MAX_AI_REPLIES_PER_POST);
+        btnEl.textContent = formatBtnTextForCount(cntNow);
+      }
+      setTimeout(decorateVisibleCards, 90);
+    }
+  }
+
+  async function publishAiAdvisoryToFeed(focusTopic, targetLangCode, customLocation) {
+    const langToUse = (targetLangCode && targetLangCode !== "auto") ? targetLangCode : (getActiveUiLang() === "en" ? "hi" : getActiveUiLang());
+    const langObj = LANG_BY_CODE[langToUse] || LANG_BY_CODE.hi;
+    const locTxt = customLocation || getCurrentHeaderLocation() || "Jaipur, RJ";
+    if (typeof showToast === "function") showToast("🌱 Generating seasonal disease advisory...");
+
+    try {
+      const res = await invokeDoctorBackend({
+        action: "ai_generate_feed_post",
+        fastReturn: true,
+        targetLang: langToUse,
+        focus: focusTopic || "",
+        postLang: (backendIsTurbo || langObj.v725) ? langToUse : "hi",
+        viewerLang: (backendIsTurbo || langObj.v725) ? langToUse : "hi",
+        location: locTxt
+      });
+      if (res && res.ok && res.post) {
+        res.post.text = structureAgronomyText(res.post.text);
+        res.post._activeLang = langToUse;
+        if (window.fpVadSambad && window.fpVadSambad.ingestLivePostWs) {
+          window.fpVadSambad.ingestLivePostWs("upsert", res.post);
+        }
+        if (!res.persistedOnServer) {
+          setTimeout(function() {
+            safeCallCommunityPostGas("vs_post_create", {
+              id: res.post.id,
+              uid: res.post.uid,
+              authorName: res.post.authorName,
+              role: res.post.role || "expert",
+              position: res.post.position || "ICAR / SAU AI Crop & Disease Desk",
+              authorAvatar: res.post.avatar || "./icon-192.png",
+              location: res.post.location,
+              topic: "pest",
+              cropTag: res.post.crop || "All Crops",
+              intent: "tip",
+              text: res.post.text
+            });
+          }, 50);
+        }
+        if (typeof showToast === "function") showToast("✓ @fasal.doctor published advisory (" + langObj.label + ")!");
+        setTimeout(decorateVisibleCards, 200);
+        return res;
+      }
+      if (typeof showToast === "function") showToast("⚠️ " + String((res && res.error) || "Advisory failed"));
+      return res;
+    } catch (e) {
+      if (typeof showToast === "function") showToast("⚠️ " + String((e && e.message) || e));
+      return { ok: false, error: String((e && e.message) || e) };
+    }
+  }
+
+  function cleanupLegacyOnFeedClutter() {
+    document.querySelectorAll(".fp-feed-doc-box, .fp-ai-doc-card-lang").forEach(function(el) { el.remove(); });
+    document.querySelectorAll("[data-fp-raw-ai-preview]").forEach(function(el) { el.removeAttribute("data-fp-raw-ai-preview"); });
+  }
+
+  function hideRestorableBannerForPublic() {
+    if (isAdmin) return;
+    document.querySelectorAll("#vadSambadStage div, .vs-top-stream-bar div").forEach(function(el) {
+      if (el.children.length <= 3 && /hidden post\(s\) restorable|छुपी पोस्ट/i.test((el.textContent || "").trim()) && el.offsetHeight < 80) {
+        el.setAttribute("data-fp-restorable-banner", "1");
+      }
+    });
+  }
+
+  function hookVadSambadMethodsOnce() {
+    if (!window.fpVadSambad) return;
+    if (window.fpVadSambad.ingestLivePostWs && !window.fpVadSambad.ingestLivePostWs._v736Hooked) {
+      const origIngest = window.fpVadSambad.ingestLivePostWs;
+      const wrappedIngest = function() {
+        const r = origIngest.apply(this, arguments);
+        scheduleDecorate(60);
+        return r;
+      };
+      wrappedIngest._v736Hooked = true;
+      window.fpVadSambad.ingestLivePostWs = wrappedIngest;
+    }
+  }
+
+  function decorateVisibleCards() {
+    injectStylesOnce();
+    cleanupLegacyOnFeedClutter();
+    hideRestorableBannerForPublic();
+    hookVadSambadMethodsOnce();
+
+    const allPosts = (window.fpVadSambad && window.fpVadSambad.getPosts) ? window.fpVadSambad.getPosts() : [];
+    purgeLegacyAiResponsesFromMemory(allPosts, false);
+
+    document.querySelectorAll("#vadSambadStage .vs-card[data-post-id], .vs-card[data-post-id]").forEach(function(card) {
+      const pid = card.getAttribute("data-post-id");
+      const foot = card.querySelector(".vs-sb-left, .vs-card-foot, footer");
+      if (!pid || !foot) return;
+
+      const postObj = allPosts.find(function(p) { return p && String(p.id) === String(pid); });
+      const isReel = isVideoOrReelPost(postObj, card);
+      const freshAiCount = isReel ? 0 : getFreshAiCommentsForPost(postObj).length;
+
+      /* Hide any pre-reset `@fasal.doctor` / `@fasal.doctor.ai.agro` 1-line preview on cards with 0 fresh AI replies! */
+      if (freshAiCount === 0) {
+        card.querySelectorAll("div, p").forEach(function(el) {
+          if (el.querySelector("video, img, button, select")) return;
+          const t = (el.textContent || "").trim();
+          if (/^@fasal\.doctor/i.test(t) && t.length < 280) {
+            el.setAttribute("data-fp-erased-ai-ui", "1");
+          }
+        });
+      }
+
+      /* Disable AI Cure completely on Video Reels */
+      if (isReel) {
+        card.querySelectorAll(".fp-ai-doc-btn, .fp-ai-doc-wrap").forEach(function(el) { el.remove(); });
+        return;
+      }
+
+      if (isAiDoctorPostAuthor(postObj)) return;
+
+      const oldWrap = card.querySelector(".fp-ai-doc-wrap");
+      if (oldWrap) oldWrap.remove();
+
+      let btn = foot.querySelector(".fp-ai-doc-btn");
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fp-ai-doc-btn";
+        btn.addEventListener("click", function(e) {
+          e.stopPropagation();
+          requestAiDiseaseReplyForPost(pid, btn, false, "", false);
+        });
+        foot.appendChild(btn);
+      }
+
+      if (!btn.disabled) {
+        btn.classList.toggle("done", freshAiCount >= 1);
+        btn.classList.toggle("maxed", freshAiCount >= MAX_AI_REPLIES_PER_POST);
+        btn.textContent = formatBtnTextForCount(freshAiCount);
+        btn.title = freshAiCount >= MAX_AI_REPLIES_PER_POST
+          ? "View @fasal.doctor replies (Max 2/2 limit reached)"
+          : (freshAiCount === 1 ? "View Reply 1/2 or answer follow-up question (1 reply left)" : "Get @fasal.doctor crop diagnosis (Max 2 per post)");
+      }
+    });
+
+    decorateModalDoctorReplies();
+  }
+
+  let decTimer = null;
+  function scheduleDecorate(delay) {
+    clearTimeout(decTimer);
+    decTimer = setTimeout(decorateVisibleCards, delay || 80);
+  }
+
+  let observerAttached = false;
+  function ensureObserver() {
+    if (observerAttached) return;
+    const rootNode = document.documentElement || document.body;
+    if (!rootNode) return;
+    observerAttached = true;
+    const mo = new MutationObserver(function(muts) {
+      for (let i = 0; i < muts.length; i++) {
+        const t = muts[i].target;
+        if (t && t.nodeType === 1 && !(t.closest && t.closest(".fp-doc-modal-widget, .fp-doc-lang-bar, .fp-doc-reply-body, .fp-doc-live-skel, .fp-ai-doc-btn"))) {
+          scheduleDecorate(85);
+          break;
+        }
+      }
+    });
+    mo.observe(rootNode, { childList: true, subtree: true });
+  }
+
+  ensureObserver();
+  document.addEventListener("DOMContentLoaded", function() { ensureObserver(); decorateVisibleCards(); });
+  window.addEventListener("load", decorateVisibleCards);
+  window.addEventListener("scroll", function() { scheduleDecorate(180); }, { passive: true });
+  document.addEventListener("click", function() { scheduleDecorate(110); }, { passive: true });
+  document.addEventListener("touchend", function() { scheduleDecorate(190); }, { passive: true });
+
+  setInterval(function() {
+    ensureObserver();
+    const cards = document.querySelectorAll("#vadSambadStage .vs-card[data-post-id], .vs-card[data-post-id]");
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i];
+      const isVid = Boolean(c.querySelector("video") || /\bREEL\s*•/i.test(c.textContent || ""));
+      if (!isVid && !c.querySelector(".fp-ai-doc-btn")) {
+        decorateVisibleCards();
+        break;
+      }
+      if (isVid && c.querySelector(".fp-ai-doc-btn")) {
+        decorateVisibleCards();
+        break;
+      }
+    }
+  }, 900);
+
+  setTimeout(decorateVisibleCards, 250);
+  setTimeout(decorateVisibleCards, 1000);
+  setTimeout(decorateVisibleCards, 2400);
+
+  window.fpFasalDoctor = {
+    version: "v73.6-max2-cleanslate",
+    maxRepliesPerPost: MAX_AI_REPLIES_PER_POST,
+    reelsDisabled: true,
+    languages: REGIONAL_LANGS,
+    setEndpointUrl: function(u) { try { localStorage.setItem("fp_doctor_gas_url", u); saveVerifiedUrl(u); } catch (e) {} },
+    eraseAllResponsesNow: forceEraseAllAiResponsesEverywhere,
+    translateText: translateDoctorTextToLang,
+    replyToPost: function(id, langCode) { return requestAiDiseaseReplyForPost(id, null, false, langCode || getSavedPrefLang(), false); },
+    followUpPost: function(id, langCode) { return requestAiDiseaseReplyForPost(id, null, false, langCode || getSavedPrefLang(), true); },
+    postSeasonalAdvisory: publishAiAdvisoryToFeed,
+    decorateNow: decorateVisibleCards,
+    ping: function() { return invokeDoctorBackend({ action: "ai_doctor_ping" }); }
+  };
+})();
 
   /* =====================================================================
      4. MODAL TOOLBAR (FOR PHOTO & TEXT POSTS ONLY) + REEL COMMENT CLEANER

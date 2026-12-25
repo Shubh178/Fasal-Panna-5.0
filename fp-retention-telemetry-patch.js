@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.0: Retired external patch — 22-Language Structured Share & Prescription Formatter, 200 MB TUS Resumable Media Pipeline, True-HD Post CDN & 1:1 Symptom-Photo-Management Alignment are unified natively inside index.html, fp-core.js & fp-connect.js */
+/* FASAL PANNA v65.2: Unified Core + Clean Reply Sheet (1-Min Edit/Delete) + Cinema-Clean Reels + Fasal Saathi & Fasal Doctor (AI Cure) Script Integration */

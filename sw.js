@@ -1,5 +1,5 @@
-const SHELL_CACHE = "fasal-panna-shell-v65.0";
-const DATA_CACHE  = "fasal-panna-data-v65.0";
+const SHELL_CACHE = "fasal-panna-shell-v65.2";
+const DATA_CACHE  = "fasal-panna-data-v65.2";
 
 const CORE_SHELL = [
   "./",
@@ -12,12 +12,14 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=65.0",
-  "./fp-icons.js?v=65.0",
-  "./fp-core.js?v=65.0",
-  "./fp-reels.js?v=65.0",
-  "./fp-community.js?v=65.0",
-  "./fp-connect.js?v=65.0"
+  "./fp-bundle.css?v=65.2",
+  "./fp-icons.js?v=65.2",
+  "./fp-core.js?v=65.2",
+  "./fp-reels.js?v=65.2",
+  "./fp-community.js?v=65.2",
+  "./fp-connect.js?v=65.2",
+  "./fp-saathi.js?v=65.2",
+  "./fp-doctor.js?v=65.2"
 ];
 
 self.addEventListener("install", event => {
@@ -110,10 +112,13 @@ self.addEventListener("fetch", event => {
             cache.put(req, fresh.clone()).catch(() => {});
             return fresh;
           }
+          if (fresh && fresh.status === 404 && req.mode !== "navigate") {
+            return fresh;
+          }
         } catch (err) {}
         return (await cache.match(req))
             || (await cache.match(req, { ignoreSearch: true }))
-            || (await cache.match("./index.html"))
+            || (req.mode === "navigate" ? await cache.match("./index.html") : null)
             || Response.error();
       })
     );
@@ -133,7 +138,7 @@ self.addEventListener("fetch", event => {
 });
 
 /* =====================================================================
-   FASAL PANNA v65.0 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
+   FASAL PANNA v65.2 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
    1-TAP DEEP-LINK ROUTER (Android Chrome, Installed PWA, TWA & iOS 16.4+)
    ===================================================================== */
 function fpSetSwBadge(cnt) {

@@ -23901,34 +23901,76 @@ end $$;`;
 })();
 
 /* =======================================================================
-   FASAL PANNA v72.4 — "@fasal.doctor" DIRECT FLAT-JSON & MULTI-ENDPOINT AGENT
-   Fixes the False "Redeploy needed" Loop in v72.3:
-   1. Bypasses `window.fpVadSambad.postGas` for AI requests! In `fp-community.js`,
-      `postGas(action, data)` takes 2 arguments — passing a 1-arg object caused
-      `postGas` to send `{ action: { action: "ai_diagnose_reply" } }`, which
-      `Code.gs` converted via `String(body.action)` into `"[object Object]"` ->
-      `"Unknown action: [object Object]"` -> false `"Redeploy needed"` toast!
-   2. Pure CORS-Simple Flat-JSON POST (`fetch` with NO custom headers = 0 preflight)
-      plus Automatic Failover across:
-      - Any custom override URL (`localStorage.fp_doctor_gas_url`),
-      - The freshly deployed `Untitled project` Web App URL (`...dSOIT/exec`), AND
-      - The live site `/exec` URL discovered from `fp-community.js` / `fp-core.js`.
-   3. Transparent Error Reporting: Never masks `"Unknown action"` with a generic
-      message — shows the exact backend response + endpoint suffix if anything fails.
+   FASAL PANNA v72.6 — "@fasal.doctor" 27-LANGUAGE REGIONAL REPLY SWITCHER
+   - Adds in-reply Regional Language Bar (1-tap chips + 27-language dropdown)
+     inside every @fasal.doctor reply modal, comment, and advisory card.
+   - Adds compact [🌐 Language ▾] selector next to [🩺 AI Cure] on feed cards.
+   - Formats 1), 2), 3) & bullet doses onto crisp separate lines.
+   - Works immediately with deployed v72.5 Apps Script (zero redeploy needed)
+     and auto-upgrades to server LLM dialect translation if v72.6 .gs is live.
    ======================================================================= */
-(function initFasalDoctorMultilingualAgentV724() {
-  if (window._fpDoctorV724Booted) return;
-  window._fpDoctorV724Booted = true;
+(function initFasalDoctorMultilingualAgentV726() {
+  if (window._fpDoctorV726Booted) return;
+  window._fpDoctorV726Booted = true;
 
-  /* Exact Web App URL from your deployed Apps Script project ("Untitled project" -> Manage deployments) */
   const KNOWN_DOCTOR_EXEC_URL = "https://script.google.com/macros/s/AKfycbwow0ofQubZ8WcclrPQUsCYLrHNhI2CVcRotowI1CDPG3E9Sp4KhRUdh24V85DdSOIT/exec";
   const GAS_URL_RX = /https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{25,}\/exec/;
+  const AUTO_REPLIED_KEY = "fp_ai_doc_replied_v726";
+  const PREF_LANG_KEY = "fp_ai_doc_pref_lang_v726";
+  const TRANS_CACHE_KEY = "fp_ai_doc_trans_cache_v726";
 
-  const AUTO_REPLIED_KEY = "fp_ai_doc_replied_v724";
+  const REGIONAL_LANGS = [
+    { code: "hi",      gtx: "hi",       v725: true,  quick: true,  native: "हिन्दी",     label: "हिन्दी (Hindi)" },
+    { code: "raj",     gtx: "hi",       v725: false, quick: true,  native: "राजस्थानी",  label: "राजस्थानी / मारवाड़ी (Rajasthani)" },
+    { code: "mr",      gtx: "mr",       v725: true,  quick: true,  native: "मराठी",      label: "मराठी (Marathi)" },
+    { code: "pa",      gtx: "pa",       v725: true,  quick: true,  native: "ਪੰਜਾਬੀ",     label: "ਪੰਜਾਬੀ (Punjabi)" },
+    { code: "gu",      gtx: "gu",       v725: true,  quick: true,  native: "ગુજરાતી",    label: "ગુજરાતી (Gujarati)" },
+    { code: "te",      gtx: "te",       v725: true,  quick: true,  native: "తెలుగు",     label: "తెలుగు (Telugu)" },
+    { code: "ta",      gtx: "ta",       v725: true,  quick: true,  native: "தமிழ்",      label: "தமிழ் (Tamil)" },
+    { code: "kn",      gtx: "kn",       v725: true,  quick: true,  native: "ಕನ್ನಡ",      label: "ಕನ್ನಡ (Kannada)" },
+    { code: "bn",      gtx: "bn",       v725: true,  quick: true,  native: "বাংলা",      label: "বাংলা (Bengali)" },
+    { code: "en",      gtx: "en",       v725: true,  quick: true,  native: "English",    label: "English (Agronomy)" },
+    { code: "ml",      gtx: "ml",       v725: true,  quick: false, native: "മലയാളം",    label: "മലയാളം (Malayalam)" },
+    { code: "or",      gtx: "or",       v725: true,  quick: false, native: "ଓଡ଼ିଆ",      label: "ଓଡ଼ିଆ (Odia)" },
+    { code: "as",      gtx: "as",       v725: true,  quick: false, native: "অসমীয়া",    label: "অসমীয়া (Assamese)" },
+    { code: "bho",     gtx: "bho",      v725: false, quick: false, native: "भोजपुरी",    label: "भोजपुरी (Bhojpuri)" },
+    { code: "bgc",     gtx: "hi",       v725: false, quick: false, native: "हरियाणवी",   label: "हरियाणवी (Haryanvi)" },
+    { code: "mai",     gtx: "mai",      v725: false, quick: false, native: "मैथिली",     label: "मैथिली (Maithili)" },
+    { code: "ur",      gtx: "ur",       v725: true,  quick: false, native: "اردو",       label: "اردو (Urdu)" },
+    { code: "ne",      gtx: "ne",       v725: true,  quick: false, native: "नेपाली",     label: "नेपाली (Nepali)" },
+    { code: "kok",     gtx: "gom",      v725: false, quick: false, native: "कोंकणी",     label: "कोंकणी (Konkani)" },
+    { code: "doi",     gtx: "doi",      v725: false, quick: false, native: "डोगरी",      label: "डोगरी (Dogri)" },
+    { code: "ks",      gtx: "ks",       v725: false, quick: false, native: "कॉशुर",      label: "कॉशुर (Kashmiri)" },
+    { code: "sd",      gtx: "sd",       v725: false, quick: false, native: "सिंधी",      label: "सिंधी (Sindhi)" },
+    { code: "sat",     gtx: "sat",      v725: true,  quick: false, native: "ᱥᱟᱱᱛᱟᱲᱤ",   label: "ᱥᱟᱱᱛᱟᱲᱤ (Santali)" },
+    { code: "mni",     gtx: "mni-Mtei", v725: false, quick: false, native: "মৈতৈলোন্",   label: "মৈতৈলোন্ (Manipuri)" },
+    { code: "brx",     gtx: "hi",       v725: false, quick: false, native: "बड़ो",       label: "बड़ो (Bodo)" },
+    { code: "sa",      gtx: "sa",       v725: false, quick: false, native: "संस्कृतम्",  label: "संस्कृतम् (Sanskrit)" },
+    { code: "hi-Latn", gtx: "hi",       v725: true,  quick: false, native: "Hinglish",   label: "Hinglish (Roman Hindi)" }
+  ];
+
+  const LANG_BY_CODE = {};
+  REGIONAL_LANGS.forEach(l => { LANG_BY_CODE[l.code] = l; });
+
   let repliedMap = {};
-  try {
-    repliedMap = JSON.parse(localStorage.getItem(AUTO_REPLIED_KEY) || "{}") || {};
-  } catch (e) {}
+  let transCache = {};
+  try { repliedMap = JSON.parse(localStorage.getItem(AUTO_REPLIED_KEY) || "{}") || {}; } catch (e) {}
+  try { transCache = JSON.parse(localStorage.getItem(TRANS_CACHE_KEY) || "{}") || {}; } catch (e) {}
+
+  function saveTransCache() {
+    try {
+      const keys = Object.keys(transCache);
+      if (keys.length > 160) keys.slice(0, 60).forEach(k => delete transCache[k]);
+      localStorage.setItem(TRANS_CACHE_KEY, JSON.stringify(transCache));
+    } catch (e) {}
+  }
+
+  function getSavedPrefLang() {
+    try { return localStorage.getItem(PREF_LANG_KEY) || "auto"; } catch (e) { return "auto"; }
+  }
+  function setSavedPrefLang(code) {
+    try { localStorage.setItem(PREF_LANG_KEY, code || "auto"); } catch (e) {}
+  }
 
   function markReplied(pid) {
     if (!pid) return;
@@ -23968,19 +24010,64 @@ end $$;`;
     return BTN_LABELS[c] || BTN_LABELS[c === "hi" ? "hi" : "en"];
   }
 
-  ["fpDoctorV72Css", "fpDoctorV721Css", "fpDoctorV722Css", "fpDoctorV723Css"].forEach(id => document.getElementById(id)?.remove());
+  ["fpDoctorV72Css", "fpDoctorV721Css", "fpDoctorV722Css", "fpDoctorV723Css", "fpDoctorV724Css", "fpDoctorV726Css"].forEach(id => document.getElementById(id)?.remove());
   const st = document.createElement("style");
-  st.id = "fpDoctorV724Css";
+  st.id = "fpDoctorV726Css";
   st.textContent = `
+    .fp-ai-doc-wrap {
+      display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; vertical-align: middle;
+    }
     .fp-ai-doc-btn {
-      height: 27px; padding: 0 10px; border-radius: 999px;
+      height: 27px; padding: 0 10px; border-radius: 999px 0 0 999px;
       border: 1px solid #86efac; background: #f0fdf4; color: #065f46;
       font-size: .69rem; font-weight: 850; cursor: pointer;
       display: inline-flex; align-items: center; gap: 4px;
-      margin-left: 6px; white-space: nowrap; transition: background .14s ease, color .14s ease;
+      white-space: nowrap; transition: background .14s ease, color .14s ease;
     }
     .fp-ai-doc-btn:hover, .fp-ai-doc-btn.done { background: #059669; color: #ffffff; border-color: #059669; }
     .fp-ai-doc-btn[disabled] { opacity: .65; cursor: wait; }
+    .fp-ai-doc-card-lang {
+      height: 27px; max-width: 88px; padding: 0 6px; border-radius: 0 999px 999px 0;
+      border: 1px solid #86efac; border-left: none; background: #ecfdf5; color: #065f46;
+      font-size: .66rem; font-weight: 800; cursor: pointer; outline: none;
+    }
+    .fp-doc-lang-bar {
+      display: flex; flex-direction: column; gap: 6px;
+      background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+      border: 1px solid #bbf7d0; border-radius: 11px;
+      padding: 7px 9px; margin-bottom: 8px;
+    }
+    .fp-doc-lang-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    }
+    .fp-doc-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: .71rem; font-weight: 900; color: #065f46;
+    }
+    .fp-doc-lang-select {
+      height: 26px; padding: 0 8px; border-radius: 8px;
+      border: 1px solid #6ee7b7; background: #ffffff; color: #064e3b;
+      font-size: .71rem; font-weight: 800; cursor: pointer; outline: none; max-width: 175px;
+    }
+    .fp-doc-quick-Row {
+      display: flex; align-items: center; gap: 4px; overflow-x: auto;
+      padding-bottom: 2px; scrollbar-width: none;
+    }
+    .fp-doc-quick-Row::-webkit-scrollbar { display: none; }
+    .fp-doc-chip {
+      border: 1px solid #a7f3d0; background: #ffffff; color: #065f46;
+      border-radius: 999px; padding: 2px 8px; font-size: .67rem; font-weight: 800;
+      cursor: pointer; white-space: nowrap; transition: all .12s ease;
+    }
+    .fp-doc-chip:hover, .fp-doc-chip.active {
+      background: #059669; color: #ffffff; border-color: #059669;
+    }
+    .fp-doc-reply-body {
+      white-space: pre-line; line-height: 1.54; font-size: .83rem;
+      color: #0f172a; word-break: break-word;
+    }
+    .fp-doc-reply-body strong { color: #064e3b; font-weight: 850; }
+    .fp-doc-reply-body.translating { opacity: .55; }
     ${!isAdmin ? `[data-fp-restorable-banner="1"] { display: none !important; }` : ""}
   `;
   document.head.appendChild(st);
@@ -23995,12 +24082,13 @@ end $$;`;
   }
 
   /* =====================================================================
-     MULTI-ENDPOINT DISCOVERY & DIRECT FLAT-JSON CALLER (NO postGas NESTING!)
+     1. ENDPOINT DISCOVERY & BACKEND CAPABILITY CHECK
      ===================================================================== */
   let verifiedWorkingUrl = "";
   let spiedSiteGasUrl = "";
+  let backendSupportsSubTranslate = null;
 
-  if (typeof window.fetch === "function" && !window.fetch._fpGasSpyV724) {
+  if (typeof window.fetch === "function" && !window.fetch._fpGasSpyV726) {
     const origFetch = window.fetch;
     const spiedFetch = function(input) {
       try {
@@ -24010,7 +24098,7 @@ end $$;`;
       } catch (e) {}
       return origFetch.apply(this, arguments);
     };
-    spiedFetch._fpGasSpyV724 = true;
+    spiedFetch._fpGasSpyV726 = true;
     window.fetch = spiedFetch;
   }
 
@@ -24020,132 +24108,355 @@ end $$;`;
       const m = String(u || "").match(GAS_URL_RX);
       if (m && urls.indexOf(m[0]) === -1) urls.push(m[0]);
     };
-
     if (verifiedWorkingUrl) add(verifiedWorkingUrl);
-
     try { add(localStorage.getItem("fp_doctor_gas_url")); } catch (e) {}
     add(spiedSiteGasUrl);
-
-    try {
-      add((typeof APP_CONFIG !== "undefined" && APP_CONFIG?.analyticsEndpoint) || window.APP_CONFIG?.analyticsEndpoint);
-    } catch (e) {}
-
+    try { add((typeof APP_CONFIG !== "undefined" && APP_CONFIG?.analyticsEndpoint) || window.APP_CONFIG?.analyticsEndpoint); } catch (e) {}
     try {
       const entries = performance.getEntriesByType?.("resource") || [];
       for (let i = entries.length - 1; i >= 0; i--) add(entries[i]?.name);
     } catch (e) {}
-
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const v = localStorage.getItem(localStorage.key(i)) || "";
-        if (v.includes("script.google.com/macros/s/")) add(v);
-      }
-    } catch (e) {}
-
-    /* Always include the deployed "Untitled project" Web App URL as automatic failover! */
     add(KNOWN_DOCTOR_EXEC_URL);
-
-    if (urls.length <= 1) {
-      const scripts = ["./fp-community.js", "./fp-core.js"];
-      for (let i = 0; i < scripts.length; i++) {
-        try {
-          const r = await fetch(scripts[i], { cache: "force-cache" });
-          if (r.ok) add(await r.text());
-        } catch (e) {}
-      }
-    }
     return urls;
   }
 
-  function shortUrlId(u) {
-    const m = String(u || "").match(/\/macros\/s\/([A-Za-z0-9_-]+)\/exec/);
-    return m ? ("..." + m[1].slice(-8) + "/exec") : u;
-  }
-
   async function postFlatJsonToUrl(url, payload) {
-    /* Pure CORS-simple POST: no custom headers -> zero OPTIONS preflight! */
     const res = await fetch(url, {
       method: "POST",
       redirect: "follow",
       body: JSON.stringify(payload)
     });
     const raw = await res.text();
-    let parsed = null;
-    try { parsed = JSON.parse(raw); } catch (e) {}
-    if (!parsed) {
-      if (/ServiceLogin|accounts\.google\.com|Moved Temporarily/i.test(raw)) {
-        return { ok: false, _nonJson: true, error: "Access locked on " + shortUrlId(url) + " (set Who has access: Anyone)" };
-      }
-      return { ok: false, _nonJson: true, error: "Non-JSON HTTP " + res.status + " from " + shortUrlId(url) };
+    try { return JSON.parse(raw); } catch (e) {
+      return { ok: false, _nonJson: true, error: "Non-JSON HTTP " + res.status };
     }
-    return parsed;
   }
 
   async function invokeDoctorBackend(payload) {
     const urls = await gatherCandidateGasUrls();
-    if (!urls.length) throw new Error("No Apps Script /exec URL found");
-
     let lastResult = null;
-    let lastUrl = urls[0];
-
     for (let i = 0; i < urls.length; i++) {
-      const u = urls[i];
-      lastUrl = u;
       try {
-        const res = await postFlatJsonToUrl(u, payload);
+        const res = await postFlatJsonToUrl(urls[i], payload);
         lastResult = res;
         const errTxt = String((res && res.error) || "");
-        /* If this endpoint knows the AI action (either succeeded OR returned a Gemini/key error rather than Unknown action), lock onto it! */
-        if (res && (res.ok || (!/Unknown action|unknown_action|unrecognized/i.test(errTxt) && !res._nonJson))) {
-          verifiedWorkingUrl = u;
+        if (res && (res.ok || (!/Unknown action|unknown_action/i.test(errTxt) && !res._nonJson))) {
+          verifiedWorkingUrl = urls[i];
           return res;
         }
       } catch (e) {
-        lastResult = { ok: false, error: (e && e.message ? e.message : String(e)) + " (" + shortUrlId(u) + ")" };
+        lastResult = { ok: false, error: String(e && e.message || e) };
+      }
+    }
+    return lastResult || { ok: false, error: "Backend unreachable" };
+  }
+
+  async function checkBackendTranslateSupport() {
+    if (backendSupportsSubTranslate !== null) return backendSupportsSubTranslate;
+    try {
+      const ping = await invokeDoctorBackend({ action: "ai_doctor_ping" });
+      backendSupportsSubTranslate = Boolean(ping && ping.supportsSubTranslate);
+    } catch (e) {
+      backendSupportsSubTranslate = false;
+    }
+    return backendSupportsSubTranslate;
+  }
+
+  /* =====================================================================
+     2. DUAL-ENGINE TRANSLATOR (Server AI Agronomist + Instant Client GTX)
+     ===================================================================== */
+  function detectScriptLangCode(text) {
+    const s = String(text || "");
+    if (/[\u0A00-\u0A7F]/.test(s)) return "pa";
+    if (/[\u0A80-\u0AFF]/.test(s)) return "gu";
+    if (/[\u0B00-\u0B7F]/.test(s)) return "or";
+    if (/[\u0B80-\u0BFF]/.test(s)) return "ta";
+    if (/[\u0C00-\u0C7F]/.test(s)) return "te";
+    if (/[\u0C80-\u0CFF]/.test(s)) return "kn";
+    if (/[\u0D00-\u0D7F]/.test(s)) return "ml";
+    if (/[\u1C50-\u1C7F]/.test(s)) return "sat";
+    if (/[\u0600-\u06FF]/.test(s)) return "ur";
+    if (/[\u0980-\u09FF]/.test(s)) return /[ৰৱ]/.test(s) ? "as" : "bn";
+    if (/[\u0900-\u097F]/.test(s)) {
+      if (/ळ|\b(आहे|शेतकरी|फवारणी|पिक|पाने|करावे)\b/.test(s)) return "mr";
+      return "hi";
+    }
+    return "en";
+  }
+
+  function structureAgronomyText(raw) {
+    let s = String(raw || "").replace(/\r\n/g, "\n").trim();
+    s = s.replace(/([^\n])\s+([1-5]\)\s)/g, "$1\n\n$2");
+    s = s.replace(/([:.!।])\s+[-*•]\s+/g, "$1\n• ");
+    s = s.replace(/^\s*[-*]\s+/gm, "• ");
+    return s;
+  }
+
+  function formatAgronomyReplyHtml(raw) {
+    const clean = structureAgronomyText(raw);
+    const escaped = clean
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+    return escaped
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/^([1-5]\)\s[^\n:]+:)/gm, "<strong>$1</strong>");
+  }
+
+  async function translateViaClientGtx(structuredText, langObj) {
+    const tl = langObj.gtx || "hi";
+    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" +
+      encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(structuredText);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Translation HTTP " + res.status);
+    const data = await res.json();
+    let out = Array.isArray(data?.[0]) ? data[0].map(seg => (seg && seg[0]) || "").join("") : "";
+    if (!out && window.fpIndicLang?.translateSingleText) {
+      out = await window.fpIndicLang.translateSingleText(structuredText, tl);
+    }
+    if (langObj.code === "raj" && out) {
+      out = out
+        .replace(/^नमस्ते|^राम-राम किसान भाई/m, "राम-राम सा किसान भाई")
+        .replace(/किसान भाई/g, "किसान भाई सा")
+        .replace(/छिड़काव करें/g, "छिड़काव करो सा")
+        .replace(/प्रयोग करें|उपयोग करें/g, "काम में लो सा");
+    } else if (langObj.code === "bgc" && out) {
+      out = out
+        .replace(/^नमस्ते/m, "राम-राम किसान भाई")
+        .replace(/छिड़काव करें/g, "सप्रे करो")
+        .replace(/खेत में/g, "खेत म्ह");
+    }
+    return out.trim();
+  }
+
+  async function translateDoctorTextToLang(origText, targetCode) {
+    const langObj = LANG_BY_CODE[targetCode] || LANG_BY_CODE.hi;
+    const structured = structureAgronomyText(origText);
+    const cacheHash = targetCode + "::" + structured.slice(0, 70) + "::" + structured.length;
+    if (transCache[cacheHash]) return transCache[cacheHash];
+
+    if (detectScriptLangCode(structured) === targetCode) {
+      transCache[cacheHash] = structured;
+      return structured;
+    }
+
+    let translated = "";
+    const canUseServer = await checkBackendTranslateSupport();
+    if (canUseServer) {
+      try {
+        const r = await invokeDoctorBackend({
+          action: "ai_diagnose_reply",
+          subAction: "translate_only",
+          sourceText: structured,
+          targetLang: targetCode
+        });
+        if (r && r.ok && r.translatedText) translated = structureAgronomyText(r.translatedText);
+      } catch (e) {}
+    }
+
+    if (!translated) {
+      translated = await translateViaClientGtx(structured, langObj);
+    }
+
+    if (translated) {
+      transCache[cacheHash] = translated;
+      saveTransCache();
+    }
+    return translated || structured;
+  }
+
+  /* =====================================================================
+     3. MOUNT IN-REPLY REGIONAL LANGUAGE BAR ON EVERY @fasal.doctor REPLY
+     ===================================================================== */
+  const aiCommentRegistry = {};
+
+  function registerAiCommentObj(c) {
+    if (!c || !c.text) return null;
+    const cid = String(c.id || ("c_ai_" + Math.abs(hashStr(c.text))));
+    if (!aiCommentRegistry[cid]) {
+      const initLang = c.langCode || detectScriptLangCode(c.text);
+      aiCommentRegistry[cid] = {
+        id: cid,
+        ref: c,
+        origText: structureAgronomyText(c._origText || c.text),
+        activeLang: c._activeLang || initLang,
+        currentText: structureAgronomyText(c.text)
+      };
+    }
+    return aiCommentRegistry[cid];
+  }
+
+  function hashStr(s) {
+    let h = 0;
+    const str = String(s || "");
+    for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+    return h;
+  }
+
+  function normTxt(s) {
+    return String(s || "").replace(/\s+/g, " ").trim();
+  }
+
+  function buildLangOptionsHtml(selectedCode, includeAuto) {
+    const autoOpt = includeAuto ? `<option value="auto"${selectedCode === "auto" ? " selected" : ""}>🌐 Auto (Region)</option>` : "";
+    return autoOpt + REGIONAL_LANGS.map(l =>
+      `<option value="${l.code}"${l.code === selectedCode ? " selected" : ""}>${l.label}</option>`
+    ).join("");
+  }
+
+  function attachToolbarToReplyElement(el, entry) {
+    if (!el || el.getAttribute("data-fp-doc-decorated") === "1") return;
+    el.setAttribute("data-fp-doc-decorated", "1");
+    el.setAttribute("data-fp-doc-cid", entry.id);
+
+    const bar = document.createElement("div");
+    bar.className = "fp-doc-lang-bar";
+    const quickChipsHtml = REGIONAL_LANGS.filter(l => l.quick).map(l =>
+      `<button type="button" class="fp-doc-chip${l.code === entry.activeLang ? " active" : ""}" data-lcode="${l.code}">${l.native}</button>`
+    ).join("");
+
+    bar.innerHTML = `
+      <div class="fp-doc-lang-top">
+        <span class="fp-doc-badge">🩺 @fasal.doctor • भाषा चुनें:</span>
+        <select class="fp-doc-lang-select" aria-label="Select regional language">
+          ${buildLangOptionsHtml(entry.activeLang, false)}
+        </select>
+      </div>
+      <div class="fp-doc-quick-Row">${quickChipsHtml}</div>
+    `;
+
+    const bodyDiv = document.createElement("div");
+    bodyDiv.className = "fp-doc-reply-body";
+    bodyDiv.dir = /[\u0600-\u06FF]/.test(entry.currentText) ? "rtl" : "ltr";
+    bodyDiv.innerHTML = formatAgronomyReplyHtml(entry.currentText);
+
+    el.innerHTML = "";
+    el.appendChild(bar);
+    el.appendChild(bodyDiv);
+
+    const sel = bar.querySelector(".fp-doc-lang-select");
+    const chips = bar.querySelectorAll(".fp-doc-chip");
+
+    async function switchReplyLang(newCode) {
+      if (!newCode || bodyDiv.classList.contains("translating")) return;
+      setSavedPrefLang(newCode);
+      sel.value = newCode;
+      chips.forEach(ch => ch.classList.toggle("active", ch.getAttribute("data-lcode") === newCode));
+      bodyDiv.classList.add("translating");
+      try {
+        const nextTxt = await translateDoctorTextToLang(entry.origText, newCode);
+        entry.activeLang = newCode;
+        entry.currentText = nextTxt;
+        if (entry.ref) {
+          entry.ref._origText = entry.origText;
+          entry.ref._activeLang = newCode;
+          entry.ref.text = nextTxt;
+        }
+        bodyDiv.dir = /[\u0600-\u06FF]/.test(nextTxt) ? "rtl" : "ltr";
+        bodyDiv.innerHTML = formatAgronomyReplyHtml(nextTxt);
+      } catch (err) {
+        if (typeof showToast === "function") showToast("⚠️ Language switch failed — please try again");
+      } finally {
+        bodyDiv.classList.remove("translating");
       }
     }
 
-    if (lastResult && lastResult.error) {
-      lastResult.error = lastResult.error + " [" + shortUrlId(lastUrl) + "]";
-    }
-    return lastResult || { ok: false, error: "All endpoints failed" };
+    sel.addEventListener("change", e => {
+      e.stopPropagation();
+      switchReplyLang(sel.value);
+    });
+    sel.addEventListener("click", e => e.stopPropagation());
+
+    chips.forEach(chip => {
+      chip.addEventListener("click", e => {
+        e.stopPropagation();
+        switchReplyLang(chip.getAttribute("data-lcode"));
+      });
+    });
+
+    el._fpSwitchLang = switchReplyLang;
   }
 
-  /* Safe helper to call fpVadSambad.postGas whether it expects (action, body) OR ({action, ...}) */
+  function decorateDoctorReplyBubbles() {
+    const posts = window.fpVadSambad?.getPosts?.() || [];
+    const entries = [];
+    posts.forEach(p => {
+      if (!p) return;
+      const list = p.comments || p.replies || [];
+      if (Array.isArray(list)) {
+        list.forEach(c => {
+          if (c && (c.username === "fasal.doctor" || c.uid === "fp_ai_fasal_doctor" || c.isAiAgent || /^c_ai_/i.test(String(c.id || "")) || /fasal\.doctor|Fasal Doctor/i.test(String(c.authorName || c.author || c.text || "")))) {
+            const reg = registerAiCommentObj(c);
+            if (reg) entries.push(reg);
+          }
+        });
+      }
+      if ((p.username === "fasal.doctor" || p.isAiAgent) && p.text) {
+        const regP = registerAiCommentObj(p);
+        if (regP) entries.push(regP);
+      }
+    });
+
+    const candidates = Array.from(document.querySelectorAll("div, p")).filter(el => {
+      if (el.getAttribute("data-fp-doc-decorated") === "1") return false;
+      if (el.closest(".fp-doc-lang-bar, .fp-doc-reply-body, button, select, textarea, nav, header")) return false;
+      const len = (el.textContent || "").trim().length;
+      return len >= 40 && len <= 2800 && el.querySelectorAll("div").length <= 2;
+    });
+
+    function matchesEntry(el, entry) {
+      const nt = normTxt(el.textContent);
+      const curSnip = normTxt(entry.currentText).slice(0, 26);
+      const origSnip = normTxt(entry.origText).slice(0, 26);
+      const minLen = Math.min(40, Math.floor(normTxt(entry.currentText).length * 0.68));
+      return nt.length >= minLen && ((curSnip && nt.includes(curSnip)) || (origSnip && nt.includes(origSnip)));
+    }
+
+    entries.forEach(entry => {
+      const hits = candidates.filter(el => matchesEntry(el, entry));
+      hits.forEach(el => {
+        const childAlsoMatches = Array.from(el.querySelectorAll("div, p")).some(ch => hits.indexOf(ch) >= 0);
+        if (!childAlsoMatches) attachToolbarToReplyElement(el, entry);
+      });
+    });
+
+    /* Also catch any server-loaded @fasal.doctor reply bubble directly by signature */
+    candidates.forEach(el => {
+      if (el.getAttribute("data-fp-doc-decorated") === "1") return;
+      const nt = normTxt(el.textContent);
+      if (/@fasal\.doctor|I am Fasal Doctor|मैं फ़सल डॉक्टर/i.test(nt) && nt.length >= 60) {
+        const childHas = Array.from(el.querySelectorAll("div, p")).some(ch => /@fasal\.doctor|I am Fasal Doctor/i.test(normTxt(ch.textContent)) && normTxt(ch.textContent).length >= 60);
+        if (!childHas) {
+          const adhoc = registerAiCommentObj({ id: "c_ai_dom_" + Math.abs(hashStr(nt)), text: el.innerText || el.textContent });
+          if (adhoc) attachToolbarToReplyElement(el, adhoc);
+        }
+      }
+    });
+  }
+
+  /* =====================================================================
+     4. FEED CARD [🩺 AI Cure | 🌐 Language ▾] & DIAGNOSIS GENERATOR
+     ===================================================================== */
   function safeCallCommunityPostGas(actionName, dataObj) {
     if (!window.fpVadSambad || typeof window.fpVadSambad.postGas !== "function") return;
     try {
       const fn = window.fpVadSambad.postGas;
-      if (fn.length >= 2) {
-        fn.call(window.fpVadSambad, actionName, dataObj);
-      } else {
-        fn.call(window.fpVadSambad, Object.assign({ action: actionName }, dataObj));
-      }
+      if (fn.length >= 2) fn.call(window.fpVadSambad, actionName, dataObj);
+      else fn.call(window.fpVadSambad, Object.assign({ action: actionName }, dataObj));
     } catch (e) {}
-  }
-
-  function explainBackendError(errStr) {
-    const s = String(errStr || "");
-    if (/FP_GEMINI_API_KEY/i.test(s)) {
-      return "Add FP_GEMINI_API_KEY in Apps Script -> Project Settings (⚙️) -> Script Properties";
-    }
-    if (/API_KEY_INVALID|API key not valid|401|403/i.test(s)) {
-      return "Gemini key error: " + s.slice(0, 115);
-    }
-    return s.slice(0, 140) || "AI request failed";
   }
 
   function postAlreadyHasDoctorReply(post) {
     if (!post) return false;
     const list = post.comments || post.replies || [];
-    return Array.isArray(list) && list.some(c => c && (c.username === "fasal.doctor" || c.isAiAgent));
+    return Array.isArray(list) && list.some(c => c && (c.username === "fasal.doctor" || c.isAiAgent || /fasal\.doctor/i.test(String(c.text || ""))));
   }
 
   function extractPostImageUrl(post, cardEl) {
     const cand = post.image || post.mediaUrl || post.media_url || post.img || post.photoUrl ||
       (post.media && (post.media.url || post.media.src)) ||
-      ((post.mediaType === "image" || !post.mediaType) && /^https?:\/\/.+\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(post.url || "") ? post.url : "") ||
-      "";
+      ((post.mediaType === "image" || !post.mediaType) && /^https?:\/\/.+\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(post.url || "") ? post.url : "") || "";
     if (cand && /^https?:\/\//i.test(cand)) return cand;
     if (cardEl) {
       const domImg = cardEl.querySelector(".vs-media img, .vs-card-media img, figure img, img[src*='supabase'], img[src*='fasal-media']");
@@ -24154,23 +24465,41 @@ end $$;`;
     return "";
   }
 
-  function isPestOrCropMediaPost(post) {
-    if (!post || post.username === "fasal.doctor" || post.isAiAgent) return false;
-    const hasImg = Boolean(extractPostImageUrl(post, null));
-    const txt = String(post.text || post.body || "");
-    const pestIntent = post.topic === "pest" || post.intent === "advice" ||
-      /(rog|keeda|dawa|spray|blight|rust|aphid|mahu|chepa|wilt|yellow|spot|rot|borer|रोग|कीट|दवा|स्प्रे|पीला|झुलसा|रतुआ|माहू|इल्ली|करपा|फवारणी|తెగులు|நோய்|ਕੁੰਗੀ|રોગ)/i.test(txt);
-    return hasImg || pestIntent;
-  }
-
   const inflightPosts = {};
 
-  async function requestAiDiseaseReplyForPost(postId, btnEl, silentAuto) {
+  async function requestAiDiseaseReplyForPost(postId, btnEl, silentAuto, explicitLangCode) {
     if (!window.fpVadSambad || !postId || inflightPosts[postId]) return;
     const posts = window.fpVadSambad.getPosts ? window.fpVadSambad.getPosts() : [];
     const post = posts.find(p => p && String(p.id) === String(postId));
     if (!post) return;
-    if (silentAuto && (repliedMap[post.id] || postAlreadyHasDoctorReply(post))) return;
+
+    const chosenLang = (explicitLangCode && explicitLangCode !== "auto") ? explicitLangCode : "";
+    const existingComments = Array.isArray(post.comments) ? post.comments : (Array.isArray(post.replies) ? post.replies : []);
+    const existingAi = existingComments.find(c => c && (c.username === "fasal.doctor" || c.isAiAgent || /fasal\.doctor/i.test(String(c.text || ""))));
+
+    /* If @fasal.doctor already replied and user picked a new language, translate existing reply in-place! */
+    if (existingAi && chosenLang && !silentAuto) {
+      const reg = registerAiCommentObj(existingAi);
+      if (window.fpVadSambad.focusPost) window.fpVadSambad.focusPost(post.id, true);
+      setTimeout(async () => {
+        decorateDoctorReplyBubbles();
+        const domEl = document.querySelector(`[data-fp-doc-cid="${reg.id}"]`);
+        if (domEl && domEl._fpSwitchLang) {
+          await domEl._fpSwitchLang(chosenLang);
+        } else if (reg) {
+          const t = await translateDoctorTextToLang(reg.origText, chosenLang);
+          existingAi.text = t;
+          existingAi._activeLang = chosenLang;
+          reg.currentText = t;
+          reg.activeLang = chosenLang;
+          window.fpVadSambad.ingestLivePostWs?.("upsert", Object.assign({}, post));
+          setTimeout(decorateDoctorReplyBubbles, 120);
+        }
+      }, 240);
+      return;
+    }
+
+    if (silentAuto && (repliedMap[post.id] || existingAi)) return;
 
     inflightPosts[postId] = true;
     let succeeded = false;
@@ -24186,29 +24515,50 @@ end $$;`;
 
     try {
       const imgUrl = extractPostImageUrl(post, cardEl);
-      const existingComments = Array.isArray(post.comments) ? post.comments : (Array.isArray(post.replies) ? post.replies : []);
-      const latestHumanQ = existingComments.length
-        ? String(existingComments[existingComments.length - 1]?.text || "").slice(0, 180)
-        : "";
+      const rawCaption = String(post.text || post.body || "").trim();
+      const latestHumanQ = existingComments.length ? String(existingComments[existingComments.length - 1]?.text || "").slice(0, 180) : "";
+      const langSpecObj = chosenLang ? LANG_BY_CODE[chosenLang] : null;
 
-      const res = await invokeDoctorBackend({
+      /* Works with v72.5 Apps Script WITHOUT redeploy: pass caption via crop note when overriding postLang! */
+      const backendLang = chosenLang ? (langSpecObj && langSpecObj.v725 ? chosenLang : "hi") : (post.lang || post.postLang || "");
+      const payload = {
         action: "ai_diagnose_reply",
         postId: post.id,
         authorName: post.authorName || post.name || "Farmer",
         location: post.location || document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "",
-        crop: post.crop || "",
-        text: post.text || post.body || "",
-        threadContext: latestHumanQ,
-        postLang: post.lang || post.postLang || "",
-        viewerLang: getActiveUiLang(),
+        crop: chosenLang
+          ? [post.crop || "Crop", rawCaption ? ("Farmer Caption: " + rawCaption) : "", latestHumanQ ? ("Thread Q: " + latestHumanQ) : ""].filter(Boolean).join(" | ")
+          : (post.crop || ""),
+        text: chosenLang ? "" : rawCaption,
+        origText: rawCaption,
+        threadContext: chosenLang ? "" : latestHumanQ,
+        targetLang: chosenLang || "",
+        postLang: backendLang,
+        viewerLang: chosenLang || getActiveUiLang(),
         imageUrl: imgUrl
-      });
+      };
 
+      const res = await invokeDoctorBackend(payload);
       if (res && res.ok && res.comment) {
         succeeded = true;
         markReplied(post.id);
+        let finalReplyText = structureAgronomyText(res.comment.text);
+        if (chosenLang && langSpecObj && !langSpecObj.v725 && !(await checkBackendTranslateSupport())) {
+          try { finalReplyText = await translateViaClientGtx(finalReplyText, langSpecObj); } catch (e) {}
+        }
+
+        const enrichedComment = Object.assign({}, res.comment, {
+          author: res.comment.authorName,
+          name: res.comment.authorName,
+          handle: "@fasal.doctor",
+          text: finalReplyText,
+          _origText: finalReplyText,
+          _activeLang: chosenLang || detectScriptLangCode(finalReplyText)
+        });
+        registerAiCommentObj(enrichedComment);
+
         const nextComments = existingComments.slice();
-        nextComments.push(res.comment);
+        nextComments.push(enrichedComment);
         const updated = Object.assign({}, post, {
           comments: nextComments,
           replies: nextComments,
@@ -24219,100 +24569,40 @@ end $$;`;
         if (!res.persistedOnServer) {
           safeCallCommunityPostGas("vs_comment_create", {
             postId: post.id,
-            comment: res.comment,
-            text: res.comment.text,
-            uid: res.comment.uid,
-            username: res.comment.username,
-            authorName: res.comment.authorName
+            comment: enrichedComment,
+            text: enrichedComment.text,
+            uid: enrichedComment.uid,
+            username: enrichedComment.username,
+            authorName: enrichedComment.authorName
           });
         }
         if (!silentAuto && typeof showToast === "function") {
-          showToast("🌱 @fasal.doctor replied (" + (res.detectedLanguage || "matched language") + ")!");
+          const lName = (chosenLang && LANG_BY_CODE[chosenLang]?.label) || res.detectedLanguage || "regional language";
+          showToast("🌱 @fasal.doctor replied in " + lName + "!");
         }
         if (!silentAuto && window.fpVadSambad.focusPost) {
           window.fpVadSambad.focusPost(post.id, true);
+          setTimeout(decorateDoctorReplyBubbles, 220);
         }
-      } else {
-        const why = explainBackendError(res && (res.error || res.message || JSON.stringify(res)));
-        console.warn("[FasalDoctor v72.4] Backend error:", res);
-        if (!silentAuto && typeof showToast === "function") showToast("⚠️ " + why);
+      } else if (!silentAuto && typeof showToast === "function") {
+        showToast("⚠️ " + String((res && res.error) || "AI request failed").slice(0, 130));
       }
     } catch (e) {
-      console.warn("[FasalDoctor v72.4] Request failed:", e);
-      if (!silentAuto && typeof showToast === "function") {
-        showToast("⚠️ " + explainBackendError(e && e.message));
-      }
+      if (!silentAuto && typeof showToast === "function") showToast("⚠️ " + String(e && e.message || e).slice(0, 130));
     } finally {
       delete inflightPosts[postId];
       if (btnEl) {
         btnEl.disabled = false;
-        btnEl.classList.toggle("done", succeeded);
-        btnEl.textContent = succeeded ? uiLbl().done : uiLbl().ask;
+        btnEl.classList.toggle("done", succeeded || postAlreadyHasDoctorReply(post));
+        btnEl.textContent = (succeeded || postAlreadyHasDoctorReply(post)) ? uiLbl().done : uiLbl().ask;
       }
     }
-  }
-
-  async function publishAiAdvisoryToFeed(focusTopic, targetLangCode, customLocation) {
-    const langToUse = targetLangCode || getActiveUiLang();
-    const locTxt = customLocation || document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "Jaipur, RJ";
-    if (typeof showToast === "function") showToast("🌱 Generating seasonal disease advisory...");
-
-    try {
-      const res = await invokeDoctorBackend({
-        action: "ai_generate_feed_post",
-        focus: focusTopic || "",
-        postLang: langToUse,
-        viewerLang: langToUse,
-        location: locTxt
-      });
-      if (res && res.ok && res.post) {
-        markReplied(res.post.id);
-        window.fpVadSambad?.ingestLivePostWs?.("upsert", res.post);
-        if (!res.persistedOnServer) {
-          safeCallCommunityPostGas("vs_post_create", { post: res.post });
-        }
-        if (typeof showToast === "function") {
-          showToast("✓ @fasal.doctor published advisory (" + (res.detectedLanguage || langToUse) + ")!");
-        }
-        return res;
-      } else {
-        if (typeof showToast === "function") showToast("⚠️ " + explainBackendError(res && res.error));
-        return res;
-      }
-    } catch (e) {
-      if (typeof showToast === "function") showToast("⚠️ " + explainBackendError(e && e.message));
-      return { ok: false, error: String(e && e.message) };
-    }
-  }
-
-  /* Compatible with BOTH `postGas(action, body)` AND `postGas(payload)` */
-  function hookPostGasForAutoReplyOnce() {
-    if (!window.fpVadSambad || !window.fpVadSambad.postGas || window.fpVadSambad.postGas._v724Wrapped) return;
-    const origPostGas = window.fpVadSambad.postGas;
-    const wrapped = async function(arg1, arg2) {
-      const actName = typeof arg1 === "string" ? arg1 : (arg1 && arg1.action);
-      const bodyObj = typeof arg1 === "string" ? arg2 : arg1;
-      const pObj = bodyObj && (bodyObj.post || (actName === "vs_post_create" ? bodyObj : null));
-      if (pObj && typeof pObj === "object" && !pObj.isAiAgent && !pObj.postLang) {
-        pObj.postLang = getActiveUiLang();
-      }
-      const result = await origPostGas.apply(this, arguments);
-      try {
-        if ((actName === "vs_post_create" || actName === "save_post") && pObj && pObj.id &&
-            !pObj.isAiAgent && !postAlreadyHasDoctorReply(pObj) && isPestOrCropMediaPost(pObj)) {
-          setTimeout(() => requestAiDiseaseReplyForPost(pObj.id, null, true), 3200);
-        }
-      } catch (e) {}
-      return result;
-    };
-    wrapped._v724Wrapped = true;
-    window.fpVadSambad.postGas = wrapped;
   }
 
   function decorateVisibleCards() {
     hideRestorableBannerForPublic();
-    hookPostGasForAutoReplyOnce();
     const lbl = uiLbl();
+    const pref = getSavedPrefLang();
     const allPosts = window.fpVadSambad?.getPosts?.() || [];
 
     document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(card => {
@@ -24323,34 +24613,74 @@ end $$;`;
       if (postObj && (postObj.username === "fasal.doctor" || postObj.isAiAgent)) return;
 
       const hasAi = postAlreadyHasDoctorReply(postObj);
-      let btn = card.querySelector(".fp-ai-doc-btn");
-      if (!btn) {
-        btn = document.createElement("button");
+      let wrap = card.querySelector(".fp-ai-doc-wrap");
+      if (!wrap) {
+        card.querySelector(".fp-ai-doc-btn")?.remove();
+        wrap = document.createElement("span");
+        wrap.className = "fp-ai-doc-wrap";
+
+        const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "fp-ai-doc-btn" + (hasAi ? " done" : "");
+
+        const langSel = document.createElement("select");
+        langSel.className = "fp-ai-doc-card-lang";
+        langSel.title = "Choose AI Doctor Reply Language (All Indian Regional Languages)";
+        langSel.innerHTML = buildLangOptionsHtml(pref, true);
+
         btn.addEventListener("click", e => {
           e.stopPropagation();
-          requestAiDiseaseReplyForPost(pid, btn, false);
+          requestAiDiseaseReplyForPost(pid, btn, false, langSel.value);
         });
-        foot.appendChild(btn);
+        langSel.addEventListener("click", e => e.stopPropagation());
+        langSel.addEventListener("change", e => {
+          e.stopPropagation();
+          setSavedPrefLang(langSel.value);
+          if (postAlreadyHasDoctorReply(postObj) && langSel.value !== "auto") {
+            requestAiDiseaseReplyForPost(pid, btn, false, langSel.value);
+          }
+        });
+
+        wrap.appendChild(btn);
+        wrap.appendChild(langSel);
+        foot.appendChild(wrap);
       }
-      if (!btn.disabled) {
+
+      const btn = wrap.querySelector(".fp-ai-doc-btn");
+      if (btn && !btn.disabled) {
         btn.classList.toggle("done", hasAi);
         btn.textContent = hasAi ? lbl.done : lbl.ask;
       }
     });
+
+    decorateDoctorReplyBubbles();
   }
 
-  setTimeout(decorateVisibleCards, 750);
-  setTimeout(decorateVisibleCards, 2200);
-  document.addEventListener("click", () => setTimeout(decorateVisibleCards, 180), { passive: true });
-  document.addEventListener("touchend", () => setTimeout(decorateVisibleCards, 320), { passive: true });
+  let decTimer = null;
+  function scheduleDecorate(delay) {
+    clearTimeout(decTimer);
+    decTimer = setTimeout(decorateVisibleCards, delay || 140);
+  }
+
+  const mo = new MutationObserver(muts => {
+    for (let i = 0; i < muts.length; i++) {
+      const t = muts[i].target;
+      if (t && t.nodeType === 1 && !t.closest?.(".fp-doc-lang-bar, .fp-doc-reply-body, .fp-ai-doc-wrap")) {
+        scheduleDecorate(150);
+        break;
+      }
+    }
+  });
+  if (document.body) mo.observe(document.body, { childList: true, subtree: true });
+
+  setTimeout(decorateVisibleCards, 700);
+  setTimeout(decorateVisibleCards, 2000);
+  document.addEventListener("click", () => scheduleDecorate(180), { passive: true });
 
   window.fpFasalDoctor = {
-    getCandidateUrls: gatherCandidateGasUrls,
-    setEndpointUrl: u => { try { localStorage.setItem("fp_doctor_gas_url", u); verifiedWorkingUrl = u; } catch (e) {} },
-    ping: () => invokeDoctorBackend({ action: "ai_doctor_ping" }),
-    replyToPost: id => requestAiDiseaseReplyForPost(id, null, false),
-    postSeasonalAdvisory: publishAiAdvisoryToFeed
+    languages: REGIONAL_LANGS,
+    translateText: translateDoctorTextToLang,
+    replyToPost: (id, langCode) => requestAiDiseaseReplyForPost(id, null, false, langCode || getSavedPrefLang()),
+    ping: () => invokeDoctorBackend({ action: "ai_doctor_ping" })
   };
 })();

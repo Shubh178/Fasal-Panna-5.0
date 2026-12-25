@@ -25430,3 +25430,820 @@ end $$;`;
     ping: function() { return invokeDoctorBackend({ action: "ai_doctor_ping" }); }
   };
 })();
+
+/* =======================================================================
+   FASAL PANNA v65.1 — CLEAN FEED REPLY SHEET, STRUCTURED AGRONOMY READER,
+   1-MINUTE INLINE REPLY EDIT & ZERO-CLUTTER DELETE
+   ======================================================================= */
+(function initFasalPannaV651CleanReplySheet() {
+  const VS_POSTS_KEY     = "fp_vs_posts_v26";
+  const MY_REPLY_TS_KEY  = "fp_my_reply_ts_v651";
+  const EDITED_CMTS_KEY  = "fp_edited_comments_v651";
+  const DELETED_CMTS_KEY = "fp_deleted_comments_v651";
+  const EDIT_WINDOW_MS   = 60 * 1000; // Strict 1-minute (60s) edit window
+
+  let activePostId = "";
+  let editingState = null; // { postId, commentId, origText }
+  let openMenuFor  = "";
+  let confirmDelId = "";
+  let tickTimer    = null;
+  let mutatingDom  = false;
+  let wsAttached   = null;
+  let wsRef        = 65100;
+
+  let myReplyTsMap   = loadJson(MY_REPLY_TS_KEY, {});
+  let editedCmtsMap  = loadJson(EDITED_CMTS_KEY, {});
+  let deletedCmtsMap = loadJson(DELETED_CMTS_KEY, {});
+
+  function loadJson(k, fb) {
+    try { return JSON.parse(localStorage.getItem(k) || "null") || fb; } catch (e) { return fb; }
+  }
+  function saveJson(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function isHi() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+  function normH(h, name, uid) {
+    if (window.fpVadSambad && typeof window.fpVadSambad.normalizeHandle === "function") {
+      return window.fpVadSambad.normalizeHandle(h, name, uid);
+    }
+    return String(h || "").trim().toLowerCase().replace(/^@+/, "");
+  }
+  function getMe() {
+    const p = window.fpVadSambad?.getProfile ? window.fpVadSambad.getProfile() : null;
+    if (!p || (!p.uid && !p.username && !p.name)) return null;
+    return { uid: p.uid || "", handle: normH(p.username, p.name, p.uid), name: p.name || "" };
+  }
+  function isMyComment(c, me) {
+    if (!c || !me) return false;
+    if (me.uid && c.uid && String(me.uid) === String(c.uid)) return true;
+    const cH = normH(c.username, c.authorName, c.uid);
+    return Boolean(me.handle && cH && me.handle === cH);
+  }
+
+  function parseTsMs(raw) {
+    if (!raw) return 0;
+    if (typeof raw === "number") return raw;
+    const s = String(raw).trim();
+    if (/just now|अभी/i.test(s)) return Date.now();
+    const direct = Date.parse(s);
+    if (!isNaN(direct)) return direct;
+    const ist = Date.parse(s.replace(" ", "T") + (s.length === 16 ? ":00+05:30" : "+05:30"));
+    return isNaN(ist) ? 0 : ist;
+  }
+
+  function getRemainingEditSec(c) {
+    if (!c || !c.id) return 0;
+    const exactMs = Number(myReplyTsMap[c.id] || 0) || parseTsMs(c.createdAt);
+    if (!exactMs) return 0;
+    const rem = Math.ceil((EDIT_WINDOW_MS - (Date.now() - exactMs)) / 1000);
+    return rem > 0 && rem <= 60 ? rem : 0;
+  }
+
+  /* ---------------- 1. Compact CSS for #vsEngageSheet ---------------- */
+  function injectReplySheetStyles() {
+    if (document.getElementById("fpV651ReplyStyles")) return;
+    const st = document.createElement("style");
+    st.id = "fpV651ReplyStyles";
+    st.textContent = `
+      #vsEngageSheet .vs-pop-box {
+        display: flex !important;
+        flex-direction: column !important;
+        max-height: min(86dvh, 660px) !important;
+        width: min(95vw, 500px) !important;
+        border-radius: 18px !important;
+        overflow: hidden !important;
+      }
+      #vsEngageSheet .vs-pop-hdr {
+        padding: 10px 14px !important;
+        background: linear-gradient(135deg, #0b2218, #14532d) !important;
+        flex-shrink: 0 !important;
+      }
+      #vsEngageSheet .vs-pop-hdr p,
+      #vsEngageSheet .vs-pop-hdr small {
+        display: -webkit-box !important;
+        -webkit-line-clamp: 1 !important;
+        -webkit-box-orient: vertical !important;
+        overflow: hidden !important;
+      }
+      /* Hide bulky 4-tile grid & separate insights row visually; replaced by 34px slim bar */
+      #vsEngageSheet .vs-pop-emo-grid,
+      #vsEngageSheet #v565PopInsightsBtn {
+        display: none !important;
+      }
+      .fp-v651-slim-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 12px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        flex-shrink: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .fp-v651-slim-bar::-webkit-scrollbar { display: none; }
+      .fp-v651-emo-pills { display: flex; align-items: center; gap: 5px; }
+      .fp-v651-epill {
+        display: inline-flex; align-items: center; gap: 4px;
+        height: 26px; padding: 0 9px; border-radius: 999px;
+        border: 1px solid #e2e8f0; background: #ffffff;
+        font-size: .74rem; font-weight: 800; color: #334155;
+        cursor: pointer; transition: all .14s ease; white-space: nowrap;
+      }
+      .fp-v651-epill:hover, .fp-v651-epill.on {
+        background: #ecfdf5; border-color: #6ee7b7; color: #065f46;
+      }
+      .fp-v651-insights-link {
+        border: none; background: transparent; color: #047857;
+        font-size: .72rem; font-weight: 850; cursor: pointer;
+        white-space: nowrap; padding: 2px 4px;
+      }
+      .fp-v651-insights-link:hover { text-decoration: underline; }
+
+      /* Clean, spacious, thin-scrollbar reply feed */
+      #vsEngageSheet .fp-v651-thread-host {
+        flex: 1 1 auto !important;
+        min-height: 220px !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+        padding: 8px 12px !important;
+        background: #ffffff !important;
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+      }
+      #vsEngageSheet .fp-v651-thread-host::-webkit-scrollbar { width: 5px; }
+      #vsEngageSheet .fp-v651-thread-host::-webkit-scrollbar-thumb {
+        background: #cbd5e1; border-radius: 999px;
+      }
+      #vsEngageSheet .fp-v651-cmt-row {
+        position: relative !important;
+        border: none !important;
+        border-bottom: 1px solid #f1f5f9 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 9px 26px 9px 2px !important;
+        margin: 0 !important;
+        background: transparent !important;
+      }
+      #vsEngageSheet .fp-v651-cmt-row:last-child { border-bottom: none !important; }
+      #vsEngageSheet .fp-v651-cmt-row.is-editing {
+        background: #f0fdf4 !important;
+        border-radius: 10px !important;
+        padding-left: 8px !important;
+      }
+
+      /* Readable formatted reply body */
+      .fp-v651-rbody {
+        font-size: .83rem;
+        line-height: 1.5;
+        color: #1e293b;
+        margin-top: 3px;
+        word-break: break-word;
+      }
+      .fp-v651-rbody .fp-r-sec {
+        display: block;
+        margin-top: 6px;
+      }
+      .fp-v651-rbody .fp-r-sec:first-child { margin-top: 0; }
+      .fp-v651-rbody .fp-r-sec b { color: #064e3b; font-weight: 850; }
+      .fp-v651-rbody .fp-r-bul {
+        display: block;
+        padding-left: 12px;
+        text-indent: -9px;
+        margin-top: 3px;
+        color: #334155;
+      }
+      .fp-v651-rbody .fp-r-tag { color: #1d4ed8; font-weight: 750; }
+      .fp-v651-more-toggle {
+        border: none; background: none; color: #059669;
+        font-size: .74rem; font-weight: 850; padding: 2px 0;
+        margin-top: 3px; cursor: pointer;
+      }
+      .fp-v651-edited-tag {
+        font-size: .66rem; color: #94a3b8; font-weight: 700; margin-left: 5px;
+      }
+
+      /* Zero-space top-right ⋯ trigger & floating micro-menu */
+      .fp-rcmt-more-btn {
+        position: absolute; top: 7px; right: 2px;
+        width: 24px; height: 24px; border-radius: 50%;
+        border: none; background: transparent; color: #64748b;
+        font-size: .95rem; line-height: 1; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .fp-rcmt-more-btn:hover { background: #f1f5f9; color: #0f172a; }
+      .fp-rcmt-pop {
+        position: absolute; top: 30px; right: 2px; z-index: 40;
+        display: inline-flex; align-items: center; gap: 4px;
+        background: #0f172a; color: #fff; padding: 4px 6px;
+        border-radius: 10px; box-shadow: 0 8px 20px rgba(15,23,42,.22);
+      }
+      .fp-rcmt-act {
+        border: none; background: rgba(255,255,255,.1); color: #f8fafc;
+        font-size: .71rem; font-weight: 800; padding: 4px 8px;
+        border-radius: 7px; cursor: pointer; white-space: nowrap;
+      }
+      .fp-rcmt-act:hover { background: rgba(255,255,255,.2); }
+      .fp-rcmt-act.del { color: #fca5a5; }
+      .fp-rcmt-act.del.armed { background: #dc2626; color: #ffffff; }
+
+      /* Slim 24px inline edit indicator above bottom input */
+      .fp-v651-edit-banner {
+        display: none; align-items: center; justify-content: space-between;
+        padding: 4px 12px; background: #ecfdf5; border-top: 1px solid #a7f3d0;
+        font-size: .72rem; font-weight: 800; color: #065f46; flex-shrink: 0;
+      }
+      .fp-v651-edit-banner.show { display: flex; }
+      .fp-v651-edit-cancel {
+        border: none; background: none; color: #991b1b;
+        font-size: .72rem; font-weight: 850; cursor: pointer;
+      }
+      #vsEngageSheet.is-editing-reply .vs-quick-chips { display: none !important; }
+      #vsEngageSheet .vs-quick-chips {
+        padding: 5px 10px !important;
+        overflow-x: auto !important;
+        flex-wrap: nowrap !important;
+        scrollbar-width: none;
+        flex-shrink: 0;
+      }
+      #vsEngageSheet .vs-quick-chips::-webkit-scrollbar { display: none; }
+      #vsEngageSheet .vs-pop-composer {
+        padding: 7px 10px 9px !important;
+        flex-shrink: 0 !important;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  /* ---------------- 2. Structured Text Formatter (Steps, Bullets & Read More) ---------------- */
+  function formatStructuredReplyHtml(rawText, isCollapsed) {
+    let src = String(rawText || "").trim();
+    if (!src) return "";
+    if (isCollapsed && src.length > 320) {
+      src = src.slice(0, 290).replace(/\s+\S*$/, "") + "…";
+    }
+    /* Break inline "1) ... 2) ... 3) ..." and ": - ... . - ..." onto clean lines */
+    const normalized = src
+      .replace(/([.!?])\s+(\d+[)\x2e]\s+)/g, "$1\n$2")
+      .replace(/(:\s*|\.\s+)-\s+/g, "$1\n• ");
+
+    const lines = normalized.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    return lines.map(line => {
+      let safe = esc(line).replace(/(^|\s)(@[a-zA-Z0-9._]{2,28})/g, '$1<span class="fp-r-tag">$2</span>');
+      const secMatch = safe.match(/^(\d+[)\x2e]\s+[^:]{2,42}:)(\s*[\s\S]*)$/);
+      if (secMatch) {
+        return `<span class="fp-r-sec"><b>${secMatch[1]}</b>${secMatch[2]}</span>`;
+      }
+      if (/^(?:•|-)\s+/.test(safe)) {
+        return `<span class="fp-r-bul">• ${safe.replace(/^(?:•|-)\s+/, "")}</span>`;
+      }
+      return `<span class="fp-r-sec">${safe}</span>`;
+    }).join("");
+  }
+
+  /* ---------------- 3. Persist & Sync Comment Edits / Deletes ---------------- */
+  function getPostById(pid) {
+    const posts = window.fpVadSambad?.getPosts ? window.fpVadSambad.getPosts() : [];
+    return (posts || []).find(p => p && p.id === pid) || null;
+  }
+
+  function applyLocalCommentOverlaysToAllPosts() {
+    const posts = window.fpVadSambad?.getPosts ? window.fpVadSambad.getPosts() : [];
+    let touched = false;
+    (posts || []).forEach(p => {
+      if (!p || !Array.isArray(p.comments)) return;
+      const before = p.comments.length;
+      p.comments = p.comments.filter(c => c && c.id && !deletedCmtsMap[c.id]);
+      if (p.comments.length !== before) {
+        p.commentsCount = p.comments.length;
+        touched = true;
+      }
+      p.comments.forEach(c => {
+        const ed = editedCmtsMap[c.id];
+        if (ed && ed.text && c.text !== ed.text) {
+          c.text = ed.text;
+          c.editedAt = ed.ts;
+          touched = true;
+        }
+      });
+    });
+    if (touched) persistPostsToStorage();
+  }
+
+  function persistPostsToStorage() {
+    try {
+      const posts = window.fpVadSambad?.getPosts ? window.fpVadSambad.getPosts() : [];
+      if (Array.isArray(posts) && posts.length) {
+        localStorage.setItem(VS_POSTS_KEY, JSON.stringify(posts.slice(0, 90)));
+      }
+    } catch (e) {}
+  }
+
+  function syncFeedCardReplyBadge(postId) {
+    const p = getPostById(postId);
+    if (!p) return;
+    const cnt = Array.isArray(p.comments) ? p.comments.length : 0;
+    p.commentsCount = cnt;
+    document.querySelectorAll(`#vadSambadStage [data-open-engage="${CSS.escape(postId)}"]`).forEach(btn => {
+      const sp = btn.querySelector("span");
+      if (sp) sp.textContent = cnt > 0 ? String(cnt) : "";
+    });
+  }
+
+  function broadcastCommentMutationWs(payload) {
+    const ws = window._fpPrimaryRealtimeWs;
+    if (!ws || ws.readyState !== 1) return;
+    try {
+      ws.send(JSON.stringify({
+        topic: "realtime:fp_community_social_v50",
+        event: "broadcast",
+        payload: { type: "broadcast", event: "comment_mutate_v651", payload },
+        ref: String(++wsRef)
+      }));
+    } catch (e) {}
+  }
+
+  function attachCommentRealtimeWs() {
+    const ws = window._fpPrimaryRealtimeWs;
+    if (!ws || ws === wsAttached) return;
+    wsAttached = ws;
+    ws.addEventListener("message", ev => {
+      let pkt = null;
+      try { pkt = JSON.parse(ev.data); } catch (e) {}
+      if (!pkt || pkt.topic !== "realtime:fp_community_social_v50" || pkt.event !== "broadcast") return;
+      if (pkt.payload?.event !== "comment_mutate_v651") return;
+      const d = pkt.payload.payload || {};
+      if (!d.postId || !d.commentId) return;
+      if (d.op === "delete") {
+        deletedCmtsMap[d.commentId] = Date.now();
+        saveJson(DELETED_CMTS_KEY, deletedCmtsMap);
+      } else if (d.op === "edit" && d.text) {
+        editedCmtsMap[d.commentId] = { text: d.text, ts: d.ts || Date.now() };
+        saveJson(EDITED_CMTS_KEY, editedCmtsMap);
+      }
+      applyLocalCommentOverlaysToAllPosts();
+      syncFeedCardReplyBadge(d.postId);
+      if (document.getElementById("vsEngageSheet")?.classList.contains("open") && activePostId === d.postId) {
+        window.fpVadSambad?.openEngageBox?.(d.postId);
+      }
+    });
+  }
+
+  /* ---------------- 4. Execute 1-Min Edit & Anytime Delete ---------------- */
+  function startInlineEdit(postId, cmt) {
+    const rem = getRemainingEditSec(cmt);
+    if (rem <= 0) {
+      if (typeof showToast === "function") {
+        showToast(isHi() ? "संपादन का 1 मिनट समय समाप्त हो गया" : "1-minute edit window has expired");
+      }
+      openMenuFor = "";
+      enhanceOpenEngageSheet();
+      return;
+    }
+    editingState = { postId, commentId: cmt.id, origText: String(cmt.text || "") };
+    openMenuFor = "";
+    confirmDelId = "";
+
+    const sheet = document.getElementById("vsEngageSheet");
+    const inp = document.getElementById("vsPopReplyInp");
+    const btn = document.getElementById("vsPopSendBtn");
+    sheet?.classList.add("is-editing-reply");
+    if (inp) {
+      inp.value = editingState.origText;
+      inp.focus();
+      try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
+    }
+    if (btn) {
+      if (!btn.getAttribute("data-orig-html")) btn.setAttribute("data-orig-html", btn.innerHTML);
+      btn.innerHTML = isHi() ? "✓ सेव" : "✓ Save";
+    }
+    enhanceOpenEngageSheet();
+  }
+
+  function cancelInlineEdit() {
+    editingState = null;
+    const sheet = document.getElementById("vsEngageSheet");
+    const inp = document.getElementById("vsPopReplyInp");
+    const btn = document.getElementById("vsPopSendBtn");
+    sheet?.classList.remove("is-editing-reply");
+    if (inp) inp.value = "";
+    if (btn && btn.getAttribute("data-orig-html")) {
+      btn.innerHTML = btn.getAttribute("data-orig-html");
+    }
+    document.getElementById("fpV651EditBanner")?.classList.remove("show");
+    enhanceOpenEngageSheet();
+  }
+
+  function commitInlineEdit() {
+    if (!editingState) return false;
+    const p = getPostById(editingState.postId);
+    const c = (p?.comments || []).find(x => x && x.id === editingState.commentId);
+    if (!c) { cancelInlineEdit(); return true; }
+
+    if (getRemainingEditSec(c) <= 0) {
+      if (typeof showToast === "function") {
+        showToast(isHi() ? "संपादन का 1 मिनट समय समाप्त हो गया" : "1-minute edit window expired");
+      }
+      cancelInlineEdit();
+      return true;
+    }
+
+    const inp = document.getElementById("vsPopReplyInp");
+    const nextTxt = String(inp?.value || "").trim();
+    if (!nextTxt) return true;
+
+    const me = getMe();
+    c.text = nextTxt;
+    c.editedAt = Date.now();
+    editedCmtsMap[c.id] = { text: nextTxt, ts: c.editedAt };
+    saveJson(EDITED_CMTS_KEY, editedCmtsMap);
+    persistPostsToStorage();
+
+    broadcastCommentMutationWs({ op: "edit", postId: p.id, commentId: c.id, text: nextTxt, ts: c.editedAt });
+    window.fpVadSambad?.postGas?.({
+      action: "vs_comment_edit",
+      postId: p.id,
+      commentId: c.id,
+      uid: me?.uid || "",
+      username: me?.handle || "",
+      text: nextTxt
+    }, 9000);
+
+    cancelInlineEdit();
+    window.fpVadSambad?.openEngageBox?.(p.id);
+    if (typeof showToast === "function") {
+      showToast(isHi() ? "✓ जवाब अपडेट हो गया" : "✓ Reply updated");
+    }
+    return true;
+  }
+
+  function deleteOwnReply(postId, commentId, rowEl) {
+    const p = getPostById(postId);
+    if (!p || !Array.isArray(p.comments)) return;
+    const me = getMe();
+    const target = p.comments.find(x => x && x.id === commentId);
+    if (target && !isMyComment(target, me)) return;
+
+    p.comments = p.comments.filter(x => x && x.id !== commentId);
+    deletedCmtsMap[commentId] = Date.now();
+    saveJson(DELETED_CMTS_KEY, deletedCmtsMap);
+    if (editingState && editingState.commentId === commentId) cancelInlineEdit();
+
+    persistPostsToStorage();
+    syncFeedCardReplyBadge(postId);
+    openMenuFor = "";
+    confirmDelId = "";
+
+    if (rowEl && rowEl.parentElement && p.comments.length > 0) {
+      rowEl.remove();
+    } else {
+      window.fpVadSambad?.openEngageBox?.(postId);
+    }
+
+    broadcastCommentMutationWs({ op: "delete", postId, commentId });
+    window.fpVadSambad?.postGas?.({
+      action: "vs_comment_delete",
+      postId,
+      commentId,
+      uid: me?.uid || "",
+      username: me?.handle || ""
+    }, 9000);
+
+    if (typeof showToast === "function") {
+      showToast(isHi() ? "🗑️ जवाब हटा दिया गया" : "🗑️ Reply deleted");
+    }
+  }
+
+  /* ---------------- 5. DOM Upgrader for #vsEngageSheet ---------------- */
+  function findThreadContainer(box) {
+    const direct = box.querySelector("#vsPopComments, #vsPopThread, #vsPopList, .vs-pop-comments, .vs-pop-thread, .vs-pop-list, .vs-cmt-list");
+    if (direct) return direct;
+    const divs = Array.from(box.children);
+    for (const d of divs) {
+      if (d.classList.contains("vs-pop-hdr") || d.classList.contains("vs-pop-emo-grid") ||
+          d.classList.contains("vs-quick-chips") || d.classList.contains("vs-pop-composer") ||
+          d.id === "v565PopInsightsBtn" || d.id === "fpSlimEngageBarV651" || d.id === "fpV651EditBanner") {
+        continue;
+      }
+      const oy = window.getComputedStyle(d).overflowY;
+      if (oy === "auto" || oy === "scroll" || d.querySelector("img")) return d;
+    }
+    return null;
+  }
+
+  function findReplyTextElement(rowEl, rawText) {
+    const existing = rowEl.querySelector("[data-v651-rbody]");
+    if (existing) return existing;
+    const normTarget = String(rawText || "").replace(/\s+/g, " ").trim().slice(0, 26);
+    const candidates = Array.from(rowEl.querySelectorAll("div, p")).filter(el =>
+      !el.querySelector("img") && !el.querySelector("button") && el.children.length <= 2
+    );
+    if (normTarget) {
+      const exact = candidates.find(el => el.textContent.replace(/\s+/g, " ").trim().indexOf(normTarget) === 0);
+      if (exact) return exact;
+    }
+    return candidates[candidates.length - 1] || null;
+  }
+
+  function renderSlimReactionAndInsightsBar(box, hi) {
+    const hdr = box.querySelector(".vs-pop-hdr");
+    const emoBtns = Array.from(box.querySelectorAll(".vs-pop-emo-grid .vs-pop-emo"));
+    if (!hdr || !emoBtns.length) return;
+
+    let slim = box.querySelector("#fpSlimEngageBarV651");
+    if (!slim) {
+      slim = document.createElement("div");
+      slim.id = "fpSlimEngageBarV651";
+      slim.className = "fp-v651-slim-bar";
+      hdr.insertAdjacentElement("afterend", slim);
+    }
+
+    const pillsHtml = emoBtns.map((eb, idx) => {
+      const txtParts = (eb.textContent || "").trim().split(/\s+/);
+      const ico = txtParts[0] || "❤️";
+      const num = (eb.textContent.match(/\d+/) || ["0"])[0];
+      const activeCls = eb.classList.contains("on") || eb.classList.contains("active") ? "on" : "";
+      return `<button type="button" class="fp-v651-epill ${activeCls}" data-v651-emo-idx="${idx}">${esc(ico)} <span>${esc(num)}</span></button>`;
+    }).join("");
+
+    slim.innerHTML = `
+      <div class="fp-v651-emo-pills">${pillsHtml}</div>
+      <button type="button" class="fp-v651-insights-link" id="fpV651OpenInsights">${hi ? "📊 पसंद व व्यूज़ →" : "📊 Likes & Views →"}</button>
+    `;
+
+    slim.querySelectorAll("[data-v651-emo-idx]").forEach(b => {
+      b.addEventListener("click", () => {
+        const idx = Number(b.getAttribute("data-v651-emo-idx"));
+        emoBtns[idx]?.click();
+        setTimeout(enhanceOpenEngageSheet, 40);
+      });
+    });
+    slim.querySelector("#fpV651OpenInsights")?.addEventListener("click", () => {
+      const insBtn = document.getElementById("v565PopInsightsBtn");
+      if (insBtn) insBtn.click();
+    });
+  }
+
+  function syncEditBanner(box, hi) {
+    const comp = box.querySelector(".vs-pop-composer");
+    if (!comp) return;
+    let bar = box.querySelector("#fpV651EditBanner");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "fpV651EditBanner";
+      bar.className = "fp-v651-edit-banner";
+      comp.insertAdjacentElement("beforebegin", bar);
+    }
+    if (!editingState) {
+      bar.classList.remove("show");
+      return;
+    }
+    const p = getPostById(editingState.postId);
+    const c = (p?.comments || []).find(x => x && x.id === editingState.commentId);
+    const rem = getRemainingEditSec(c);
+    if (rem <= 0) {
+      cancelInlineEdit();
+      return;
+    }
+    bar.classList.add("show");
+    bar.innerHTML = `
+      <span>✏️ ${hi ? `अपना जवाब सुधारें (${rem}s शेष)` : `Editing reply (${rem}s left)`}</span>
+      <button type="button" class="fp-v651-edit-cancel" id="fpV651CancelEditBtn">✕ ${hi ? "रद्द करें" : "Cancel"}</button>
+    `;
+    bar.querySelector("#fpV651CancelEditBtn")?.addEventListener("click", cancelInlineEdit);
+  }
+
+  function enhanceOpenEngageSheet() {
+    if (mutatingDom) return;
+    const sheet = document.getElementById("vsEngageSheet");
+    if (!sheet || !sheet.classList.contains("open")) return;
+    const box = sheet.querySelector(".vs-pop-box") || sheet.querySelector(".sheet");
+    if (!box) return;
+
+    mutatingDom = true;
+    try {
+      applyLocalCommentOverlaysToAllPosts();
+      const hi = isHi();
+      const me = getMe();
+      renderSlimReactionAndInsightsBar(box, hi);
+      syncEditBanner(box, hi);
+
+      const p = getPostById(activePostId);
+      const threadEl = findThreadContainer(box);
+      if (!threadEl) return;
+      threadEl.classList.add("fp-v651-thread-host");
+
+      const comments = Array.isArray(p?.comments) ? p.comments : [];
+      /* Stamp exact local epoch timestamp on newly submitted own replies for accurate 60s countdown */
+      comments.forEach(c => {
+        if (c && c.id && isMyComment(c, me) && !myReplyTsMap[c.id]) {
+          const parsed = parseTsMs(c.createdAt);
+          if (!parsed || Math.abs(Date.now() - parsed) < 120000) {
+            myReplyTsMap[c.id] = Date.now();
+            saveJson(MY_REPLY_TS_KEY, myReplyTsMap);
+          }
+        }
+      });
+
+      const rows = Array.from(threadEl.children).filter(el => el.querySelector("img") || /@/.test(el.textContent || ""));
+      let hasActiveCountdown = false;
+
+      rows.forEach((rowEl, idx) => {
+        rowEl.classList.add("fp-v651-cmt-row");
+        const cmt = comments.find(c => c && c.id === rowEl.getAttribute("data-fp-cmtid")) || comments[idx];
+        if (!cmt || !cmt.id) return;
+        rowEl.setAttribute("data-fp-cmtid", cmt.id);
+        rowEl.classList.toggle("is-editing", Boolean(editingState && editingState.commentId === cmt.id));
+
+        /* 1. Format dense paragraphs / AI agronomist steps cleanly */
+        const txtEl = findReplyTextElement(rowEl, cmt.text);
+        if (txtEl) {
+          txtEl.setAttribute("data-v651-rbody", "1");
+          txtEl.classList.add("fp-v651-rbody");
+          const isLong = String(cmt.text || "").length > 340 && rows.length > 1;
+          const expanded = rowEl.getAttribute("data-v651-exp") === "1";
+          const collapsed = isLong && !expanded;
+          const editedBadge = (cmt.editedAt || editedCmtsMap[cmt.id])
+            ? `<span class="fp-v651-edited-tag">(${hi ? "संपादित" : "edited"})</span>`
+            : "";
+          const moreBtn = isLong
+            ? `<div><button type="button" class="fp-v651-more-toggle" data-v651-toggle-exp="1">${collapsed ? (hi ? "पूरा पढ़ें ▾" : "Read more ▾") : (hi ? "कम देखें ▴" : "Show less ▴")}</button></div>`
+            : "";
+          const nextHtml = formatStructuredReplyHtml(cmt.text, collapsed) + editedBadge + moreBtn;
+          if (txtEl.getAttribute("data-v651-sig") !== nextHtml) {
+            txtEl.setAttribute("data-v651-sig", nextHtml);
+            txtEl.innerHTML = nextHtml;
+            txtEl.querySelector("[data-v651-toggle-exp]")?.addEventListener("click", ev => {
+              ev.stopPropagation();
+              rowEl.setAttribute("data-v651-exp", collapsed ? "1" : "0");
+              enhanceOpenEngageSheet();
+            });
+          }
+        }
+
+        /* 2. Mount zero-space ⋯ menu on user's own replies */
+        rowEl.querySelector(".fp-rcmt-more-btn")?.remove();
+        rowEl.querySelector(".fp-rcmt-pop")?.remove();
+
+        if (isMyComment(cmt, me)) {
+          const remSec = getRemainingEditSec(cmt);
+          if (remSec > 0) hasActiveCountdown = true;
+
+          const trig = document.createElement("button");
+          trig.type = "button";
+          trig.className = "fp-rcmt-more-btn";
+          trig.title = hi ? "विकल्प" : "Options";
+          trig.textContent = "⋯";
+          trig.addEventListener("click", ev => {
+            ev.stopPropagation();
+            confirmDelId = "";
+            openMenuFor = (openMenuFor === cmt.id) ? "" : cmt.id;
+            enhanceOpenEngageSheet();
+          });
+          rowEl.appendChild(trig);
+
+          if (openMenuFor === cmt.id) {
+            const pop = document.createElement("div");
+            pop.className = "fp-rcmt-pop";
+            const armed = confirmDelId === cmt.id;
+            pop.innerHTML = `
+              ${remSec > 0 ? `<button type="button" class="fp-rcmt-act" data-rcmt-edit="1">✏️ ${hi ? "सुधारें" : "Edit"} (${remSec}s)</button>` : ""}
+              <button type="button" class="fp-rcmt-act del ${armed ? "armed" : ""}" data-rcmt-del="1">🗑️ ${armed ? (hi ? "पक्का हटाएं?" : "Confirm?") : (hi ? "हटाएं" : "Delete")}</button>
+            `;
+            pop.querySelector("[data-rcmt-edit]")?.addEventListener("click", ev => {
+              ev.stopPropagation();
+              startInlineEdit(p.id, cmt);
+            });
+            pop.querySelector("[data-rcmt-del]")?.addEventListener("click", ev => {
+              ev.stopPropagation();
+              if (confirmDelId !== cmt.id) {
+                confirmDelId = cmt.id;
+                enhanceOpenEngageSheet();
+              } else {
+                deleteOwnReply(p.id, cmt.id, rowEl);
+              }
+            });
+            rowEl.appendChild(pop);
+          }
+        }
+      });
+
+      clearInterval(tickTimer);
+      if (hasActiveCountdown || editingState) {
+        tickTimer = setInterval(() => {
+          if (!document.getElementById("vsEngageSheet")?.classList.contains("open")) {
+            clearInterval(tickTimer);
+            return;
+          }
+          enhanceOpenEngageSheet();
+        }, 1000);
+      }
+    } finally {
+      Promise.resolve().then(() => { mutatingDom = false; });
+    }
+  }
+
+  /* ---------------- 6. Event & Lifecycle Wiring ---------------- */
+  function hookOpenEngageBox() {
+    if (window.fpVadSambad && typeof window.fpVadSambad.openEngageBox === "function" && !window.fpVadSambad.openEngageBox._v651Hooked) {
+      const origOpen = window.fpVadSambad.openEngageBox;
+      window.fpVadSambad.openEngageBox = function(pid) {
+        if (pid) activePostId = pid;
+        applyLocalCommentOverlaysToAllPosts();
+        const r = origOpen.apply(this, arguments);
+        setTimeout(enhanceOpenEngageSheet, 20);
+        setTimeout(enhanceOpenEngageSheet, 110);
+        return r;
+      };
+      window.fpVadSambad.openEngageBox._v651Hooked = true;
+    }
+  }
+
+  function bootV651ReplyClean() {
+    injectReplySheetStyles();
+    applyLocalCommentOverlaysToAllPosts();
+    hookOpenEngageBox();
+    attachCommentRealtimeWs();
+
+    window.addEventListener("fp-quiet-feed-merged", () => {
+      applyLocalCommentOverlaysToAllPosts();
+      if (activePostId) syncFeedCardReplyBadge(activePostId);
+    });
+    window.addEventListener("fp-primary-ws-open", () => setTimeout(attachCommentRealtimeWs, 80));
+
+    document.addEventListener("click", e => {
+      hookOpenEngageBox();
+      const openBtn = e.target.closest("[data-open-engage]");
+      if (openBtn) {
+        activePostId = openBtn.getAttribute("data-open-engage") || activePostId;
+        openMenuFor = "";
+        confirmDelId = "";
+        if (editingState) cancelInlineEdit();
+        setTimeout(enhanceOpenEngageSheet, 35);
+        setTimeout(enhanceOpenEngageSheet, 120);
+        return;
+      }
+
+      /* Intercept #vsPopSendBtn when saving an inline 1-minute edit */
+      if (editingState && e.target.closest("#vsPopSendBtn")) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        commitInlineEdit();
+        return;
+      }
+
+      /* After normal new reply submit, re-enhance thread & start 60s timer */
+      if (!editingState && e.target.closest("#vsPopSendBtn")) {
+        setTimeout(enhanceOpenEngageSheet, 60);
+        setTimeout(enhanceOpenEngageSheet, 260);
+        return;
+      }
+
+      /* Close floating ⋯ popover when tapping outside */
+      if (openMenuFor && !e.target.closest(".fp-rcmt-pop, .fp-rcmt-more-btn")) {
+        openMenuFor = "";
+        confirmDelId = "";
+        enhanceOpenEngageSheet();
+      }
+    }, true);
+
+    document.addEventListener("keydown", e => {
+      if (editingState && e.target && e.target.id === "vsPopReplyInp") {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          cancelInlineEdit();
+        } else if (e.key === "Enter" && !e.shiftKey) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          commitInlineEdit();
+        }
+      }
+    }, true);
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(muts => {
+        if (mutatingDom) return;
+        const sheet = document.getElementById("vsEngageSheet");
+        if (!sheet || !sheet.classList.contains("open")) return;
+        if (muts.some(m => sheet.contains(m.target))) {
+          requestAnimationFrame(enhanceOpenEngageSheet);
+        }
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootV651ReplyClean, 240));
+  else setTimeout(bootV651ReplyClean, 240);
+})();

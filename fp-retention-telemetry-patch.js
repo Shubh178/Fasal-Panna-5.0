@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.6: Incremental upgrade — Cross-User Live Feed Reconciler, Session Token Auto-Heal/Replay & Supabase Public Feed Mirror (Zero UI Change) */
+/* FASAL PANNA v65.7: Incremental upgrade — Community Reels Stability Engine (Single-Decoder Lifecycle, Scoped Cinema Observer, Deferred Background Sync & Scroll-Snap Lock, Zero UI Change) */

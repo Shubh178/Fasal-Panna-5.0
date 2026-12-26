@@ -944,7 +944,10 @@
       if (pulseBusy || document.visibilityState !== "visible" || !navigator.onLine) return;
       pulseBusy = true;
       try {
-        if (window.fpVadSambad && typeof window.fpVadSambad.refreshQuiet === "function") {
+        const inReelsNow = Boolean(document.getElementById("vadSambadStage")?.classList.contains("reels-mode"));
+        if (inReelsNow) {
+          window._fpNeedsPostReelsQuietSync = true;
+        } else if (window.fpVadSambad && typeof window.fpVadSambad.refreshQuiet === "function") {
           const ok = await window.fpVadSambad.refreshQuiet();
           consecutiveMiss = ok ? 0 : Math.min(3, consecutiveMiss + 1);
         }
@@ -2274,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_6")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_6", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_7")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_7", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -2558,7 +2561,7 @@
   };
 
   const NEVER_TRANSLATE_CLOSEST = ".mol-title, .mol-tabs, .mtab, .meta-chip.phi, .mbox b, .bp-var-card > b, .mr-price, .mr-kg, .m-trend, .vs-author-name, .vs-handle-plain, .vs-handle-tag, .fpd-peer-row strong, .fpd-peer-row small, #fpLangSheet, code, kbd";
-  const NOISE_MUTATION_CLOSEST  = ".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, #toast, .fp-mini-music, #spNowPlayingBar, #fpLangSheet, #flipRig, #newsFlipRig";
+  const NOISE_MUTATION_CLOSEST  = ".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, .vr-timer, .vr-time, .fp-v652-top-views, .fp-v652-rx-summary, .fp-v652-clear-btn, #toast, .fp-mini-music, #spNowPlayingBar, #fpLangSheet, #flipRig, #newsFlipRig";
   const INDIC_ZERO_BASES = [0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66];
 
   let displayLang = "en";
@@ -9947,7 +9950,7 @@ end $$;`;
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.6 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.7 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -10560,7 +10563,7 @@ end $$;`;
       const t = e.target;
       if (!t || !t.closest) return;
 
-      if (t.id === "fpSaathiV71Portal" || t.closest("#fpSaathiV71Portal, button, a, input, textarea, select, label, video, audio, canvas, [data-zoom-img], .vs-post-img, .fp-dm-img, [data-dbl-like], [data-rdbl], .fp-ph-emojipop, .fp-ph-attachpop, .cpill, .ntopic-pill, .vtopic-pill, .vs-sf-chip")) {
+      if (t.id === "fpSaathiV71Portal" || t.closest("#fpSaathiV71Portal, #vadSambadStage.reels-mode, .vr-slide, .vs-reel-box, button, a, input, textarea, select, label, video, audio, canvas, [data-zoom-img], .vs-post-img, .fp-dm-img, [data-dbl-like], [data-rdbl], .fp-ph-emojipop, .fp-ph-attachpop, .cpill, .ntopic-pill, .vtopic-pill, .vs-sf-chip")) {
         lastTapTime = 0;
         return;
       }
@@ -10586,7 +10589,7 @@ end $$;`;
     document.addEventListener("dblclick", e => {
       const t = e.target;
       if (!t || !t.closest) return;
-      if (t.id === "fpSaathiV71Portal" || t.closest("#fpSaathiV71Portal, button, a, input, textarea, select, label, video, img, [data-dbl-like], [data-rdbl]")) return;
+      if (t.id === "fpSaathiV71Portal" || t.closest("#fpSaathiV71Portal, #vadSambadStage.reels-mode, .vr-slide, .vs-reel-box, button, a, input, textarea, select, label, video, img, [data-dbl-like], [data-rdbl]")) return;
       if (t.classList.contains("sheet-backdrop") || t.closest(".sheet-hdr, .vs-pop-hdr, .fp-ph-lhdr, .fp-ph-rhdr")) {
         closeTopmostLayerOrStepBack("doubletap");
       }
@@ -16159,9 +16162,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.6",
+    version: "v65.7",
     getReport: () => ({
-      version: "v65.6",
+      version: "v65.7",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16212,7 +16215,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.6",
+      version: "v65.7",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -19510,8 +19513,13 @@ end $$;`;
           savedRatiosMap[p.id] = { shape: p.mediaShape, focalX: p.focalX ?? 50, focalY: p.focalY ?? 50 };
           persistRatiosMap();
         }
-        window.fpVadSambad?.ingestLivePostWs?.(d.op || "create", p);
-        setTimeout(applySavedRatiosToFeedCards, 50);
+        if (document.getElementById("vadSambadStage")?.classList.contains("reels-mode")) {
+          window._fpQueuedReelsWsPosts = window._fpQueuedReelsWsPosts || [];
+          window._fpQueuedReelsWsPosts.push({ op: d.op || "create", post: p });
+        } else {
+          window.fpVadSambad?.ingestLivePostWs?.(d.op || "create", p);
+          setTimeout(applySavedRatiosToFeedCards, 50);
+        }
       }
     });
   }
@@ -23149,7 +23157,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.6 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.7 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23311,12 +23319,17 @@ end $$;`;
       #vadSambadStage.reels-mode #vrCreateReelBtn {
         transition: opacity .28s ease !important;
       }
+      #vadSambadStage.reels-mode[data-fp-reels-idle="1"] .vr-slide .vr-bot-info,
+      #vadSambadStage.reels-mode[data-fp-reels-idle="1"] .fp-v652-top-views,
+      #vadSambadStage.reels-mode[data-fp-reels-idle="1"] #vrGlobalSoundPill,
+      #vadSambadStage.reels-mode[data-fp-reels-idle="1"] #vrCreateReelBtn,
       #vadSambadStage.reels-mode.fp-reels-idle .vr-slide .vr-bot-info,
       #vadSambadStage.reels-mode.fp-reels-idle .fp-v652-top-views,
       #vadSambadStage.reels-mode.fp-reels-idle #vrGlobalSoundPill,
       #vadSambadStage.reels-mode.fp-reels-idle #vrCreateReelBtn {
         opacity: 0.42 !important;
       }
+      #vadSambadStage.reels-mode[data-fp-reels-clear="1"] .vr-slide > *:not(video):not(iframe):not(.vs-reel-box):not(.fp-v652-clear-btn),
       #vadSambadStage.reels-mode.fp-reels-clear .vr-slide > *:not(video):not(iframe):not(.vs-reel-box):not(.fp-v652-clear-btn) {
         opacity: 0 !important;
         pointer-events: none !important;
@@ -23419,7 +23432,8 @@ end $$;`;
           cBtn.addEventListener("click", e => {
             e.stopPropagation();
             clearModeOn = !clearModeOn;
-            stage.classList.toggle("fp-reels-clear", clearModeOn);
+            if (clearModeOn) stage.setAttribute("data-fp-reels-clear", "1");
+            else stage.removeAttribute("data-fp-reels-clear");
             stage.querySelectorAll(".fp-v652-clear-btn").forEach(b => {
               b.textContent = clearModeOn ? "✕" : "⤢";
             });
@@ -23432,42 +23446,76 @@ end $$;`;
     }
   }
 
-  function resetIdleAutoDim() {
+  let lastIdleTouchMs = 0;
+  function resetIdleAutoDim(forceReset) {
     const stage = document.getElementById("vadSambadStage");
     if (!stage || !stage.classList.contains("reels-mode")) return;
-    stage.classList.remove("fp-reels-idle");
+    const now = Date.now();
+    const isIdle = stage.getAttribute("data-fp-reels-idle") === "1";
+    if (!forceReset && !isIdle && (now - lastIdleTouchMs < 380)) return;
+    lastIdleTouchMs = now;
+    if (isIdle) stage.removeAttribute("data-fp-reels-idle");
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
       if (stage.classList.contains("reels-mode") && !clearModeOn) {
-        stage.classList.add("fp-reels-idle");
+        stage.setAttribute("data-fp-reels-idle", "1");
       }
-    }, 3500);
+    }, 3800);
   }
 
   function bootV652ReelsCinema() {
     injectCinemaReelsStyles();
     enhanceReelsSlidesV652();
 
-    ["pointerdown", "pointermove", "touchstart", "wheel", "scroll"].forEach(evName => {
+    ["pointerdown", "touchstart", "touchmove", "wheel", "scroll"].forEach(evName => {
       document.addEventListener(evName, () => {
-        if (document.getElementById("vadSambadStage")?.classList.contains("reels-mode")) {
-          resetIdleAutoDim();
+        const stg = document.getElementById("vadSambadStage");
+        if (stg && stg.classList.contains("reels-mode")) {
+          resetIdleAutoDim(false);
         }
       }, { passive: true, capture: true });
     });
 
-    if (typeof MutationObserver !== "undefined") {
+    const attachScopedCinemaObs = () => {
+      const stage = document.getElementById("vadSambadStage");
+      if (!stage || stage._v657CinemaScoped) return Boolean(stage);
+      stage._v657CinemaScoped = true;
+      let wasInReels = stage.classList.contains("reels-mode");
       let raf = 0;
-      new MutationObserver(() => {
+
+      new MutationObserver(muts => {
+        const inReels = stage.classList.contains("reels-mode");
+        if (!inReels) {
+          if (wasInReels) {
+            wasInReels = false;
+            clearModeOn = false;
+            clearTimeout(idleTimer);
+            stage.removeAttribute("data-fp-reels-idle");
+            stage.removeAttribute("data-fp-reels-clear");
+          }
+          return;
+        }
+        const newlyEntered = !wasInReels && inReels;
+        wasInReels = true;
+        const hasSlideChildMut = muts.some(m => m.type === "childList");
+        if (!newlyEntered && !hasSlideChildMut) return;
         if (mutating || raf) return;
-        const stage = document.getElementById("vadSambadStage");
-        if (!stage || !stage.classList.contains("reels-mode")) return;
         raf = requestAnimationFrame(() => {
           raf = 0;
           enhanceReelsSlidesV652();
-          resetIdleAutoDim();
+          if (newlyEntered) resetIdleAutoDim(true);
         });
-      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+      }).observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+
+      if (wasInReels) {
+        enhanceReelsSlidesV652();
+        resetIdleAutoDim(true);
+      }
+      return true;
+    };
+
+    if (!attachScopedCinemaObs()) {
+      setTimeout(attachScopedCinemaObs, 350);
     }
   }
 
@@ -23475,7 +23523,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.6 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.7 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24172,7 +24220,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.6 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.7 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -25396,7 +25444,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.6 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.7 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -25626,11 +25674,17 @@ end $$;`;
 
   function sanitizePostForPublicMirror(p) {
     const mUrl = String(p.mediaUrl || "").trim();
+    const vUrl = String(p.videoUrl || "").trim();
+    const eUrl = String(p.embedUrl || "").trim();
     const safeMedia = (!isBrokenMediaUrl(mUrl) && mUrl.length <= 33000) ? mUrl : "";
-    const mThumb = String(p.mediaThumb || "").trim();
-    const safeThumb = safeMedia
-      ? ((!isBrokenMediaUrl(mThumb) && mThumb.length <= 16000) ? mThumb : safeMedia)
-      : "";
+    const safeVidUrl = (/^https?:\/\//i.test(vUrl) && vUrl.length <= 4000) ? vUrl : "";
+    const safeEmbUrl = (/^https?:\/\//i.test(eUrl) && eUrl.length <= 4000) ? eUrl : "";
+    const isVideoPost = String(p.mediaType || "").toLowerCase() === "video" || Boolean(safeVidUrl || safeEmbUrl) || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(safeMedia);
+    const primaryMedia = safeMedia || safeVidUrl || safeEmbUrl;
+    const mThumb = String(p.mediaThumb || p.posterUrl || "").trim();
+    const safeThumb = (!isBrokenMediaUrl(mThumb) && mThumb.length <= 16000)
+      ? mThumb
+      : (!isVideoPost ? safeMedia : "");
     return {
       id: String(p.id),
       createdAt: p.createdAt || "",
@@ -25648,11 +25702,16 @@ end $$;`;
       text: p.text || "",
       poll: p.poll || null,
       song: p.song || null,
+      musicTrack: p.musicTrack || null,
+      videoUrl: safeVidUrl || (isVideoPost ? safeMedia : ""),
+      embedUrl: safeEmbUrl,
+      isReel: Boolean(p.isReel || isVideoPost),
+      duration: Number(p.duration || 0) || 0,
       globalPinned: Boolean(p.globalPinned),
-      mediaType: safeMedia ? (p.mediaType || "image") : "none",
-      mediaUrl: safeMedia,
+      mediaType: isVideoPost ? "video" : (primaryMedia ? (p.mediaType || "image") : "none"),
+      mediaUrl: primaryMedia,
       mediaThumb: safeThumb,
-      mediaShape: p.mediaShape || "portrait",
+      mediaShape: p.mediaShape || (isVideoPost ? "reel916" : "portrait"),
       focalX: typeof p.focalX === "number" ? p.focalX : 50,
       focalY: typeof p.focalY === "number" ? p.focalY : 50,
       likes: Number(p.likes || 0),
@@ -25760,6 +25819,11 @@ end $$;`;
 
   async function pullSupabaseMirrorIntoLiveFeed() {
     if (!navigator.onLine || !window.fpVadSambad?.getPosts) return;
+    if (document.getElementById("vadSambadStage")?.classList.contains("reels-mode")) {
+      window._fpPendingMirrorPullAfterReels = true;
+      return;
+    }
+    window._fpPendingMirrorPullAfterReels = false;
     const eps = await getSupabaseMirrorEndpoints();
     if (!eps) return;
 
@@ -25861,6 +25925,11 @@ end $$;`;
   /* ---------------- 3. Author Outbox -> GAS `VS_Posts` + Supabase Mirror Reconciler ---------------- */
   async function reconcileAuthorOutboxAndCloudMirror(serverPostsOpt) {
     if (reconcileBusy || !navigator.onLine || !window.fpVadSambad?.postGas) return;
+    if (document.getElementById("vadSambadStage")?.classList.contains("reels-mode")) {
+      window._fpPendingReconcileAfterReels = true;
+      return;
+    }
+    window._fpPendingReconcileAfterReels = false;
     reconcileBusy = true;
     try {
       const serverPosts = Array.isArray(serverPostsOpt) ? serverPostsOpt : (lastServerPosts || []);
@@ -25992,6 +26061,13 @@ end $$;`;
   window._fpTriggerV656Reconcile = () => {
     setTimeout(() => reconcileAuthorOutboxAndCloudMirror(lastServerPosts), 250);
   };
+  window._fpFlushMirrorAfterReels = () => {
+    if (window._fpPendingReconcileAfterReels) {
+      reconcileAuthorOutboxAndCloudMirror(lastServerPosts);
+    } else if (window._fpPendingMirrorPullAfterReels) {
+      pullSupabaseMirrorIntoLiveFeed();
+    }
+  };
 
   window.addEventListener("fp-post-published-live", ev => {
     const p = ev && ev.detail && ev.detail.post;
@@ -26007,4 +26083,347 @@ end $$;`;
       pullSupabaseMirrorIntoLiveFeed();
     }
   }, 20000);
+})();
+/* =======================================================================
+   FASAL PANNA v65.7 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
+   - Enforces 1 active hardware video decoder at a time across 10+ Reels
+   - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
+   - Stops leftover feed song audio clashes & recovers transient CDN stalls
+   - Locks vertical scroll-snap (`scroll-snap-stop: always`) & GPU layers
+   - Flushes deferred WS/Mirror/Feed updates cleanly upon exiting Reels
+   ======================================================================= */
+(function initFasalPannaV657ReelsStabilityEngine() {
+  let slideIo = null;
+  let activeSlideEl = null;
+  let observedSlides = new WeakSet();
+  let wiredVideos = new WeakSet();
+  let syncRaf = 0;
+
+  function isHi() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function injectReelsStabilityCss() {
+    if (document.getElementById("fpV657ReelsStabilityCss")) return;
+    const st = document.createElement("style");
+    st.id = "fpV657ReelsStabilityCss";
+    st.textContent = `
+      #vadSambadStage.reels-mode {
+        overscroll-behavior-y: contain !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      #vadSambadStage.reels-mode .vr-track,
+      #vadSambadStage.reels-mode .vr-feed,
+      #vadSambadStage.reels-mode .vr-list {
+        overscroll-behavior-y: contain !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      #vadSambadStage.reels-mode .vr-slide {
+        scroll-snap-align: start !important;
+        scroll-snap-stop: always !important;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        transform: translateZ(0);
+        contain: layout paint;
+      }
+      #vadSambadStage.reels-mode .vr-slide video {
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      .fp-v657-vid-retry {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 19;
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.32);
+        background: rgba(15,23,42,.78);
+        backdrop-filter: blur(8px);
+        color: #ffffff;
+        font-size: .75rem;
+        font-weight: 850;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function isGlobalSoundMuted() {
+    const pill = document.getElementById("vrGlobalSoundPill");
+    if (pill) {
+      const txt = (pill.textContent || "").toLowerCase();
+      if (txt.includes("🔇") || txt.includes("muted") || txt.includes("म्यूट") || txt.includes("tap for sound")) {
+        return true;
+      }
+      if (txt.includes("🔊") || txt.includes("sound on") || txt.includes("आवाज़")) {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  function hardenReelVideoNode(vid, slide) {
+    if (!vid || wiredVideos.has(vid)) return;
+    wiredVideos.add(vid);
+
+    vid.playsInline = true;
+    vid.setAttribute("playsinline", "");
+    vid.setAttribute("webkit-playsinline", "");
+    if (!vid.hasAttribute("loop")) vid.loop = true;
+
+    let autoRetried = false;
+
+    const clearRetryBadge = () => {
+      slide?.querySelector(".fp-v657-vid-retry")?.remove();
+    };
+
+    vid.addEventListener("playing", clearRetryBadge);
+    vid.addEventListener("loadeddata", clearRetryBadge);
+
+    vid.addEventListener("error", () => {
+      const stage = document.getElementById("vadSambadStage");
+      if (!stage || !stage.classList.contains("reels-mode")) return;
+      const src = String(vid.currentSrc || vid.getAttribute("src") || "").trim();
+      if (!src || src.startsWith("blob:")) return;
+
+      if (!autoRetried) {
+        autoRetried = true;
+        setTimeout(() => {
+          if (!vid.isConnected) return;
+          try {
+            const sep = src.includes("?") ? "&" : "?";
+            vid.src = src.replace(/([?&])_rtry=\d+/, "") + `${sep}_rtry=${Date.now() % 9999}`;
+            vid.load();
+            if (slide === activeSlideEl) {
+              vid.play().catch(() => {});
+            }
+          } catch (e) {}
+        }, 450);
+        return;
+      }
+
+      if (slide && !slide.querySelector(".fp-v657-vid-retry")) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fp-v657-vid-retry";
+        btn.textContent = isHi() ? "🔄 वीडियो पुनः लोड करें" : "🔄 Tap to reload Reel";
+        btn.addEventListener("click", ev => {
+          ev.stopPropagation();
+          btn.remove();
+          try {
+            vid.load();
+            vid.play().catch(() => {
+              vid.muted = true;
+              vid.play().catch(() => {});
+            });
+          } catch (e) {}
+        });
+        slide.appendChild(btn);
+      }
+    });
+  }
+
+  function applySingleDecoderWindow(activeSlide) {
+    const stage = document.getElementById("vadSambadStage");
+    if (!stage || !stage.classList.contains("reels-mode")) return;
+
+    const slides = Array.from(stage.querySelectorAll(".vr-slide[data-rpost-id]"));
+    if (!slides.length) return;
+
+    const targetSlide = (activeSlide && slides.includes(activeSlide)) ? activeSlide : slides[0];
+    const activeIdx = slides.indexOf(targetSlide);
+    activeSlideEl = targetSlide;
+
+    /* Stop any leftover background feed song that does not belong to this active Reel */
+    const activePid = targetSlide.getAttribute("data-rpost-id") || "";
+    if (window.fpMusicStudio && typeof window.fpMusicStudio.isPlayingTrack === "function") {
+      const posts = window.fpVadSambad?.getPosts ? (window.fpVadSambad.getPosts() || []) : [];
+      const postObj = posts.find(p => p && String(p.id) === activePid);
+      if (!postObj || !postObj.musicTrack) {
+        try { window.fpMusicStudio.stop?.(); } catch (e) {}
+      }
+    }
+
+    slides.forEach((sl, idx) => {
+      const dist = Math.abs(idx - activeIdx);
+      const vid = sl.querySelector("video");
+      if (vid) {
+        hardenReelVideoNode(vid, sl);
+        if (idx === activeIdx) {
+          if (vid.preload !== "auto") vid.preload = "auto";
+          const wantMuted = isGlobalSoundMuted();
+          if (vid.paused) {
+            if (wantMuted) vid.muted = true;
+            const p = vid.play();
+            if (p && typeof p.catch === "function") {
+              p.catch(() => {
+                vid.muted = true;
+                vid.play().catch(() => {});
+              });
+            }
+          }
+        } else {
+          if (!vid.paused) {
+            try { vid.pause(); } catch (e) {}
+          }
+          const nextPreload = dist <= 1 ? "metadata" : "none";
+          if (vid.preload !== nextPreload) vid.preload = nextPreload;
+        }
+      }
+
+      /* Reset off-screen YouTube / Drive embeds only if far away so background audio cannot leak */
+      if (idx !== activeIdx) {
+        const ifr = sl.querySelector("iframe[src]");
+        if (ifr && dist >= 1) {
+          try {
+            ifr.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*");
+          } catch (e) {}
+        }
+      }
+    });
+  }
+
+  function ensureReelsIntersectionObserver() {
+    const stage = document.getElementById("vadSambadStage");
+    if (!stage || !stage.classList.contains("reels-mode") || !("IntersectionObserver" in window)) return;
+
+    if (!slideIo) {
+      slideIo = new IntersectionObserver(entries => {
+        const stg = document.getElementById("vadSambadStage");
+        if (!stg || !stg.classList.contains("reels-mode")) return;
+        let bestSlide = null;
+        let bestRatio = 0;
+        entries.forEach(ent => {
+          if (ent.isIntersecting && ent.intersectionRatio >= 0.55 && ent.intersectionRatio > bestRatio) {
+            bestRatio = ent.intersectionRatio;
+            bestSlide = ent.target;
+          }
+        });
+        if (bestSlide) {
+          applySingleDecoderWindow(bestSlide);
+        }
+      }, { threshold: [0.25, 0.58, 0.82] });
+    }
+
+    const slides = Array.from(stage.querySelectorAll(".vr-slide[data-rpost-id]"));
+    slides.forEach(sl => {
+      const vid = sl.querySelector("video");
+      if (vid) hardenReelVideoNode(vid, sl);
+      if (!observedSlides.has(sl)) {
+        observedSlides.add(sl);
+        slideIo.observe(sl);
+      }
+    });
+
+    if (slides.length && (!activeSlideEl || !activeSlideEl.isConnected)) {
+      /* Find slide closest to viewport center on initial mount */
+      const vhMid = window.innerHeight / 2;
+      let closest = slides[0];
+      let bestDist = Infinity;
+      slides.forEach(sl => {
+        const r = sl.getBoundingClientRect();
+        if (r.height > 0) {
+          const d = Math.abs((r.top + r.height / 2) - vhMid);
+          if (d < bestDist) { bestDist = d; closest = sl; }
+        }
+      });
+      applySingleDecoderWindow(closest);
+    }
+  }
+
+  function teardownAndFlushOnReelsExit() {
+    const stage = document.getElementById("vadSambadStage");
+    if (stage) {
+      stage.querySelectorAll(".vr-slide video").forEach(v => {
+        try { v.pause(); } catch (e) {}
+      });
+    }
+    if (slideIo) {
+      try { slideIo.disconnect(); } catch (e) {}
+      slideIo = null;
+    }
+    observedSlides = new WeakSet();
+    activeSlideEl = null;
+
+    /* Flush any deferred WebSocket posts, Mirror updates, or Quiet Syncs cleanly now that user is back on Feed */
+    setTimeout(() => {
+      const stgNow = document.getElementById("vadSambadStage");
+      if (stgNow && stgNow.classList.contains("reels-mode")) return;
+
+      if (Array.isArray(window._fpQueuedReelsWsPosts) && window._fpQueuedReelsWsPosts.length) {
+        const batch = window._fpQueuedReelsWsPosts.splice(0);
+        batch.forEach(item => {
+          try { window.fpVadSambad?.ingestLivePostWs?.(item.op || "create", item.post); } catch (e) {}
+        });
+      }
+      if (typeof window._fpFlushMirrorAfterReels === "function") {
+        window._fpFlushMirrorAfterReels();
+      }
+      if (window._fpNeedsPostReelsQuietSync) {
+        window._fpNeedsPostReelsQuietSync = false;
+        window.fpVadSambad?.refreshQuiet?.();
+      }
+    }, 180);
+  }
+
+  function bootV657ReelsStabilizer() {
+    injectReelsStabilityCss();
+
+    const attachStageWatcher = () => {
+      const stage = document.getElementById("vadSambadStage");
+      if (!stage || stage._v657StabilizerWired) return Boolean(stage);
+      stage._v657StabilizerWired = true;
+
+      let wasReels = stage.classList.contains("reels-mode");
+      if (wasReels) ensureReelsIntersectionObserver();
+
+      new MutationObserver(muts => {
+        const isReels = stage.classList.contains("reels-mode");
+        if (wasReels && !isReels) {
+          wasReels = false;
+          teardownAndFlushOnReelsExit();
+          return;
+        }
+        if (!isReels) return;
+        const entered = !wasReels && isReels;
+        wasReels = true;
+        if (entered || muts.some(m => m.type === "childList")) {
+          if (syncRaf) cancelAnimationFrame(syncRaf);
+          syncRaf = requestAnimationFrame(() => {
+            syncRaf = 0;
+            ensureReelsIntersectionObserver();
+          });
+        }
+      }).observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+
+      return true;
+    };
+
+    if (!attachStageWatcher()) {
+      setTimeout(attachStageWatcher, 380);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      const stage = document.getElementById("vadSambadStage");
+      if (!stage || !stage.classList.contains("reels-mode")) return;
+      if (document.visibilityState === "hidden") {
+        stage.querySelectorAll(".vr-slide video").forEach(v => { try { v.pause(); } catch (e) {} });
+      } else if (activeSlideEl && activeSlideEl.isConnected) {
+        applySingleDecoderWindow(activeSlideEl);
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(bootV657ReelsStabilizer, 280));
+  } else {
+    setTimeout(bootV657ReelsStabilizer, 280);
+  }
 })();

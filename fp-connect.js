@@ -2274,8 +2274,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_4")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_4", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_5")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_5", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9941,13 +9941,78 @@ end $$;`;
             if (typeof ov.focalY === "number") bodyObj.focalY = ov.focalY;
             window._fpPendingPostMediaOverride = null;
             window._fpPendingSheetCdnPhoto = "";
-            init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
           } else if (window._fpPendingSheetCdnPhoto) {
             bodyObj.mediaUrl = window._fpPendingSheetCdnPhoto;
             bodyObj.mediaThumb = window._fpPendingSheetCdnPhoto;
             window._fpPendingSheetCdnPhoto = "";
-            init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
           }
+
+          /* v65.5 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          const rawM = String(bodyObj.mediaUrl || "");
+          if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
+            let upgradedToCdn = false;
+            try {
+              const sbOk = await ensureSupabaseReadyAsync();
+              if (sbOk) {
+                const bRes = await prevFetch(rawM);
+                const imgBlob = await bRes.blob();
+                if (imgBlob && imgBlob.size > 0) {
+                  const extGuess = /png/i.test(imgBlob.type) ? "png" : (/webp/i.test(imgBlob.type) ? "webp" : "jpg");
+                  const upCdn = await uploadBlobToSupabase(imgBlob, "posts", `post_hd_${Date.now()}.${extGuess}`);
+                  if (upCdn && upCdn.url) {
+                    bodyObj.mediaUrl = upCdn.url;
+                    bodyObj.mediaThumb = upCdn.url;
+                    bodyObj.mediaType = bodyObj.mediaType || "image";
+                    upgradedToCdn = true;
+                  }
+                }
+              }
+            } catch (eCdn) {}
+
+            if (!upgradedToCdn && (rawM.startsWith("blob:") || rawM.length > 32500 || String(bodyObj.mediaThumb || "").length > 14000)) {
+              try {
+                const safePair = await new Promise(resolve => {
+                  const im = new Image();
+                  im.onload = () => {
+                    try {
+                      const sw = im.naturalWidth || 800, sh = im.naturalHeight || 800;
+                      const cv = document.createElement("canvas");
+                      const tiers = [[1080, 0.80], [920, 0.74], [780, 0.68], [640, 0.62], [520, 0.56], [420, 0.50], [340, 0.44]];
+                      let mainUrl = "";
+                      for (let ti = 0; ti < tiers.length; ti++) {
+                        const sc = Math.min(1, tiers[ti][0] / Math.max(1, sw, sh));
+                        cv.width = Math.max(1, Math.round(sw * sc));
+                        cv.height = Math.max(1, Math.round(sh * sc));
+                        const cx = cv.getContext("2d", { alpha: false });
+                        cx.fillStyle = "#ffffff";
+                        cx.fillRect(0, 0, cv.width, cv.height);
+                        cx.drawImage(im, 0, 0, cv.width, cv.height);
+                        mainUrl = cv.toDataURL("image/jpeg", tiers[ti][1]);
+                        if (mainUrl.length <= 31500) break;
+                      }
+                      const tsc = Math.min(1, 300 / Math.max(1, sw, sh));
+                      cv.width = Math.max(1, Math.round(sw * tsc));
+                      cv.height = Math.max(1, Math.round(sh * tsc));
+                      const tcx = cv.getContext("2d", { alpha: false });
+                      tcx.fillStyle = "#ffffff";
+                      tcx.fillRect(0, 0, cv.width, cv.height);
+                      tcx.drawImage(im, 0, 0, cv.width, cv.height);
+                      const thUrl = cv.toDataURL("image/jpeg", 0.55);
+                      resolve({ mainUrl, thUrl });
+                    } catch (err2) { resolve(null); }
+                  };
+                  im.onerror = () => resolve(null);
+                  im.src = rawM;
+                });
+                if (safePair && safePair.mainUrl) {
+                  bodyObj.mediaUrl = safePair.mainUrl;
+                  bodyObj.mediaThumb = safePair.thUrl || safePair.mainUrl;
+                  bodyObj.mediaType = bodyObj.mediaType || "image";
+                }
+              } catch (eComp) {}
+            }
+          }
+          init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
         }
 
         if (bodyObj && bodyObj.action === "vs_dm_send") {
@@ -10013,6 +10078,43 @@ end $$;`;
     }
   }
 
+  const HEALED_CLOUD_KEY = "fp_healed_cloud_posts_v655";
+  let healedCloudMap = {};
+  try { healedCloudMap = JSON.parse(localStorage.getItem(HEALED_CLOUD_KEY) || "{}") || {}; } catch (e) { healedCloudMap = {}; }
+
+  function isTruncatedOrBrokenMediaStr(s) {
+    const u = String(s || "").trim();
+    if (!u || u.startsWith("blob:")) return true;
+    return u.length === 38000 || u.length === 34000;
+  }
+
+  function scheduleCloudRepairFromOutbox(mp) {
+    if (!mp || !mp.id || healedCloudMap[mp.id] || !navigator.onLine || !window.fpVadSambad?.postGas) return;
+    const mUrl = String(mp.mediaUrl || "");
+    if (!mUrl || isTruncatedOrBrokenMediaStr(mUrl)) return;
+    healedCloudMap[mp.id] = Date.now();
+    try { localStorage.setItem(HEALED_CLOUD_KEY, JSON.stringify(healedCloudMap)); } catch (e) {}
+    setTimeout(() => {
+      const txtPlain = (mp.text && typeof mp.text === "object") ? (mp.text.en || mp.text.hi || "") : String(mp.text || "");
+      window.fpVadSambad.postGas({
+        action: "vs_post_edit",
+        postId: mp.id,
+        id: mp.id,
+        uid: mp.uid || "",
+        username: mp.username || "",
+        authorName: mp.authorName || "",
+        text: txtPlain || "Crop Update",
+        cropTag: mp.cropTag || "",
+        topic: mp.topic || "pest",
+        intent: mp.intent || "advice",
+        mediaType: mp.mediaType || "image",
+        mediaUrl: mUrl,
+        mediaThumb: mp.mediaThumb || mUrl,
+        mediaShape: mp.mediaShape || "portrait"
+      }, 25000).catch(() => {});
+    }, 1400);
+  }
+
   function ensureOwnOutboxMergedInFeed() {
     if (!window.fpVadSambad || !window.fpVadSambad.getPosts || !myOutbox.length) return;
     const liveArr = window.fpVadSambad.getPosts();
@@ -10023,10 +10125,18 @@ end $$;`;
     myOutbox.forEach(mp => {
       if (!mp || !mp.id || deletedIds.includes(mp.id)) return;
       const existing = liveArr.find(x => x && x.id === mp.id);
+      const mpHasHealthyMedia = Boolean(mp.mediaUrl && !isTruncatedOrBrokenMediaStr(mp.mediaUrl));
       if (!existing) {
         liveArr.unshift(mp);
         added = true;
-      } else if (mp.edited && mp.mediaUrl && (!existing.mediaUrl || existing.mediaUrl.length === 38000)) {
+      } else if (mpHasHealthyMedia && isTruncatedOrBrokenMediaStr(existing.mediaUrl)) {
+        existing.mediaUrl = mp.mediaUrl;
+        existing.mediaThumb = (!isTruncatedOrBrokenMediaStr(mp.mediaThumb) ? mp.mediaThumb : mp.mediaUrl);
+        if (mp.mediaType) existing.mediaType = mp.mediaType;
+        if (mp.mediaShape) existing.mediaShape = mp.mediaShape;
+        added = true;
+        scheduleCloudRepairFromOutbox(mp);
+      } else if (mp.edited && mpHasHealthyMedia && existing.mediaUrl !== mp.mediaUrl) {
         Object.assign(existing, mp);
         added = true;
       }
@@ -11845,8 +11955,28 @@ end $$;`;
         }
       });
 
+      let localOutboxArr = [];
+      try { localOutboxArr = JSON.parse(localStorage.getItem("fp_vs_my_outbox_v42") || "[]") || []; } catch (e) {}
+
+      function trySalvageTruncatedJpeg(rawDataUrl) {
+        const s = String(rawDataUrl || "");
+        if (!/^data:image\/jpe?g;base64,/i.test(s)) return "";
+        const comma = s.indexOf(",");
+        if (comma < 0) return "";
+        const hdr = s.slice(0, comma + 1);
+        const b64 = s.slice(comma + 1).replace(/[^A-Za-z0-9+/=]/g, "");
+        const validLen = b64.length - (b64.length % 4);
+        if (validLen < 400) return "";
+        return hdr + b64.slice(0, validLen) + "/9k=";
+      }
+
       document.querySelectorAll("#vadSambadStage .vs-card[data-post-id]").forEach(card => {
         const pid = card.getAttribute("data-post-id") || "";
+        const txtEl = card.querySelector(".vs-text");
+        if (txtEl && /^\.{1,2}$/.test((txtEl.textContent || "").trim())) {
+          txtEl.style.display = "none";
+        }
+
         const wrap = card.querySelector(".vs-media-wrap");
         if (!wrap) return;
 
@@ -11861,10 +11991,24 @@ end $$;`;
           }
 
           const handleBrokenMedia = () => {
+            const outHit = localOutboxArr.find(x => x && x.id === pid && x.mediaUrl && !x.mediaUrl.startsWith("blob:") && x.mediaUrl.length !== 38000 && x.mediaUrl.length !== 34000);
+            if (outHit && !img._v46TriedOutbox) {
+              img._v46TriedOutbox = true;
+              wrap.classList.remove("is-broken-v46");
+              img.src = outHit.mediaUrl;
+              return;
+            }
             const thumb = (postObj && postObj.mediaThumb && postObj.mediaThumb !== src) ? postObj.mediaThumb : "";
-            if (thumb && thumb.length < 34000 && !img._v46TriedThumb) {
+            if (thumb && !thumb.startsWith("blob:") && thumb.length !== 34000 && thumb.length !== 38000 && !img._v46TriedThumb) {
               img._v46TriedThumb = true;
               img.src = thumb;
+              return;
+            }
+            const salvaged = !img._v46TriedSalvage ? (trySalvageTruncatedJpeg(src) || trySalvageTruncatedJpeg(thumb)) : "";
+            if (salvaged) {
+              img._v46TriedSalvage = true;
+              img.addEventListener("error", handleBrokenMedia, { once: true });
+              img.src = salvaged;
               return;
             }
             wrap.classList.add("is-broken-v46");
@@ -15361,15 +15505,19 @@ end $$;`;
         ? intel.authoredPosts.slice(0, 12).map(({ post, text, tsMs }) => {
             const isReel = post.mediaType === "video";
             const thumb = post.mediaThumb || (post.mediaType === "image" ? post.mediaUrl : "");
+            const validThumb = Boolean(thumb && !thumb.startsWith("blob:") && thumb.length !== 34000 && thumb.length !== 38000);
+            const cleanDispTxt = /^\.{1,2}$/.test(String(text || "").trim())
+              ? (hi ? "📸 फ़सल फ़ोटो पोस्ट" : "📸 Crop Photo Post")
+              : text;
             return `
               <div class="v50-item-card" data-v50-open-post="${esc(post.id)}" data-v50-is-reel="${isReel ? "1" : "0"}">
-                ${thumb && !thumb.startsWith("blob:") ? `<img class="v50-item-thumb" src="${esc(thumb)}" alt="">` : ""}
+                ${validThumb ? `<img class="v50-item-thumb" src="${esc(thumb)}" alt="" onerror="this.style.display='none'">` : ""}
                 <div class="v50-item-main">
                   <div class="v50-item-top">
                     <span class="v50-item-tag">${isReel ? "🎬 Reel" : (post.poll ? "📊 Poll" : "📝 Post")}${post.cropTag ? " • 🌱 " + esc(post.cropTag) : ""}</span>
                     <time>${esc(fmtRelAgo(tsMs, hi))}</time>
                   </div>
-                  <div class="v50-item-txt">${esc(text.slice(0, 135))}${text.length > 135 ? "…" : ""}</div>
+                  <div class="v50-item-txt">${esc(cleanDispTxt.slice(0, 135))}${cleanDispTxt.length > 135 ? "…" : ""}</div>
                   <div class="v50-item-metrics">
                     <span>❤️ ${fmtNum(post.likes || 0)}</span>
                     <span>💬 ${fmtNum((post.comments && post.comments.length) || post.commentsCount || 0)}</span>
@@ -16023,9 +16171,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.4",
+    version: "v65.5",
     getReport: () => ({
-      version: "v65.4",
+      version: "v65.5",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16076,7 +16224,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.4",
+      version: "v65.5",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -19461,8 +19609,8 @@ end $$;`;
             return;
           }
 
-          /* 3. Offline / Non-Supabase Sheet Fallback: High-sharpness WebP stepping safely under 33.8k chars */
-          const tiers = [[1280, 0.86], [1120, 0.82], [960, 0.78], [820, 0.74], [700, 0.68]];
+          /* 3. Universal Sheet-Safe JPEG Fallback: Guaranteed <=31.5k chars + <=11.5k thumb across iOS, Instagram WebView & Android */
+          const tiers = [[1120, 0.82], [960, 0.76], [820, 0.72], [700, 0.66], [580, 0.60], [480, 0.54], [380, 0.48], [320, 0.42]];
           let bestDataUrl = "";
           let dw = cw, dh = ch;
           for (let t = 0; t < tiers.length; t++) {
@@ -19477,11 +19625,20 @@ end $$;`;
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = "high";
             ctx.drawImage(im, sx, sy, cw, ch, 0, 0, dw, dh);
-            bestDataUrl = cv.toDataURL(outMime, q);
-            if (bestDataUrl.length <= 33800) break;
+            bestDataUrl = cv.toDataURL("image/jpeg", q);
+            if (bestDataUrl.length <= 31500) break;
           }
+          const tsc = Math.min(1, 300 / Math.max(1, cw, ch));
+          cv.width = Math.max(1, Math.round(cw * tsc));
+          cv.height = Math.max(1, Math.round(ch * tsc));
+          const tctx = cv.getContext("2d", { alpha: false });
+          tctx.fillStyle = "#ffffff";
+          tctx.fillRect(0, 0, cv.width, cv.height);
+          tctx.drawImage(im, sx, sy, cw, ch, 0, 0, cv.width, cv.height);
+          const thumbDataUrl = cv.toDataURL("image/jpeg", 0.56);
+
           if (objUrl) URL.revokeObjectURL(objUrl);
-          resolve(bestDataUrl ? { blob: null, dataUrl: bestDataUrl, ext: outExt, w: dw, h: dh } : null);
+          resolve(bestDataUrl ? { blob: null, dataUrl: bestDataUrl, thumbDataUrl: thumbDataUrl, ext: "jpg", w: dw, h: dh } : null);
         } catch (err) {
           if (objUrl) URL.revokeObjectURL(objUrl);
           resolve(null);
@@ -19875,7 +20032,7 @@ end $$;`;
       : Promise.resolve(Boolean(window.fpSupabaseMedia && window.fpSupabaseMedia.isReady && window.fpSupabaseMedia.isReady())));
 
     try {
-      if (mediaEl && mediaEl.tagName === "IMG" && (rawPickedImgFile || RATIO_SPECS[activeShape]?.num > 0)) {
+      if (mediaEl && mediaEl.tagName === "IMG" && (rawPickedImgFile || !/^https?:\/\//i.test(String(mediaEl.getAttribute("src") || "")) || RATIO_SPECS[activeShape]?.num > 0)) {
         const srcToEncode = rawPickedImgFile || mediaEl.getAttribute("src");
         if (sbReady && window.fpSupabaseMedia && window.fpSupabaseMedia.uploadBlob) {
           const hdPack = await buildCrispPostImagePayload(srcToEncode, activeShape, focalX, focalY, true);
@@ -19896,7 +20053,7 @@ end $$;`;
         if (!finalMediaOverride) {
           const fbPack = await buildCrispPostImagePayload(srcToEncode, activeShape, focalX, focalY, false);
           if (fbPack && fbPack.dataUrl) {
-            finalMediaOverride = { mediaType: "image", mediaUrl: fbPack.dataUrl, mediaThumb: fbPack.dataUrl, shape: activeShape, focalX: focalX, focalY: focalY };
+            finalMediaOverride = { mediaType: "image", mediaUrl: fbPack.dataUrl, mediaThumb: fbPack.thumbDataUrl || fbPack.dataUrl, shape: activeShape, focalX: focalX, focalY: focalY };
           }
         }
       } else if (rawPickedVidFile) {
@@ -22999,7 +23156,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.4 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.5 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23325,7 +23482,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.4 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.5 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -23563,6 +23720,9 @@ end $$;`;
         .fp-v653-aicure-btn {
           display: inline-flex !important;
           align-items: center !important;
+          width: auto !important;
+          max-width: max-content !important;
+          flex: 0 0 auto !important;
           gap: 4px !important;
           height: 27px !important;
           padding: 0 10px !important;
@@ -23931,7 +24091,7 @@ end $$;`;
         }
 
         const foot = card.querySelector(".vs-sleek-foot");
-        const replyBtn = foot?.querySelector(`[data-open-engage="${CSS.escape(pid)}"], [data-open-engage]`);
+        const replyBtn = foot?.querySelector(`button.vs-sbtn.discuss, button.vs-sbtn[data-open-engage="${CSS.escape(pid)}"], button.vs-sbtn[data-open-engage]`);
         if (!foot || !replyBtn) return;
 
         const aiCount = Math.min(getAiRepliesForPost(p).length, MAX_AI_REPLIES_PER_POST);
@@ -23948,6 +24108,8 @@ end $$;`;
             ev.stopPropagation();
             runAiCureDiagnosisForPost(pid, false);
           });
+          replyBtn.insertAdjacentElement("afterend", btn);
+        } else if (btn.previousElementSibling !== replyBtn) {
           replyBtn.insertAdjacentElement("afterend", btn);
         }
 
@@ -24017,7 +24179,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.4 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.5 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)

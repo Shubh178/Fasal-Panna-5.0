@@ -2274,8 +2274,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_5")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_5", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_6")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_6", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9947,7 +9947,7 @@ end $$;`;
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.5 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.6 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -10089,30 +10089,14 @@ end $$;`;
   }
 
   function scheduleCloudRepairFromOutbox(mp) {
-    if (!mp || !mp.id || healedCloudMap[mp.id] || !navigator.onLine || !window.fpVadSambad?.postGas) return;
-    const mUrl = String(mp.mediaUrl || "");
-    if (!mUrl || isTruncatedOrBrokenMediaStr(mUrl)) return;
-    healedCloudMap[mp.id] = Date.now();
-    try { localStorage.setItem(HEALED_CLOUD_KEY, JSON.stringify(healedCloudMap)); } catch (e) {}
+    if (!mp || !mp.id || String(mp.id).startsWith("vs_seed_") || healedCloudMap[mp.id] || !navigator.onLine) return;
+    if (typeof window._fpTriggerV656Reconcile === "function") {
+      window._fpTriggerV656Reconcile();
+      return;
+    }
     setTimeout(() => {
-      const txtPlain = (mp.text && typeof mp.text === "object") ? (mp.text.en || mp.text.hi || "") : String(mp.text || "");
-      window.fpVadSambad.postGas({
-        action: "vs_post_edit",
-        postId: mp.id,
-        id: mp.id,
-        uid: mp.uid || "",
-        username: mp.username || "",
-        authorName: mp.authorName || "",
-        text: txtPlain || "Crop Update",
-        cropTag: mp.cropTag || "",
-        topic: mp.topic || "pest",
-        intent: mp.intent || "advice",
-        mediaType: mp.mediaType || "image",
-        mediaUrl: mUrl,
-        mediaThumb: mp.mediaThumb || mUrl,
-        mediaShape: mp.mediaShape || "portrait"
-      }, 25000).catch(() => {});
-    }, 1400);
+      if (typeof window._fpTriggerV656Reconcile === "function") window._fpTriggerV656Reconcile();
+    }, 1500);
   }
 
   function ensureOwnOutboxMergedInFeed() {
@@ -10123,12 +10107,13 @@ end $$;`;
     try { deletedIds = JSON.parse(localStorage.getItem("fp_vs_deleted_v22") || "[]") || []; } catch (e) {}
     let added = false;
     myOutbox.forEach(mp => {
-      if (!mp || !mp.id || deletedIds.includes(mp.id)) return;
+      if (!mp || !mp.id || String(mp.id).startsWith("vs_seed_") || deletedIds.includes(mp.id)) return;
       const existing = liveArr.find(x => x && x.id === mp.id);
       const mpHasHealthyMedia = Boolean(mp.mediaUrl && !isTruncatedOrBrokenMediaStr(mp.mediaUrl));
       if (!existing) {
         liveArr.unshift(mp);
         added = true;
+        scheduleCloudRepairFromOutbox(mp);
       } else if (mpHasHealthyMedia && isTruncatedOrBrokenMediaStr(existing.mediaUrl)) {
         existing.mediaUrl = mp.mediaUrl;
         existing.mediaThumb = (!isTruncatedOrBrokenMediaStr(mp.mediaThumb) ? mp.mediaThumb : mp.mediaUrl);
@@ -10139,6 +10124,7 @@ end $$;`;
       } else if (mp.edited && mpHasHealthyMedia && existing.mediaUrl !== mp.mediaUrl) {
         Object.assign(existing, mp);
         added = true;
+        scheduleCloudRepairFromOutbox(mp);
       }
     });
     if (added) {
@@ -10813,7 +10799,9 @@ end $$;`;
       if (pr && pr.ok && pr.profile && window.fpVadSambad.adoptProfileSession) {
         const rp = pr.profile;
         window.fpVadSambad.adoptProfileSession(Object.assign({}, me, rp, {
-          avatar: isHealthyAvatarUrl(rp.avatar) ? rp.avatar : me.avatar
+          avatar: isHealthyAvatarUrl(rp.avatar) ? rp.avatar : me.avatar,
+          accountToken: rp.accountToken || me.accountToken || "",
+          pinHash: rp.pinHash || me.pinHash || ""
         }));
       }
     } catch (e) {}
@@ -16171,9 +16159,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.5",
+    version: "v65.6",
     getReport: () => ({
-      version: "v65.5",
+      version: "v65.6",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16224,7 +16212,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.5",
+      version: "v65.6",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -19532,10 +19520,13 @@ end $$;`;
     const ws = window._fpPrimaryRealtimeWs;
     if (!ws || ws.readyState !== 1 || !postObj || !postObj.id) return;
     const mUrl = String(postObj.mediaUrl || "");
-    /* Only broadcast safe remote URLs or compact inline thumbnails over WebSocket */
-    if (mUrl.startsWith("blob:") || mUrl.length > 24000) return;
+    const mThumb = String(postObj.mediaThumb || "");
+    if (mUrl.startsWith("blob:")) return;
+    const wsMediaUrl = mUrl.length <= 24000 ? mUrl : (mThumb && !mThumb.startsWith("blob:") && mThumb.length <= 22000 ? mThumb : "");
     try {
       const slim = Object.assign({}, postObj, {
+        mediaUrl: wsMediaUrl,
+        mediaThumb: (mThumb && !mThumb.startsWith("blob:") && mThumb.length <= 18000) ? mThumb : wsMediaUrl,
         authorAvatar: (postObj.authorAvatar && postObj.authorAvatar.length < 16000) ? postObj.authorAvatar : ""
       });
       ws.send(JSON.stringify({
@@ -20406,12 +20397,13 @@ end $$;`;
       const live = (window.fpVadSambad && typeof window.fpVadSambad.getProfile === "function")
         ? window.fpVadSambad.getProfile()
         : null;
-      const saved = JSON.parse(localStorage.getItem("fp_vs_profile_v18") || "null") || {};
+      const saved18 = JSON.parse(localStorage.getItem("fp_vs_profile_v18") || "null") || {};
+      const saved17 = JSON.parse(localStorage.getItem("fp_vs_profile_v17") || "null") || {};
       return {
-        uid: (live && live.uid) || saved.uid || "",
-        username: (live && live.username) || saved.username || "",
-        accountToken: (live && live.accountToken) || saved.accountToken || "",
-        pinHash: (live && live.pinHash) || saved.pinHash || ""
+        uid: (live && live.uid) || saved18.uid || saved17.uid || "",
+        username: (live && live.username) || saved18.username || saved17.username || "",
+        accountToken: (live && live.accountToken) || saved18.accountToken || saved17.accountToken || "",
+        pinHash: (live && live.pinHash) || saved18.pinHash || saved17.pinHash || ""
       };
     } catch (e) {
       return { uid: "", username: "", accountToken: "", pinHash: "" };
@@ -20541,8 +20533,9 @@ end $$;`;
   function scanTextSafety(rawText, urlList, opts) {
     const rules = getRules();
     const o = opts || {};
-    const txt = String(rawText == null ? "" : rawText).replace(/data:[a-z0-9/+.-]+;base64,[A-Za-z0-9+/=]+/gi, " ");
-    const urls = Array.isArray(urlList) ? urlList.filter(Boolean).join(" ") : String(urlList || "");
+    const b64StripRe = /data:[a-z0-9/+.-]+;base64,[A-Za-z0-9+/=]+/gi;
+    const txt = String(rawText == null ? "" : rawText).replace(b64StripRe, " ");
+    const urls = (Array.isArray(urlList) ? urlList.filter(Boolean).join(" ") : String(urlList || "")).replace(b64StripRe, " ");
     const combined = (txt + " " + urls).trim();
     if (!combined) return { ok: true };
 
@@ -23156,7 +23149,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.5 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.6 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23482,7 +23475,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.5 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.6 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24179,7 +24172,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.5 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.6 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -25401,4 +25394,617 @@ end $$;`;
     setTimeout(wireGlobalSaathiShortcuts, 350);
     setTimeout(mountBuiltInShadowSaathi, 550);
   }
+})();
+/* =======================================================================
+   FASAL PANNA v65.6 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
+   - Auto-heals missing/stale `accountToken` & transparently replays rejected
+     `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
+   - Reconciles orphaned author `myOutbox` / local posts into `VS_Posts`
+   - Busts stale Apps Script `CacheService` (`vs_feed` -> `refresh: true`)
+   - Mirrors active live posts to `_feed_sync/live_posts_v656.json` on
+     Supabase CDN and live-injects missing posts into visitors' feeds
+   ======================================================================= */
+(function initFasalPannaV656CrossUserLiveFeedSyncEngine() {
+  const MIRROR_OBJECT_PATH = "_feed_sync/live_posts_v656.json";
+  const HEALED_CLOUD_KEY   = "fp_healed_cloud_posts_v655";
+  const DELETED_POSTS_KEY  = "fp_vs_deleted_v22";
+  const VS_POSTS_KEY       = "fp_vs_posts_v26";
+  const MY_OUTBOX_KEY      = "fp_vs_my_outbox_v42";
+
+  let reconcileBusy    = false;
+  let mirrorPushBusy   = false;
+  let bootedFreshFeed  = false;
+  let lastServerPosts  = null;
+
+  function isHi() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function isBrokenMediaUrl(u) {
+    const s = String(u || "").trim();
+    if (!s || s.startsWith("blob:")) return true;
+    return s.length === 38000 || s.length === 34000;
+  }
+
+  function readBestProfileAndCreds() {
+    let live = null, p18 = {}, p17 = {};
+    try { live = window.fpVadSambad?.getProfile ? window.fpVadSambad.getProfile() : null; } catch (e) {}
+    try { p18 = JSON.parse(localStorage.getItem("fp_vs_profile_v18") || "null") || {}; } catch (e) {}
+    try { p17 = JSON.parse(localStorage.getItem("fp_vs_profile_v17") || "null") || {}; } catch (e) {}
+
+    const base = (live && live.name) ? live : (p18.name ? p18 : (p17.name ? p17 : null));
+    const uid = (live && live.uid) || p18.uid || p17.uid || "";
+    const name = (base && base.name) || "";
+    const rawUser = (live && live.username) || p18.username || p17.username || "";
+    const username = (window.fpVadSambad?.normalizeHandle && (rawUser || name))
+      ? window.fpVadSambad.normalizeHandle(rawUser, name, uid)
+      : rawUser;
+    const accountToken = (live && live.accountToken) || p18.accountToken || p17.accountToken || "";
+    const pinHash = (live && live.pinHash) || p18.pinHash || p17.pinHash || "";
+
+    return { base, uid, name, username, accountToken, pinHash };
+  }
+
+  function persistAccountTokenEverywhere(tok) {
+    if (!tok) return;
+    ["fp_vs_profile_v18", "fp_vs_profile_v17"].forEach(k => {
+      try {
+        const obj = JSON.parse(localStorage.getItem(k) || "null");
+        if (obj && typeof obj === "object") {
+          obj.accountToken = tok;
+          localStorage.setItem(k, JSON.stringify(obj));
+        }
+      } catch (e) {}
+    });
+    try {
+      const live = window.fpVadSambad?.getProfile?.();
+      if (live && live.accountToken !== tok && window.fpVadSambad?.adoptProfileSession) {
+        window.fpVadSambad.adoptProfileSession(Object.assign({}, live, { accountToken: tok }));
+      }
+    } catch (e) {}
+  }
+
+  /* Obtain a fresh accountToken directly via raw fetch (no recursion) when missing or expired */
+  async function tryAcquireFreshSessionToken(rawFetchFn, gasUrl, hintBody) {
+    const info = readBestProfileAndCreds();
+    const handle = String((hintBody && hintBody.username) || info.username || "").replace(/^@+/, "").trim();
+    const uid = String((hintBody && hintBody.uid) || info.uid || "").trim();
+    const name = String((hintBody && hintBody.authorName) || (hintBody && hintBody.name) || info.name || "").trim();
+    if (!handle && !uid) return "";
+
+    const postRaw = async payload => {
+      try {
+        const r = await rawFetchFn(gasUrl, {
+          method: "POST",
+          credentials: "omit",
+          cache: "no-store",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+          redirect: "follow"
+        });
+        if (r && r.ok) return await r.json();
+      } catch (e) {}
+      return null;
+    };
+
+    /* 1. Try quick restore for unpinned / existing handle */
+    if (handle) {
+      const qr = await postRaw({ action: "vs_quick_restore", identifier: handle });
+      if (qr && qr.ok && qr.accountToken) {
+        persistAccountTokenEverywhere(qr.accountToken);
+        return qr.accountToken;
+      }
+    }
+
+    /* 2. Try profile upsert registration if profile was created locally before v60 */
+    if (uid && name) {
+      const loc = String((hintBody && hintBody.location) || (info.base && info.base.location) || "Jaipur, RJ");
+      const parts = loc.split(",");
+      const up = await postRaw({
+        action: "vs_profile_upsert",
+        uid: uid,
+        username: handle || uid,
+        name: name,
+        role: (hintBody && hintBody.role) || (info.base && info.base.role) || "farmer",
+        position: (hintBody && hintBody.position) || (info.base && info.base.position) || "Community Member",
+        crops: (info.base && info.base.crops) || "",
+        district: (parts[0] || "Jaipur").trim(),
+        state: (parts[1] || "RJ").trim(),
+        avatar: (/^https?:\/\//i.test((info.base && info.base.avatar) || "") ? info.base.avatar : ""),
+        pinHash: info.pinHash || ""
+      });
+      if (up && up.ok && up.accountToken) {
+        persistAccountTokenEverywhere(up.accountToken);
+        return up.accountToken;
+      }
+    }
+    return "";
+  }
+
+  /* ---------------- 1. Transport Hook: Cache-Bust Initial vs_feed + Auto-Heal Auth Rejections ---------------- */
+  if (window.fetch && !window.fetch._v656FeedSyncHook) {
+    const prevFetch = window.fetch.bind(window);
+
+    window.fetch = async function(input, init) {
+      const urlStr = typeof input === "string" ? input : ((input && input.url) || "");
+      let gasBody = null;
+
+      if (urlStr.includes("script.google.com") && init && typeof init.body === "string" && (!init.method || init.method.toUpperCase() === "POST")) {
+        try { gasBody = JSON.parse(init.body); } catch (e) { gasBody = null; }
+
+        if (gasBody && typeof gasBody === "object" && !gasBody._v656Internal) {
+          /* Force fresh server read on first vs_feed per session so visitors never get stale CacheService snapshots */
+          if (gasBody.action === "vs_feed" && !bootedFreshFeed) {
+            bootedFreshFeed = true;
+            if (!gasBody.refresh) {
+              gasBody.refresh = true;
+              init = Object.assign({}, init, { body: JSON.stringify(gasBody) });
+            }
+          }
+
+          /* Proactively attach or heal missing accountToken before post/comment writes */
+          if (gasBody.action === "vs_post_create" || gasBody.action === "vs_post_edit" || gasBody.action === "vs_comment_create") {
+            const creds = readBestProfileAndCreds();
+            if (!gasBody.accountToken && creds.accountToken) gasBody.accountToken = creds.accountToken;
+            if (!gasBody.pinHash && creds.pinHash) gasBody.pinHash = creds.pinHash;
+            if (!gasBody.accountToken) {
+              const epBase = urlStr.split("?")[0];
+              const freshTok = await tryAcquireFreshSessionToken(prevFetch, epBase, gasBody);
+              if (freshTok) gasBody.accountToken = freshTok;
+            }
+            init = Object.assign({}, init, { body: JSON.stringify(gasBody) });
+          }
+
+          /* Propagate post deletion immediately to Supabase Public Feed Mirror */
+          if (gasBody.action === "vs_post_delete" && (gasBody.postId || gasBody.id)) {
+            const delId = String(gasBody.postId || gasBody.id);
+            setTimeout(() => removePostFromSupabaseMirror(delId), 150);
+          }
+        }
+      }
+
+      let res = await prevFetch(input, init);
+
+      if (urlStr.includes("script.google.com") && res) {
+        try {
+          const cloned = res.clone();
+          const j = await cloned.json().catch(() => null);
+
+          if (j && j.accountToken) {
+            persistAccountTokenEverywhere(j.accountToken);
+          }
+
+          /* Transparent Replay if write was rejected due to stale/missing session token */
+          if (
+            gasBody &&
+            !gasBody._v656Replayed &&
+            (gasBody.action === "vs_post_create" || gasBody.action === "vs_post_edit" || gasBody.action === "vs_comment_create") &&
+            j && j.ok === false &&
+            /session|auth|token|pin|verify|login|sign|unauthori/i.test(`${j.code || ""} ${j.error || ""}`)
+          ) {
+            const epBase = urlStr.split("?")[0];
+            const healedTok = await tryAcquireFreshSessionToken(prevFetch, epBase, gasBody);
+            if (healedTok) {
+              const retryBody = Object.assign({}, gasBody, { accountToken: healedTok, _v656Replayed: true });
+              const retryRes = await prevFetch(input, Object.assign({}, init, { body: JSON.stringify(retryBody) }));
+              const rj = await retryRes.clone().json().catch(() => null);
+              if (rj && rj.ok) {
+                return retryRes;
+              }
+            }
+            if (typeof showToast === "function") {
+              showToast(isHi()
+                ? "🔐 क्लाउड सिंक हेतु प्रोफ़ाइल में अपना 4-अंकीय PIN दर्ज करें (मिरर सिंक सक्रिय)"
+                : "🔐 Re-enter your 4-digit PIN in Profile to sync account token (Mirror sync active)");
+            }
+          }
+
+          if (j && Array.isArray(j.posts)) {
+            lastServerPosts = j.posts;
+            setTimeout(() => reconcileAuthorOutboxAndCloudMirror(j.posts), 550);
+          }
+        } catch (e) {}
+      }
+
+      return res;
+    };
+    window.fetch._v656FeedSyncHook = true;
+  }
+
+  /* ---------------- 2. Zero-SQL Supabase Public Feed Mirror (`_feed_sync/live_posts_v656.json`) ---------------- */
+  function parsePostTs(p) {
+    if (!p) return 0;
+    const raw = String(p.createdAt || p.ts || "").trim();
+    if (!raw) return 0;
+    const d = Date.parse(raw.includes("T") ? raw : raw.replace(" ", "T") + ":00+05:30");
+    return Number.isFinite(d) ? d : 0;
+  }
+
+  function sanitizePostForPublicMirror(p) {
+    const mUrl = String(p.mediaUrl || "").trim();
+    const safeMedia = (!isBrokenMediaUrl(mUrl) && mUrl.length <= 33000) ? mUrl : "";
+    const mThumb = String(p.mediaThumb || "").trim();
+    const safeThumb = safeMedia
+      ? ((!isBrokenMediaUrl(mThumb) && mThumb.length <= 16000) ? mThumb : safeMedia)
+      : "";
+    return {
+      id: String(p.id),
+      createdAt: p.createdAt || "",
+      uid: p.uid || "",
+      username: p.username || "",
+      authorName: p.authorName || "Farmer",
+      authorAvatar: /^https?:\/\//i.test(p.authorAvatar || "") ? p.authorAvatar : "",
+      role: p.role || "farmer",
+      position: p.position || "",
+      verified: Boolean(p.verified),
+      location: p.location || "India",
+      cropTag: p.cropTag || "",
+      topic: p.topic || "yield",
+      intent: p.intent || "hack",
+      text: p.text || "",
+      poll: p.poll || null,
+      song: p.song || null,
+      globalPinned: Boolean(p.globalPinned),
+      mediaType: safeMedia ? (p.mediaType || "image") : "none",
+      mediaUrl: safeMedia,
+      mediaThumb: safeThumb,
+      mediaShape: p.mediaShape || "portrait",
+      focalX: typeof p.focalX === "number" ? p.focalX : 50,
+      focalY: typeof p.focalY === "number" ? p.focalY : 50,
+      likes: Number(p.likes || 0),
+      impressions: Math.max(1, Number(p.impressions || 1)),
+      commentsCount: Array.isArray(p.comments) ? p.comments.length : Number(p.commentsCount || 0),
+      comments: Array.isArray(p.comments) ? p.comments.slice(-16) : []
+    };
+  }
+
+  async function getSupabaseMirrorEndpoints() {
+    if (!window.fpSupabaseMedia?.ensureReadyAsync) return null;
+    const ready = await window.fpSupabaseMedia.ensureReadyAsync();
+    if (!ready) return null;
+    const cfg = window.fpSupabaseMedia.getConfig ? window.fpSupabaseMedia.getConfig() : null;
+    if (!cfg || !cfg.url || !cfg.anonKey) return null;
+    const bucket = encodeURIComponent(cfg.bucket || "fasal-media");
+    const encPath = MIRROR_OBJECT_PATH.split("/").map(encodeURIComponent).join("/");
+    return {
+      cfg,
+      pubUrl: `${cfg.url}/storage/v1/object/public/${bucket}/${encPath}`,
+      putUrl: `${cfg.url}/storage/v1/object/${bucket}/${encPath}`
+    };
+  }
+
+  async function pushPostsToSupabaseMirror(postsToUpsert, extraDeletedIds) {
+    if (mirrorPushBusy || !navigator.onLine) return;
+    const eps = await getSupabaseMirrorEndpoints();
+    if (!eps) return;
+    mirrorPushBusy = true;
+    try {
+      let curPosts = [];
+      let curDeleted = [];
+      try {
+        const r = await fetch(`${eps.pubUrl}?t=${Date.now()}`, { cache: "no-store" });
+        if (r.ok) {
+          const j = await r.json();
+          if (Array.isArray(j?.posts)) curPosts = j.posts;
+          if (Array.isArray(j?.deletedIds)) curDeleted = j.deletedIds;
+        }
+      } catch (e) {}
+
+      const localDel = JSON.parse(localStorage.getItem(DELETED_POSTS_KEY) || "[]") || [];
+      const delSet = new Set([...curDeleted, ...localDel, ...(extraDeletedIds || [])].filter(Boolean).map(String));
+
+      const map = new Map();
+      curPosts.forEach(x => {
+        if (x && x.id && !String(x.id).startsWith("vs_seed_") && !delSet.has(String(x.id))) {
+          map.set(String(x.id), x);
+        }
+      });
+
+      (postsToUpsert || []).forEach(p => {
+        if (!p || !p.id || String(p.id).startsWith("vs_seed_") || delSet.has(String(p.id))) return;
+        const clean = sanitizePostForPublicMirror(p);
+        const prev = map.get(clean.id);
+        if (prev) {
+          if (!clean.mediaUrl && prev.mediaUrl && !isBrokenMediaUrl(prev.mediaUrl)) {
+            clean.mediaUrl = prev.mediaUrl;
+            clean.mediaThumb = prev.mediaThumb || prev.mediaUrl;
+            clean.mediaType = prev.mediaType || "image";
+          }
+          if ((!clean.comments || !clean.comments.length) && Array.isArray(prev.comments) && prev.comments.length) {
+            clean.comments = prev.comments;
+            clean.commentsCount = prev.comments.length;
+          }
+          clean.likes = Math.max(clean.likes, Number(prev.likes || 0));
+          clean.impressions = Math.max(clean.impressions, Number(prev.impressions || 1));
+        }
+        map.set(clean.id, clean);
+      });
+
+      const sorted = Array.from(map.values()).sort((a, b) => {
+        if (Boolean(a.globalPinned) !== Boolean(b.globalPinned)) return a.globalPinned ? -1 : 1;
+        return parsePostTs(b) - parsePostTs(a);
+      }).slice(0, 110);
+
+      const hdrs = {
+        "apikey": eps.cfg.anonKey,
+        "x-upsert": "true",
+        "Cache-Control": "no-cache, max-age=0",
+        "Content-Type": "application/json"
+      };
+      if (String(eps.cfg.anonKey).startsWith("eyJ")) {
+        hdrs["Authorization"] = "Bearer " + eps.cfg.anonKey;
+      }
+
+      await fetch(eps.putUrl, {
+        method: "POST",
+        headers: hdrs,
+        body: JSON.stringify({
+          updatedAt: Date.now(),
+          deletedIds: Array.from(delSet).slice(-120),
+          posts: sorted
+        })
+      });
+    } catch (e) {} finally {
+      mirrorPushBusy = false;
+    }
+  }
+
+  async function removePostFromSupabaseMirror(postId) {
+    if (!postId) return;
+    await pushPostsToSupabaseMirror([], [String(postId)]);
+  }
+
+  async function pullSupabaseMirrorIntoLiveFeed() {
+    if (!navigator.onLine || !window.fpVadSambad?.getPosts) return;
+    const eps = await getSupabaseMirrorEndpoints();
+    if (!eps) return;
+
+    try {
+      const r = await fetch(`${eps.pubUrl}?t=${Math.floor(Date.now() / 12000)}`, { cache: "no-store" });
+      if (!r.ok) return;
+      const j = await r.json();
+      if (!j || !Array.isArray(j.posts)) return;
+
+      const localDel = JSON.parse(localStorage.getItem(DELETED_POSTS_KEY) || "[]") || [];
+      const delSet = new Set([...(j.deletedIds || []), ...localDel].filter(Boolean).map(String));
+
+      const live = window.fpVadSambad.getPosts() || [];
+      const byId = new Map();
+      live.forEach(p => { if (p && p.id) byId.set(String(p.id), p); });
+
+      let storeChanged = false;
+      let needsFeedRedraw = false;
+      const stage = document.getElementById("vadSambadStage");
+
+      /* Iterate oldest-to-newest when unshifting so newest lands at the top */
+      const incoming = j.posts.slice().reverse();
+      incoming.forEach(mp => {
+        if (!mp || !mp.id || String(mp.id).startsWith("vs_seed_") || delSet.has(String(mp.id))) return;
+        const pid = String(mp.id);
+        const ex = byId.get(pid);
+
+        if (!ex) {
+          if (typeof window.fpVadSambad.ingestLivePostWs === "function") {
+            window.fpVadSambad.ingestLivePostWs("create", mp);
+          } else {
+            live.unshift(mp);
+          }
+          byId.set(pid, mp);
+          storeChanged = true;
+          if (stage && !stage.querySelector(`.vs-card[data-post-id="${CSS.escape(pid)}"]`)) {
+            needsFeedRedraw = true;
+          }
+        } else {
+          if (mp.mediaUrl && !isBrokenMediaUrl(mp.mediaUrl) && isBrokenMediaUrl(ex.mediaUrl)) {
+            ex.mediaUrl = mp.mediaUrl;
+            ex.mediaThumb = mp.mediaThumb || mp.mediaUrl;
+            ex.mediaType = mp.mediaType || "image";
+            if (mp.mediaShape) ex.mediaShape = mp.mediaShape;
+            storeChanged = true;
+
+            const card = stage?.querySelector(`.vs-card[data-post-id="${CSS.escape(pid)}"]`);
+            if (card) {
+              const img = card.querySelector("img.vs-post-img");
+              const wrap = card.querySelector(".vs-media-wrap");
+              if (img && wrap) {
+                wrap.classList.remove("is-broken-v46");
+                card.querySelector(".vs-reattach-pill-v46")?.remove();
+                img.src = mp.mediaUrl;
+              } else {
+                needsFeedRedraw = true;
+              }
+            }
+          }
+          if (Array.isArray(mp.comments) && mp.comments.length > (Array.isArray(ex.comments) ? ex.comments.length : 0)) {
+            const existCids = new Set((ex.comments || []).map(c => c && c.id));
+            if (!Array.isArray(ex.comments)) ex.comments = [];
+            mp.comments.forEach(c => { if (c && c.id && !existCids.has(c.id)) ex.comments.push(c); });
+            ex.commentsCount = ex.comments.length;
+            storeChanged = true;
+          }
+        }
+      });
+
+      if (storeChanged) {
+        try {
+          const curAll = window.fpVadSambad.getPosts() || [];
+          localStorage.setItem(VS_POSTS_KEY, JSON.stringify(curAll.slice(0, 90)));
+        } catch (e) {}
+      }
+
+      if (
+        needsFeedRedraw &&
+        stage &&
+        document.body.getAttribute("data-vertical") === "vad" &&
+        !stage.classList.contains("reels-mode") &&
+        (!window.fpVadSambad.getActiveFilter || window.fpVadSambad.getActiveFilter() === "all") &&
+        !document.querySelector(".sheet-backdrop.open") &&
+        !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")
+      ) {
+        const winY = window.scrollY || 0;
+        const stgY = stage.scrollTop || 0;
+        window.fpVadSambad.openFilter?.("all");
+        requestAnimationFrame(() => {
+          try {
+            stage.scrollTop = stgY;
+            window.scrollTo(0, winY);
+          } catch (e) {}
+        });
+      }
+    } catch (e) {}
+  }
+
+  /* ---------------- 3. Author Outbox -> GAS `VS_Posts` + Supabase Mirror Reconciler ---------------- */
+  async function reconcileAuthorOutboxAndCloudMirror(serverPostsOpt) {
+    if (reconcileBusy || !navigator.onLine || !window.fpVadSambad?.postGas) return;
+    reconcileBusy = true;
+    try {
+      const serverPosts = Array.isArray(serverPostsOpt) ? serverPostsOpt : (lastServerPosts || []);
+      const srvMap = new Map();
+      serverPosts.forEach(p => { if (p && p.id) srvMap.set(String(p.id), p); });
+
+      const deleted = new Set((JSON.parse(localStorage.getItem(DELETED_POSTS_KEY) || "[]") || []).map(String));
+      let healedMap = {};
+      try { healedMap = JSON.parse(localStorage.getItem(HEALED_CLOUD_KEY) || "{}") || {}; } catch (e) {}
+
+      const info = readBestProfileAndCreds();
+      const mirrorCandidates = [];
+      serverPosts.forEach(sp => {
+        if (sp && sp.id && !String(sp.id).startsWith("vs_seed_") && !deleted.has(String(sp.id))) {
+          mirrorCandidates.push(sp);
+        }
+      });
+
+      if (info.base && info.name && (info.uid || info.username)) {
+        let outbox = [];
+        try { outbox = JSON.parse(localStorage.getItem(MY_OUTBOX_KEY) || "[]") || []; } catch (e) {}
+        const localFeed = window.fpVadSambad.getPosts ? (window.fpVadSambad.getPosts() || []) : [];
+
+        const myPostsMap = new Map();
+        [...outbox, ...localFeed].forEach(p => {
+          if (!p || !p.id || String(p.id).startsWith("vs_seed_") || deleted.has(String(p.id))) return;
+          const pH = window.fpVadSambad.normalizeHandle
+            ? window.fpVadSambad.normalizeHandle(p.username, p.authorName, p.uid)
+            : String(p.username || "").toLowerCase();
+          const isMine = Boolean((info.uid && p.uid === info.uid) || (info.username && pH === info.username));
+          if (isMine) {
+            const prev = myPostsMap.get(String(p.id));
+            if (!prev || (!isBrokenMediaUrl(p.mediaUrl) && isBrokenMediaUrl(prev.mediaUrl))) {
+              myPostsMap.set(String(p.id), p);
+            }
+          }
+        });
+
+        let wroteToGas = false;
+        let outboxDirty = false;
+
+        for (const [pid, mp] of myPostsMap.entries()) {
+          const srvP = srvMap.get(pid);
+          const mpHasHealthyMedia = Boolean(mp.mediaUrl && !isBrokenMediaUrl(mp.mediaUrl));
+          const srvMissingOrBroken = !srvP || (mpHasHealthyMedia && isBrokenMediaUrl(srvP.mediaUrl));
+
+          /* Upgrade local data:image/ in author's post to permanent Supabase CDN URL first */
+          if (mpHasHealthyMedia && String(mp.mediaUrl).startsWith("data:image/") && window.fpSupabaseMedia?.ensureReadyAsync) {
+            try {
+              if (await window.fpSupabaseMedia.ensureReadyAsync()) {
+                const blob = await fetch(mp.mediaUrl).then(r => r.blob());
+                if (blob && blob.size > 0) {
+                  const ext = /png/i.test(blob.type) ? "png" : (/webp/i.test(blob.type) ? "webp" : "jpg");
+                  const up = await window.fpSupabaseMedia.uploadBlob(blob, "posts", `post_${pid}.${ext}`);
+                  if (up && up.url) {
+                    mp.mediaUrl = up.url;
+                    mp.mediaThumb = up.url;
+                    outboxDirty = true;
+                  }
+                }
+              }
+            } catch (eUp) {}
+          }
+
+          if (srvMissingOrBroken && (!healedMap[pid] || !srvP)) {
+            const txtPlain = (mp.text && typeof mp.text === "object")
+              ? (mp.text.en || mp.text.hi || "")
+              : String(mp.text || "");
+            const mediaClean = (!isBrokenMediaUrl(mp.mediaUrl)) ? String(mp.mediaUrl) : "";
+            const reqPayload = {
+              action: srvP ? "vs_post_edit" : "vs_post_create",
+              id: pid,
+              postId: pid,
+              uid: info.uid,
+              username: info.username,
+              authorName: mp.authorName || info.name,
+              authorAvatar: /^https?:\/\//i.test((info.base && info.base.avatar) || "") ? info.base.avatar : "",
+              role: mp.role || (info.base && info.base.role) || "farmer",
+              position: mp.position || (info.base && info.base.position) || "",
+              location: mp.location || (info.base && info.base.location) || "Jaipur, RJ",
+              cropTag: mp.cropTag || "",
+              topic: mp.topic || "pest",
+              intent: mp.intent || "advice",
+              text: txtPlain || (mediaClean ? "Crop Photo Update" : "Field Update"),
+              mediaType: mediaClean ? (mp.mediaType || "image") : "none",
+              mediaUrl: mediaClean,
+              mediaThumb: (!isBrokenMediaUrl(mp.mediaThumb) ? mp.mediaThumb : mediaClean),
+              mediaShape: mp.mediaShape || "portrait",
+              focalX: typeof mp.focalX === "number" ? mp.focalX : 50,
+              focalY: typeof mp.focalY === "number" ? mp.focalY : 50,
+              accountToken: info.accountToken,
+              pinHash: info.pinHash
+            };
+
+            let gRes = await window.fpVadSambad.postGas(reqPayload, 22000).catch(() => null);
+            if ((!gRes || !gRes.ok) && srvP) {
+              gRes = await window.fpVadSambad.postGas(Object.assign({}, reqPayload, { action: "vs_post_create" }), 22000).catch(() => null);
+            }
+            if (gRes && gRes.ok) {
+              healedMap[pid] = Date.now();
+              wroteToGas = true;
+            }
+          }
+
+          mirrorCandidates.push(mp);
+        }
+
+        if (outboxDirty) {
+          try {
+            localStorage.setItem(MY_OUTBOX_KEY, JSON.stringify(Array.from(myPostsMap.values()).slice(0, 40)));
+          } catch (e) {}
+        }
+        try { localStorage.setItem(HEALED_CLOUD_KEY, JSON.stringify(healedMap)); } catch (e) {}
+
+        if (wroteToGas) {
+          await window.fpVadSambad.postGas({ action: "vs_feed", refresh: true }, 14000).catch(() => null);
+        }
+      }
+
+      if (mirrorCandidates.length > 0) {
+        await pushPostsToSupabaseMirror(mirrorCandidates, Array.from(deleted));
+      }
+      await pullSupabaseMirrorIntoLiveFeed();
+    } finally {
+      reconcileBusy = false;
+    }
+  }
+
+  window._fpTriggerV656Reconcile = () => {
+    setTimeout(() => reconcileAuthorOutboxAndCloudMirror(lastServerPosts), 250);
+  };
+
+  window.addEventListener("fp-post-published-live", ev => {
+    const p = ev && ev.detail && ev.detail.post;
+    if (p && p.id) {
+      setTimeout(() => pushPostsToSupabaseMirror([p], []), 700);
+      setTimeout(() => reconcileAuthorOutboxAndCloudMirror(lastServerPosts), 2200);
+    }
+  });
+
+  setTimeout(pullSupabaseMirrorIntoLiveFeed, 1050);
+  setInterval(() => {
+    if (document.visibilityState === "visible" && navigator.onLine) {
+      pullSupabaseMirrorIntoLiveFeed();
+    }
+  }, 20000);
 })();

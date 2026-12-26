@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.5: Incremental upgrade — Multi-User Crop Photo Visibility Firewall, Author Outbox Auto-Sync, Profile Thumbnail Guard & Inline AI Cure Pill */
+/* FASAL PANNA v65.6: Incremental upgrade — Cross-User Live Feed Reconciler, Session Token Auto-Heal/Replay & Supabase Public Feed Mirror (Zero UI Change) */

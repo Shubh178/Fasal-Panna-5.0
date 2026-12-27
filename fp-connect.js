@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_7")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_7", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_8")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_8", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -2561,7 +2561,7 @@
   };
 
   const NEVER_TRANSLATE_CLOSEST = ".mol-title, .mol-tabs, .mtab, .meta-chip.phi, .mbox b, .bp-var-card > b, .mr-price, .mr-kg, .m-trend, .vs-author-name, .vs-handle-plain, .vs-handle-tag, .fpd-peer-row strong, .fpd-peer-row small, #fpLangSheet, code, kbd";
-  const NOISE_MUTATION_CLOSEST  = ".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, .vr-timer, .vr-time, .fp-v652-top-views, .fp-v652-rx-summary, .fp-v652-clear-btn, #toast, .fp-mini-music, #spNowPlayingBar, #fpLangSheet, #flipRig, #newsFlipRig";
+  const NOISE_MUTATION_CLOSEST  = ".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, .vr-timer, .vr-time, .fp-v652-top-views, .fp-v652-rx-summary, .fp-v652-clear-btn, .fp-v658-prog-track, .fp-v658-prog-bar, .fp-v658-center-state, .fp-v658-feed-mute, #toast, .fp-mini-music, #spNowPlayingBar, #fpLangSheet, #flipRig, #newsFlipRig";
   const INDIC_ZERO_BASES = [0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66];
 
   let displayLang = "en";
@@ -4682,7 +4682,7 @@
           const m = mutations[i];
           const t = m.target && m.target.nodeType === 1 ? m.target : (m.target ? m.target.parentElement : null);
           if (!t) continue;
-          if (t.closest && t.closest(".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, #toast, #vsDailyPulseHub, #fpBottomDock, #fpInstallAppSheet, #fpInstallToastBar")) continue;
+          if (t.closest && t.closest(".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, .fp-v658-prog-track, .fp-v658-center-state, .fp-v658-feed-mute, #toast, #vsDailyPulseHub, #fpBottomDock, #fpInstallAppSheet, #fpInstallToastBar")) continue;
           relevant = true;
           break;
         }
@@ -5279,7 +5279,7 @@
           const t = mutations[i].target;
           const el = t && t.nodeType === 1 ? t : (t ? t.parentElement : null);
           if (!el) continue;
-          if (el.closest && el.closest(".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, #toast, #uqdLoggedPersonCard, #vsWhoAmIBar")) continue;
+          if (el.closest && el.closest(".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, .fp-v658-prog-track, .fp-v658-center-state, .fp-v658-feed-mute, #toast, #uqdLoggedPersonCard, #vsWhoAmIBar")) continue;
           relevant = true;
           break;
         }
@@ -5383,7 +5383,10 @@
       if (reelBox) {
         const hasIframe = Boolean(reelBox.querySelector("iframe"));
         const iframeSrc = reelBox.querySelector("iframe")?.getAttribute("src") || "";
-        const isWideEmbed = hasIframe && !/shorts/i.test(iframeSrc);
+        const vidNode = reelBox.querySelector("video");
+        const isWideVid = Boolean(vidNode && vidNode.videoWidth > 0 && vidNode.videoHeight > 0 && vidNode.videoWidth > vidNode.videoHeight * 1.15);
+        const isSavedWide = wrap.getAttribute("data-v58-shape") === "landscape" || wrap.getAttribute("data-v658-wide") === "1";
+        const isWideEmbed = isWideVid || isSavedWide || (hasIframe && !/shorts/i.test(iframeSrc));
         wrap.classList.toggle("is-reel-frame", !isWideEmbed);
         wrap.classList.toggle("is-wide-embed", isWideEmbed);
 
@@ -5651,7 +5654,7 @@
           const t = mutations[i].target;
           const el = t && t.nodeType === 1 ? t : (t ? t.parentElement : null);
           if (!el) continue;
-          if (el.closest && el.closest(".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, #toast, #vsQuickPeopleRail, .vs-ratio-bar")) continue;
+          if (el.closest && el.closest(".vs-reel-timer, .vs-reel-prog-fill, .vr-prog-fill, .fp-v658-prog-track, .fp-v658-center-state, .fp-v658-feed-mute, #toast, #vsQuickPeopleRail, .vs-ratio-bar")) continue;
           relevant = true;
           break;
         }
@@ -9950,7 +9953,7 @@ end $$;`;
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.7 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.8 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -16162,9 +16165,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.7",
+    version: "v65.8",
     getReport: () => ({
-      version: "v65.7",
+      version: "v65.8",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16215,7 +16218,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.7",
+      version: "v65.8",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -23157,7 +23160,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.7 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.8 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23523,7 +23526,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.7 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.8 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24220,7 +24223,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.7 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.8 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -25444,7 +25447,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.7 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.8 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -26085,7 +26088,7 @@ end $$;`;
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.7 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.8 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -26425,5 +26428,643 @@ end $$;`;
     document.addEventListener("DOMContentLoaded", () => setTimeout(bootV657ReelsStabilizer, 280));
   } else {
     setTimeout(bootV657ReelsStabilizer, 280);
+  }
+})();
+/* =======================================================================
+   FASAL PANNA v65.8 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
+   - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
+     forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
+   - Strips misleading static `• 1:00` suffix from top-left `🎬 REEL` badge
+     while keeping live `0:01 / 0:19` timer cleanly inset from right edge
+   - Places above-the-fold `🎬 Full Reel ⤢`, `🔇/🔊` Sound & live progress bar
+   - Runs single-decoder `IntersectionObserver` across Feed cards + 1-tap
+     inline `🎬 Reels` discovery chip & highlighted `Reels` tab count
+   ======================================================================= */
+(function initFasalPannaV658FeedReelsEnhancer() {
+  let feedVidIo     = null;
+  let activeFeedVid = null;
+  let feedSoundOn   = false;
+  let mutatingV658  = false;
+  let sweepRaf      = 0;
+  let observedBoxes = new WeakSet();
+  let wiredBoxes    = new WeakSet();
+
+  function isHi() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function injectFeedReelsCss() {
+    if (document.getElementById("fpV658FeedReelsCss")) return;
+    const st = document.createElement("style");
+    st.id = "fpV658FeedReelsCss";
+    st.textContent = `
+      /* 1. Higher-visibility Reels count pill in Community bar & inline chip */
+      #vadTopicRail [data-vs-filter="reels"],
+      #vadTopicRail [data-filter="reels"],
+      .vtopic-pill[data-filter="reels"] {
+        font-weight: 850;
+      }
+      .vs-sf-chip.fp-v658-reels-chip {
+        background: linear-gradient(135deg, #ecfdf5, #d1fae5) !important;
+        border-color: #6ee7b7 !important;
+        color: #065f46 !important;
+        font-weight: 850 !important;
+      }
+      .vs-sf-chip.fp-v658-reels-chip:hover {
+        background: linear-gradient(135deg, #d1fae5, #a7f3d0) !important;
+        border-color: #10b981 !important;
+      }
+
+      /* 2. Edge-to-edge 4:5 Cinema Frame for vertical Reels inside Feed cards (Zero grey sidebars!) */
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-media-wrap.is-reel-frame {
+        margin: 6px 12px 10px !important;
+        width: auto !important;
+        max-width: calc(100% - 24px) !important;
+        border-radius: 14px !important;
+        overflow: hidden !important;
+        background: #07140f !important;
+        border: 1px solid rgba(15, 23, 42, 0.14) !important;
+        aspect-ratio: 4 / 5 !important;
+        height: auto !important;
+        max-height: min(68dvh, 470px) !important;
+        position: relative !important;
+        box-shadow: 0 6px 18px rgba(2, 6, 23, 0.10) !important;
+      }
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-media-wrap.is-wide-embed {
+        margin: 6px 12px 10px !important;
+        width: auto !important;
+        max-width: calc(100% - 24px) !important;
+        border-radius: 14px !important;
+        overflow: hidden !important;
+        background: #07140f !important;
+        border: 1px solid rgba(15, 23, 42, 0.14) !important;
+        aspect-ratio: 16 / 9 !important;
+        height: auto !important;
+        position: relative !important;
+      }
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-reel-box {
+        width: 100% !important;
+        max-width: none !important;
+        height: 100% !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #07140f !important;
+        border: none !important;
+        border-radius: 14px !important;
+        position: relative !important;
+        overflow: hidden !important;
+        display: block !important;
+      }
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-reel-box video {
+        width: 100% !important;
+        height: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        object-fit: cover !important;
+        display: block !important;
+        background: #07140f !important;
+        cursor: pointer;
+        transform: translateZ(0);
+        -webkit-backface-visibility: hidden;
+        backface-visibility: hidden;
+      }
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-media-wrap.is-wide-embed .vs-reel-box video,
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-media-wrap[data-v58-shape="landscape"] .vs-reel-box video,
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-media-wrap[data-v58-shape="diagram"] .vs-reel-box video {
+        object-fit: contain !important;
+      }
+
+      /* 3. Clean Top & Bottom Glass Scrims + Non-Colliding Badges */
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-reel-box::before {
+        content: "";
+        position: absolute;
+        left: 0; right: 0; top: 0;
+        height: 48px;
+        background: linear-gradient(to bottom, rgba(2, 6, 23, 0.52), transparent);
+        pointer-events: none;
+        z-index: 2;
+      }
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-reel-box::after {
+        content: "";
+        position: absolute;
+        left: 0; right: 0; bottom: 0;
+        height: 66px;
+        background: linear-gradient(to top, rgba(2, 6, 23, 0.76), transparent);
+        pointer-events: none;
+        z-index: 2;
+      }
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-reel-timer {
+        position: absolute !important;
+        top: 10px !important;
+        right: 12px !important;
+        left: auto !important;
+        bottom: auto !important;
+        z-index: 5 !important;
+        padding: 3px 9px !important;
+        border-radius: 999px !important;
+        background: rgba(15, 23, 42, 0.70) !important;
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.22) !important;
+        color: #f8fafc !important;
+        font-size: .69rem !important;
+        font-weight: 850 !important;
+        font-variant-numeric: tabular-nums !important;
+        letter-spacing: .2px;
+      }
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-media-badge-v37 {
+        position: absolute !important;
+        left: 10px !important;
+        bottom: 11px !important;
+        top: auto !important;
+        right: auto !important;
+        z-index: 6 !important;
+        height: 30px !important;
+        padding: 0 11px !important;
+        border-radius: 999px !important;
+        border: 1px solid rgba(110, 231, 183, 0.48) !important;
+        background: rgba(6, 78, 59, 0.86) !important;
+        backdrop-filter: blur(8px);
+        color: #ecfdf5 !important;
+        font-size: .72rem !important;
+        font-weight: 850 !important;
+        cursor: pointer !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        box-shadow: 0 4px 12px rgba(2, 6, 23, 0.28) !important;
+      }
+      #vadSambadStage:not(.reels-mode) .vs-card .vs-media-badge-v37:hover {
+        background: rgba(5, 150, 105, 0.94) !important;
+      }
+
+      /* 4. Sound Pill, Center Play/Pause Indicator & Bottom Progress Track */
+      #vadSambadStage:not(.reels-mode) .vs-card .fp-v658-feed-mute {
+        position: absolute !important;
+        right: 10px !important;
+        bottom: 11px !important;
+        top: auto !important;
+        left: auto !important;
+        z-index: 6 !important;
+        width: 32px !important;
+        height: 32px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        border: 1px solid rgba(255, 255, 255, 0.30) !important;
+        background: rgba(15, 23, 42, 0.74) !important;
+        backdrop-filter: blur(8px);
+        color: #ffffff !important;
+        font-size: .86rem !important;
+        cursor: pointer !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      .fp-v658-center-state {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%) scale(0.88);
+        z-index: 5;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.66);
+        backdrop-filter: blur(6px);
+        border: 1.5px solid rgba(255, 255, 255, 0.38);
+        color: #ffffff;
+        font-size: 1.12rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .18s ease, transform .18s ease;
+      }
+      .fp-v658-center-state[data-state="paused"],
+      .fp-v658-center-state[data-state="flash"] {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      .fp-v658-prog-track {
+        position: absolute;
+        left: 0; right: 0; bottom: 0;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.20);
+        z-index: 7;
+        pointer-events: none;
+      }
+      .fp-v658-prog-bar {
+        height: 100%;
+        width: 0%;
+        background: #34d399;
+        transition: width .14s linear;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  /* Strip hardcoded "• 1:00" suffix from top-left REEL badge while preserving SVG icon */
+  function scrubStaticOneMinuteBadge(reelBox) {
+    const walker = document.createTreeWalker(reelBox, NodeFilter.SHOW_TEXT, null);
+    let nd = walker.nextNode();
+    while (nd) {
+      const parent = nd.parentElement;
+      if (parent && !parent.classList.contains("vs-reel-timer")) {
+        const val = nd.nodeValue || "";
+        if (/(?:REEL|रील)\s*[•·\-]\s*1:00/i.test(val)) {
+          nd.nodeValue = val.replace(/\s*[•·\-]\s*1:00/gi, "");
+        }
+      }
+      nd = walker.nextNode();
+    }
+  }
+
+  function pauseAllFeedVideosExcept(keepVid) {
+    document.querySelectorAll("#vadSambadStage:not(.reels-mode) .vs-card .vs-reel-box video").forEach(v => {
+      if (v !== keepVid && !v.paused) {
+        try { v.pause(); } catch (e) {}
+      }
+    });
+  }
+
+  function openFullReelsFromFeedCard(pid, vid) {
+    if (!pid) return;
+    const resumeSec = (vid && Number.isFinite(vid.currentTime)) ? vid.currentTime : 0;
+    pauseAllFeedVideosExcept(null);
+    if (window.fpCommunityReels && typeof window.fpCommunityReels.openPostInReels === "function") {
+      window.fpCommunityReels.openPostInReels(pid);
+    } else if (window.fpVadSambad && typeof window.fpVadSambad.openFilter === "function") {
+      window.fpVadSambad.openFilter("reels");
+    }
+    if (resumeSec > 0.4) {
+      setTimeout(() => {
+        const targetVid = document.querySelector(`#vadSambadStage.reels-mode .vr-slide[data-rpost-id="${CSS.escape(pid)}"] video`);
+        if (targetVid && Math.abs((targetVid.currentTime || 0) - resumeSec) > 0.8) {
+          try { targetVid.currentTime = resumeSec; } catch (e) {}
+        }
+      }, 220);
+    }
+  }
+
+  function wireFeedReelCard(reelBox) {
+    const card = reelBox.closest(".vs-card[data-post-id]");
+    const pid = card?.getAttribute("data-post-id") || "";
+    const wrap = reelBox.closest(".vs-media-wrap");
+    const vid = reelBox.querySelector("video");
+
+    scrubStaticOneMinuteBadge(reelBox);
+
+    /* Upgrade Full-Screen Reel CTA pill label & smooth handoff */
+    const fullBtn = reelBox.querySelector(".vs-media-badge-v37");
+    if (fullBtn) {
+      const hi = isHi();
+      const nextLbl = hi ? "🎬 फुल रील ⤢" : "🎬 Full Reel ⤢";
+      if (fullBtn.getAttribute("data-v658-lbl") !== nextLbl) {
+        fullBtn.setAttribute("data-v658-lbl", nextLbl);
+        fullBtn.innerHTML = `<span>${nextLbl}</span>`;
+      }
+      if (!fullBtn._v658Handoff) {
+        fullBtn._v658Handoff = true;
+        fullBtn.addEventListener("click", ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          ev.stopImmediatePropagation();
+          openFullReelsFromFeedCard(pid, vid);
+        }, true);
+      }
+    }
+
+    if (!vid || wiredBoxes.has(reelBox)) return;
+    wiredBoxes.add(reelBox);
+
+    vid.playsInline = true;
+    vid.setAttribute("playsinline", "");
+    vid.setAttribute("webkit-playsinline", "");
+    vid.loop = true;
+    vid.muted = !feedSoundOn;
+    if (vid.preload !== "metadata") vid.preload = "metadata";
+
+    /* Prime crisp first frame when no poster image is set */
+    const rawSrc = String(vid.getAttribute("src") || "").trim();
+    if (rawSrc && /^https?:\/\//i.test(rawSrc) && !rawSrc.includes("#t=") && !vid.getAttribute("poster")) {
+      vid.setAttribute("src", rawSrc + "#t=0.05");
+    }
+
+    /* Center Play/Pause feedback badge (uses data-state attribute -> zero class observer noise) */
+    let centerBadge = reelBox.querySelector(".fp-v658-center-state");
+    if (!centerBadge) {
+      centerBadge = document.createElement("span");
+      centerBadge.className = "fp-v658-center-state";
+      centerBadge.textContent = "▶";
+      centerBadge.setAttribute("data-state", vid.paused ? "paused" : "");
+      reelBox.appendChild(centerBadge);
+    }
+
+    /* Reuse any existing mute button inside .vs-reel-box or mount one cleanly */
+    let muteBtn = Array.from(reelBox.querySelectorAll("button")).find(b => !b.classList.contains("vs-media-badge-v37") && !b.classList.contains("fp-v657-vid-retry"));
+    if (!muteBtn) {
+      muteBtn = document.createElement("button");
+      muteBtn.type = "button";
+      reelBox.appendChild(muteBtn);
+    }
+    muteBtn.classList.add("fp-v658-feed-mute");
+
+    const syncMuteIcon = () => {
+      const wantTxt = vid.muted ? "🔇" : "🔊";
+      if (muteBtn.textContent !== wantTxt) muteBtn.textContent = wantTxt;
+      muteBtn.title = vid.muted
+        ? (isHi() ? "आवाज़ चालू करें" : "Tap for Sound")
+        : (isHi() ? "आवाज़ बंद करें" : "Mute Sound");
+    };
+    syncMuteIcon();
+
+    muteBtn.addEventListener("click", ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.stopImmediatePropagation();
+      vid.muted = !vid.muted;
+      feedSoundOn = !vid.muted;
+      if (!vid.muted && vid.paused) {
+        vid._v658UserPaused = false;
+        pauseAllFeedVideosExcept(vid);
+        vid.play().catch(() => {});
+      }
+      syncMuteIcon();
+    }, true);
+
+    /* Thin bottom progress track (if native .vs-reel-prog-fill isn't already present) */
+    let progBar = reelBox.querySelector(".fp-v658-prog-bar");
+    if (!progBar && !reelBox.querySelector(".vs-reel-prog-fill")) {
+      const trk = document.createElement("div");
+      trk.className = "fp-v658-prog-track";
+      trk.innerHTML = '<div class="fp-v658-prog-bar"></div>';
+      reelBox.appendChild(trk);
+      progBar = trk.firstElementChild;
+    }
+
+    vid.addEventListener("loadedmetadata", () => {
+      scrubStaticOneMinuteBadge(reelBox);
+      if (wrap && vid.videoWidth > 0 && vid.videoHeight > 0 && vid.videoWidth > vid.videoHeight * 1.15) {
+        wrap.setAttribute("data-v658-wide", "1");
+        wrap.classList.remove("is-reel-frame");
+        wrap.classList.add("is-wide-embed");
+      }
+    });
+
+    vid.addEventListener("timeupdate", () => {
+      if (progBar && vid.duration > 0) {
+        progBar.style.width = `${Math.min(100, (vid.currentTime / vid.duration) * 100).toFixed(1)}%`;
+      }
+    });
+
+    let flashTmr = null;
+    vid.addEventListener("playing", () => {
+      clearTimeout(flashTmr);
+      centerBadge.setAttribute("data-state", "");
+      syncMuteIcon();
+    });
+
+    vid.addEventListener("pause", () => {
+      if (vid._v658UserPaused) {
+        centerBadge.textContent = "▶";
+        centerBadge.setAttribute("data-state", "paused");
+      }
+    });
+
+    /* Deterministic single capture click handler on inline feed video (prevents double-toggle) */
+    let lastVidTapMs = 0;
+    vid.addEventListener("click", ev => {
+      const stage = document.getElementById("vadSambadStage");
+      if (!stage || stage.classList.contains("reels-mode")) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.stopImmediatePropagation();
+
+      const now = Date.now();
+      if (now - lastVidTapMs < 280) {
+        lastVidTapMs = 0;
+        openFullReelsFromFeedCard(pid, vid);
+        return;
+      }
+      lastVidTapMs = now;
+
+      if (vid.paused) {
+        vid._v658UserPaused = false;
+        pauseAllFeedVideosExcept(vid);
+        vid.muted = !feedSoundOn;
+        syncMuteIcon();
+        centerBadge.textContent = "▶";
+        centerBadge.setAttribute("data-state", "flash");
+        clearTimeout(flashTmr);
+        flashTmr = setTimeout(() => centerBadge.setAttribute("data-state", ""), 420);
+        vid.play().catch(() => {
+          vid.muted = true;
+          syncMuteIcon();
+          vid.play().catch(() => {});
+        });
+      } else {
+        vid._v658UserPaused = true;
+        vid.pause();
+        centerBadge.textContent = "▶";
+        centerBadge.setAttribute("data-state", "paused");
+      }
+    }, true);
+  }
+
+  function mountInlineReelsDiscoveryChip() {
+    const strip = document.querySelector("#vadSambadStage:not(.reels-mode) .vs-top-stream-bar .vs-subfilter-strip");
+    if (!strip) return;
+    const posts = window.fpVadSambad?.getPosts ? (window.fpVadSambad.getPosts() || []) : [];
+    const reelCnt = posts.filter(p => p && (
+      String(p.mediaType || "").toLowerCase() === "video" ||
+      p.isReel ||
+      p.videoUrl ||
+      (window.fpCommunityReels?.isReelPost && window.fpCommunityReels.isReelPost(p))
+    )).length;
+    if (reelCnt === 0) return;
+
+    const hi = isHi();
+    const lbl = hi ? `🎬 रील्स (${reelCnt})` : `🎬 Reels (${reelCnt})`;
+    let chip = strip.querySelector("[data-v658-reels-chip]");
+    if (!chip) {
+      chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "vs-sf-chip fp-v658-reels-chip";
+      chip.setAttribute("data-v658-reels-chip", "1");
+      chip.title = hi ? "सभी किसान रील्स फुल-स्क्रीन में देखें" : "Watch all field Reels in full-screen player";
+      chip.addEventListener("click", ev => {
+        ev.stopPropagation();
+        pauseAllFeedVideosExcept(null);
+        window.fpVadSambad?.openFilter?.("reels");
+      });
+      const allChip = strip.querySelector('[data-vs-sf="all"]');
+      if (allChip && allChip.nextSibling) strip.insertBefore(chip, allChip.nextSibling);
+      else strip.appendChild(chip);
+    }
+    if (chip.textContent !== lbl) chip.textContent = lbl;
+  }
+
+  function evaluateBestVisibleFeedReel() {
+    const stage = document.getElementById("vadSambadStage");
+    if (
+      !stage ||
+      stage.classList.contains("reels-mode") ||
+      document.body.getAttribute("data-vertical") !== "vad" ||
+      document.querySelector(".sheet-backdrop.open")
+    ) {
+      pauseAllFeedVideosExcept(null);
+      return;
+    }
+
+    const vh = window.innerHeight || 800;
+    const midY = vh * 0.48;
+    let bestVid = null;
+    let bestDist = Infinity;
+
+    stage.querySelectorAll(".vs-card .vs-reel-box").forEach(box => {
+      const card = box.closest(".vs-card");
+      if (!card || card.style.display === "none") return;
+      const vid = box.querySelector("video");
+      if (!vid) return;
+      const r = box.getBoundingClientRect();
+      if (r.height < 60 || r.width < 60) return;
+
+      const visTop = Math.max(56, r.top);
+      const visBot = Math.min(vh - 68, r.bottom);
+      const visRatio = Math.max(0, visBot - visTop) / r.height;
+
+      if (visRatio >= 0.56) {
+        const centerDist = Math.abs(((r.top + r.bottom) / 2) - midY);
+        if (centerDist < bestDist) {
+          bestDist = centerDist;
+          bestVid = vid;
+        }
+      } else {
+        /* Reset manual pause memory once scrolled out of view so re-scrolling feels natural */
+        if (visRatio < 0.12) vid._v658UserPaused = false;
+        if (!vid.paused) {
+          try { vid.pause(); } catch (e) {}
+        }
+      }
+    });
+
+    if (!bestVid) {
+      pauseAllFeedVideosExcept(null);
+      activeFeedVid = null;
+      return;
+    }
+
+    activeFeedVid = bestVid;
+    pauseAllFeedVideosExcept(bestVid);
+
+    if (!bestVid._v658UserPaused && bestVid.paused) {
+      bestVid.muted = !feedSoundOn;
+      const mBtn = bestVid.closest(".vs-reel-box")?.querySelector(".fp-v658-feed-mute");
+      if (mBtn) mBtn.textContent = bestVid.muted ? "🔇" : "🔊";
+      bestVid.play().catch(() => {
+        bestVid.muted = true;
+        if (mBtn) mBtn.textContent = "🔇";
+        bestVid.play().catch(() => {});
+      });
+    }
+  }
+
+  function sweepFeedReelCards() {
+    if (mutatingV658) return;
+    const stage = document.getElementById("vadSambadStage");
+    if (!stage) return;
+
+    if (stage.classList.contains("reels-mode") || document.body.getAttribute("data-vertical") !== "vad") {
+      pauseAllFeedVideosExcept(null);
+      return;
+    }
+
+    mutatingV658 = true;
+    try {
+      injectFeedReelsCss();
+      mountInlineReelsDiscoveryChip();
+
+      if (!feedVidIo && "IntersectionObserver" in window) {
+        feedVidIo = new IntersectionObserver(() => {
+          evaluateBestVisibleFeedReel();
+        }, { threshold: [0.1, 0.56, 0.82] });
+      }
+
+      stage.querySelectorAll(".vs-card .vs-reel-box").forEach(box => {
+        wireFeedReelCard(box);
+        if (feedVidIo && !observedBoxes.has(box)) {
+          observedBoxes.add(box);
+          feedVidIo.observe(box);
+        }
+      });
+
+      evaluateBestVisibleFeedReel();
+    } finally {
+      Promise.resolve().then(() => { mutatingV658 = false; });
+    }
+  }
+
+  function bootV658FeedReels() {
+    injectFeedReelsCss();
+    sweepFeedReelCards();
+
+    const attachStageObservers = () => {
+      const stage = document.getElementById("vadSambadStage");
+      if (!stage || stage._v658FeedReelsWired) return Boolean(stage);
+      stage._v658FeedReelsWired = true;
+
+      const scheduleSweep = () => {
+        if (mutatingV658 || sweepRaf) return;
+        sweepRaf = requestAnimationFrame(() => {
+          sweepRaf = 0;
+          sweepFeedReelCards();
+        });
+      };
+
+      /* 1. Child additions inside stage (new feed cards / filter swaps) */
+      new MutationObserver(muts => {
+        if (mutatingV658) return;
+        if (muts.some(m => m.type === "childList")) scheduleSweep();
+      }).observe(stage, { childList: true, subtree: true });
+
+      /* 2. Non-subtree class toggle on #vadSambadStage itself (entering/exiting .reels-mode) */
+      new MutationObserver(scheduleSweep).observe(stage, { attributes: true, attributeFilter: ["class"] });
+
+      /* 3. Pause inline feed videos whenever user switches away from Community vertical */
+      new MutationObserver(scheduleSweep).observe(document.body, { attributes: true, attributeFilter: ["data-vertical"] });
+
+      return true;
+    };
+
+    if (!attachStageObservers()) {
+      setTimeout(attachStageObservers, 380);
+    }
+
+    let scrollTick = 0;
+    document.addEventListener("scroll", () => {
+      if (scrollTick) return;
+      const stage = document.getElementById("vadSambadStage");
+      if (!stage || stage.classList.contains("reels-mode") || document.body.getAttribute("data-vertical") !== "vad") return;
+      scrollTick = requestAnimationFrame(() => {
+        scrollTick = 0;
+        evaluateBestVisibleFeedReel();
+      });
+    }, { passive: true, capture: true });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") pauseAllFeedVideosExcept(null);
+      else sweepFeedReelCards();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(bootV658FeedReels, 300));
+  } else {
+    setTimeout(bootV658FeedReels, 300);
   }
 })();

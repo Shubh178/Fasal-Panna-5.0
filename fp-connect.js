@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_8")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_8", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_9")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_9", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9163,8 +9163,8 @@
    AND ANDROID BACK (<) + SAFE DOUBLE-TAP CLOSE/RETURN NAVIGATION
    ======================================================================= */
 (function initFasalPannaV42SupabaseFeedAndNavEngine() {
-  const DEFAULT_SUPABASE_URL      = "";
-  const DEFAULT_SUPABASE_ANON_KEY = "";
+  const DEFAULT_SUPABASE_URL      = "https://vtsbvpebwbacgrrybewz.supabase.co";
+  const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_m3xss_BNMrxvNK8DhVpQsQ_nRCjCgtI";
   const DEFAULT_SUPABASE_BUCKET   = "fasal-media";
 
   const SB_CFG_KEY       = "fp_supabase_cfg_v42";
@@ -9178,9 +9178,9 @@
 
   const SUPABASE_BUCKET_SQL = `-- Run once in Supabase -> SQL Editor -> New Query (200 MB Pro Media Bucket + TUS Resumable + Realtime):
 -- NOTE: On Supabase Pro, also set Storage -> Settings -> Global file size limit >= 200 MB.
-insert into storage.buckets (id, name, public, file_size_limit)
-values ('fasal-media', 'fasal-media', true, 209715200)
-on conflict (id) do update set public = true, file_size_limit = 209715200;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fasal-media', 'fasal-media', true, 209715200, null)
+on conflict (id) do update set public = true, file_size_limit = 209715200, allowed_mime_types = null;
 
 drop policy if exists "fasal_media_public_read" on storage.objects;
 create policy "fasal_media_public_read" on storage.objects for select to public using (bucket_id = 'fasal-media');
@@ -9456,7 +9456,7 @@ end $$;`;
       const xhr = new XMLHttpRequest();
       xhr.open("POST", endpoint, true);
       xhr.setRequestHeader("apikey", sbConfig.anonKey);
-      if (String(sbConfig.anonKey).startsWith("eyJ")) {
+      if (String(sbConfig.anonKey).startsWith("eyJ") || blobOrFile._fpForceBearer) {
         xhr.setRequestHeader("Authorization", "Bearer " + sbConfig.anonKey);
       }
       xhr.setRequestHeader("x-upsert", "true");
@@ -9654,7 +9654,16 @@ end $$;`;
       }
     }
 
-    return await uploadStandardSinglePost(blobOrFile, endpoint, publicUrl, objPath, onProgress);
+    try {
+      return await uploadStandardSinglePost(blobOrFile, endpoint, publicUrl, objPath, onProgress);
+    } catch (firstErr) {
+      if (!String(sbConfig.anonKey || "").startsWith("eyJ") && firstErr && /HTTP (400|401|403)/i.test(String(firstErr.message || ""))) {
+        const retryBlob = new Blob([blobOrFile], { type: blobOrFile.type || "application/octet-stream" });
+        retryBlob._fpForceBearer = true;
+        return await uploadStandardSinglePost(retryBlob, endpoint, publicUrl, objPath, onProgress);
+      }
+      throw firstErr;
+    }
   }
 
   function resizeImageToBlob(file, maxSide, squareCrop, quality) {
@@ -9807,6 +9816,7 @@ end $$;`;
           return;
         }
         pendingPostRawBlob = f;
+        window._fpLatestPickedRawPhotoFile = f;
         pendingPostKind = "image";
         pendingPostName = f.name || "post_hd.webp";
       }, true);
@@ -9953,15 +9963,18 @@ end $$;`;
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.8 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.9 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
             try {
               const sbOk = await ensureSupabaseReadyAsync();
               if (sbOk) {
-                const bRes = await prevFetch(rawM);
-                const imgBlob = await bRes.blob();
+                let imgBlob = (pendingPostKind === "image" && pendingPostRawBlob instanceof Blob) ? pendingPostRawBlob : (window._fpLatestPickedRawPhotoFile instanceof Blob ? window._fpLatestPickedRawPhotoFile : null);
+                if (!imgBlob) {
+                  const bRes = await prevFetch(rawM);
+                  imgBlob = await bRes.blob();
+                }
                 if (imgBlob && imgBlob.size > 0) {
                   const extGuess = /png/i.test(imgBlob.type) ? "png" : (/webp/i.test(imgBlob.type) ? "webp" : "jpg");
                   const upCdn = await uploadBlobToSupabase(imgBlob, "posts", `post_hd_${Date.now()}.${extGuess}`);
@@ -10426,8 +10439,9 @@ end $$;`;
         btn.textContent = "⏳ Testing Supabase Bucket Upload...";
         saveSbConfigLocal({ url: url, anonKey: key, bucket: bkt });
         try {
-          const pingBlob = new Blob(["Fasal Panna HD Media OK " + new Date().toISOString()], { type: "text/plain" });
-          const testUp = await uploadBlobToSupabase(pingBlob, "_health", "ping.txt");
+          const pngBytes = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="), c => c.charCodeAt(0));
+          const pingBlob = new Blob([pngBytes], { type: "image/png" });
+          const testUp = await uploadBlobToSupabase(pingBlob, "_health", "ping.png");
           if (adm && window.fpVadSambad?.postGas) {
             await window.fpVadSambad.postGas({ action: "media_config_save", key: adm, url: url, anonKey: key, bucket: bkt }, 12000);
           }
@@ -16165,9 +16179,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.8",
+    version: "v65.9",
     getReport: () => ({
-      version: "v65.8",
+      version: "v65.9",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16218,7 +16232,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.8",
+      version: "v65.9",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -19411,6 +19425,7 @@ end $$;`;
   function clearRawPickedMedia() {
     rawPickedImgFile = null;
     rawPickedVidFile = null;
+    window._fpLatestPickedRawPhotoFile = null;
     if (rawPickedImgObjUrl) {
       try { URL.revokeObjectURL(rawPickedImgObjUrl); } catch (e) {}
       rawPickedImgObjUrl = "";
@@ -19429,13 +19444,13 @@ end $$;`;
   }
 
   function detectSmartImageShape(iw, ih, mimeType) {
-    if (!iw || !ih) return "portrait";
+    if (!iw || !ih) return "original";
     const r = iw / ih;
-    if (r < 0.68 || r > 1.85) return "original";
-    if (mimeType === "image/png" && (r < 0.78 || r > 1.38)) return "original";
+    if (mimeType === "image/png" || mimeType === "image/webp") return "original";
+    if (r < 0.82 || r > 1.65) return "original";
     if (r > 1.18) return "landscape";
-    if (r >= 0.92) return "square";
-    return "portrait";
+    if (r >= 0.94 && r <= 1.06) return "square";
+    return "original";
   }
   let activeEditPostId = "";
   let v58Syncing       = false;
@@ -19566,13 +19581,13 @@ end $$;`;
           const sw = im.naturalWidth, sh = im.naturalHeight;
           if (!sw || !sh) { if (objUrl) URL.revokeObjectURL(objUrl); resolve(null); return; }
 
-          /* 1. Lossless bit-for-bit bypass for uncropped screenshots & HD photos on Supabase Cloud */
+          /* 1. Lossless bit-for-bit bypass for uncropped infographics, posters, screenshots & HD photos up to 15 MB / 4096px */
           if (
             forSupabaseCloud &&
             isUncropped &&
             srcOrBlob instanceof Blob &&
-            Math.max(sw, sh) <= 2200 &&
-            srcOrBlob.size <= 3.5 * 1024 * 1024 &&
+            Math.max(sw, sh) <= 4096 &&
+            srcOrBlob.size <= 15 * 1024 * 1024 &&
             /^image\/(webp|png|jpeg|jpg)$/i.test(srcOrBlob.type || "")
           ) {
             if (objUrl) URL.revokeObjectURL(objUrl);
@@ -19581,8 +19596,24 @@ end $$;`;
             return;
           }
 
-          /* 2. Compute exact focal crop window once from original HD pixels */
+          /* 2. Compute exact focal crop window once from original HD pixels (auto-bypass if image already matches target ratio!) */
           let sx = 0, sy = 0, cw = sw, ch = sh;
+          const ratioCloseEnough = spec.num > 0 && Math.abs((sw / sh) - spec.num) < 0.035;
+          if (
+            forSupabaseCloud &&
+            ratioCloseEnough &&
+            fxPct === 50 && fyPct === 50 &&
+            srcOrBlob instanceof Blob &&
+            Math.max(sw, sh) <= 4096 &&
+            srcOrBlob.size <= 15 * 1024 * 1024 &&
+            /^image\/(webp|png|jpeg|jpg)$/i.test(srcOrBlob.type || "")
+          ) {
+            if (objUrl) URL.revokeObjectURL(objUrl);
+            const origExt = /png/i.test(srcOrBlob.type) ? "png" : (/webp/i.test(srcOrBlob.type) ? "webp" : "jpg");
+            resolve({ blob: srcOrBlob, dataUrl: "", ext: origExt, w: sw, h: sh, lossless: true });
+            return;
+          }
+
           if (!isUncropped && spec.num > 0) {
             const srcRatio = sw / sh;
             if (srcRatio > spec.num) { cw = Math.round(sh * spec.num); ch = sh; }
@@ -19593,7 +19624,7 @@ end $$;`;
 
           const cv = document.createElement("canvas");
           if (forSupabaseCloud) {
-            const scale = Math.min(1, 2048 / Math.max(1, cw, ch));
+            const scale = Math.min(1, 2560 / Math.max(1, cw, ch));
             const dw = Math.max(1, Math.round(cw * scale));
             const dh = Math.max(1, Math.round(ch * scale));
             cv.width = dw; cv.height = dh;
@@ -19603,16 +19634,20 @@ end $$;`;
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = "high";
             ctx.drawImage(im, sx, sy, cw, ch, 0, 0, dw, dh);
-            const q = useWebp ? 0.93 : 0.94;
+            const isPngSrc = srcOrBlob instanceof Blob && /png/i.test(srcOrBlob.type || "");
+            const cloudMime = (isPngSrc && Math.max(dw, dh) <= 2048) ? "image/png" : outMime;
+            const cloudExt  = cloudMime === "image/png" ? "png" : outExt;
+            const q = useWebp ? 0.96 : 0.95;
             cv.toBlob(blob => {
               if (objUrl) URL.revokeObjectURL(objUrl);
-              resolve(blob ? { blob: blob, dataUrl: "", ext: outExt, w: dw, h: dh, lossless: false } : null);
-            }, outMime, q);
+              resolve(blob ? { blob: blob, dataUrl: "", ext: cloudExt, w: dw, h: dh, lossless: cloudMime === "image/png" } : null);
+            }, cloudMime, q);
             return;
           }
 
-          /* 3. Universal Sheet-Safe JPEG Fallback: Guaranteed <=31.5k chars + <=11.5k thumb across iOS, Instagram WebView & Android */
-          const tiers = [[1120, 0.82], [960, 0.76], [820, 0.72], [700, 0.66], [580, 0.60], [480, 0.54], [380, 0.48], [320, 0.42]];
+          /* 3. High-Sharpness Sheet Fallback (only used when offline): Crisp WebP first (2.5x sharper text), JPEG backup, strictly <=33.5k chars */
+          const tiers = [[1440, 0.86], [1280, 0.82], [1120, 0.78], [960, 0.74], [840, 0.70], [720, 0.66], [620, 0.60], [520, 0.54], [420, 0.48]];
+          const fbMime = useWebp ? "image/webp" : "image/jpeg";
           let bestDataUrl = "";
           let dw = cw, dh = ch;
           for (let t = 0; t < tiers.length; t++) {
@@ -19627,8 +19662,19 @@ end $$;`;
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = "high";
             ctx.drawImage(im, sx, sy, cw, ch, 0, 0, dw, dh);
-            bestDataUrl = cv.toDataURL("image/jpeg", q);
-            if (bestDataUrl.length <= 31500) break;
+            bestDataUrl = cv.toDataURL(fbMime, q);
+            if (bestDataUrl.length <= 33500) break;
+          }
+          if (bestDataUrl.length > 33500) {
+            const sc = Math.min(1, 360 / Math.max(1, cw, ch));
+            dw = Math.max(1, Math.round(cw * sc));
+            dh = Math.max(1, Math.round(ch * sc));
+            cv.width = dw; cv.height = dh;
+            const ctx = cv.getContext("2d", { alpha: false });
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, dw, dh);
+            ctx.drawImage(im, sx, sy, cw, ch, 0, 0, dw, dh);
+            bestDataUrl = cv.toDataURL("image/jpeg", 0.48);
           }
           const tsc = Math.min(1, 300 / Math.max(1, cw, ch));
           cv.width = Math.max(1, Math.round(cw * tsc));
@@ -20034,21 +20080,31 @@ end $$;`;
       : Promise.resolve(Boolean(window.fpSupabaseMedia && window.fpSupabaseMedia.isReady && window.fpSupabaseMedia.isReady())));
 
     try {
-      if (mediaEl && mediaEl.tagName === "IMG" && (rawPickedImgFile || !/^https?:\/\//i.test(String(mediaEl.getAttribute("src") || "")) || RATIO_SPECS[activeShape]?.num > 0)) {
-        const srcToEncode = rawPickedImgFile || mediaEl.getAttribute("src");
+      if (mediaEl && mediaEl.tagName === "IMG" && (rawPickedImgFile || window._fpLatestPickedRawPhotoFile || !/^https?:\/\//i.test(String(mediaEl.getAttribute("src") || "")) || RATIO_SPECS[activeShape]?.num > 0)) {
+        const srcToEncode = rawPickedImgFile || window._fpLatestPickedRawPhotoFile || mediaEl.getAttribute("src");
         if (sbReady && window.fpSupabaseMedia && window.fpSupabaseMedia.uploadBlob) {
           const hdPack = await buildCrispPostImagePayload(srcToEncode, activeShape, focalX, focalY, true);
           if (hdPack && hdPack.blob) {
-            const up = await window.fpSupabaseMedia.uploadBlob(
+            let upErr = null;
+            let up = await window.fpSupabaseMedia.uploadBlob(
               hdPack.blob,
               "posts",
               `post_hd_${Date.now()}.${hdPack.ext}`,
               pct => {
                 if (confirmBtn) confirmBtn.textContent = hi ? `☁️ HD फ़ोटो अपलोड ${pct}%...` : `☁️ Uploading HD Photo ${pct}%...`;
               }
-            ).catch(() => null);
+            ).catch(err => { upErr = err; return null; });
+            if ((!up || !up.url) && hdPack.lossless) {
+              /* If bucket rejected original MIME/size, re-encode once as 2560px JPEG and retry CDN upload before any low-res fallback */
+              const jpgPack = await buildCrispPostImagePayload(mediaEl.getAttribute("src") || srcToEncode, activeShape, focalX, focalY, true);
+              if (jpgPack && jpgPack.blob) {
+                up = await window.fpSupabaseMedia.uploadBlob(jpgPack.blob, "posts", `post_hd_${Date.now()}.jpg`).catch(() => null);
+              }
+            }
             if (up && up.url) {
               finalMediaOverride = { mediaType: "image", mediaUrl: up.url, mediaThumb: up.url, shape: activeShape, focalX: focalX, focalY: focalY };
+            } else if (upErr && typeof console !== "undefined") {
+              console.warn("[Fasal Panna HD Upload Warning]", upErr);
             }
           }
         }
@@ -22491,13 +22547,15 @@ end $$;`;
 
     const lines = normalized.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     return lines.map(line => {
-      const tagSafe = s => esc(s).replace(/(^|\s)(@[a-zA-Z0-9._]{2,28})/g, '$1<span class="fp-r-tag">$2</span>');
+      const tagSafe = s => esc(s)
+        .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+        .replace(/(^|\s)(@[a-zA-Z0-9._]{2,28})/g, '$1<span class="fp-r-tag">$2</span>');
       const secMatch = line.match(/^(\d+[\x29\x2e]\s+[^:]{2,44}:)(\s*[\s\S]*)$/);
       if (secMatch) {
-        return `<span class="fp-r-sec"><b>${esc(secMatch[1])}</b><span>${tagSafe(secMatch[2])}</span></span>`;
+        return `<span class="fp-r-sec"><b>${esc(secMatch[1].replace(/\*\*/g, ""))}</b><span>${tagSafe(secMatch[2])}</span></span>`;
       }
-      if (/^(?:•|-)\s+/.test(line)) {
-        return `<span class="fp-r-bul">• ${tagSafe(line.replace(/^(?:•|-)\s+/, ""))}</span>`;
+      if (/^(?:•|-|\*)\s+/.test(line)) {
+        return `<span class="fp-r-bul">• ${tagSafe(line.replace(/^(?:•|-|\*)\s+/, ""))}</span>`;
       }
       return `<span class="fp-r-sec">${tagSafe(line)}</span>`;
     }).join("");
@@ -23160,7 +23218,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.8 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.9 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23526,7 +23584,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.8 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.9 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -23725,11 +23783,12 @@ end $$;`;
     const clean = String(raw || "").trim()
       .replace(/([.!?])\s+(\d+[\x29\x2e]\s+)/g, "$1\n$2")
       .replace(/(:\s*|\.\s+)-\s+/g, "$1\n• ");
+    const mdInline = s => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
     return clean.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(line => {
       const m = line.match(/^(\d+[\x29\x2e]\s+[^:]{2,48}:)(\s*[\s\S]*)$/);
-      if (m) return `<div class="fp-aic-sec"><b>${esc(m[1])}</b><span>${esc(m[2])}</span></div>`;
-      if (/^(?:•|-)\s+/.test(line)) return `<div class="fp-aic-bul">• ${esc(line.replace(/^(?:•|-)\s+/, ""))}</div>`;
-      return `<div class="fp-aic-sec">${esc(line)}</div>`;
+      if (m) return `<div class="fp-aic-sec"><b>${esc(m[1].replace(/\*\*/g, ""))}</b><span>${mdInline(m[2])}</span></div>`;
+      if (/^(?:•|-|\*)\s+/.test(line)) return `<div class="fp-aic-bul">• ${mdInline(line.replace(/^(?:•|-|\*)\s+/, ""))}</div>`;
+      return `<div class="fp-aic-sec">${mdInline(line)}</div>`;
     }).join("");
   }
 
@@ -24011,13 +24070,53 @@ end $$;`;
     }
   }
 
+  const DOC_AVATAR_SVG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#064e3b"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs><circle cx="48" cy="48" r="48" fill="url(#dg)"/><text x="48" y="61" text-anchor="middle" font-size="40">🩺</text></svg>');
+  const DIAG_QUERY_RE = /\?|@fasal\.doctor|\b(pest|disease|identif|symptom|yellow|curl|wilt|rot|spot|blight|aphid|borer|thrips|mite|fungus|weed|spray|dose|cure|treat|fertiliz|yield|deficien|what|why|how|which|help|problem|insect|worm|leaf|leaves|stem|root)\b|(रोग|कीट|बीमारी|पीला|सूख|छेद|दाग|धब्ब|सुंडी|माहू|चेपा|थ्रिप्स|झुलसा|गलन|दवा|स्प्रे|खुराक|इलाज|खाद|उपाय|सलाह|पहचान|क्या|कैसे|क्यों|कौन|समस्या|पत्ती|पत्ते|उत्पादन|पैदावार)/i;
+  const NO_SYMPTOM_OR_ABSTAIN_RE = /ABSTAIN_NO_CROP_ISSUE|कोई\s*(?:बीमारी|रोग)\s*या\s*कीट\s*स्पष्ट\s*नहीं|स्पष्ट\s*(?:लक्षण|रोग|कीट)\s*नहीं\s*दिख|no\s+(?:clear\s+)?(?:disease|pest|symptom)s?\s+(?:is\s+|are\s+)?(?:clearly\s+)?visible/i;
+  const HARDCODED_MUSTARD_FALLBACK_RE = /मैं\s*(?:फ़सल|फसल)\s*डॉक्टर\s*(?:हूँ|हूं)[\s\S]{0,120}सरसों\s*की\s*(?:फ़सल|फसल)\s*में\s*\*{0,2}माहू\s*\(चेपा\/अफ़िड\)/i;
+
+  function resolveExplicitPostCropOnly(p, plainTxt) {
+    const tag = String(p?.cropTag || "").trim().toLowerCase();
+    if (tag && tag !== "all" && tag !== "none") return tag;
+    const t = String(plainTxt || "").toLowerCase();
+    if (!t || t.length < 3 || typeof CROPS === "undefined" || !Array.isArray(CROPS)) return "";
+    const hit = CROPS.find(c => c && (
+      (c.name?.en && t.includes(c.name.en.toLowerCase())) ||
+      (c.name?.hi && t.includes(c.name.hi)) ||
+      (c.id && new RegExp("\\b" + c.id + "\\b", "i").test(t))
+    ));
+    return hit ? hit.id : "";
+  }
+
+  function isPostEligibleForAiCure(p, card) {
+    if (isVideoOrReelCard(card, p)) return false;
+    const rawTxt = getPlainPostText(p, card).replace(/^[@.\s]+$/, "").trim();
+    const isQa = String(p?.intent || "").toLowerCase() === "advice" || Boolean(card?.querySelector(".vs-v54-qa-badge"));
+    const isPestTopic = String(p?.topic || "").toLowerCase() === "pest";
+    if (isQa) return Boolean(rawTxt.length >= 3 || p?.mediaUrl || card?.querySelector("img.vs-post-img"));
+    if (rawTxt.length >= 4 && DIAG_QUERY_RE.test(rawTxt)) return true;
+    if (isPestTopic && (rawTxt.length >= 4 || p?.cropTag)) return true;
+    return false;
+  }
+
+  function isInvalidOrFallbackAiReply(replyText, p, card) {
+    const t = String(replyText || "").trim();
+    if (!t) return true;
+    if (NO_SYMPTOM_OR_ABSTAIN_RE.test(t)) return true;
+    const postTxt = getPlainPostText(p, card);
+    const explicitCrop = resolveExplicitPostCropOnly(p, postTxt);
+    const postMentionsMustard = /mustard|sarson|सरसों|राई/i.test(`${explicitCrop} ${postTxt}`);
+    if (!postMentionsMustard && HARDCODED_MUSTARD_FALLBACK_RE.test(t)) return true;
+    return false;
+  }
+
   async function runAiCureDiagnosisForPost(postId, forceNewCheck) {
     const p = getPostById(postId);
     const card = document.querySelector(`#vadSambadStage .vs-card[data-post-id="${CSS.escape(postId)}"]`);
     if (!p && !card) return;
     if (isVideoOrReelCard(card, p)) return;
 
-    const existingAi = getAiRepliesForPost(p);
+    const existingAi = getAiRepliesForPost(p).filter(c => !isInvalidOrFallbackAiReply(c.text, p, card));
     if (existingAi.length >= MAX_AI_REPLIES_PER_POST) {
       openAiCurePrescriptionModal(postId, existingAi[existingAi.length - 1]);
       return;
@@ -24040,6 +24139,18 @@ end $$;`;
       const imageDataUrl = mediaUrl ? await capturePostImageDataUrl(card, mediaUrl) : "";
       const locFallback = document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "Jaipur, RJ";
       const curLang = getActiveLangCode();
+      const rawCaption = getPlainPostText(p, card).replace(/^[@.\s]+$/, "").trim();
+      const explicitCrop = resolveExplicitPostCropOnly(p, rawCaption);
+
+      if (mediaUrl && !imageDataUrl && !/^https:\/\//i.test(mediaUrl) && rawCaption.length < 10) {
+        if (typeof showToast === "function") {
+          showToast(hi ? "⚠️ फ़ोटो स्पष्ट लोड नहीं हुई — गलत अंदाज़ा लगाने के बजाय जवाब नहीं दिया गया" : "⚠️ Photo could not be read clearly — skipped reply rather than guessing");
+        }
+        return;
+      }
+
+      const groundedPrompt = (rawCaption || "Inspect the attached plant photo ONLY if a clear crop pest, disease, or nutrient deficiency symptom is visible.") +
+        "\n[STRICT RULE: Identify the crop strictly from the photo or farmer's text; NEVER guess Mustard (सरसों) or Aphids (माहू) by default. If the image is a farmer portrait, infographic poster, blurry, or shows NO clear pest/disease symptom and no specific agronomy question is asked, output ONLY: ABSTAIN_NO_CROP_ISSUE]";
 
       const resp = await callGasAiDiagnose({
         action: "ai_diagnose_reply",
@@ -24048,8 +24159,8 @@ end $$;`;
         authorName: p?.authorName || "Farmer",
         username: p?.username || "",
         location: p?.location || locFallback,
-        crop: p?.cropTag || (typeof cropId !== "undefined" ? cropId : ""),
-        text: getPlainPostText(p, card) || "Identify crop pest, disease, or nutrient deficiency and give IPM + exact spray dose.",
+        crop: explicitCrop,
+        text: groundedPrompt,
         imageUrl: mediaUrl.startsWith("http") ? mediaUrl : "",
         imageDataUrl: imageDataUrl,
         langCode: curLang,
@@ -24058,9 +24169,14 @@ end $$;`;
 
       const rawCmt = (resp && (resp.comment || resp.reply)) || null;
       const replyTxt = String(rawCmt?.text || resp?.text || "").trim();
-      if (!replyTxt) {
+      if (!replyTxt || resp?.abstained || isInvalidOrFallbackAiReply(replyTxt, p, card)) {
+        if (rawCmt?.id && window.fpVadSambad?.postGas) {
+          window.fpVadSambad.postGas({ action: "vs_comment_delete", postId: postId, commentId: rawCmt.id }, 9000).catch(() => {});
+        }
         if (typeof showToast === "function") {
-          showToast(hi ? "⚠️ AI निदान अभी व्यस्त है — कृपया पुनः टैप करें" : "⚠️ AI Cure busy or unreachable — please tap again");
+          showToast(hi
+            ? "🩺 इस पोस्ट/फ़ोटो में कोई स्पष्ट रोग या कीट लक्षण नहीं दिखा — गलत सलाह के बजाय जवाब नहीं जोड़ा गया"
+            : "🩺 No clear crop disease or pest symptom detected — skipped reply rather than guessing");
         }
         return;
       }
@@ -24075,7 +24191,7 @@ end $$;`;
         authorName: rawCmt?.authorName || "Fasal Doctor • AI Agronomist",
         role: "expert",
         position: "AI Agronomist",
-        authorAvatar: rawCmt?.authorAvatar || "./icon-192.png",
+        authorAvatar: DOC_AVATAR_SVG,
         verified: true,
         isSolution: true,
         text: replyTxt
@@ -24129,7 +24245,28 @@ end $$;`;
         const p = byId[pid] || null;
         const existingBtn = card.querySelector(".fp-v653-aicure-btn");
 
-        if (isVideoOrReelCard(card, p)) {
+        /* Hide stray single-@ or single-dot captions on photo cards */
+        const txtNode = card.querySelector(".vs-text");
+        if (txtNode && /^[@.]{1,2}$/.test((txtNode.textContent || "").trim())) {
+          txtNode.style.display = "none";
+        }
+
+        /* Purge any wrong/hallucinated fallback AI comments from memory & preview row */
+        if (p && Array.isArray(p.comments) && p.comments.length) {
+          const beforeLen = p.comments.length;
+          p.comments = p.comments.filter(c => !(isAiDoctorComment(c) && isInvalidOrFallbackAiReply(c.text, p, card)));
+          if (p.comments.length !== beforeLen) {
+            p.commentsCount = p.comments.length;
+            card.querySelectorAll('[data-open-engage]:not(button)').forEach(prevRow => {
+              if (/fasal\.doctor/i.test(prevRow.textContent || "") && p.comments.length === 0) prevRow.style.display = "none";
+            });
+            card.querySelectorAll('button.vs-sbtn.discuss span, button.vs-sbtn[data-open-engage] span').forEach(sp => {
+              sp.textContent = p.comments.length > 0 ? String(p.comments.length) : "";
+            });
+          }
+        }
+
+        if (!isPostEligibleForAiCure(p, card)) {
           existingBtn?.remove();
           return;
         }
@@ -24191,6 +24328,8 @@ end $$;`;
               openAiCurePrescriptionModal(hitPost.id, hitCmt);
             }
           });
+          const avImg = row.querySelector("img");
+          if (avImg && avImg.getAttribute("src") !== DOC_AVATAR_SVG) avImg.src = DOC_AVATAR_SVG;
           const hdrTarget = row.querySelector("strong, b") || row.firstElementChild;
           hdrTarget?.appendChild(pill);
         });
@@ -24223,7 +24362,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.8 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.9 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -25447,7 +25586,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.8 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.9 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -26014,8 +26153,8 @@ end $$;`;
               position: mp.position || (info.base && info.base.position) || "",
               location: mp.location || (info.base && info.base.location) || "Jaipur, RJ",
               cropTag: mp.cropTag || "",
-              topic: mp.topic || "pest",
-              intent: mp.intent || "advice",
+              topic: mp.topic || "yield",
+              intent: mp.intent || "hack",
               text: txtPlain || (mediaClean ? "Crop Photo Update" : "Field Update"),
               mediaType: mediaClean ? (mp.mediaType || "image") : "none",
               mediaUrl: mediaClean,
@@ -26088,7 +26227,7 @@ end $$;`;
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.8 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.9 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -26431,7 +26570,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.8 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.9 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)

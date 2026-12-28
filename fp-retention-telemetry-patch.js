@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.8: Incremental upgrade — Inline Feed Reel 4:5 Cinema Frame, Badge De-Conflict, Single-Decoder Feed Auto-Play & Reels Discovery Chip (Locked UI Safe) */
+/* FASAL PANNA v65.9: Incremental upgrade — Zero-Blur Native HD Infographic & Photo CDN Pipeline, Built-In Supabase Publishable Config & Strict AI Cure Accuracy Gate (Locked UI Safe) */

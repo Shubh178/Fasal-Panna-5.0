@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_9")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_9", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_10")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_10", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9963,7 +9963,7 @@ end $$;`;
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.9 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.10 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -16179,9 +16179,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.9",
+    version: "v65.10",
     getReport: () => ({
-      version: "v65.9",
+      version: "v65.10",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16232,7 +16232,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.9",
+      version: "v65.10",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -23218,7 +23218,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.9 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.10 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23584,7 +23584,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.9 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.10 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24362,7 +24362,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.9 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.10 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -25586,7 +25586,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.9 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.10 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -26053,13 +26053,21 @@ end $$;`;
       ) {
         const winY = window.scrollY || 0;
         const stgY = stage.scrollTop || 0;
-        window.fpVadSambad.openFilter?.("all");
-        requestAnimationFrame(() => {
-          try {
-            stage.scrollTop = stgY;
-            window.scrollTo(0, winY);
-          } catch (e) {}
-        });
+        if (winY > 120 || stgY > 120) {
+          const pill = document.getElementById("v565NewPostsPill");
+          if (pill) {
+            pill.textContent = (typeof lang !== "undefined" && lang === "hi") ? "↑ नई पोस्ट देखें" : "↑ New posts available";
+            pill.classList.add("show");
+          }
+        } else {
+          window.fpVadSambad.openFilter?.("all");
+          requestAnimationFrame(() => {
+            try {
+              stage.scrollTop = stgY;
+              window.scrollTo(0, winY);
+            } catch (e) {}
+          });
+        }
       }
     } catch (e) {}
   }
@@ -26227,7 +26235,7 @@ end $$;`;
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.9 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.10 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -26570,7 +26578,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.9 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.10 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -27205,5 +27213,97 @@ end $$;`;
     document.addEventListener("DOMContentLoaded", () => setTimeout(bootV658FeedReels, 300));
   } else {
     setTimeout(bootV658FeedReels, 300);
+  }
+})();
+/* =======================================================================
+   FASAL PANNA v65.10 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
+     feed cards (top 3 cards stay eager for instant first paint)
+   - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
+   - Reduces `backdrop-filter` GPU compositing overhead during active scroll
+   - Preserves locked v65.4/v65.9 UI structure and layout completely
+   ======================================================================= */
+(function initFasalPannaV6510FeedSmoothness() {
+  function injectSmoothFeedCss() {
+    if (document.getElementById("fpV6510FeedSmoothCss")) return;
+    const st = document.createElement("style");
+    st.id = "fpV6510FeedSmoothCss";
+    st.textContent = `
+      /* Smooth off-screen card skipping without changing visible card design */
+      #vadSambadStage:not(.reels-mode) .vs-card {
+        contain: layout style;
+      }
+      #vadSambadStage:not(.reels-mode) .vs-card:nth-of-type(n+4) {
+        content-visibility: auto;
+        contain-intrinsic-size: 1px 420px;
+      }
+      #vadSambadStage:not(.reels-mode) .vs-media-wrap {
+        contain: layout paint;
+      }
+      #vadSambadStage:not(.reels-mode) img.vs-post-img {
+        transform: translateZ(0);
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      #vadSambadStage:not(.reels-mode).fp-is-scrolling .vs-reel-timer,
+      #vadSambadStage:not(.reels-mode).fp-is-scrolling .vs-media-badge-v37,
+      #vadSambadStage:not(.reels-mode).fp-is-scrolling .fp-v658-feed-mute {
+        backdrop-filter: none !important;
+      }
+      #vadSambadStage:not(.reels-mode) {
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function optimizeFeedImagesAsync() {
+    const stage = document.getElementById("vadSambadStage");
+    if (!stage) return;
+    stage.querySelectorAll("img.vs-post-img").forEach((img, idx) => {
+      if (img.getAttribute("decoding") !== "async") img.setAttribute("decoding", "async");
+      if (idx >= 3 && img.getAttribute("loading") !== "lazy") {
+        img.setAttribute("loading", "lazy");
+      }
+    });
+  }
+
+  function bootV6510Smoothness() {
+    injectSmoothFeedCss();
+    optimizeFeedImagesAsync();
+
+    let scrollEndTimer = null;
+    const onScrollTick = () => {
+      const stage = document.getElementById("vadSambadStage");
+      if (!stage || stage.classList.contains("reels-mode")) return;
+      if (!stage.classList.contains("fp-is-scrolling")) {
+        stage.classList.add("fp-is-scrolling");
+      }
+      clearTimeout(scrollEndTimer);
+      scrollEndTimer = setTimeout(() => {
+        stage.classList.remove("fp-is-scrolling");
+      }, 160);
+    };
+
+    document.addEventListener("scroll", onScrollTick, { passive: true, capture: true });
+
+    const stage = document.getElementById("vadSambadStage");
+    if (stage && typeof MutationObserver !== "undefined") {
+      let raf = 0;
+      new MutationObserver(muts => {
+        if (raf || !muts.some(m => m.type === "childList")) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          optimizeFeedImagesAsync();
+        });
+      }).observe(stage, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(bootV6510Smoothness, 320));
+  } else {
+    setTimeout(bootV6510Smoothness, 320);
   }
 })();

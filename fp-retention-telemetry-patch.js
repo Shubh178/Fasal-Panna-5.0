@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.9: Incremental upgrade — Zero-Blur Native HD Infographic & Photo CDN Pipeline, Built-In Supabase Publishable Config & Strict AI Cure Accuracy Gate (Locked UI Safe) */
+/* FASAL PANNA v65.10: Incremental upgrade — Feed Smoothness Engine (content-visibility, async image decode, scroll blur-pause & no mid-scroll redraws, Locked UI Safe) */

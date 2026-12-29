@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.10: Incremental upgrade — Feed Smoothness Engine (content-visibility, async image decode, scroll blur-pause & no mid-scroll redraws, Locked UI Safe) */
+/* FASAL PANNA v65.11: Incremental upgrade — Guards malformed fp_social_follows or= queries & skips redundant v56_raw=1 scans when dedicated tables are ready (Locked UI Safe) */

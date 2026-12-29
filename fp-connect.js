@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_13")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_13", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_14")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_14", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9964,7 +9964,7 @@ end $$;`;
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.13 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.14 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -9972,6 +9972,20 @@ end $$;`;
               const sbOk = await ensureSupabaseReadyAsync();
               if (sbOk) {
                 let imgBlob = (pendingPostKind === "image" && pendingPostRawBlob instanceof Blob) ? pendingPostRawBlob : (window._fpLatestPickedRawPhotoFile instanceof Blob ? window._fpLatestPickedRawPhotoFile : null);
+                if (!imgBlob && rawM.startsWith("data:image/")) {
+                  try {
+                    const commaIdx = rawM.indexOf(",");
+                    if (commaIdx > 0) {
+                      const meta = rawM.slice(0, commaIdx);
+                      const mimeMatch = meta.match(/data:([^;]+)/i);
+                      const mime = (mimeMatch && mimeMatch[1]) || "image/jpeg";
+                      const bin = atob(rawM.slice(commaIdx + 1));
+                      const arr = new Uint8Array(bin.length);
+                      for (let bi = 0; bi < bin.length; bi++) arr[bi] = bin.charCodeAt(bi);
+                      imgBlob = new Blob([arr], { type: mime });
+                    }
+                  } catch (eB64) {}
+                }
                 if (!imgBlob) {
                   const bRes = await prevFetch(rawM);
                   imgBlob = await bRes.blob();
@@ -16190,9 +16204,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.13",
+    version: "v65.14",
     getReport: () => ({
-      version: "v65.13",
+      version: "v65.14",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16243,7 +16257,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.13",
+      version: "v65.14",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -23235,7 +23249,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.13 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.14 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23601,7 +23615,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.13 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.14 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24379,7 +24393,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.13 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.14 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -25603,7 +25617,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.13 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.14 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -26022,7 +26036,9 @@ end $$;`;
             needsFeedRedraw = true;
           }
         } else {
-          if (mp.mediaUrl && !isBrokenMediaUrl(mp.mediaUrl) && isBrokenMediaUrl(ex.mediaUrl)) {
+          const mirrorHasHdCdn = /^https?:\/\//i.test(String(mp.mediaUrl || "").trim());
+          const localNotHdCdn = !/^https?:\/\//i.test(String(ex.mediaUrl || "").trim());
+          if (mp.mediaUrl && !isBrokenMediaUrl(mp.mediaUrl) && (isBrokenMediaUrl(ex.mediaUrl) || (mirrorHasHdCdn && localNotHdCdn))) {
             ex.mediaUrl = mp.mediaUrl;
             ex.mediaThumb = mp.mediaThumb || mp.mediaUrl;
             ex.mediaType = mp.mediaType || "image";
@@ -26141,13 +26157,22 @@ end $$;`;
         for (const [pid, mp] of myPostsMap.entries()) {
           const srvP = srvMap.get(pid);
           const mpHasHealthyMedia = Boolean(mp.mediaUrl && !isBrokenMediaUrl(mp.mediaUrl));
-          const srvMissingOrBroken = !srvP || (mpHasHealthyMedia && isBrokenMediaUrl(srvP.mediaUrl));
+          const srvMissingOrBroken = !srvP || (mpHasHealthyMedia && (isBrokenMediaUrl(srvP.mediaUrl) || (/^https?:\/\//i.test(String(mp.mediaUrl || "")) && !/^https?:\/\//i.test(String(srvP.mediaUrl || "")))));
 
-          /* Upgrade local data:image/ in author's post to permanent Supabase CDN URL first */
+          /* Upgrade local data:image/ in author's post to permanent Supabase CDN URL first (pure-JS decode + instant DOM/cache swap) */
           if (mpHasHealthyMedia && String(mp.mediaUrl).startsWith("data:image/") && window.fpSupabaseMedia?.ensureReadyAsync) {
             try {
               if (await window.fpSupabaseMedia.ensureReadyAsync()) {
-                const blob = await fetch(mp.mediaUrl).then(r => r.blob());
+                let blob = null;
+                const dStr = String(mp.mediaUrl);
+                const cIdx = dStr.indexOf(",");
+                if (cIdx > 0) {
+                  const mm = dStr.slice(0, cIdx).match(/data:([^;]+)/i);
+                  const bin = atob(dStr.slice(cIdx + 1));
+                  const u8 = new Uint8Array(bin.length);
+                  for (let bi = 0; bi < bin.length; bi++) u8[bi] = bin.charCodeAt(bi);
+                  blob = new Blob([u8], { type: (mm && mm[1]) || "image/jpeg" });
+                }
                 if (blob && blob.size > 0) {
                   const ext = /png/i.test(blob.type) ? "png" : (/webp/i.test(blob.type) ? "webp" : "jpg");
                   const up = await window.fpSupabaseMedia.uploadBlob(blob, "posts", `post_${pid}.${ext}`);
@@ -26155,6 +26180,15 @@ end $$;`;
                     mp.mediaUrl = up.url;
                     mp.mediaThumb = up.url;
                     outboxDirty = true;
+                    const liveArr = window.fpVadSambad.getPosts ? (window.fpVadSambad.getPosts() || []) : [];
+                    const liveHit = liveArr.find(x => x && String(x.id) === pid);
+                    if (liveHit) {
+                      liveHit.mediaUrl = up.url;
+                      liveHit.mediaThumb = up.url;
+                      try { localStorage.setItem(VS_POSTS_KEY, JSON.stringify(liveArr.slice(0, 90))); } catch (eLs) {}
+                    }
+                    const domImg = document.querySelector(`#vadSambadStage .vs-card[data-post-id="${CSS.escape(pid)}"] img.vs-post-img`);
+                    if (domImg) domImg.src = up.url;
                   }
                 }
               }
@@ -26244,7 +26278,8 @@ end $$;`;
     }
   });
 
-  setTimeout(pullSupabaseMirrorIntoLiveFeed, 1050);
+  if (window.fpSupabaseMedia) window.fpSupabaseMedia.pullMirrorNow = pullSupabaseMirrorIntoLiveFeed;
+  setTimeout(pullSupabaseMirrorIntoLiveFeed, 120);
   setInterval(() => {
     if (document.visibilityState === "visible" && navigator.onLine) {
       pullSupabaseMirrorIntoLiveFeed();
@@ -26252,7 +26287,7 @@ end $$;`;
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.13 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.14 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -26595,7 +26630,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.13 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.14 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -26911,12 +26946,36 @@ end $$;`;
     vid.setAttribute("webkit-playsinline", "");
     vid.loop = true;
     vid.muted = !feedSoundOn;
-    if (vid.preload !== "metadata") vid.preload = "metadata";
-
-    /* Prime crisp first frame when no poster image is set */
-    const rawSrc = String(vid.getAttribute("src") || "").trim();
-    if (rawSrc && /^https?:\/\//i.test(rawSrc) && !rawSrc.includes("#t=") && !vid.getAttribute("poster")) {
-      vid.setAttribute("src", rawSrc + "#t=0.05");
+    const rectNow = reelBox.getBoundingClientRect();
+    const nearNow = rectNow.height > 0 && rectNow.top < (window.innerHeight || 800) + 520 && rectNow.bottom > -300;
+    const primeReelFrame = () => {
+      if (vid._fpPrimedMeta) return;
+      vid._fpPrimedMeta = true;
+      if (vid.preload === "none" || !vid.preload) vid.preload = "metadata";
+      const curSrc = String(vid.getAttribute("src") || "").trim();
+      if (curSrc && /^https?:\/\//i.test(curSrc) && !curSrc.includes("#t=") && !vid.getAttribute("poster")) {
+        vid.setAttribute("src", curSrc + "#t=0.05");
+      }
+    };
+    if (nearNow) {
+      primeReelFrame();
+    } else {
+      vid.preload = "none";
+      if ("IntersectionObserver" in window) {
+        if (!window._fpReelPrimeIoV6514) {
+          window._fpReelPrimeIoV6514 = new IntersectionObserver(entries => {
+            entries.forEach(en => {
+              if (en.isIntersecting) {
+                const v = en.target.querySelector("video");
+                if (v && typeof v._fpPrimeFn === "function") v._fpPrimeFn();
+                window._fpReelPrimeIoV6514.unobserve(en.target);
+              }
+            });
+          }, { rootMargin: "650px 0px" });
+        }
+        vid._fpPrimeFn = primeReelFrame;
+        window._fpReelPrimeIoV6514.observe(reelBox);
+      }
     }
 
     /* Center Play/Pause feedback badge (uses data-state attribute -> zero class observer noise) */
@@ -27233,7 +27292,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.13 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.14 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -27279,9 +27338,15 @@ end $$;`;
     const stage = document.getElementById("vadSambadStage");
     if (!stage) return;
     stage.querySelectorAll("img.vs-post-img").forEach((img, idx) => {
-      if (img.getAttribute("decoding") !== "async") img.setAttribute("decoding", "async");
-      if (idx >= 3 && img.getAttribute("loading") !== "lazy") {
-        img.setAttribute("loading", "lazy");
+      if (idx < 2) {
+        if (img.getAttribute("loading") !== "eager") img.setAttribute("loading", "eager");
+        if (img.getAttribute("fetchpriority") !== "high") img.setAttribute("fetchpriority", "high");
+        if (idx === 0 && img.getAttribute("decoding") !== "sync") img.setAttribute("decoding", "sync");
+      } else {
+        if (img.getAttribute("decoding") !== "async") img.setAttribute("decoding", "async");
+        if (idx >= 3 && img.getAttribute("loading") !== "lazy") {
+          img.setAttribute("loading", "lazy");
+        }
       }
     });
   }
@@ -27325,7 +27390,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.13 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   FASAL PANNA v65.14 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
    - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
      progress indicator and silent cloud sync (never forces mid-scroll redraw)
    - Sentinel-based background reconciliation as user scrolls downward

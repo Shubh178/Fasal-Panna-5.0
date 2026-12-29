@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.13: Incremental upgrade — Top-to-down (latest-to-oldest) pull-to-refresh & downward mirror sync (Locked UI Safe) */
+/* FASAL PANNA v65.14: Incremental upgrade — HD-First Cold Boot (SW persistent HD image cache, preconnect, fetchpriority=high, deferred off-screen Reel video preload & permanent CSP data:/blob: fix, Locked UI Safe) */

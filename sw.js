@@ -1,5 +1,6 @@
-const SHELL_CACHE = "fasal-panna-shell-v65.13";
-const DATA_CACHE  = "fasal-panna-data-v65.13";
+const SHELL_CACHE    = "fasal-panna-shell-v65.14";
+const DATA_CACHE     = "fasal-panna-data-v65.14";
+const HD_MEDIA_CACHE = "fasal-panna-hd-media-v1";
 
 const CORE_SHELL = [
   "./",
@@ -12,12 +13,12 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=65.13",
-  "./fp-icons.js?v=65.13",
-  "./fp-core.js?v=65.13",
-  "./fp-reels.js?v=65.13",
-  "./fp-community.js?v=65.13",
-  "./fp-connect.js?v=65.13"
+  "./fp-bundle.css?v=65.14",
+  "./fp-icons.js?v=65.14",
+  "./fp-core.js?v=65.14",
+  "./fp-reels.js?v=65.14",
+  "./fp-community.js?v=65.14",
+  "./fp-connect.js?v=65.14"
 ];
 
 self.addEventListener("install", event => {
@@ -37,7 +38,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== SHELL_CACHE && k !== DATA_CACHE).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== SHELL_CACHE && k !== DATA_CACHE && k !== HD_MEDIA_CACHE).map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -51,6 +52,38 @@ self.addEventListener("fetch", event => {
 
   /* Guard 1: Never intercept blob:, data:, or extension URLs (prevents Cache.put scheme crash!) */
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
+
+  /* Fast Cache-First for immutable public Supabase HD post & avatar images (instant 0ms repeat app boot!) */
+  if (
+    url.hostname.includes("supabase.co") &&
+    url.pathname.includes("/storage/v1/object/public/") &&
+    /\.(webp|png|jpe?g|gif|avif)$/i.test(url.pathname) &&
+    !req.headers.has("range")
+  ) {
+    event.respondWith(
+      caches.open(HD_MEDIA_CACHE).then(async cache => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const net = await fetch(req);
+          if (net && (net.ok || net.type === "opaque")) {
+            cache.put(req, net.clone()).then(async () => {
+              try {
+                const allKeys = await cache.keys();
+                if (allKeys.length > 140) {
+                  await Promise.allSettled(allKeys.slice(0, allKeys.length - 120).map(k => cache.delete(k)));
+                }
+              } catch (e) {}
+            }).catch(() => {});
+          }
+          return net;
+        } catch (err) {
+          return Response.error();
+        }
+      })
+    );
+    return;
+  }
 
   /* Guard 2: Bypass dynamic APIs, Supabase REST/Storage, streaming media, and Admin Desk (/admin & /admin.html) */
   if (
@@ -136,7 +169,7 @@ self.addEventListener("fetch", event => {
 });
 
 /* =====================================================================
-   FASAL PANNA v65.13 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
+   FASAL PANNA v65.14 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
    1-TAP DEEP-LINK ROUTER (Android Chrome, Installed PWA, TWA & iOS 16.4+)
    ===================================================================== */
 function fpSetSwBadge(cnt) {

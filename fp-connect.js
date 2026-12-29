@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_15")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_15", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_16")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_16", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9177,7 +9177,7 @@
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
   const SUPABASE_BUCKET_SQL = `-- ============================================================================
--- FASAL PANNA v65.15 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
+-- FASAL PANNA v65.16 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
 -- FULL-HD (200 MB) PHOTO / VIDEO CLOUD MIGRATION
 -- Run once in: Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- Safe & idempotent: can be re-run anytime without losing existing data.
@@ -10168,7 +10168,7 @@ end $$;`;
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.15 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.16 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -16408,9 +16408,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.15",
+    version: "v65.16",
     getReport: () => ({
-      version: "v65.15",
+      version: "v65.16",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16461,7 +16461,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.15",
+      version: "v65.16",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -23512,7 +23512,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.15 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.16 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23878,7 +23878,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.15 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.16 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24060,10 +24060,36 @@ end $$;`;
       } catch (e) {}
     }
 
+    /* CORS-safe binary Blob fetch first (immune to opaque <img> cache tainting; 9s window for Full-HD photos) */
+    if (/^https?:\/\//i.test(src)) {
+      try {
+        const ctrl = new AbortController();
+        const fTimer = setTimeout(() => ctrl.abort(), 9000);
+        const fRes = await fetch(src, { mode: "cors", credentials: "omit", signal: ctrl.signal });
+        clearTimeout(fTimer);
+        if (fRes && fRes.ok) {
+          const blob = await fRes.blob();
+          if (blob && blob.size > 0) {
+            const bData = await new Promise(resB => {
+              const objU = URL.createObjectURL(blob);
+              const bim = new Image();
+              bim.onload = () => {
+                URL.revokeObjectURL(objU);
+                try { resB(drawToJpeg(bim) || ""); } catch (e) { resB(""); }
+              };
+              bim.onerror = () => { URL.revokeObjectURL(objU); resB(""); };
+              bim.src = objU;
+            });
+            if (bData) return bData;
+          }
+        }
+      } catch (eFetch) {}
+    }
+
     return await new Promise(resolve => {
       const im = new Image();
       im.crossOrigin = "anonymous";
-      const timer = setTimeout(() => resolve(""), 5500);
+      const timer = setTimeout(() => resolve(""), 8500);
       im.onload = () => {
         clearTimeout(timer);
         try { resolve(drawToJpeg(im) || ""); } catch (e) { resolve(""); }
@@ -24148,6 +24174,15 @@ end $$;`;
           background: #f0fdf4 !important;
           border-color: #86efac !important;
           color: #15803d !important;
+        }
+        @media (max-width: 430px) {
+          .fp-v653-aicure-btn {
+            height: 25px !important;
+            padding: 0 8px !important;
+            margin-left: 2px !important;
+            font-size: .68rem !important;
+            gap: 3px !important;
+          }
         }
         .fp-aic-modal-body {
           padding: 12px 14px 14px;
@@ -24384,10 +24419,18 @@ end $$;`;
 
   function isPostEligibleForAiCure(p, card) {
     if (isVideoOrReelCard(card, p)) return false;
+    const domImg = card?.querySelector("img.vs-post-img");
+    const mUrl = String(p?.mediaUrl || domImg?.getAttribute("src") || "").trim();
+    const hasPhoto = Boolean(
+      domImg ||
+      (mUrl && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(mUrl) && String(p?.mediaType || "").toLowerCase() !== "video" && String(p?.mediaType || "").toLowerCase() !== "none")
+    );
+    /* Every non-video crop/field photo card in the feed is eligible for 1-tap 🩺 AI Cure */
+    if (hasPhoto) return true;
     const rawTxt = getPlainPostText(p, card).replace(/^[@.\s]+$/, "").trim();
     const isQa = String(p?.intent || "").toLowerCase() === "advice" || Boolean(card?.querySelector(".vs-v54-qa-badge"));
     const isPestTopic = String(p?.topic || "").toLowerCase() === "pest";
-    if (isQa) return Boolean(rawTxt.length >= 3 || p?.mediaUrl || card?.querySelector("img.vs-post-img"));
+    if (isQa) return rawTxt.length >= 3;
     if (rawTxt.length >= 4 && DIAG_QUERY_RE.test(rawTxt)) return true;
     if (isPestTopic && (rawTxt.length >= 4 || p?.cropTag)) return true;
     return false;
@@ -24434,17 +24477,19 @@ end $$;`;
       const locFallback = document.getElementById("locDistLabel")?.textContent?.replace("▾", "").trim() || "Jaipur, RJ";
       const curLang = getActiveLangCode();
       const rawCaption = getPlainPostText(p, card).replace(/^[@.\s]+$/, "").trim();
-      const explicitCrop = resolveExplicitPostCropOnly(p, rawCaption);
+      const isPlaceholderCaption = /^(crop photo update|field update|photo update|crop update)$/i.test(rawCaption);
+      const userCaptionClean = isPlaceholderCaption ? "" : rawCaption;
+      const explicitCrop = resolveExplicitPostCropOnly(p, userCaptionClean);
 
-      if (mediaUrl && !imageDataUrl && !/^https:\/\//i.test(mediaUrl) && rawCaption.length < 10) {
+      if (mediaUrl && !imageDataUrl && !/^https:\/\//i.test(mediaUrl) && userCaptionClean.length < 10) {
         if (typeof showToast === "function") {
           showToast(hi ? "⚠️ फ़ोटो स्पष्ट लोड नहीं हुई — गलत अंदाज़ा लगाने के बजाय जवाब नहीं दिया गया" : "⚠️ Photo could not be read clearly — skipped reply rather than guessing");
         }
         return;
       }
 
-      const groundedPrompt = (rawCaption || "Inspect the attached plant photo ONLY if a clear crop pest, disease, or nutrient deficiency symptom is visible.") +
-        "\n[STRICT RULE: Identify the crop strictly from the photo or farmer's text; NEVER guess Mustard (सरसों) or Aphids (माहू) by default. If the image is a farmer portrait, infographic poster, blurry, or shows NO clear pest/disease symptom and no specific agronomy question is asked, output ONLY: ABSTAIN_NO_CROP_ISSUE]";
+      const groundedPrompt = (userCaptionClean || "Carefully inspect the attached field photo and diagnose any visible crop disease, insect/mite pest, parasitic or competitive weed (e.g. Orobanche/Margoja/broomrape, Cuscuta, Phalaris, Striga), nutrient deficiency, or physiological stress, with practical Indian field management and dose.") +
+        "\n[STRICT RULE: Identify both the host crop and exact pest, disease, parasitic weed, or deficiency strictly from visual evidence in the photo or farmer's text; do NOT guess blind defaults when ungrounded. Abstain with ONLY ABSTAIN_NO_CROP_ISSUE strictly if the photo is a non-plant selfie/portrait, non-farm graphic, or unreadable blur with no visible plant/weed/crop issue and no agronomy question.]";
 
       const resp = await callGasAiDiagnose({
         action: "ai_diagnose_reply",
@@ -24507,6 +24552,11 @@ end $$;`;
         document.querySelectorAll(`#vadSambadStage [data-open-engage="${CSS.escape(postId)}"] span`).forEach(sp => {
           sp.textContent = String(p.comments.length);
         });
+
+        /* Persist AI Cure prescription reply into Supabase Postgres (fp_posts) for cross-user permanence */
+        if (window.fpPostgresFeedV6515?.isReady && window.fpPostgresFeedV6515.isReady() && window.fpPostgresFeedV6515.upsertBatch) {
+          window.fpPostgresFeedV6515.upsertBatch([p], []).catch(() => {});
+        }
       }
 
       openAiCurePrescriptionModal(postId, newCmt);
@@ -24656,7 +24706,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.15 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.16 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -25880,7 +25930,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.15 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.16 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -26556,7 +26606,7 @@ end $$;`;
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.15 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.16 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -26899,7 +26949,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.15 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.16 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -27561,7 +27611,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.15 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.16 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -27659,7 +27709,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.15 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   FASAL PANNA v65.16 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
    - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
      progress indicator and silent cloud sync (never forces mid-scroll redraw)
    - Sentinel-based background reconciliation as user scrolls downward
@@ -27814,7 +27864,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.15 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
+   FASAL PANNA v65.16 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
    REAL-TIME FEED, CURSOR PAGINATION & ATOMIC WRITE ENGINE (LOCKED UI SAFE)
    - Replaces monolithic `live_posts_v656.json` overwrites & Google Apps Script
      30-execution bottlenecks with atomic `public.fp_posts` SQL reads/writes

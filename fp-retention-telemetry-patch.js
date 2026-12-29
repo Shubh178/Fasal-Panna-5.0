@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.15: Incremental upgrade — 10,000+ User Native Supabase Postgres (fp_posts) Real-Time Feed, Cursor Pagination & Unrestricted 200 MB Full-HD Photo/Video Freedom (Locked UI Safe) */
+/* FASAL PANNA v65.16: Incremental upgrade — Enables 🩺 AI Cure on all crop photo cards (including captionless 'Crop Photo Update' & parasitic weeds like Orobanche), CORS-safe HD Blob capture & Postgres reply persistence (Locked UI Safe) */

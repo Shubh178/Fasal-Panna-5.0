@@ -1,5 +1,5 @@
-const SHELL_CACHE    = "fasal-panna-shell-v65.14";
-const DATA_CACHE     = "fasal-panna-data-v65.14";
+const SHELL_CACHE    = "fasal-panna-shell-v65.15";
+const DATA_CACHE     = "fasal-panna-data-v65.15";
 const HD_MEDIA_CACHE = "fasal-panna-hd-media-v1";
 
 const CORE_SHELL = [
@@ -13,12 +13,12 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=65.14",
-  "./fp-icons.js?v=65.14",
-  "./fp-core.js?v=65.14",
-  "./fp-reels.js?v=65.14",
-  "./fp-community.js?v=65.14",
-  "./fp-connect.js?v=65.14"
+  "./fp-bundle.css?v=65.15",
+  "./fp-icons.js?v=65.15",
+  "./fp-core.js?v=65.15",
+  "./fp-reels.js?v=65.15",
+  "./fp-community.js?v=65.15",
+  "./fp-connect.js?v=65.15"
 ];
 
 self.addEventListener("install", event => {
@@ -169,7 +169,7 @@ self.addEventListener("fetch", event => {
 });
 
 /* =====================================================================
-   FASAL PANNA v65.14 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
+   FASAL PANNA v65.15 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
    1-TAP DEEP-LINK ROUTER (Android Chrome, Installed PWA, TWA & iOS 16.4+)
    ===================================================================== */
 function fpSetSwBadge(cnt) {

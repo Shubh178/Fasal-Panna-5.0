@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.11: Incremental upgrade — Guards malformed fp_social_follows or= queries & skips redundant v56_raw=1 scans when dedicated tables are ready (Locked UI Safe) */
+/* FASAL PANNA v65.12: Incremental upgrade — Mobile HD upload fallback toast, crisp WebP firewall tiers & last upload error capture (Locked UI Safe) */

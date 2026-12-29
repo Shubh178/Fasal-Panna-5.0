@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_11")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_11", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_12")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_12", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9662,6 +9662,7 @@ end $$;`;
         retryBlob._fpForceBearer = true;
         return await uploadStandardSinglePost(retryBlob, endpoint, publicUrl, objPath, onProgress);
       }
+      try { window._fpLastMediaUploadError = String(firstErr && firstErr.message || firstErr || ""); } catch (e) {}
       throw firstErr;
     }
   }
@@ -9963,7 +9964,7 @@ end $$;`;
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.11 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.12 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -9996,7 +9997,7 @@ end $$;`;
                     try {
                       const sw = im.naturalWidth || 800, sh = im.naturalHeight || 800;
                       const cv = document.createElement("canvas");
-                      const tiers = [[1080, 0.80], [920, 0.74], [780, 0.68], [640, 0.62], [520, 0.56], [420, 0.50], [340, 0.44]];
+                      const tiers = [[1440, 0.86], [1280, 0.82], [1080, 0.78], [920, 0.74], [780, 0.68], [640, 0.62]];
                       let mainUrl = "";
                       for (let ti = 0; ti < tiers.length; ti++) {
                         const sc = Math.min(1, tiers[ti][0] / Math.max(1, sw, sh));
@@ -10005,9 +10006,19 @@ end $$;`;
                         const cx = cv.getContext("2d", { alpha: false });
                         cx.fillStyle = "#ffffff";
                         cx.fillRect(0, 0, cv.width, cv.height);
+                        cx.imageSmoothingEnabled = true;
+                        cx.imageSmoothingQuality = "high";
                         cx.drawImage(im, 0, 0, cv.width, cv.height);
-                        mainUrl = cv.toDataURL("image/jpeg", tiers[ti][1]);
-                        if (mainUrl.length <= 31500) break;
+                        mainUrl = cv.toDataURL("image/webp", tiers[ti][1]);
+                        if (mainUrl.length <= 160000) break;
+                      }
+                      if (!mainUrl || mainUrl.length > 160000) {
+                        const sc = Math.min(1, 720 / Math.max(1, sw, sh));
+                        cv.width = Math.max(1, Math.round(sw * sc));
+                        cv.height = Math.max(1, Math.round(sh * sc));
+                        const cx = cv.getContext("2d", { alpha: false });
+                        cx.drawImage(im, 0, 0, cv.width, cv.height);
+                        mainUrl = cv.toDataURL("image/jpeg", 0.68);
                       }
                       const tsc = Math.min(1, 300 / Math.max(1, sw, sh));
                       cv.width = Math.max(1, Math.round(sw * tsc));
@@ -16179,9 +16190,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.11",
+    version: "v65.12",
     getReport: () => ({
-      version: "v65.11",
+      version: "v65.12",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16232,7 +16243,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.11",
+      version: "v65.12",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -20114,6 +20125,9 @@ end $$;`;
         if (!finalMediaOverride) {
           const fbPack = await buildCrispPostImagePayload(srcToEncode, activeShape, focalX, focalY, false);
           if (fbPack && fbPack.dataUrl) {
+            if (typeof showToast === "function") {
+              showToast(hi ? "⚠️ CDN अपलोड नहीं हो सका — संपीड़ित बैकअप से सेव हुआ" : "⚠️ CDN upload skipped — saved via fallback (check Supabase key)");
+            }
             finalMediaOverride = { mediaType: "image", mediaUrl: fbPack.dataUrl, mediaThumb: fbPack.thumbDataUrl || fbPack.dataUrl, shape: activeShape, focalX: focalX, focalY: focalY };
           }
         }
@@ -23221,7 +23235,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.11 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.12 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23587,7 +23601,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.11 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.12 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24365,7 +24379,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.11 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.12 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -25589,7 +25603,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.11 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.12 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -26238,7 +26252,7 @@ end $$;`;
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.11 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.12 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -26581,7 +26595,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.11 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.12 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -27219,7 +27233,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.11 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.12 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings

@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.12: Incremental upgrade — Mobile HD upload fallback toast, crisp WebP firewall tiers & last upload error capture (Locked UI Safe) */
+/* FASAL PANNA v65.13: Incremental upgrade — Top-to-down (latest-to-oldest) pull-to-refresh & downward mirror sync (Locked UI Safe) */

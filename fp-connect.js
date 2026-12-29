@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_12")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_12", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_13")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_13", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9964,7 +9964,7 @@ end $$;`;
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.12 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.13 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -16190,9 +16190,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.12",
+    version: "v65.13",
     getReport: () => ({
-      version: "v65.12",
+      version: "v65.13",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16243,7 +16243,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.12",
+      version: "v65.13",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -23235,7 +23235,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.12 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.13 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23601,7 +23601,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.12 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.13 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24379,7 +24379,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.12 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.13 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -25603,7 +25603,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.12 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.13 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -26252,7 +26252,7 @@ end $$;`;
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.12 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.13 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -26595,7 +26595,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.12 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.13 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -27233,7 +27233,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.12 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.13 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -27322,5 +27322,156 @@ end $$;`;
     document.addEventListener("DOMContentLoaded", () => setTimeout(bootV6510Smoothness, 320));
   } else {
     setTimeout(bootV6510Smoothness, 320);
+  }
+})();
+/* =======================================================================
+   FASAL PANNA v65.13 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
+     progress indicator and silent cloud sync (never forces mid-scroll redraw)
+   - Sentinel-based background reconciliation as user scrolls downward
+     (latest -> older posts) so engagement/mirror updates stay fresh
+   - Preserves locked v65.4/v65.12 UI layout completely
+   ======================================================================= */
+(function initFasalPannaV6513TopToDownRefresh() {
+  let touchStartY = 0;
+  let pulling = false;
+  let pullDistance = 0;
+  let refreshInFlight = false;
+  let lastDownwardSyncAt = 0;
+  let indicatorEl = null;
+
+  function ensureIndicator() {
+    if (indicatorEl && document.body.contains(indicatorEl)) return indicatorEl;
+    const el = document.createElement("div");
+    el.id = "fpV6513PullRefreshPill";
+    el.style.cssText = [
+      "position:fixed",
+      "top:64px",
+      "left:50%",
+      "transform:translate(-50%,-140%)",
+      "z-index:9990",
+      "background:#0f172a",
+      "color:#f8fafc",
+      "padding:6px 14px",
+      "border-radius:999px",
+      "font-size:12px",
+      "font-weight:700",
+      "box-shadow:0 8px 22px rgba(15,23,42,.22)",
+      "opacity:0",
+      "pointer-events:none",
+      "transition:transform .18s ease,opacity .18s ease",
+      "white-space:nowrap"
+    ].join(";");
+    document.body.appendChild(el);
+    indicatorEl = el;
+    return el;
+  }
+
+  function showIndicator(text, yOffset) {
+    const el = ensureIndicator();
+    el.textContent = text;
+    el.style.opacity = "1";
+    el.style.transform = `translate(-50%, ${typeof yOffset === "number" ? yOffset : 0}px)`;
+  }
+
+  function hideIndicator() {
+    if (!indicatorEl) return;
+    indicatorEl.style.opacity = "0";
+    indicatorEl.style.transform = "translate(-50%, -140%)";
+  }
+
+  function isFeedActive() {
+    const stage = document.getElementById("vadSambadStage");
+    return Boolean(stage && document.body.getAttribute("data-vertical") === "vad" && !stage.classList.contains("reels-mode"));
+  }
+
+  function getScrollTop() {
+    const stage = document.getElementById("vadSambadStage");
+    return Math.max(window.scrollY || 0, stage ? (stage.scrollTop || 0) : 0);
+  }
+
+  async function triggerTopToDownSync(reason) {
+    if (refreshInFlight) return;
+    refreshInFlight = true;
+    const hi = (typeof isHi === "function") ? isHi() : false;
+    if (reason === "pull") {
+      showIndicator(hi ? "↻ नई पोस्ट सिंक हो रही हैं..." : "↻ Syncing latest posts...", 6);
+    }
+    try {
+      if (typeof window.fpSupabaseMedia?.pullMirrorNow === "function") {
+        await window.fpSupabaseMedia.pullMirrorNow().catch(() => {});
+      }
+      if (reason === "pull" && getScrollTop() <= 24 && window.fpVadSambad?.openFilter) {
+        window.fpVadSambad.openFilter("all");
+      }
+    } catch (e) {}
+    finally {
+      refreshInFlight = false;
+      if (reason === "pull") {
+        showIndicator(hi ? "✓ फ़ीड अपडेट हो गई" : "✓ Feed up to date", 6);
+        setTimeout(hideIndicator, 900);
+      }
+    }
+  }
+
+  function bootV6513Refresh() {
+    document.addEventListener("touchstart", ev => {
+      if (!isFeedActive() || refreshInFlight) return;
+      if (getScrollTop() > 4) return;
+      const t = ev.touches && ev.touches[0];
+      if (!t) return;
+      touchStartY = t.clientY;
+      pulling = true;
+      pullDistance = 0;
+    }, { passive: true });
+
+    document.addEventListener("touchmove", ev => {
+      if (!pulling || refreshInFlight) return;
+      const t = ev.touches && ev.touches[0];
+      if (!t) return;
+      pullDistance = t.clientY - touchStartY;
+      if (pullDistance > 16 && getScrollTop() <= 4) {
+        const hi = (typeof isHi === "function") ? isHi() : false;
+        const clamped = Math.min(46, Math.round(pullDistance * 0.35));
+        showIndicator(
+          pullDistance >= 88
+            ? (hi ? "↑ छोड़ें — ताज़ा करें" : "↑ Release to refresh")
+            : (hi ? "↓ नीचे खींचें — नई पोस्ट" : "↓ Pull for latest posts"),
+          clamped - 24
+        );
+      }
+    }, { passive: true });
+
+    const finishPull = () => {
+      if (!pulling) return;
+      pulling = false;
+      if (pullDistance >= 88 && getScrollTop() <= 8) {
+        triggerTopToDownSync("pull");
+      } else {
+        hideIndicator();
+      }
+      pullDistance = 0;
+    };
+    document.addEventListener("touchend", finishPull, { passive: true });
+    document.addEventListener("touchcancel", hideIndicator, { passive: true });
+
+    document.addEventListener("scroll", () => {
+      if (!isFeedActive() || refreshInFlight) return;
+      const now = Date.now();
+      if (now - lastDownwardSyncAt < 25000) return;
+      const docEl = document.documentElement;
+      const scrolled = (window.scrollY || 0) + window.innerHeight;
+      const total = Math.max(docEl.scrollHeight || 0, document.body.scrollHeight || 0);
+      if (total > 1200 && scrolled >= total - 700) {
+        lastDownwardSyncAt = now;
+        triggerTopToDownSync("downward");
+      }
+    }, { passive: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(bootV6513Refresh, 400));
+  } else {
+    setTimeout(bootV6513Refresh, 400);
   }
 })();

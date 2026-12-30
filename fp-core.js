@@ -530,7 +530,7 @@ async function loadStatePackByCode(code){
 }
 
 /* =======================================================================
-   FASAL PANNA v65.22 — 40-CROP NUTRITIONAL DEFICIENCY & FCO FOLIAR LIBRARY
+   FASAL PANNA v65.24 — 40-CROP NUTRITIONAL DEFICIENCY & FCO FOLIAR LIBRARY
    - Priority crop-specific + category-smart FCO foliar & basal prescriptions
    - Includes Leaf-Age Zone, 10-Second Field Test, Look-Alike & Tank Mix Guard
    ======================================================================= */
@@ -1036,13 +1036,66 @@ function splitCompoundBioticCards(cropIdStr, cardsArr){
       return;
     }
 
-    /* 4. Insect Pest (IRAC) bundled with Fungal Disease (FRAC) on one card — e.g. "Hopper & Powdery Mildew" or "Thrips & Purple Blotch" */
+    /* 4. Insect Pest (IRAC) bundled with Fungal Disease (FRAC) on one card — incl. dedicated Brinjal Vector vs Phomopsis split */
     const iracMeds = s.meds.filter(m => /\bIRAC\b/i.test(m.grp || "") && !/\bFRAC\b/i.test(m.grp || ""));
     const fracMeds = s.meds.filter(m => /\bFRAC\b/i.test(m.grp || "") && !/\bIRAC\b/i.test(m.grp || ""));
+    if(s.id === "brinjal_little_leaf" && iracMeds.length > 0 && fracMeds.length > 0){
+      out.push({
+        ...s,
+        id: "brinjal_little_leaf",
+        kind: "pest",
+        disorderKey: "whitefly",
+        organ: "leaf",
+        organLbl: { en: "Leaf Underside & Young Shoots", hi: "पत्ती की निचली सतह व नई कोंपलें" },
+        t: {
+          en: "Whitefly, Jassid & Little-Leaf Vector (सफेद मक्खी व हरा तेला)",
+          hi: "सफेद मक्खी, हरा तेला व छोटी पत्ती (लिटिल-लीफ) वाहक"
+        },
+        sym: {
+          en: "Whiteflies & wedge-shaped green jassids suck sap under leaves causing yellowing, hopperburn & bushy stunted 'Little-Leaf' shoots.",
+          hi: "पत्ती के नीचे सफेद मक्खी व हरा तेला रस चूसकर पीलापन लाते हैं तथा पौधे में झाड़ीनुमा बांझ 'छोटी पत्ती' रोग फैलाते हैं।"
+        },
+        ipm: {
+          en: "Uproot & bury bushy Little-Leaf plants immediately; install 12–15 yellow sticky traps/acre and direct spray under leaves.",
+          hi: "छोटी पत्ती वाले झाड़ीनुमा पौधे तुरंत उखाड़कर मिट्टी में दबाएं; 12–15 पीले चिपचिपे ट्रैप लगाएं व पत्ती के नीचे स्प्रे करें।"
+        },
+        look: {
+          en: "Not Red Spider Mite (mites produce fine silky webbing and bronzing under normal-sized leaves in hot dry weather).",
+          hi: "लाल मकड़ी (माइट) नहीं — माइट में पत्ती के नीचे बारीक जाले व तांबे जैसी चमक दिखती है।"
+        },
+        meds: iracMeds
+      });
+      out.push({
+        ...s,
+        id: "brinjal_little_leaf_part2",
+        kind: "disease",
+        disorderKey: "cercospora_spot",
+        organ: "pod",
+        organLbl: { en: "Lower Leaves, Stem & Fruits", hi: "निचली पत्तियां, तना व फल" },
+        t: {
+          en: "Phomopsis Blight & Fruit Rot (फोमोप्सिस झुलसा व फल सड़न)",
+          hi: "फोमोप्सिस झुलसा एवं फल सड़न"
+        },
+        sym: {
+          en: "Circular brown leaf spots with dark pycnidia dots and sunken pale-brown concentric soft rot blotches on brinjal fruits.",
+          hi: "पत्तियों पर भूरे गोल धब्बे व फलों पर धंसे हुए हल्के भूरे छल्लेदार सड़न के दाग दिखते हैं।"
+        },
+        ipm: {
+          en: "Remove & destroy infected fallen fruits, use certified seed, and avoid dense waterlogged canopy conditions.",
+          hi: "संक्रमित सड़े फलों को खेत से बाहर नष्ट करें, प्रमाणित बीज बोएं व जलभराव से बचें।"
+        },
+        look: {
+          en: "Not Bacterial Wilt (Bacterial Wilt collapses the whole green plant suddenly without concentric fruit-rot blotches).",
+          hi: "जीवाणु उकठा नहीं — उकठा में पूरा हरा पौधा अचानक मुरझाता है, फल पर छल्लेदार सड़न नहीं बनती।"
+        },
+        meds: fracMeds
+      });
+      return;
+    }
     if(iracMeds.length > 0 && fracMeds.length > 0 && /\s(?:&|and|व|एवं)\s/i.test(s.t?.en || "")){
       const partsEn = String(s.t.en).split(/\s+(?:&|and)\s+/i);
       const partsHi = String(s.t.hi || s.t.en).split(/\s+(?:व|एवं|और|&)\s+/i);
-      const firstIsPest = /thrips|hopper|aphid|mite|fly|borer|bug|worm|psylla|थ्रिप्स|माहू|भुनगा|तेला|मक्खी|सिल्ला/i.test(partsEn[0]);
+      const firstIsPest = /thrips|hopper|jassid|aphid|mite|fly|borer|bug|worm|psylla|little[\s\-]*leaf|mycoplasma|phytoplasma|mosaic|ymv|yvmv|leaf[\s\-]*curl|vector|थ्रिप्स|माहू|भुनगा|तेला|मक्खी|सिल्ला|लिटिल|मोज़ेक|मरोड़/i.test(partsEn[0]);
       out.push({
         ...s,
         kind: firstIsPest ? "pest" : "disease",
@@ -2345,7 +2398,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-30-v65.22";
+const ASSET_VERSION = "2026-12-30-v65.24";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -4468,14 +4521,28 @@ function stepCrop(dir){
   }
 }
 
-function switchMed(cardId, idx){ medChoice[cardId] = idx; renderAll(); }
-
-
+function switchMed(cardId, idx){
+  const sw = document.getElementById("stageWrap");
+  const prevTop = (sw && flipMode !== "snap") ? sw.scrollTop : 0;
+  medChoice[cardId] = idx;
+  renderAll();
+  requestAnimationFrame(() => {
+    if(sw && flipMode !== "snap" && prevTop > 0) sw.scrollTop = prevTop;
+    const onBtn = document.querySelector("#slidesHost .slide.active .mol-tabs.cols-scroll .mtab.on");
+    if(onBtn && typeof onBtn.scrollIntoView === "function"){
+      onBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  });
+}
 
 function updateDots(){
   document.querySelectorAll("#rail .rdot").forEach((d,i) => d.classList.toggle("on", i===curSlide));
   const activeBody = document.querySelector("#slidesHost .slide.active .cbody");
   if(activeBody) activeBody.scrollTop = 0;
+  if(flipMode !== "snap"){
+    const sw = document.getElementById("stageWrap");
+    if(sw) sw.scrollTop = 0;
+  }
   syncUrlHashQuietly();
 }
 
@@ -4504,6 +4571,10 @@ function cloneCardMarkup(slideIdx){
 }
 
 function setup3DRig(dir, nextIdx){
+  if(flipMode !== "snap"){
+    const sw = document.getElementById("stageWrap");
+    if(sw) sw.scrollTop = 0;
+  }
   const rig = document.getElementById("flipRig");
   const leaf = document.getElementById("rigLeaf");
   const curHtml = cloneCardMarkup(curSlide);
@@ -4734,16 +4805,39 @@ function goToSlide(targetIdx, animate = true){
   stage.addEventListener("touchend", endGesture);
   stage.addEventListener("touchcancel", endGesture);
 
-  /* Desktop Mouse Wheel 3D Page Turn */
+  /* Desktop Mouse Wheel: Horizontal Pill Scroll + Boundary-Aware 3D Page Turn */
   let wheelLock = 0;
+  let edgeRestTs = Date.now();
   stage.addEventListener("wheel", e => {
+    const hRail = e.target && e.target.closest ? e.target.closest(".mol-tabs.cols-scroll") : null;
+    if(hRail && hRail.scrollWidth > hRail.clientWidth + 4){
+      hRail.scrollLeft += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
+      e.preventDefault();
+      return;
+    }
     if(flipMode !== "flip3d" || isAnimating) return;
+
+    const cbody = stage.querySelector("#slidesHost .slide.active .cbody");
+    const vScrollEl = (stage.scrollHeight > stage.clientHeight + 6)
+      ? stage
+      : ((cbody && cbody.scrollHeight > cbody.clientHeight + 6) ? cbody : null);
+
+    if(vScrollEl){
+      const atTop = vScrollEl.scrollTop <= 3;
+      const atBot = (vScrollEl.scrollTop + vScrollEl.clientHeight) >= (vScrollEl.scrollHeight - 4);
+      if((e.deltaY > 0 && !atBot) || (e.deltaY < 0 && !atTop)){
+        edgeRestTs = Date.now();
+        return;
+      }
+      if(Date.now() - edgeRestTs < 280) return;
+    }
+
     const now = Date.now();
-    if(now - wheelLock < 500 || Math.abs(e.deltaY) < 18) return;
+    if(now - wheelLock < 520 || Math.abs(e.deltaY) < 26) return;
     wheelLock = now;
     if(e.deltaY > 0 && curSlide < totalCount - 1) goToSlide(curSlide + 1, true);
     else if(e.deltaY < 0 && curSlide > 0) goToSlide(curSlide - 1, true);
-  }, {passive: true});
+  }, {passive: false});
 })();
 
 
@@ -4848,7 +4942,7 @@ function resolveCropSafeZoneTip(c, zoneObj, distObj){
 }
 
 /* =======================================================================
-   FASAL PANNA v65.22 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
+   FASAL PANNA v65.24 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
    - Tracks multi-crop sowing dates in localStorage (0 MB cloud media cost)
    - Generates exact calendar-dated Irrigation, Fertiliser (kg/bags) & Pest alerts
    ======================================================================= */
@@ -5604,7 +5698,7 @@ function buildPestDiseaseSlide(c, s, slideIdx, totalSlides, ctxInfo){
 
   const nextIdx = (slideIdx + 1) < totalSlides ? (slideIdx + 1) : 0;
   const isLast = (slideIdx + 1) >= totalSlides;
-  const molGridCls = s.meds.length === 2 ? "cols-2" : "cols-3";
+  const molGridCls = s.meds.length === 2 ? "cols-2" : (s.meds.length > 3 ? "cols-scroll" : "cols-3");
   const kindBadgeLbl = isDef
     ? (lang === "en" ? "🧪 Nutrient" : "🧪 पोषक सुधार")
     : (s.kind === "pest" ? (lang === "en" ? "🐛 Pest" : "🐛 कीट सुरक्षा") : (lang === "en" ? "🍄 Disease" : "🍄 रोग सुरक्षा"));

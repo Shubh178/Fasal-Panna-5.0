@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.22: Incremental upgrade — Smart Premix & Disorder-Aware Agronomy Matcher (surfaces 2-way/3-way premixes like Tag Fli on matching pest/crop cards + multi-active AI Cure matching + 1-tap Live Card Preview on Field Desk, Zero extra SQL, Locked UI Safe) */
+/* FASAL PANNA v65.24: Brinjal Vector vs Phomopsis Split + Single-Row Horizontal Molecule Pill Scroller + Unclipped Desktop Dose Metrics + Cross-District Counter QR Priority (Locked UI Safe) */

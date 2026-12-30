@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b2218">
-<title>Fasal Panna Field Desk (v65.22) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
+<title>Fasal Panna Field Desk (v65.24) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <style>
@@ -250,8 +250,8 @@
     <a class="brand" href="./" title="Back to Fasal Panna App">
       <span class="brand-mark">🛡️</span>
       <span class="brand-txt">
-        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.22</strong>
-        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.22</strong>
+        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.24</strong>
+        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.24</strong>
         <small data-en>Multi-Staff PINs • Hyperlocal Private Labels • Staged Edit &amp; Unedit</small>
         <small data-hi>मल्टी-स्टाफ PIN • हाइपरलोकल प्राइवेट लेबल • सुरक्षित एडिट/अनएडिट</small>
       </span>
@@ -1207,16 +1207,25 @@ function describeProductAppPlacement(p) {
   const explicitCrops = (tcRaw && tcRaw !== "all") ? tcRaw.split(/[\s,;]+/).filter(Boolean) : [];
 
   let bestCrop = explicitCrops[0] || "mustard";
+  let bestCard = "";
   let cardSurface = "Matching Molecule & AI Cure Cards";
 
   if (/pyriproxyfen|dinotefuran|diafenthiuron|flonicamid|afidopyropen|spirotetramat/.test(molLow) || /whitefly|jassid|सफेद मक्खी|तेला/.test(disLow)) {
     if (!explicitCrops.length) bestCrop = "brinjal";
-    cardSurface = "Whitefly, Jassid, Thrips & Aphid Cards + 🩺 AI Cure";
+    if (bestCrop === "brinjal") bestCard = "brinjal_little_leaf";
+    else if (bestCrop === "mustard") bestCard = "mustard_aphid";
+    cardSurface = bestCrop === "brinjal"
+      ? "Slide 3/6: Little Leaf (Jassid & Whitefly Vector) + 🩺 AI Cure"
+      : "Whitefly, Jassid, Thrips & Aphid Cards + 🩺 AI Cure";
   } else if (/azoxystrobin.*tebuconazole|alternaria/.test(molLow + " " + disLow)) {
     if (!explicitCrops.length) bestCrop = "mustard";
-    cardSurface = "Alternaria / Blight Fungicide Cards + 🩺 AI Cure";
+    if (bestCrop === "mustard") bestCard = "mustard_alternaria_blight";
+    cardSurface = bestCrop === "mustard"
+      ? "Slide 3/7: Alternaria Blight + 🩺 AI Cure"
+      : "Alternaria / Blight Fungicide Cards + 🩺 AI Cure";
   } else if (/metalaxyl|cymoxanil|white rust/.test(molLow + " " + disLow)) {
     if (!explicitCrops.length) bestCrop = "mustard";
+    if (bestCrop === "mustard") bestCard = "mustard_white_rust";
     cardSurface = "White Rust / Downy & Late Blight Cards + 🩺 AI Cure";
   } else if (/clodinafop|sulfosulfuron/.test(molLow)) {
     if (!explicitCrops.length) bestCrop = "wheat";
@@ -1229,6 +1238,7 @@ function describeProductAppPlacement(p) {
     cardSurface = "Borer / Bollworm / Caterpillar Cards + 🩺 AI Cure";
   } else if (/thiamethoxam|imidacloprid|acetamiprid|dimethoate/.test(molLow)) {
     if (!explicitCrops.length) bestCrop = "mustard";
+    if (bestCrop === "mustard") bestCard = "mustard_aphid";
     cardSurface = "Aphid / Thrips / Jassid Cards + 🩺 AI Cure";
   }
 
@@ -1239,7 +1249,8 @@ function describeProductAppPlacement(p) {
     || allDealers.find(d => d.status === "VERIFIED" && allInventory.some(iv => iv.product_id === p.id && iv.dealer_code === d.dealer_code && iv.in_stock !== false));
   const dlQuery = verDl ? `?dl=${encodeURIComponent(verDl.dealer_code)}` : "";
   const stCode = (verDl && verDl.state_code) || "RJ";
-  const previewUrl = `${cleanBase}${dlQuery}#tab=crop&state=${encodeURIComponent(stCode)}&crop=${encodeURIComponent(bestCrop)}`;
+  const cardHash = bestCard ? `&card=${encodeURIComponent(bestCard)}` : "";
+  const previewUrl = `${cleanBase}${dlQuery}#tab=crop&state=${encodeURIComponent(stCode)}&crop=${encodeURIComponent(bestCrop)}${cardHash}`;
   const cropDisp = explicitCrops.length ? explicitCrops.join(", ") : `All Crops (e.g. ${bestCrop})`;
 
   return { bestCrop, cropDisp, cardSurface, previewUrl };
@@ -1331,7 +1342,7 @@ async function verifyAndStartSession() {
     });
     const j = await r.json().catch(() => null);
     if (!r.ok || !j || !j.ok) {
-      throw new Error((j && j.error) || "Run supabase-v65.22-hyperlocal-edit.sql in Supabase first");
+      throw new Error((j && j.error) || "Run supabase-v65.24-hyperlocal-edit.sql in Supabase first");
     }
     portalSession = {
       role: j.role,
@@ -1842,8 +1853,8 @@ async function refreshAllCatalogData() {
     if (dRes.status === 404 || pRes.status === 404 || iRes.status === 404) {
       alertEl.className = "alert-banner warn";
       alertEl.textContent = fdLang === "hi"
-        ? "⚠️ Supabase में v65.22 हाइपरलोकल/एडिट टेबल अभी सक्रिय नहीं है। कृपया supabase-v65.22-hyperlocal-edit.sql को Supabase SQL Editor में Run करें।"
-        : "⚠️ Run supabase-v65.22-hyperlocal-edit.sql once in your Supabase SQL Editor to activate multi-staff PINs, hyperlocal inventory & staged Edit/Unedit.";
+        ? "⚠️ Supabase में v65.24 हाइपरलोकल/एडिट टेबल अभी सक्रिय नहीं है। कृपया supabase-v65.24-hyperlocal-edit.sql को Supabase SQL Editor में Run करें।"
+        : "⚠️ Run supabase-v65.24-hyperlocal-edit.sql once in your Supabase SQL Editor to activate multi-staff PINs, hyperlocal inventory & staged Edit/Unedit.";
     } else {
       alertEl.className = "alert-banner";
       alertEl.textContent = "";

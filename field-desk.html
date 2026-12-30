@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b2218">
-<title>Fasal Panna Field Desk (v65.32) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
+<title>Fasal Panna Field Desk (v65.33) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <style>
@@ -238,7 +238,7 @@
   .zoom-backdrop img { max-width: 96vw; max-height: 88dvh; border-radius: 12px; background: #fff; }
 
 
-  /* v65.32 Private Portal Login Gate, Role-Scoped Tabs & Call/WhatsApp Outreach UI */
+  /* v65.33 Private Portal Login Gate, Role-Scoped Tabs & Call/WhatsApp Outreach UI */
   body:not(.fd-authed) .navtabs,
   body:not(.fd-authed) main.wrap,
   body:not(.fd-authed) #fdTopSyncBtn,
@@ -295,8 +295,8 @@
     <a class="brand" href="./" title="Back to Fasal Panna App">
       <span class="brand-mark">🛡️</span>
       <span class="brand-txt">
-        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.32</strong>
-        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.32</strong>
+        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.33</strong>
+        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.33</strong>
         <small data-en>Multi-Staff PINs • Consented Farmer CRM &amp; Online Suggest • Private Labels</small>
         <small data-hi>मल्टी-स्टाफ PIN • सहमति-आधारित किसान CRM व ऑनलाइन सलाह • प्राइवेट लेबल</small>
       </span>
@@ -345,8 +345,8 @@
     </form>
 
     <div style="margin-top:13px;padding-top:11px;border-top:1px dashed var(--line);font-size:.72rem;color:var(--mut);line-height:1.45">
-      🛡️ <span data-en>All 2,176 network counters, 653 direct retailers, and 3,01,426 farmer numbers are AES-256-GCM encrypted and unlocked strictly for your authenticated territory.</span>
-      <span data-hi>सभी 2,176 काउंटर, 653 रिटेलर व 3,01,426 किसान नंबर AES-256-GCM से सुरक्षित हैं और केवल आपके आवंटित जिले अनुसार खुलते हैं।</span>
+      🛡️ <span data-en>All 2,176 network counters, 1,276 direct retailers, and 3,01,426 farmer numbers are AES-256-GCM encrypted and unlocked strictly for your authenticated territory.</span>
+      <span data-hi>सभी 2,176 काउंटर, 1,276 रिटेलर व 3,01,426 किसान नंबर AES-256-GCM से सुरक्षित हैं और केवल आपके आवंटित जिले अनुसार खुलते हैं।</span>
     </div>
   </section>
 </div>
@@ -584,7 +584,7 @@
       </form>
     </div>
 
-    <!-- MASTER 2,176 DEALER-LINKED FARMER & PEER COUNTER NETWORK EXPLORER (v65.32) -->
+    <!-- MASTER 2,176 DEALER-LINKED FARMER & PEER COUNTER NETWORK EXPLORER (v65.33) -->
     <div class="card" id="fdMasterNetworkCard" style="border-color:#6ee7b7;background:linear-gradient(180deg,#ffffff 0%,#f8fcfa 100%)">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
         <div>
@@ -649,6 +649,7 @@
         </select>
         <select id="dnSortSel" onchange="resetNetworkPageAndRender()" style="min-height:36px">
           <option value="FARMERS_DESC">👨‍🌾 Sort: Most Linked Farmers</option>
+          <option value="PHONE_FIRST">📞 Sort: Verified Phone Attached First</option>
           <option value="VILLAGES_DESC">🏘️ Sort: Most Villages Mapped</option>
           <option value="PEERS_DESC">🔗 Sort: Most Peer Overlaps</option>
           <option value="NAME_ASC">🔤 Sort: Shop Name (A–Z)</option>
@@ -668,7 +669,7 @@
     <div class="card" id="fdRetailerLeadsCard">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
         <div>
-          <h2>📇 <span data-en>Direct Contactable Agri Retailers &amp; Distributors (653 Verified Numbers • Call &amp; WhatsApp Ready)</span><span data-hi>सीधे संपर्क योग्य कृषि रिटेलर एवं डिस्ट्रीब्यूटर (653 मोबाइल नंबर • कॉल व WhatsApp तैयार)</span></h2>
+          <h2>📇 <span data-en>Direct Contactable Agri Retailers &amp; Distributors (1,276 Verified Numbers • Call &amp; WhatsApp Ready)</span><span data-hi>सीधे संपर्क योग्य कृषि रिटेलर एवं डिस्ट्रीब्यूटर (1,276 मोबाइल नंबर • कॉल व WhatsApp तैयार)</span></h2>
           <p class="sub" style="margin-bottom:0" data-en>Cleaned &amp; deduplicated (100% DeHaat-free) across Rajasthan (Dausa, Jaipur, Alwar, Kotputli-Behror, Khairthal-Tijara, Sikar, Tonk), Punjab (Bathinda, Mansa), Himachal &amp; J&amp;K—scoped to your assigned district with 1-tap Call, WhatsApp Pitch &amp; live team outreach tracking.</p>
           <p class="sub" style="margin-bottom:0" data-hi>राजस्थान (दौसा, जयपुर, अलवर, बहरोड़, खैरथल), पंजाब, हिमाचल व जम्मू-कश्मीर के 653 साफ़ रिटेलर व डिस्ट्रीब्यूटर — आपके आवंटित जिले अनुसार 1-टैप कॉल, WhatsApp पिच व लाइव स्टेटस ट्रैकिंग सहित।</p>
         </div>
@@ -1026,8 +1027,8 @@
   <section class="pane" id="pane-farmers">
     <div id="crmSqlBanner" class="alert-banner warn" style="display:none">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-        <span>⚡ <span data-en>Run <b>supabase-v65.32-rapid-crm-qr-optin.sql</b> once in Supabase SQL Editor to activate Rapid Counter CRM &amp; Farmer QR Self-Opt-In.</span><span data-hi>त्वरित काउंटर एंट्री और किसान QR सेल्फ-ऑप्ट-इन सक्रिय करने हेतु <b>supabase-v65.32-rapid-crm-qr-optin.sql</b> को Supabase SQL Editor में Run करें।</span></span>
-        <button type="button" class="btn dark" style="min-height:33px;font-size:.75rem" onclick="copyFarmerCrmSqlPatch()">📋 <span data-en>Copy v65.32 SQL Patch</span><span data-hi>SQL कॉपी करें</span></button>
+        <span>⚡ <span data-en>Run <b>supabase-v65.33-rapid-crm-qr-optin.sql</b> once in Supabase SQL Editor to activate Rapid Counter CRM &amp; Farmer QR Self-Opt-In.</span><span data-hi>त्वरित काउंटर एंट्री और किसान QR सेल्फ-ऑप्ट-इन सक्रिय करने हेतु <b>supabase-v65.33-rapid-crm-qr-optin.sql</b> को Supabase SQL Editor में Run करें।</span></span>
+        <button type="button" class="btn dark" style="min-height:33px;font-size:.75rem" onclick="copyFarmerCrmSqlPatch()">📋 <span data-en>Copy v65.33 SQL Patch</span><span data-hi>SQL कॉपी करें</span></button>
       </div>
     </div>
 
@@ -1569,7 +1570,7 @@
   </section>
 </main>
 
-<!-- DEALER-LINKED FARMER ROSTER, PEER GRAPH & COUNTER CRM SYNC MODAL (v65.32) -->
+<!-- DEALER-LINKED FARMER ROSTER, PEER GRAPH & COUNTER CRM SYNC MODAL (v65.33) -->
 <div class="edit-backdrop" id="fdNetworkFarmersModal" onclick="if(event.target===this)closeNetworkFarmersModal()">
   <div class="edit-modal" style="width:min(880px,96vw)">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
@@ -2042,7 +2043,7 @@ async function sbFetch(path, opts) {
   return res;
 }
 
-/* ---------------- Private Portal Login, Territory Scope & Outreach Helpers (v65.32) ---------------- */
+/* ---------------- Private Portal Login, Territory Scope & Outreach Helpers (v65.33) ---------------- */
 let activeLoginRolePick = "agronomist";
 let outreachLogsList = [];
 let outreachLogsMap  = {}; // target_key -> { target_key, target_kind, target_label, target_mobile, state_code, district, tehsil_village, stage, note, updated_by_code, updated_by_name, touch_count, updated_at }
@@ -3039,7 +3040,7 @@ async function bootMasterDealerFarmerNetwork() {
     } else {
       /* Fallback if v65.30 fp-dealer-network-index.json is still present */
       const r30 = await fetch("./fp-dealer-network-index.json");
-      if (!r30.ok) throw new Error("Upload fp-portal-directory-vault.json from v65.32 zip");
+      if (!r30.ok) throw new Error("Upload fp-portal-directory-vault.json from v65.33 zip");
       const j30 = await r30.json();
       dirData = { summary: j30.summary, network_dealers: j30.dealers || [], retailer_leads: [], direct_farmers: [] };
     }
@@ -3121,6 +3122,9 @@ function resolveNetworkCounterMobile(netDl) {
   const logEntry = getOutreachLogEntry("net_dl:" + netDl.c);
   const savedMob = extractSavedMobileFromLog(logEntry);
   if (savedMob) return savedMob;
+
+  /* Pre-mapped verified 10-digit partner mobile from sales.csv! */
+  if (netDl.m && /^[6-9]\d{9}$/.test(String(netDl.m))) return String(netDl.m);
 
   /* Exact shop + same tehsil/district match in cleaned direct retailers */
   const normS = String(netDl.s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -3315,7 +3319,9 @@ function renderMasterDealerNetworkGrid(keepFilterSlice) {
       return true;
     });
 
-    if (sortVal === "VILLAGES_DESC") {
+    if (sortVal === "PHONE_FIRST") {
+      dnFilteredList.sort((a, b) => (Boolean(resolveNetworkCounterMobile(b)) - Boolean(resolveNetworkCounterMobile(a))) || (b.fc - a.fc));
+    } else if (sortVal === "VILLAGES_DESC") {
       dnFilteredList.sort((a, b) => (b.vc - a.vc) || (b.fc - a.fc));
     } else if (sortVal === "PEERS_DESC") {
       dnFilteredList.sort((a, b) => ((b.pc || 0) - (a.pc || 0)) || (b.fc - a.fc));
@@ -3398,7 +3404,7 @@ function renderMasterDealerNetworkGrid(keepFilterSlice) {
 
         <div style="font-size:.74rem;color:var(--sub);background:#f8fafc;padding:7px 9px;border-radius:9px;border:1px solid #e2e8f0">
           <code>?dl=${esc(dbMatch ? dbMatch.dealer_code : d.c)}</code> • 🏢 Hub: <b>${esc(d.n || d.d)}</b> • 🏘️ <b>${d.vc} Village(s)</b>${d.fm > 0 ? ` • 👩 ${d.fm} Female` : ""}<br>
-          <span style="color:var(--mut)">Villages: ${esc(vPreview)}</span>
+          <span style="color:var(--mut)">Villages: ${esc(vPreview)}</span>${d.ps ? `<br><span style="color:var(--em-800);font-weight:800">📦 Stocked: ${esc(d.ps)}</span>` : ""}
         </div>
 
         ${dealerContactHtml}
@@ -5163,9 +5169,9 @@ function focusTopSessionSignIn() {
 async function copyFarmerCrmSqlPatch() {
   try {
     await navigator.clipboard.writeText(FARMER_CRM_SQL_PATCH);
-    showToast("📋 v65.32 Rapid CRM + QR Opt-In SQL copied! Run in Supabase SQL Editor.");
+    showToast("📋 v65.33 Rapid CRM + QR Opt-In SQL copied! Run in Supabase SQL Editor.");
   } catch (e) {
-    prompt("Copy v65.32 Rapid CRM + QR Opt-In SQL:", FARMER_CRM_SQL_PATCH);
+    prompt("Copy v65.33 Rapid CRM + QR Opt-In SQL:", FARMER_CRM_SQL_PATCH);
   }
 }
 
@@ -5348,7 +5354,7 @@ async function saveDealerCrmConsentToggle(consentBool) {
       })
     });
     const j = await r.json().catch(() => null);
-    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || "Run supabase-v65.32-rapid-crm-qr-optin.sql first");
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || "Run supabase-v65.33-rapid-crm-qr-optin.sql first");
     showToast("✓ Counter staff-assist setting updated");
     await refreshAllCatalogData();
   } catch (err) {
@@ -5551,7 +5557,7 @@ async function submitConsentedFarmerForm(ev, andLaunchWhatsApp) {
     const j = await r.json().catch(() => null);
     if (!r.ok || !j || !j.ok) {
       if (waPopup && !waPopup.closed) waPopup.close();
-      throw new Error((j && j.error) || "Run supabase-v65.32-rapid-crm-qr-optin.sql in Supabase first");
+      throw new Error((j && j.error) || "Run supabase-v65.33-rapid-crm-qr-optin.sql in Supabase first");
     }
 
     if (andLaunchWhatsApp) {

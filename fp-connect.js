@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_26")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_26", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_27")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_27", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9177,7 +9177,7 @@
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
   const SUPABASE_BUCKET_SQL = `-- ============================================================================
--- FASAL PANNA v65.26 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
+-- FASAL PANNA v65.27 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
 -- FULL-HD (200 MB) PHOTO / VIDEO CLOUD MIGRATION
 -- Run once in: Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- Safe & idempotent: can be re-run anytime without losing existing data.
@@ -9547,7 +9547,7 @@ begin
   begin alter publication supabase_realtime add table public.fp_post_views; exception when duplicate_object then null; end;
 end $$;
 -- ============================================================================
--- 6. FASAL PANNA v65.26 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
+-- 6. FASAL PANNA v65.27 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
 --    - Interns / Field Staff can ONLY insert 'PENDING' drafts
 --    - Public SELECT on fp_admin_secrets is blocked by RLS
 --    - Only SECURITY DEFINER RPCs with valid Admin/Agronomist Passkey can
@@ -9811,7 +9811,7 @@ $$;
 grant execute on function public.fp_rotate_agronomist_passkey(text, text) to anon, authenticated, public;
 
 -- ============================================================================
--- 7. FASAL PANNA v65.26 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
+-- 7. FASAL PANNA v65.27 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
 --    HYPERLOCAL INVENTORY WATERFALL & STAGED EDIT / UNEDIT GOVERNANCE
 -- ============================================================================
 
@@ -10671,7 +10671,449 @@ grant execute on function public.fp_list_field_staff_public() to anon, authentic
 grant execute on function public.fp_verify_portal_session(text, text, text) to anon, authenticated, public;
 grant execute on function public.fp_manage_staff_and_pins(text, text, jsonb) to anon, authenticated, public;
 grant execute on function public.fp_submit_scoped_edit(text, text, text, text, text, text, jsonb) to anon, authenticated, public;
-grant execute on function public.fp_agronomist_govern_record(text, text, text, text, text, jsonb) to anon, authenticated, public;`;
+grant execute on function public.fp_agronomist_govern_record(text, text, text, text, text, jsonb) to anon, authenticated, public;
+
+-- ============================================================================
+-- 8. FASAL PANNA v65.27 — COUNTER-CONSENTED FARMER CRM, FOLLOW-UP TRACKER &
+--    PERSONALIZED ONLINE CROP / PRODUCT SUGGESTION ENGINE
+--    - Farmer PII (Name, Mobile, Village, Crop, Acre) is protected by RLS
+--      with ZERO public SELECT policy (unreadable by anonymous scrapers)
+--    - Accessible strictly via SECURITY DEFINER RPCs gated by:
+--      * Respective Dealer (Dealer Code + Counter PIN) -> own counter only
+--      * Assigned Ground Staff (Staff ID + PIN) -> assigned territory counters
+--        where dealer has not disabled staff_crm_allowed
+--      * Lead Agronomist (Agronomist Passkey) -> full audit & governance
+-- ============================================================================
+
+-- A. Counter-Level Farmer CRM Consent & Staff-Assist Toggle on fp_dealers
+alter table public.fp_dealers
+  add column if not exists farmer_crm_consent boolean not null default false,
+  add column if not exists farmer_crm_consent_by text default '',
+  add column if not exists farmer_crm_consent_at timestamptz,
+  add column if not exists staff_crm_allowed boolean not null default true;
+
+-- B. Private RLS-Protected Consented Farmer CRM Table
+create table if not exists public.fp_dealer_farmers (
+  id text primary key,
+  dealer_code text not null references public.fp_dealers(dealer_code) on delete cascade,
+  farmer_name text not null,
+  farmer_mobile text not null,
+  village text not null default '',
+  crop_id text not null default 'mustard',
+  secondary_crops text default '',
+  land_acres numeric not null default 1,
+  crop_stage_note text default '',
+  dealer_consent_confirmed boolean not null default true,
+  farmer_consent_confirmed boolean not null default true,
+  consent_mode text not null default 'counter_consented',
+  consent_recorded_by text not null default '',
+  consent_at timestamptz not null default now(),
+  followup_status text not null default 'ACTIVE' check (followup_status in ('ACTIVE', 'FOLLOWUP_DUE', 'ADVISED', 'OPTED_OUT')),
+  next_followup_date date,
+  last_followup_at timestamptz,
+  followup_count integer not null default 0,
+  last_suggested_sku_id text default '',
+  last_suggested_label text default '',
+  followup_history jsonb not null default '[]'::jsonb,
+  created_by text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (dealer_code, farmer_mobile)
+);
+
+create index if not exists idx_fp_dealer_farmers_dealer_crop
+  on public.fp_dealer_farmers (dealer_code, crop_id, updated_at desc);
+
+create index if not exists idx_fp_dealer_farmers_followup
+  on public.fp_dealer_farmers (dealer_code, followup_status, next_followup_date);
+
+alter table public.fp_dealer_farmers enable row level security;
+-- Intentionally NO public policies on fp_dealer_farmers so farmer mobile numbers stay private!
+
+-- C. Non-PII Aggregate KPI RPC for Field Desk Header Strip
+create or replace function public.fp_get_farmer_crm_kpis()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  total_farmers int := 0;
+  consented_dealers int := 0;
+  due_followups int := 0;
+  total_acres numeric := 0;
+begin
+  select count(*)::int,
+         coalesce(sum(land_acres), 0),
+         count(*) filter (where followup_status <> 'OPTED_OUT' and next_followup_date is not null and next_followup_date <= current_date)::int
+    into total_farmers, total_acres, due_followups
+    from public.fp_dealer_farmers
+   where followup_status <> 'OPTED_OUT';
+
+  select count(*)::int
+    into consented_dealers
+    from public.fp_dealers
+   where farmer_crm_consent = true;
+
+  return jsonb_build_object(
+    'ok', true,
+    'total_farmers', total_farmers,
+    'total_acres', round(total_acres, 2),
+    'due_followups', due_followups,
+    'consented_dealers', consented_dealers
+  );
+end;
+$$;
+
+-- D. Scoped Farmer List RPC (Dealer PIN -> Own Counter; Staff PIN -> Territory & Allowed; Agronomist -> All)
+create or replace function public.fp_list_scoped_farmers(
+  p_actor_role text,
+  p_actor_code text,
+  p_actor_secret text,
+  p_dealer_filter text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  auth_res jsonb;
+  actor_code_clean text;
+  actor_dists text;
+  filt_dl text := lower(trim(coalesce(p_dealer_filter, '')));
+  rows_arr jsonb;
+begin
+  auth_res := public.fp_verify_portal_session(p_actor_role, p_actor_code, p_actor_secret);
+  if not coalesce((auth_res->>'ok')::boolean, false) then
+    return auth_res;
+  end if;
+
+  actor_code_clean := lower(trim(coalesce(auth_res->>'code', '')));
+  actor_dists := lower(trim(coalesce(auth_res->>'districts', '')));
+
+  if p_actor_role = 'dealer' then
+    select coalesce(jsonb_agg(to_jsonb(f) order by
+      (case when f.followup_status <> 'OPTED_OUT' and f.next_followup_date is not null and f.next_followup_date <= current_date then 0 else 1 end),
+      f.updated_at desc
+    ), '[]'::jsonb)
+      into rows_arr
+      from public.fp_dealer_farmers f
+     where f.dealer_code = actor_code_clean;
+
+  elsif p_actor_role = 'staff' then
+    select coalesce(jsonb_agg(to_jsonb(f) order by
+      (case when f.followup_status <> 'OPTED_OUT' and f.next_followup_date is not null and f.next_followup_date <= current_date then 0 else 1 end),
+      f.updated_at desc
+    ), '[]'::jsonb)
+      into rows_arr
+      from public.fp_dealer_farmers f
+      join public.fp_dealers d on d.dealer_code = f.dealer_code
+     where coalesce(d.staff_crm_allowed, true) = true
+       and (filt_dl = '' or f.dealer_code = filt_dl)
+       and (actor_dists = '' or actor_dists = 'all' or position(lower(d.district) in actor_dists) > 0);
+
+  elsif p_actor_role = 'agronomist' then
+    select coalesce(jsonb_agg(to_jsonb(f) order by
+      (case when f.followup_status <> 'OPTED_OUT' and f.next_followup_date is not null and f.next_followup_date <= current_date then 0 else 1 end),
+      f.updated_at desc
+    ), '[]'::jsonb)
+      into rows_arr
+      from public.fp_dealer_farmers f
+     where (filt_dl = '' or f.dealer_code = filt_dl);
+  else
+    return jsonb_build_object('ok', false, 'error', 'Invalid actor role');
+  end if;
+
+  return jsonb_build_object('ok', true, 'farmers', coalesce(rows_arr, '[]'::jsonb));
+end;
+$$;
+
+-- E. Scoped Farmer Consent, Upsert, Follow-Up & Online Suggestion Logger RPC
+create or replace function public.fp_manage_scoped_farmer(
+  p_actor_role text,
+  p_actor_code text,
+  p_actor_secret text,
+  p_op text,
+  p_payload jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  auth_res jsonb;
+  actor_code_clean text;
+  actor_lbl text;
+  actor_dists text;
+  target_dl text;
+  dl_row public.fp_dealers%rowtype;
+  fm_row public.fp_dealer_farmers%rowtype;
+  f_id text;
+  f_name text;
+  f_digits text;
+  f_mobile text;
+  f_village text;
+  f_crop text;
+  f_sec_crops text;
+  f_acres numeric;
+  f_note text;
+  f_next_dt date;
+  f_consent_ok boolean;
+  f_consent_mode text;
+  sug_sku_id text;
+  sug_label text;
+  sug_channel text;
+  sug_note text;
+begin
+  auth_res := public.fp_verify_portal_session(p_actor_role, p_actor_code, p_actor_secret);
+  if not coalesce((auth_res->>'ok')::boolean, false) then
+    return auth_res;
+  end if;
+
+  actor_code_clean := lower(trim(coalesce(auth_res->>'code', '')));
+  actor_lbl := p_actor_role || ':' || actor_code_clean;
+  actor_dists := lower(trim(coalesce(auth_res->>'districts', '')));
+
+  -- Resolve target dealer_code (from payload or existing farmer row)
+  target_dl := lower(trim(coalesce(
+    case when p_actor_role = 'dealer' then actor_code_clean else p_payload->>'dealer_code' end,
+    ''
+  )));
+
+  if target_dl = '' and trim(coalesce(p_payload->>'id', '')) <> '' then
+    select dealer_code into target_dl
+      from public.fp_dealer_farmers
+     where id = trim(p_payload->>'id');
+  end if;
+
+  if target_dl = '' then
+    return jsonb_build_object('ok', false, 'error', 'Select a valid Partner Counter first');
+  end if;
+
+  select * into dl_row from public.fp_dealers where dealer_code = target_dl;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Partner Counter not found');
+  end if;
+
+  if p_actor_role = 'dealer' and target_dl <> actor_code_clean then
+    return jsonb_build_object('ok', false, 'error', 'Dealers can only manage consented farmers for their own counter');
+  end if;
+
+  if p_actor_role = 'staff' then
+    if not coalesce(dl_row.staff_crm_allowed, true) then
+      return jsonb_build_object('ok', false, 'error', 'This dealer has restricted Farmer CRM access to Counter PIN only');
+    end if;
+    if actor_dists <> '' and actor_dists <> 'all' and position(lower(dl_row.district) in actor_dists) = 0 then
+      return jsonb_build_object('ok', false, 'error', 'Counter district is outside your assigned staff territory');
+    end if;
+  end if;
+
+  -- 1. SET / UPDATE DEALER-LEVEL FARMER CRM CONSENT & STAFF ASSIST PERMISSION
+  if p_op = 'set_dealer_consent' then
+    update public.fp_dealers
+       set farmer_crm_consent = coalesce(nullif(trim(p_payload->>'farmer_crm_consent'), '')::boolean, true),
+           farmer_crm_consent_by = actor_lbl,
+           farmer_crm_consent_at = now(),
+           staff_crm_allowed = case
+             when p_actor_role in ('dealer', 'agronomist') and trim(coalesce(p_payload->>'staff_crm_allowed', '')) <> ''
+             then nullif(trim(p_payload->>'staff_crm_allowed'), '')::boolean
+             else staff_crm_allowed
+           end,
+           updated_at = now()
+     where dealer_code = target_dl;
+
+    return jsonb_build_object('ok', true, 'dealer_code', target_dl, 'op', 'set_dealer_consent');
+  end if;
+
+  -- 2. ADD OR UPDATE CONSENTED FARMER RECORD (Name, Mobile, Village, Crop, Acre)
+  if p_op = 'upsert_farmer' then
+    f_consent_ok := coalesce(nullif(trim(p_payload->>'dealer_consent_confirmed'), '')::boolean, false);
+    if not f_consent_ok then
+      return jsonb_build_object('ok', false, 'error', 'Respective dealer & farmer consent confirmation is required');
+    end if;
+
+    f_name := trim(coalesce(p_payload->>'farmer_name', ''));
+    f_digits := regexp_replace(coalesce(p_payload->>'farmer_mobile', ''), '[^0-9]+', '', 'g');
+    if length(f_digits) = 10 then
+      f_mobile := '91' || f_digits;
+    elsif length(f_digits) = 12 and left(f_digits, 2) = '91' then
+      f_mobile := f_digits;
+    else
+      return jsonb_build_object('ok', false, 'error', 'Enter a valid 10-digit Indian mobile / WhatsApp number');
+    end if;
+
+    if length(f_name) < 2 then
+      return jsonb_build_object('ok', false, 'error', 'Farmer name must be at least 2 characters');
+    end if;
+
+    f_village := trim(coalesce(p_payload->>'village', ''));
+    if length(f_village) < 2 then
+      return jsonb_build_object('ok', false, 'error', 'Enter farmer village / tehsil name');
+    end if;
+
+    f_crop := lower(trim(coalesce(nullif(p_payload->>'crop_id', ''), 'mustard')));
+    f_sec_crops := trim(coalesce(p_payload->>'secondary_crops', ''));
+    f_acres := greatest(0.05, coalesce(nullif(regexp_replace(trim(coalesce(p_payload->>'land_acres', '')), '[^0-9.]+', '', 'g'), '')::numeric, 1));
+    f_note := trim(coalesce(p_payload->>'crop_stage_note', ''));
+    f_consent_mode := coalesce(nullif(trim(p_payload->>'consent_mode'), ''), case when p_actor_role = 'dealer' then 'dealer_pin_direct' else 'staff_with_dealer_consent' end);
+
+    if trim(coalesce(p_payload->>'next_followup_date', '')) ~ '^\d{4}-\d{2}-\d{2}$' then
+      f_next_dt := trim(p_payload->>'next_followup_date')::date;
+    else
+      f_next_dt := null;
+    end if;
+
+    f_id := trim(coalesce(p_payload->>'id', ''));
+    if f_id = '' then
+      f_id := 'frm_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(target_dl || f_mobile || random()::text), 1, 5);
+    end if;
+
+    -- Ensure counter-level consent stamp is recorded when consented farmer is added
+    if not coalesce(dl_row.farmer_crm_consent, false) then
+      update public.fp_dealers
+         set farmer_crm_consent = true,
+             farmer_crm_consent_by = actor_lbl,
+             farmer_crm_consent_at = now(),
+             updated_at = now()
+       where dealer_code = target_dl;
+    end if;
+
+    -- If editing by explicit existing ID, update that row; otherwise upsert on (dealer_code, farmer_mobile)
+    if exists (select 1 from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl) then
+      update public.fp_dealer_farmers
+         set farmer_name = f_name,
+             farmer_mobile = f_mobile,
+             village = f_village,
+             crop_id = f_crop,
+             secondary_crops = f_sec_crops,
+             land_acres = f_acres,
+             crop_stage_note = f_note,
+             dealer_consent_confirmed = true,
+             farmer_consent_confirmed = true,
+             consent_mode = f_consent_mode,
+             followup_status = case when followup_status = 'OPTED_OUT' then 'ACTIVE' else followup_status end,
+             next_followup_date = coalesce(f_next_dt, next_followup_date),
+             updated_at = now()
+       where id = f_id and dealer_code = target_dl;
+    else
+      insert into public.fp_dealer_farmers (
+        id, dealer_code, farmer_name, farmer_mobile, village, crop_id, secondary_crops,
+        land_acres, crop_stage_note, dealer_consent_confirmed, farmer_consent_confirmed,
+        consent_mode, consent_recorded_by, consent_at, followup_status, next_followup_date, created_by
+      )
+      values (
+        f_id, target_dl, f_name, f_mobile, f_village, f_crop, f_sec_crops,
+        f_acres, f_note, true, true,
+        f_consent_mode, actor_lbl, now(),
+        case when f_next_dt is not null and f_next_dt <= current_date then 'FOLLOWUP_DUE' else 'ACTIVE' end,
+        f_next_dt, actor_lbl
+      )
+      on conflict (dealer_code, farmer_mobile) do update
+        set farmer_name = excluded.farmer_name,
+            village = excluded.village,
+            crop_id = excluded.crop_id,
+            secondary_crops = case when excluded.secondary_crops <> '' then excluded.secondary_crops else public.fp_dealer_farmers.secondary_crops end,
+            land_acres = excluded.land_acres,
+            crop_stage_note = case when excluded.crop_stage_note <> '' then excluded.crop_stage_note else public.fp_dealer_farmers.crop_stage_note end,
+            dealer_consent_confirmed = true,
+            farmer_consent_confirmed = true,
+            followup_status = case when public.fp_dealer_farmers.followup_status = 'OPTED_OUT' then 'ACTIVE' else public.fp_dealer_farmers.followup_status end,
+            next_followup_date = coalesce(excluded.next_followup_date, public.fp_dealer_farmers.next_followup_date),
+            updated_at = now()
+      returning id into f_id;
+    end if;
+
+    return jsonb_build_object('ok', true, 'id', f_id, 'dealer_code', target_dl, 'farmer_mobile', f_mobile);
+  end if;
+
+  -- 3. LOG FOLLOW-UP & ONLINE CROP / PRODUCT SUGGESTION
+  if p_op = 'log_online_followup' then
+    f_id := trim(coalesce(p_payload->>'id', ''));
+    select * into fm_row from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl for update;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'Farmer record not found');
+    end if;
+    if fm_row.followup_status = 'OPTED_OUT' then
+      return jsonb_build_object('ok', false, 'error', 'Farmer has opted out of follow-ups');
+    end if;
+
+    sug_sku_id  := trim(coalesce(p_payload->>'sku_id', ''));
+    sug_label   := trim(coalesce(p_payload->>'suggested_label', 'Crop Advisory'));
+    sug_channel := trim(coalesce(p_payload->>'channel', 'whatsapp_online'));
+    sug_note    := trim(coalesce(p_payload->>'note', ''));
+
+    if trim(coalesce(p_payload->>'next_followup_date', '')) ~ '^\d{4}-\d{2}-\d{2}$' then
+      f_next_dt := trim(p_payload->>'next_followup_date')::date;
+    else
+      f_next_dt := fm_row.next_followup_date;
+    end if;
+
+    update public.fp_dealer_farmers
+       set last_followup_at = now(),
+           followup_count = coalesce(followup_count, 0) + 1,
+           followup_status = 'ADVISED',
+           next_followup_date = f_next_dt,
+           last_suggested_sku_id = case when sug_sku_id <> '' then sug_sku_id else last_suggested_sku_id end,
+           last_suggested_label = sug_label,
+           crop_stage_note = case when sug_note <> '' then sug_note else crop_stage_note end,
+           followup_history = (
+             coalesce(followup_history, '[]'::jsonb) ||
+             jsonb_build_array(jsonb_build_object(
+               'ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'),
+               'by', actor_lbl,
+               'channel', sug_channel,
+               'sku_id', sug_sku_id,
+               'label', sug_label,
+               'note', sug_note
+             ))
+           ),
+           updated_at = now()
+     where id = f_id;
+
+    -- Also log outbound online suggestion in fp_dealer_leads for unified attribution analytics
+    insert into public.fp_dealer_leads (id, event_kind, dealer_code, product_id, brand_name, crop_id, district, farmer_handle)
+    values (
+      'ld_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(f_id || random()::text), 1, 5),
+      'dealer_online_suggestion',
+      target_dl,
+      sug_sku_id,
+      sug_label,
+      fm_row.crop_id,
+      dl_row.district,
+      fm_row.village
+    );
+
+    return jsonb_build_object('ok', true, 'id', f_id, 'followup_count', coalesce(fm_row.followup_count, 0) + 1);
+  end if;
+
+  -- 4. OPT-OUT / WITHDRAW CONSENT
+  if p_op = 'opt_out_farmer' then
+    f_id := trim(coalesce(p_payload->>'id', ''));
+    update public.fp_dealer_farmers
+       set followup_status = 'OPTED_OUT',
+           next_followup_date = null,
+           followup_history = coalesce(followup_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'), 'by', actor_lbl, 'channel', 'consent_opt_out')),
+           updated_at = now()
+     where id = f_id and dealer_code = target_dl;
+    return jsonb_build_object('ok', true, 'id', f_id, 'status', 'OPTED_OUT');
+  end if;
+
+  -- 5. DELETE FARMER RECORD
+  if p_op = 'delete_farmer' then
+    f_id := trim(coalesce(p_payload->>'id', ''));
+    delete from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl;
+    return jsonb_build_object('ok', true, 'id', f_id, 'deleted', true);
+  end if;
+
+  return jsonb_build_object('ok', false, 'error', 'Unsupported Farmer CRM operation');
+end;
+$$;
+
+grant execute on function public.fp_get_farmer_crm_kpis() to anon, authenticated, public;
+grant execute on function public.fp_list_scoped_farmers(text, text, text, text) to anon, authenticated, public;
+grant execute on function public.fp_manage_scoped_farmer(text, text, text, text, jsonb) to anon, authenticated, public;`;
 
   const HANDLE_ALIASES = {
     "arvind.shekhawat": "arvind.agronomy",
@@ -11294,7 +11736,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.26 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.27 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -17534,9 +17976,9 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   });
 
   window.fpDiagnostics = {
-    version: "v65.26",
+    version: "v65.27",
     getReport: () => ({
-      version: "v65.26",
+      version: "v65.27",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -17587,7 +18029,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.26",
+      version: "v65.27",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -24638,7 +25080,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.26 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.27 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -25004,7 +25446,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.26 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.27 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -25832,7 +26274,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
 
 
 /* =======================================================================
-   FASAL PANNA v65.26 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.27 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -27072,7 +27514,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.26 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.27 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -27748,7 +28190,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.26 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.27 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -28091,7 +28533,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.26 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.27 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -28753,7 +29195,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.26 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.27 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -28851,7 +29293,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.26 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   FASAL PANNA v65.27 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
    - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
      progress indicator and silent cloud sync (never forces mid-scroll redraw)
    - Sentinel-based background reconciliation as user scrolls downward
@@ -29006,7 +29448,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.26 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
+   FASAL PANNA v65.27 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
    REAL-TIME FEED, CURSOR PAGINATION & ATOMIC WRITE ENGINE (LOCKED UI SAFE)
    - Replaces monolithic `live_posts_v656.json` overwrites & Google Apps Script
      30-execution bottlenecks with atomic `public.fp_posts` SQL reads/writes
@@ -29658,7 +30100,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.26 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
+   FASAL PANNA v65.27 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
    - Adds discreet 1-tap "📖 Blog & Story" link strictly inside closed
      #upperQuickDrawer popover (only visible when user taps top-right menu)
    - Zero layout, height, or visual changes to any main app screen element
@@ -29700,7 +30142,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
 })();
 
 /* =======================================================================
-   FASAL PANNA v65.26 — SMART PREMIX & DISORDER-AWARE AGRONOMY MATCHER,
+   FASAL PANNA v65.27 — SMART PREMIX & DISORDER-AWARE AGRONOMY MATCHER,
    2-COLUMN PACKSHOT SHOWCASE & DEALER-FIRST PROOF ENGINE (LOCKED UI SAFE)
    - Matches single-active SKUs AND 2-way / 3-way premixes (e.g. Tropical Agro
      Tag Fli: Pyriproxyfen 8% + Dinotefuran 5% + Diafenthiuron 18% SC) safely:
@@ -29715,7 +30157,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
    ======================================================================= */
 (function initFasalPannaV6522HyperlocalDealerCatalogEngine() {
   const ATTR_KEY   = "fp_attributed_dealer_v6518";
-  const CACHE_KEY  = "fp_verified_catalog_cache_v6526";
+  const CACHE_KEY  = "fp_verified_catalog_cache_v6527";
   const TTL_90D_MS = 90 * 86400 * 1000;
   const DIRECT_DL_RE = /\s*\[\[DEALER:([^\]|]*)\|([^\]|]*)\|?([^\]]*)\]\]\s*$/i;
 
@@ -31297,8 +31739,38 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
       } catch (e) {}
     }
 
+    const bootUrlSearch = window.location.search || window._fpEntrySearch || "";
+    const bootUrlHash   = (window.location.hash || "").replace(/^#/, "");
+    const bootQp = new URLSearchParams(bootUrlSearch);
+    const bootHp = new URLSearchParams(bootUrlHash);
+    const suggestedSkuParam = (bootQp.get("sku") || bootHp.get("sku") || "").trim();
+    const suggestedAreaParam = parseFloat(bootQp.get("area") || bootHp.get("area") || "");
+    if (Number.isFinite(suggestedAreaParam) && suggestedAreaParam >= 0.05 && suggestedAreaParam <= 5000) {
+      const aInp = document.getElementById("area");
+      const uSel = document.getElementById("unit");
+      if (aInp) aInp.value = String(+suggestedAreaParam.toFixed(2));
+      if (uSel && Array.from(uSel.options).some(o => o.value === "1")) uSel.value = "1";
+    }
+
     syncDealerAttribution();
     scheduleDecorate();
+
+    /* If dealer sent a personalized online product suggestion (?sku=<id>), auto-open its 2-Column Packshot & Plot-Scaled Dose Modal */
+    if (suggestedSkuParam && verProducts.length) {
+      const hitProd = verProducts.find(p => p && p.id === suggestedSkuParam);
+      if (hitProd) {
+        setTimeout(() => {
+          const curDist = getActiveDistrictName();
+          const curDistLow = curDist.toLowerCase();
+          const dls = resolveInStockDealersForProduct(hitProd, curDistLow);
+          const directDl = parseDirectDealerFromProduct(hitProd);
+          if (directDl && !dls.some(x => (directDl.phone && x.phone === directDl.phone) || x.shop.toLowerCase() === directDl.shop.toLowerCase())) {
+            dls.push(directDl);
+          }
+          openTrustedSkuProofModal([{ prod: hitProd, dealers: dls, isExact: true }], curDist, 0);
+        }, 320);
+      }
+    }
 
     document.getElementById("dist")?.addEventListener("change", () => setTimeout(() => { syncDealerAttribution(true); scheduleDecorate(); }, 40));
     const slidesHost = document.getElementById("slidesHost");

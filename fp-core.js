@@ -530,7 +530,7 @@ async function loadStatePackByCode(code){
 }
 
 /* =======================================================================
-   FASAL PANNA v65.26 — 40-CROP NUTRITIONAL DEFICIENCY & FCO FOLIAR LIBRARY
+   FASAL PANNA v65.27 — 40-CROP NUTRITIONAL DEFICIENCY & FCO FOLIAR LIBRARY
    - Priority crop-specific + category-smart FCO foliar & basal prescriptions
    - Includes Leaf-Age Zone, 10-Second Field Test, Look-Alike & Tank Mix Guard
    ======================================================================= */
@@ -2398,7 +2398,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-30-v65.26";
+const ASSET_VERSION = "2026-12-30-v65.27";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -3635,9 +3635,17 @@ async function applyHashRouteAsync(useBootSnapshot = false){
   const stParam = (hp.get("state") || sp.get("state") || sp.get("s") || "").toUpperCase();
   const cParam  = (hp.get("crop")  || sp.get("crop")  || sp.get("c") || "").toLowerCase();
   const kParam  = (hp.get("card")  || sp.get("card")  || "");
+  const areaParam = parseFloat(hp.get("area") || sp.get("area") || "");
 
   if(stParam && STATE_REGISTRY.some(s => s.code === stParam) && stParam !== stateCode){
     await activateStateAndDistrict(stParam, "", true);
+  }
+  if(Number.isFinite(areaParam) && areaParam >= 0.05 && areaParam <= 5000){
+    const areaEl = document.getElementById("area");
+    const unitEl = document.getElementById("unit");
+    if(areaEl) areaEl.value = String(+areaParam.toFixed(2));
+    if(unitEl && Array.from(unitEl.options).some(o => o.value === "1")) unitEl.value = "1";
+    if(prefs){ prefs.area = String(+areaParam.toFixed(2)); prefs.unit = "1"; }
   }
   if(!cParam || !CROP_CATALOG.some(x => x.id === cParam)) return false;
 
@@ -4942,7 +4950,7 @@ function resolveCropSafeZoneTip(c, zoneObj, distObj){
 }
 
 /* =======================================================================
-   FASAL PANNA v65.26 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
+   FASAL PANNA v65.27 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
    - Tracks multi-crop sowing dates in localStorage (0 MB cloud media cost)
    - Generates exact calendar-dated Irrigation, Fertiliser (kg/bags) & Pest alerts
    ======================================================================= */

@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.27: Counter-Consented Farmer CRM (Name, Mobile, Village, Crop, Acre), Follow-Up Reminder Engine & 1-Tap Plot-Scaled Online Product/Crop Suggestion Links (RLS Privacy Protected) */
+/* FASAL PANNA v65.28: Rapid 5-Second Walk-In Counter Pad (Sticky Crop/Village, Direct Bigha/Acre Toggle, 1-Click Save & WhatsApp Dose) + First-Party Farmer QR Self-Opt-In on fasalpanna.in (DPDP Aligned) */

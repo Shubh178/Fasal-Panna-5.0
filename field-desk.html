@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b2218">
-<title>Fasal Panna Field Desk (v65.27) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
+<title>Fasal Panna Field Desk (v65.28) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <style>
@@ -250,8 +250,8 @@
     <a class="brand" href="./" title="Back to Fasal Panna App">
       <span class="brand-mark">🛡️</span>
       <span class="brand-txt">
-        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.27</strong>
-        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.27</strong>
+        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.28</strong>
+        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.28</strong>
         <small data-en>Multi-Staff PINs • Consented Farmer CRM &amp; Online Suggest • Private Labels</small>
         <small data-hi>मल्टी-स्टाफ PIN • सहमति-आधारित किसान CRM व ऑनलाइन सलाह • प्राइवेट लेबल</small>
       </span>
@@ -479,6 +479,13 @@
           <div class="ffull">
             <label class="flbl"><span data-en>Mapped Hyperlocal Villages Covered (comma-separated)</span><span data-hi>जुड़े हुए प्रमुख गांव (कॉमा से अलग करें)</span></label>
             <input type="text" id="dlVillages" placeholder="e.g. Achrol, Samod, Govindgarh, Khejroli">
+          </div>
+          <div class="ffull">
+            <label style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:11px;background:#f0fdf4;border:1px solid #86efac;font-size:.78rem;font-weight:800;color:var(--em-800);cursor:pointer">
+              <input type="checkbox" id="dlCrmAuthChk" checked style="width:17px;height:17px;accent-color:#059669;flex-shrink:0">
+              <span data-en>🛡️ One-Time Counter Authorization: Dealer authorizes Fasal Panna &amp; assigned territory staff to log walk-in/QR farmer advisories &amp; send plot-scaled WhatsApp follow-ups.</span>
+              <span data-hi>🛡️ एकमुश्त काउंटर सहमति: डीलर फ़सल पन्ना व क्षेत्रीय स्टाफ को किसानों की फ़सल सलाह व प्लॉट-अनुसार WhatsApp फॉलो-अप भेजने हेतु अधिकृत करता है।</span>
+            </label>
           </div>
           <div class="ffull" style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px">
             <button type="submit" class="btn pri" id="btnSaveDealer">
@@ -796,84 +803,63 @@
     </div>
   </section>
 
-  <!-- TAB 4: COUNTER-CONSENTED FARMER CRM, FOLLOW-UP & ONLINE SUGGESTION WORKBENCH -->
+  <!-- TAB 4: RAPID WALK-IN COUNTER PAD, QR OPT-IN TRACKER & 1-TAP ONLINE SUGGESTIONS -->
   <section class="pane" id="pane-farmers">
     <div id="crmSqlBanner" class="alert-banner warn" style="display:none">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-        <span>⚠️ <span data-en>Run <b>supabase-v65.27-farmer-crm.sql</b> once in Supabase SQL Editor to activate private RLS-protected Farmer CRM storage.</span><span data-hi>किसान डेटा को सुरक्षित क्लाउड में सहेजने हेतु <b>supabase-v65.27-farmer-crm.sql</b> को Supabase SQL Editor में एक बार Run करें।</span></span>
-        <button type="button" class="btn dark" style="min-height:33px;font-size:.75rem" onclick="copyFarmerCrmSqlPatch()">📋 <span data-en>Copy v65.27 SQL Patch</span><span data-hi>SQL कॉपी करें</span></button>
+        <span>⚡ <span data-en>Run <b>supabase-v65.28-rapid-crm-qr-optin.sql</b> once in Supabase SQL Editor to activate Rapid Counter CRM &amp; Farmer QR Self-Opt-In.</span><span data-hi>त्वरित काउंटर एंट्री और किसान QR सेल्फ-ऑप्ट-इन सक्रिय करने हेतु <b>supabase-v65.28-rapid-crm-qr-optin.sql</b> को Supabase SQL Editor में Run करें।</span></span>
+        <button type="button" class="btn dark" style="min-height:33px;font-size:.75rem" onclick="copyFarmerCrmSqlPatch()">📋 <span data-en>Copy v65.28 SQL Patch</span><span data-hi>SQL कॉपी करें</span></button>
       </div>
     </div>
 
     <div id="crmAuthPrompt" class="card" style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border-color:#f59e0b;display:none">
       <h2>🔒 <span data-en>Counter-Scoped Privacy Protection (Sign In Required)</span><span data-hi>काउंटर-स्तरीय गोपनीयता सुरक्षा (लॉगिन आवश्यक)</span></h2>
-      <p class="sub" style="color:#78350f;margin-bottom:10px" data-en>Farmer mobile numbers and acreage records are private to each consenting counter. Sign in at the top bar using <b>Partner Counter PIN</b> (own farmers), <b>Field Staff PIN</b> (assigned territory counters with dealer consent), or <b>Lead Agronomist Passkey</b>.</p>
-      <p class="sub" style="color:#78350f;margin-bottom:10px" data-hi>किसानों के मोबाइल नंबर व भूमि डेटा केवल संबंधित सहमति-युक्त काउंटर के लिए गोपनीय हैं। कृपया ऊपर <b>डीलर PIN</b>, <b>फील्ड स्टाफ PIN</b> या <b>एग्रोनॉमिस्ट पासकी</b> से लॉगिन करें।</p>
+      <p class="sub" style="color:#78350f;margin-bottom:10px" data-en>Farmer mobile numbers and plot records stay private to each counter. Sign in at the top bar with <b>Partner Counter PIN</b>, <b>Field Staff PIN</b>, or <b>Lead Agronomist Passkey</b>.</p>
+      <p class="sub" style="color:#78350f;margin-bottom:10px" data-hi>किसानों के मोबाइल नंबर व भूमि डेटा संबंधित काउंटर तक गोपनीय रहते हैं। कृपया ऊपर <b>डीलर PIN</b>, <b>फील्ड स्टाफ PIN</b> या <b>एग्रोनॉमिस्ट पासकी</b> से लॉगिन करें।</p>
       <button type="button" class="btn pri" onclick="focusTopSessionSignIn()">🔑 <span data-en>Go to Top Sign-In Bar</span><span data-hi>ऊपर लॉगिन बार पर जाएं</span></button>
     </div>
 
-    <div class="card">
-      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px">
-        <div>
-          <h2>🏪 <span data-en>Respective Partner Dealer &amp; Consent Authorization</span><span data-hi>संबंधित पार्टनर डीलर एवं सहमति प्रमाणीकरण</span></h2>
-          <p class="sub" style="margin-bottom:0" data-en>Select the counter under whose consent farmer records are maintained for agronomic follow-ups and online product/crop advisories.</p>
-          <p class="sub" style="margin-bottom:0" data-hi>वह कृषि सेवा केंद्र चुनें जिसकी सहमति से किसानों का डेटा फॉलो-अप और ऑनलाइन सलाह हेतु जोड़ा जा रहा है।</p>
+    <!-- SLIM COLLAPSED COUNTER BAR (No redundant Confirm Dealer Consent step!) -->
+    <div class="card" style="padding:12px 15px;margin-bottom:13px;background:linear-gradient(135deg,#ffffff,#f0fdf4);border-color:#a7f3d0">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:9px;flex:1;min-width:250px">
+          <span style="font-size:.78rem;font-weight:900;color:var(--em-800);white-space:nowrap">🏪 <span data-en>Active Counter:</span><span data-hi>सक्रिय काउंटर:</span></span>
+          <select id="crmDealerSel" onchange="onCrmDealerChange()" style="width:auto;flex:1;min-width:210px;max-width:370px;min-height:35px;font-weight:800"></select>
+          <span class="st-pill VERIFIED" id="crmConsentBadge">🟢 Dealer Authorized ✓</span>
         </div>
-        <span class="st-pill PENDING" id="crmConsentBadge">⏳ Select Counter</span>
-      </div>
-
-      <div class="fgrid" style="align-items:end">
-        <div>
-          <label class="flbl"><span data-en>Respective Partner Dealer / Counter</span><span data-hi>संबंधित पार्टनर डीलर / काउंटर</span> <b>*</b></label>
-          <select id="crmDealerSel" onchange="onCrmDealerChange()"></select>
-        </div>
-        <div>
-          <label style="display:flex;align-items:center;gap:8px;font-size:.79rem;font-weight:800;color:var(--sub);padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;cursor:pointer">
-            <input type="checkbox" id="crmStaffAllowChk" checked style="width:17px;height:17px;accent-color:#059669">
-            <span data-en>Allow assigned Field Staff to assist with follow-ups</span>
-            <span data-hi>क्षेत्रीय फील्ड स्टाफ को फॉलो-अप सहायता की अनुमति दें</span>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:850;color:var(--sub);padding:5px 10px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;cursor:pointer" title="Allow assigned territory Field Staff to assist with farmer follow-ups">
+            <input type="checkbox" id="crmStaffAllowChk" checked onchange="saveDealerCrmConsentToggle(true)" style="width:15px;height:15px;accent-color:#059669">
+            <span data-en>Staff Assist ✓</span><span data-hi>स्टाफ सहायता ✓</span>
           </label>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn pri" style="flex:1" onclick="saveDealerCrmConsentToggle(true)">
-            🛡️ <span data-en>Confirm Dealer Consent</span><span data-hi>डीलर सहमति दर्ज करें</span>
-          </button>
-          <button type="button" class="btn" onclick="exportScopedFarmersCsv()" title="Download CSV for selected counter">
-            📤 <span data-en>Export CSV</span><span data-hi>CSV डाउनलोड</span>
-          </button>
+          <button type="button" class="btn" style="min-height:34px;font-size:.75rem" onclick="toggleBulkFarmerBox()">📥 <span data-en>Bulk / Khata Paste</span><span data-hi>रजिस्टर पेस्ट</span></button>
+          <button type="button" class="btn" style="min-height:34px;font-size:.75rem" onclick="exportScopedFarmersCsv()">📤 <span data-en>CSV</span><span data-hi>CSV</span></button>
         </div>
       </div>
     </div>
 
+    <!-- RAPID 5-SECOND WALK-IN COUNTER PAD -->
     <div class="card">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-        <h2 id="crmFormHeading">👨‍🌾 <span data-en>Add Consented Farmer Data (Name, Mobile, Village, Crop &amp; Acre)</span><span data-hi>सहमति-युक्त किसान जोड़ें (नाम, मोबाइल, गांव, फ़सल व एकड़)</span></h2>
-        <div style="display:flex;gap:7px">
-          <button type="button" class="btn warn" id="btnCancelFarmerEdit" style="display:none;min-height:33px;font-size:.75rem" onclick="resetFarmerCrmForm()">↩️ <span data-en>Cancel Edit</span><span data-hi>एडिट रद्द करें</span></button>
-          <button type="button" class="btn" style="min-height:33px;font-size:.75rem" onclick="toggleBulkFarmerBox()">📥 <span data-en>Bulk Paste / CSV</span><span data-hi>बल्क लिस्ट पेस्ट</span></button>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+        <h2 id="crmFormHeading">⚡ <span data-en>Rapid Walk-In Farmer Pad (Mobile + Crop + Bigha/Acre)</span><span data-hi>त्वरित किसान एंट्री पैड (मोबाइल + फ़सल + बीघा/एकड़)</span></h2>
+        <div style="display:flex;align-items:center;gap:7px">
+          <span style="font-size:.71rem;font-weight:850;color:var(--em-700);background:#ecfdf5;border:1px solid #a7f3d0;padding:2px 9px;border-radius:999px" data-en>⚡ Crop &amp; Village stay sticky for fast queue entry</span>
+          <span style="font-size:.71rem;font-weight:850;color:var(--em-700);background:#ecfdf5;border:1px solid #a7f3d0;padding:2px 9px;border-radius:999px" data-hi>⚡ तेज़ एंट्री हेतु फ़सल व गांव स्वतः टिके रहेंगे</span>
+          <button type="button" class="btn warn" id="btnCancelFarmerEdit" style="display:none;min-height:31px;font-size:.74rem" onclick="resetFarmerCrmForm(true)">↩️ <span data-en>Cancel Edit</span><span data-hi>रद्द करें</span></button>
         </div>
       </div>
-      <p class="sub" data-en>Adding an existing mobile number under the same dealer updates their active crop, acreage, and follow-up schedule cleanly without creating duplicate rows.</p>
-      <p class="sub" data-hi>उसी डीलर के अंतर्गत पहले से दर्ज मोबाइल नंबर डालने पर डुप्लीकेट बनने के बजाय किसान की फ़सल व एकड़ जानकारी अपडेट हो जाती है।</p>
+      <p class="sub" style="margin-bottom:11px" data-en>Only 10-digit Mobile, Crop &amp; Plot Size are required during rush hours (Name is optional; follow-up defaults to +7 days; Farmers scanning the counter's <code>?dl=</code> QR can also opt in themselves).</p>
+      <p class="sub" style="margin-bottom:11px" data-hi>भीड़ के समय केवल 10-अंकीय मोबाइल, फ़सल और क्षेत्रफल पर्याप्त है (नाम वैकल्पिक है; फॉलो-अप स्वतः +7 दिन पर सेट रहता है; दुकान का <code>?dl=</code> QR स्कैन करके किसान स्वयं भी जुड़ सकते हैं)।</p>
 
-      <form id="formFarmerCrm" onsubmit="submitConsentedFarmerForm(event)">
+      <form id="formFarmerCrm" onsubmit="submitConsentedFarmerForm(event, false)">
         <input type="hidden" id="fmEditId" value="">
         <div class="fgrid">
           <div>
-            <label class="flbl"><span data-en>Farmer Full Name</span><span data-hi>किसान का पूरा नाम</span> <b>*</b></label>
-            <input type="text" id="fmName" required placeholder="e.g. Ramlal Meena / रामलाल मीणा">
+            <label class="flbl"><span data-en>1. Mobile / WhatsApp No. (10-digit)</span><span data-hi>1. मोबाइल / WhatsApp नंबर (10 अंक)</span> <b>*</b></label>
+            <input type="tel" id="fmMobile" required maxlength="14" inputmode="numeric" placeholder="e.g. 9829012345">
           </div>
           <div>
-            <label class="flbl"><span data-en>Mobile / WhatsApp No. (10-digit)</span><span data-hi>मोबाइल / WhatsApp नंबर (10 अंक)</span> <b>*</b></label>
-            <input type="tel" id="fmMobile" required maxlength="14" placeholder="e.g. 9829012345">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Village / Tehsil</span><span data-hi>गांव / तहसील</span> <b>*</b></label>
-            <input type="text" id="fmVillage" list="crmVillagesDatalist" required placeholder="e.g. Didwana / Lalsot / Achrol">
-            <datalist id="crmVillagesDatalist"></datalist>
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Primary Crop</span><span data-hi>प्रमुख फ़सल</span> <b>*</b></label>
+            <label class="flbl"><span data-en>2. Primary Crop (Sticky)</span><span data-hi>2. प्रमुख फ़सल (स्टिकी)</span> <b>*</b></label>
             <select id="fmCrop">
               <option value="wheat">🌾 Wheat (गेहूं)</option>
             <option value="paddy">🍚 Paddy (Rice) (धान)</option>
@@ -918,56 +904,79 @@
             </select>
           </div>
           <div>
-            <label class="flbl"><span data-en>Crop Area (in Acres)</span><span data-hi>फ़सल क्षेत्रफल (एकड़ में)</span> <b>*</b></label>
-            <input type="number" id="fmAcres" required min="0.05" max="2000" step="0.01" value="1.5" placeholder="e.g. 2.5">
-            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">
-              <button type="button" class="cchip" style="font-size:.68rem;padding:2px 7px" onclick="setQuickAcres(0.63)">1 Bigha (0.63 Ac)</button>
-              <button type="button" class="cchip" style="font-size:.68rem;padding:2px 7px" onclick="setQuickAcres(1.25)">2 Bigha (1.25 Ac)</button>
-              <button type="button" class="cchip" style="font-size:.68rem;padding:2px 7px" onclick="setQuickAcres(2.5)">4 Bigha (2.5 Ac)</button>
-              <button type="button" class="cchip" style="font-size:.68rem;padding:2px 7px" onclick="setQuickAcres(1)">1 Ac</button>
-              <button type="button" class="cchip" style="font-size:.68rem;padding:2px 7px" onclick="setQuickAcres(3)">3 Ac</button>
-              <button type="button" class="cchip" style="font-size:.68rem;padding:2px 7px" onclick="setQuickAcres(5)">5 Ac</button>
+            <label class="flbl"><span data-en>3. Plot Size (Bigha or Acre)</span><span data-hi>3. खेत का क्षेत्रफल (बीघा या एकड़)</span> <b>*</b></label>
+            <div style="display:flex;gap:6px">
+              <input type="number" id="fmAcres" required min="0.05" max="3000" step="0.01" value="2" oninput="updateLiveAcrePreview()" style="flex:1">
+              <select id="fmAreaUnitSel" onchange="updateLiveAcrePreview()" style="width:auto;min-width:126px;font-weight:800;padding:6px 8px">
+                <option value="0.625">Pucca Bigha</option>
+                <option value="1" selected>Acre (एकड़)</option>
+                <option value="0.5">MP Bigha</option>
+                <option value="0.4">GJ Vigha</option>
+                <option value="0.333">3-Bigha/Ac</option>
+                <option value="0.125">Kanal</option>
+                <option value="2.471">Hectare</option>
+              </select>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin-top:5px">
+              <div style="display:flex;flex-wrap:wrap;gap:4px">
+                <button type="button" class="cchip" style="font-size:.67rem;padding:2px 7px" onclick="setQuickPlotSize(1,'bigha')">1 Bigha</button>
+                <button type="button" class="cchip" style="font-size:.67rem;padding:2px 7px" onclick="setQuickPlotSize(2,'bigha')">2 Bigha</button>
+                <button type="button" class="cchip" style="font-size:.67rem;padding:2px 7px" onclick="setQuickPlotSize(4,'bigha')">4 Bigha</button>
+                <button type="button" class="cchip" style="font-size:.67rem;padding:2px 7px" onclick="setQuickPlotSize(2,'acre')">2 Ac</button>
+                <button type="button" class="cchip" style="font-size:.67rem;padding:2px 7px" onclick="setQuickPlotSize(5,'acre')">5 Ac</button>
+              </div>
+              <small id="fmCalcAcrePreview" style="font-size:.71rem;font-weight:850;color:var(--em-700)">= 2.00 Acres</small>
             </div>
           </div>
           <div>
-            <label class="flbl"><span data-en>Next Follow-Up Reminder Date</span><span data-hi>अगली फॉलो-अप तिथि</span></label>
+            <label class="flbl"><span data-en>4. Farmer Name (Optional in Rush)</span><span data-hi>4. किसान का नाम (वैकल्पिक)</span></label>
+            <input type="text" id="fmName" placeholder="Optional — e.g. Ramlal Meena">
+          </div>
+          <div>
+            <label class="flbl"><span data-en>5. Village / Tehsil (Auto-filled &amp; Sticky)</span><span data-hi>5. गांव / तहसील (ऑटो व स्टिकी)</span></label>
+            <input type="text" id="fmVillage" list="crmVillagesDatalist" placeholder="Auto-defaults to counter tehsil">
+            <datalist id="crmVillagesDatalist"></datalist>
+          </div>
+          <div>
+            <label class="flbl"><span data-en>6. Follow-Up Date (Auto +7d)</span><span data-hi>6. अगली फॉलो-अप तिथि (ऑटो +7 दिन)</span></label>
             <input type="date" id="fmNextDate">
             <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">
-              <button type="button" class="cchip" style="font-size:.68rem;padding:2px 7px" onclick="setQuickFollowupDays(3)">+3 Days</button>
-              <button type="button" class="cchip" style="font-size:.68rem;padding:2px 7px" onclick="setQuickFollowupDays(7)">+7 Days</button>
-              <button type="button" class="cchip" style="font-size:.68rem;padding:2px 7px" onclick="setQuickFollowupDays(15)">+15 Days</button>
-              <button type="button" class="cchip" style="font-size:.68rem;padding:2px 7px" onclick="setQuickFollowupDays(0)">Clear</button>
+              <button type="button" class="cchip" style="font-size:.67rem;padding:2px 7px" onclick="setQuickFollowupDays(3)">+3d</button>
+              <button type="button" class="cchip" style="font-size:.67rem;padding:2px 7px" onclick="setQuickFollowupDays(7)">+7d</button>
+              <button type="button" class="cchip" style="font-size:.67rem;padding:2px 7px" onclick="setQuickFollowupDays(15)">+15d</button>
+              <button type="button" class="cchip" style="font-size:.67rem;padding:2px 7px" onclick="setQuickFollowupDays(0)">None</button>
             </div>
           </div>
           <div class="ffull">
-            <label class="flbl"><span data-en>Field Stage / Pest or Nutrition Note (Optional)</span><span data-hi>फ़सल अवस्था / समस्या नोट (वैकल्पिक)</span></label>
-            <input type="text" id="fmStageNote" placeholder="e.g. 45 DAS flowering — check Whitefly / Alternaria spray window">
+            <input type="text" id="fmStageNote" placeholder="Optional field note — e.g. 45 DAS flowering, check Whitefly / Alternaria spray window" style="min-height:36px">
           </div>
 
-          <div class="ffull">
-            <label style="display:flex;align-items:flex-start;gap:9px;padding:11px 13px;border-radius:12px;background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:1.5px solid #34d399;cursor:pointer;font-size:.8rem;color:var(--em-800);font-weight:800">
-              <input type="checkbox" id="fmConsentChk" required checked style="width:18px;height:18px;margin-top:2px;accent-color:#059669;flex-shrink:0">
+          <div class="ffull" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #86efac">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.77rem;color:var(--em-800);font-weight:800;flex:1;min-width:240px">
+              <input type="checkbox" id="fmConsentChk" required checked style="width:17px;height:17px;accent-color:#059669;flex-shrink:0">
               <span>
-                <span data-en>🛡️ <b>Respective Dealer &amp; Farmer Consent Confirmed:</b> Both <b id="fmConsentShopEn">the selected Partner Counter</b> and the farmer have consented to store Name, Mobile, Village, Crop &amp; Acreage for agronomic follow-ups and online Fasal Panna advisories (opt-out available anytime).</span>
-                <span data-hi>🛡️ <b>संबंधित डीलर एवं किसान सहमति सत्यापित:</b> <b id="fmConsentShopHi">चयनित कृषि काउंटर</b> और किसान दोनों की सहमति से नाम, मोबाइल, गांव, फ़सल व एकड़ विवरण फॉलो-अप तथा ऑनलाइन सलाह हेतु सहेजा जा रहा है।</span>
+                <span data-en>🛡️ Verbal permission at <b id="fmConsentShopEn">Counter</b> — WhatsApp advisory includes data notice &amp; <code>STOP</code> opt-out.</span>
+                <span data-hi>🛡️ <b id="fmConsentShopHi">काउंटर</b> पर मौखिक सहमति प्राप्त — पहले WhatsApp संदेश में डेटा सूचना व <code>STOP</code> विकल्प शामिल रहेगा।</span>
               </span>
             </label>
-          </div>
-
-          <div class="ffull" style="display:flex;justify-content:flex-end;gap:10px">
-            <button type="submit" class="btn pri" id="btnSaveFarmerCrm">
-              👨‍🌾 <span data-en>Save Consented Farmer</span><span data-hi>सहमति-युक्त किसान सेव करें</span>
-            </button>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button type="submit" class="btn" id="btnSaveFarmerCrm" style="border-color:#059669;color:#065f46;font-weight:900">
+                💾 <span data-en>Save Only (Enter)</span><span data-hi>केवल सेव करें</span>
+              </button>
+              <button type="button" class="btn pri" id="btnSaveAndWhatsApp" onclick="submitConsentedFarmerForm(null, true)">
+                ⚡ <span data-en>Save &amp; WhatsApp Dose ↗</span><span data-hi>सेव करें व WhatsApp खुराक भेजें ↗</span>
+              </button>
+            </div>
           </div>
         </div>
       </form>
 
       <!-- Collapsible Bulk Paste / CSV Importer -->
       <div id="crmBulkBox" style="display:none;margin-top:14px;padding-top:14px;border-top:1.5px dashed var(--line)">
-        <label class="flbl"><span data-en>📥 Bulk Paste Consented Farmers (One per line: <code>Name, Mobile, Village, Crop, Acres</code>)</span><span data-hi>📥 एक साथ कई किसान पेस्ट करें (प्रति पंक्ति: <code>नाम, मोबाइल, गांव, फ़सल, एकड़</code>)</span></label>
-        <textarea id="crmBulkTextarea" placeholder="Ramlal Meena, 9829011122, Didwana, brinjal, 2.5&#10;Mahesh Gurjar, 9829033344, Lalsot, mustard, 4"></textarea>
+        <label class="flbl"><span data-en>📥 Bulk Paste Dealer Khata / Register (<code>Mobile, Crop, Acres</code> or <code>Name, Mobile, Village, Crop, Acres</code>)</span><span data-hi>📥 डीलर रजिस्टर से एक साथ किसान पेस्ट करें (<code>मोबाइल, फ़सल, एकड़</code> या <code>नाम, मोबाइल, गांव, फ़सल, एकड़</code>)</span></label>
+        <textarea id="crmBulkTextarea" placeholder="9829011122, mustard, 2.5&#10;Ramlal Meena, 9829033344, Didwana, brinjal, 1.5"></textarea>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-          <button type="button" class="btn pri" id="btnBulkImportFarmers" onclick="submitBulkFarmersCsv()">📥 <span data-en>Import Consented List</span><span data-hi>बल्क किसान सेव करें</span></button>
+          <button type="button" class="btn pri" id="btnBulkImportFarmers" onclick="submitBulkFarmersCsv()">📥 <span data-en>Import List</span><span data-hi>बल्क सेव करें</span></button>
         </div>
       </div>
     </div>
@@ -979,7 +988,7 @@
           <div id="crmSummaryStats" style="font-size:.78rem;font-weight:800;color:var(--em-800);margin-top:2px"></div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:7px">
-          <input type="text" id="crmSearchInp" placeholder="Search farmer, mobile, village..." oninput="renderFarmerCrmDirectory()" style="width:210px;min-height:36px">
+          <input type="text" id="crmSearchInp" placeholder="Search farmer, mobile, village..." oninput="renderFarmerCrmDirectory()" style="width:205px;min-height:36px">
           <select id="crmCropFilter" onchange="renderFarmerCrmDirectory()" style="width:auto;min-height:36px">
             <option value="">🌾 All Crops</option>
             <option value="wheat">🌾 Wheat (गेहूं)</option>
@@ -1026,6 +1035,7 @@
           <select id="crmStatusFilter" onchange="renderFarmerCrmDirectory()" style="width:auto;min-height:36px">
             <option value="ACTIVE_ALL">🟢 Active &amp; Advised</option>
             <option value="DUE_NOW">⏰ Follow-Up Due / Overdue</option>
+            <option value="QR_OPTIN">📲 QR Self-Opt-In Farmers</option>
             <option value="ADVISED">✓ Online Advised</option>
             <option value="OPTED_OUT">🚫 Opted Out</option>
             <option value="ALL">📚 All Records</option>
@@ -1402,7 +1412,7 @@ let allLeads = [];
 let allStaffPublic = [];
 let scopedFarmers = [];
 let farmerCrmKpis = { total_farmers: 0, total_acres: 0, due_followups: 0, consented_dealers: 0 };
-const FARMER_CRM_SQL_PATCH = "-- 8. FASAL PANNA v65.27 \u2014 COUNTER-CONSENTED FARMER CRM, FOLLOW-UP TRACKER &\n--    PERSONALIZED ONLINE CROP / PRODUCT SUGGESTION ENGINE\n--    - Farmer PII (Name, Mobile, Village, Crop, Acre) is protected by RLS\n--      with ZERO public SELECT policy (unreadable by anonymous scrapers)\n--    - Accessible strictly via SECURITY DEFINER RPCs gated by:\n--      * Respective Dealer (Dealer Code + Counter PIN) -> own counter only\n--      * Assigned Ground Staff (Staff ID + PIN) -> assigned territory counters\n--        where dealer has not disabled staff_crm_allowed\n--      * Lead Agronomist (Agronomist Passkey) -> full audit & governance\n-- ============================================================================\n\n-- A. Counter-Level Farmer CRM Consent & Staff-Assist Toggle on fp_dealers\nalter table public.fp_dealers\n  add column if not exists farmer_crm_consent boolean not null default false,\n  add column if not exists farmer_crm_consent_by text default '',\n  add column if not exists farmer_crm_consent_at timestamptz,\n  add column if not exists staff_crm_allowed boolean not null default true;\n\n-- B. Private RLS-Protected Consented Farmer CRM Table\ncreate table if not exists public.fp_dealer_farmers (\n  id text primary key,\n  dealer_code text not null references public.fp_dealers(dealer_code) on delete cascade,\n  farmer_name text not null,\n  farmer_mobile text not null,\n  village text not null default '',\n  crop_id text not null default 'mustard',\n  secondary_crops text default '',\n  land_acres numeric not null default 1,\n  crop_stage_note text default '',\n  dealer_consent_confirmed boolean not null default true,\n  farmer_consent_confirmed boolean not null default true,\n  consent_mode text not null default 'counter_consented',\n  consent_recorded_by text not null default '',\n  consent_at timestamptz not null default now(),\n  followup_status text not null default 'ACTIVE' check (followup_status in ('ACTIVE', 'FOLLOWUP_DUE', 'ADVISED', 'OPTED_OUT')),\n  next_followup_date date,\n  last_followup_at timestamptz,\n  followup_count integer not null default 0,\n  last_suggested_sku_id text default '',\n  last_suggested_label text default '',\n  followup_history jsonb not null default '[]'::jsonb,\n  created_by text not null default '',\n  created_at timestamptz not null default now(),\n  updated_at timestamptz not null default now(),\n  unique (dealer_code, farmer_mobile)\n);\n\ncreate index if not exists idx_fp_dealer_farmers_dealer_crop\n  on public.fp_dealer_farmers (dealer_code, crop_id, updated_at desc);\n\ncreate index if not exists idx_fp_dealer_farmers_followup\n  on public.fp_dealer_farmers (dealer_code, followup_status, next_followup_date);\n\nalter table public.fp_dealer_farmers enable row level security;\n-- Intentionally NO public policies on fp_dealer_farmers so farmer mobile numbers stay private!\n\n-- C. Non-PII Aggregate KPI RPC for Field Desk Header Strip\ncreate or replace function public.fp_get_farmer_crm_kpis()\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  total_farmers int := 0;\n  consented_dealers int := 0;\n  due_followups int := 0;\n  total_acres numeric := 0;\nbegin\n  select count(*)::int,\n         coalesce(sum(land_acres), 0),\n         count(*) filter (where followup_status <> 'OPTED_OUT' and next_followup_date is not null and next_followup_date <= current_date)::int\n    into total_farmers, total_acres, due_followups\n    from public.fp_dealer_farmers\n   where followup_status <> 'OPTED_OUT';\n\n  select count(*)::int\n    into consented_dealers\n    from public.fp_dealers\n   where farmer_crm_consent = true;\n\n  return jsonb_build_object(\n    'ok', true,\n    'total_farmers', total_farmers,\n    'total_acres', round(total_acres, 2),\n    'due_followups', due_followups,\n    'consented_dealers', consented_dealers\n  );\nend;\n$$;\n\n-- D. Scoped Farmer List RPC (Dealer PIN -> Own Counter; Staff PIN -> Territory & Allowed; Agronomist -> All)\ncreate or replace function public.fp_list_scoped_farmers(\n  p_actor_role text,\n  p_actor_code text,\n  p_actor_secret text,\n  p_dealer_filter text default ''\n)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  auth_res jsonb;\n  actor_code_clean text;\n  actor_dists text;\n  filt_dl text := lower(trim(coalesce(p_dealer_filter, '')));\n  rows_arr jsonb;\nbegin\n  auth_res := public.fp_verify_portal_session(p_actor_role, p_actor_code, p_actor_secret);\n  if not coalesce((auth_res->>'ok')::boolean, false) then\n    return auth_res;\n  end if;\n\n  actor_code_clean := lower(trim(coalesce(auth_res->>'code', '')));\n  actor_dists := lower(trim(coalesce(auth_res->>'districts', '')));\n\n  if p_actor_role = 'dealer' then\n    select coalesce(jsonb_agg(to_jsonb(f) order by\n      (case when f.followup_status <> 'OPTED_OUT' and f.next_followup_date is not null and f.next_followup_date <= current_date then 0 else 1 end),\n      f.updated_at desc\n    ), '[]'::jsonb)\n      into rows_arr\n      from public.fp_dealer_farmers f\n     where f.dealer_code = actor_code_clean;\n\n  elsif p_actor_role = 'staff' then\n    select coalesce(jsonb_agg(to_jsonb(f) order by\n      (case when f.followup_status <> 'OPTED_OUT' and f.next_followup_date is not null and f.next_followup_date <= current_date then 0 else 1 end),\n      f.updated_at desc\n    ), '[]'::jsonb)\n      into rows_arr\n      from public.fp_dealer_farmers f\n      join public.fp_dealers d on d.dealer_code = f.dealer_code\n     where coalesce(d.staff_crm_allowed, true) = true\n       and (filt_dl = '' or f.dealer_code = filt_dl)\n       and (actor_dists = '' or actor_dists = 'all' or position(lower(d.district) in actor_dists) > 0);\n\n  elsif p_actor_role = 'agronomist' then\n    select coalesce(jsonb_agg(to_jsonb(f) order by\n      (case when f.followup_status <> 'OPTED_OUT' and f.next_followup_date is not null and f.next_followup_date <= current_date then 0 else 1 end),\n      f.updated_at desc\n    ), '[]'::jsonb)\n      into rows_arr\n      from public.fp_dealer_farmers f\n     where (filt_dl = '' or f.dealer_code = filt_dl);\n  else\n    return jsonb_build_object('ok', false, 'error', 'Invalid actor role');\n  end if;\n\n  return jsonb_build_object('ok', true, 'farmers', coalesce(rows_arr, '[]'::jsonb));\nend;\n$$;\n\n-- E. Scoped Farmer Consent, Upsert, Follow-Up & Online Suggestion Logger RPC\ncreate or replace function public.fp_manage_scoped_farmer(\n  p_actor_role text,\n  p_actor_code text,\n  p_actor_secret text,\n  p_op text,\n  p_payload jsonb\n)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  auth_res jsonb;\n  actor_code_clean text;\n  actor_lbl text;\n  actor_dists text;\n  target_dl text;\n  dl_row public.fp_dealers%rowtype;\n  fm_row public.fp_dealer_farmers%rowtype;\n  f_id text;\n  f_name text;\n  f_digits text;\n  f_mobile text;\n  f_village text;\n  f_crop text;\n  f_sec_crops text;\n  f_acres numeric;\n  f_note text;\n  f_next_dt date;\n  f_consent_ok boolean;\n  f_consent_mode text;\n  sug_sku_id text;\n  sug_label text;\n  sug_channel text;\n  sug_note text;\nbegin\n  auth_res := public.fp_verify_portal_session(p_actor_role, p_actor_code, p_actor_secret);\n  if not coalesce((auth_res->>'ok')::boolean, false) then\n    return auth_res;\n  end if;\n\n  actor_code_clean := lower(trim(coalesce(auth_res->>'code', '')));\n  actor_lbl := p_actor_role || ':' || actor_code_clean;\n  actor_dists := lower(trim(coalesce(auth_res->>'districts', '')));\n\n  -- Resolve target dealer_code (from payload or existing farmer row)\n  target_dl := lower(trim(coalesce(\n    case when p_actor_role = 'dealer' then actor_code_clean else p_payload->>'dealer_code' end,\n    ''\n  )));\n\n  if target_dl = '' and trim(coalesce(p_payload->>'id', '')) <> '' then\n    select dealer_code into target_dl\n      from public.fp_dealer_farmers\n     where id = trim(p_payload->>'id');\n  end if;\n\n  if target_dl = '' then\n    return jsonb_build_object('ok', false, 'error', 'Select a valid Partner Counter first');\n  end if;\n\n  select * into dl_row from public.fp_dealers where dealer_code = target_dl;\n  if not found then\n    return jsonb_build_object('ok', false, 'error', 'Partner Counter not found');\n  end if;\n\n  if p_actor_role = 'dealer' and target_dl <> actor_code_clean then\n    return jsonb_build_object('ok', false, 'error', 'Dealers can only manage consented farmers for their own counter');\n  end if;\n\n  if p_actor_role = 'staff' then\n    if not coalesce(dl_row.staff_crm_allowed, true) then\n      return jsonb_build_object('ok', false, 'error', 'This dealer has restricted Farmer CRM access to Counter PIN only');\n    end if;\n    if actor_dists <> '' and actor_dists <> 'all' and position(lower(dl_row.district) in actor_dists) = 0 then\n      return jsonb_build_object('ok', false, 'error', 'Counter district is outside your assigned staff territory');\n    end if;\n  end if;\n\n  -- 1. SET / UPDATE DEALER-LEVEL FARMER CRM CONSENT & STAFF ASSIST PERMISSION\n  if p_op = 'set_dealer_consent' then\n    update public.fp_dealers\n       set farmer_crm_consent = coalesce(nullif(trim(p_payload->>'farmer_crm_consent'), '')::boolean, true),\n           farmer_crm_consent_by = actor_lbl,\n           farmer_crm_consent_at = now(),\n           staff_crm_allowed = case\n             when p_actor_role in ('dealer', 'agronomist') and trim(coalesce(p_payload->>'staff_crm_allowed', '')) <> ''\n             then nullif(trim(p_payload->>'staff_crm_allowed'), '')::boolean\n             else staff_crm_allowed\n           end,\n           updated_at = now()\n     where dealer_code = target_dl;\n\n    return jsonb_build_object('ok', true, 'dealer_code', target_dl, 'op', 'set_dealer_consent');\n  end if;\n\n  -- 2. ADD OR UPDATE CONSENTED FARMER RECORD (Name, Mobile, Village, Crop, Acre)\n  if p_op = 'upsert_farmer' then\n    f_consent_ok := coalesce(nullif(trim(p_payload->>'dealer_consent_confirmed'), '')::boolean, false);\n    if not f_consent_ok then\n      return jsonb_build_object('ok', false, 'error', 'Respective dealer & farmer consent confirmation is required');\n    end if;\n\n    f_name := trim(coalesce(p_payload->>'farmer_name', ''));\n    f_digits := regexp_replace(coalesce(p_payload->>'farmer_mobile', ''), '[^0-9]+', '', 'g');\n    if length(f_digits) = 10 then\n      f_mobile := '91' || f_digits;\n    elsif length(f_digits) = 12 and left(f_digits, 2) = '91' then\n      f_mobile := f_digits;\n    else\n      return jsonb_build_object('ok', false, 'error', 'Enter a valid 10-digit Indian mobile / WhatsApp number');\n    end if;\n\n    if length(f_name) < 2 then\n      return jsonb_build_object('ok', false, 'error', 'Farmer name must be at least 2 characters');\n    end if;\n\n    f_village := trim(coalesce(p_payload->>'village', ''));\n    if length(f_village) < 2 then\n      return jsonb_build_object('ok', false, 'error', 'Enter farmer village / tehsil name');\n    end if;\n\n    f_crop := lower(trim(coalesce(nullif(p_payload->>'crop_id', ''), 'mustard')));\n    f_sec_crops := trim(coalesce(p_payload->>'secondary_crops', ''));\n    f_acres := greatest(0.05, coalesce(nullif(regexp_replace(trim(coalesce(p_payload->>'land_acres', '')), '[^0-9.]+', '', 'g'), '')::numeric, 1));\n    f_note := trim(coalesce(p_payload->>'crop_stage_note', ''));\n    f_consent_mode := coalesce(nullif(trim(p_payload->>'consent_mode'), ''), case when p_actor_role = 'dealer' then 'dealer_pin_direct' else 'staff_with_dealer_consent' end);\n\n    if trim(coalesce(p_payload->>'next_followup_date', '')) ~ '^\\d{4}-\\d{2}-\\d{2}$' then\n      f_next_dt := trim(p_payload->>'next_followup_date')::date;\n    else\n      f_next_dt := null;\n    end if;\n\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    if f_id = '' then\n      f_id := 'frm_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(target_dl || f_mobile || random()::text), 1, 5);\n    end if;\n\n    -- Ensure counter-level consent stamp is recorded when consented farmer is added\n    if not coalesce(dl_row.farmer_crm_consent, false) then\n      update public.fp_dealers\n         set farmer_crm_consent = true,\n             farmer_crm_consent_by = actor_lbl,\n             farmer_crm_consent_at = now(),\n             updated_at = now()\n       where dealer_code = target_dl;\n    end if;\n\n    -- If editing by explicit existing ID, update that row; otherwise upsert on (dealer_code, farmer_mobile)\n    if exists (select 1 from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl) then\n      update public.fp_dealer_farmers\n         set farmer_name = f_name,\n             farmer_mobile = f_mobile,\n             village = f_village,\n             crop_id = f_crop,\n             secondary_crops = f_sec_crops,\n             land_acres = f_acres,\n             crop_stage_note = f_note,\n             dealer_consent_confirmed = true,\n             farmer_consent_confirmed = true,\n             consent_mode = f_consent_mode,\n             followup_status = case when followup_status = 'OPTED_OUT' then 'ACTIVE' else followup_status end,\n             next_followup_date = coalesce(f_next_dt, next_followup_date),\n             updated_at = now()\n       where id = f_id and dealer_code = target_dl;\n    else\n      insert into public.fp_dealer_farmers (\n        id, dealer_code, farmer_name, farmer_mobile, village, crop_id, secondary_crops,\n        land_acres, crop_stage_note, dealer_consent_confirmed, farmer_consent_confirmed,\n        consent_mode, consent_recorded_by, consent_at, followup_status, next_followup_date, created_by\n      )\n      values (\n        f_id, target_dl, f_name, f_mobile, f_village, f_crop, f_sec_crops,\n        f_acres, f_note, true, true,\n        f_consent_mode, actor_lbl, now(),\n        case when f_next_dt is not null and f_next_dt <= current_date then 'FOLLOWUP_DUE' else 'ACTIVE' end,\n        f_next_dt, actor_lbl\n      )\n      on conflict (dealer_code, farmer_mobile) do update\n        set farmer_name = excluded.farmer_name,\n            village = excluded.village,\n            crop_id = excluded.crop_id,\n            secondary_crops = case when excluded.secondary_crops <> '' then excluded.secondary_crops else public.fp_dealer_farmers.secondary_crops end,\n            land_acres = excluded.land_acres,\n            crop_stage_note = case when excluded.crop_stage_note <> '' then excluded.crop_stage_note else public.fp_dealer_farmers.crop_stage_note end,\n            dealer_consent_confirmed = true,\n            farmer_consent_confirmed = true,\n            followup_status = case when public.fp_dealer_farmers.followup_status = 'OPTED_OUT' then 'ACTIVE' else public.fp_dealer_farmers.followup_status end,\n            next_followup_date = coalesce(excluded.next_followup_date, public.fp_dealer_farmers.next_followup_date),\n            updated_at = now()\n      returning id into f_id;\n    end if;\n\n    return jsonb_build_object('ok', true, 'id', f_id, 'dealer_code', target_dl, 'farmer_mobile', f_mobile);\n  end if;\n\n  -- 3. LOG FOLLOW-UP & ONLINE CROP / PRODUCT SUGGESTION\n  if p_op = 'log_online_followup' then\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    select * into fm_row from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl for update;\n    if not found then\n      return jsonb_build_object('ok', false, 'error', 'Farmer record not found');\n    end if;\n    if fm_row.followup_status = 'OPTED_OUT' then\n      return jsonb_build_object('ok', false, 'error', 'Farmer has opted out of follow-ups');\n    end if;\n\n    sug_sku_id  := trim(coalesce(p_payload->>'sku_id', ''));\n    sug_label   := trim(coalesce(p_payload->>'suggested_label', 'Crop Advisory'));\n    sug_channel := trim(coalesce(p_payload->>'channel', 'whatsapp_online'));\n    sug_note    := trim(coalesce(p_payload->>'note', ''));\n\n    if trim(coalesce(p_payload->>'next_followup_date', '')) ~ '^\\d{4}-\\d{2}-\\d{2}$' then\n      f_next_dt := trim(p_payload->>'next_followup_date')::date;\n    else\n      f_next_dt := fm_row.next_followup_date;\n    end if;\n\n    update public.fp_dealer_farmers\n       set last_followup_at = now(),\n           followup_count = coalesce(followup_count, 0) + 1,\n           followup_status = 'ADVISED',\n           next_followup_date = f_next_dt,\n           last_suggested_sku_id = case when sug_sku_id <> '' then sug_sku_id else last_suggested_sku_id end,\n           last_suggested_label = sug_label,\n           crop_stage_note = case when sug_note <> '' then sug_note else crop_stage_note end,\n           followup_history = (\n             coalesce(followup_history, '[]'::jsonb) ||\n             jsonb_build_array(jsonb_build_object(\n               'ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'),\n               'by', actor_lbl,\n               'channel', sug_channel,\n               'sku_id', sug_sku_id,\n               'label', sug_label,\n               'note', sug_note\n             ))\n           ),\n           updated_at = now()\n     where id = f_id;\n\n    -- Also log outbound online suggestion in fp_dealer_leads for unified attribution analytics\n    insert into public.fp_dealer_leads (id, event_kind, dealer_code, product_id, brand_name, crop_id, district, farmer_handle)\n    values (\n      'ld_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(f_id || random()::text), 1, 5),\n      'dealer_online_suggestion',\n      target_dl,\n      sug_sku_id,\n      sug_label,\n      fm_row.crop_id,\n      dl_row.district,\n      fm_row.village\n    );\n\n    return jsonb_build_object('ok', true, 'id', f_id, 'followup_count', coalesce(fm_row.followup_count, 0) + 1);\n  end if;\n\n  -- 4. OPT-OUT / WITHDRAW CONSENT\n  if p_op = 'opt_out_farmer' then\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    update public.fp_dealer_farmers\n       set followup_status = 'OPTED_OUT',\n           next_followup_date = null,\n           followup_history = coalesce(followup_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'), 'by', actor_lbl, 'channel', 'consent_opt_out')),\n           updated_at = now()\n     where id = f_id and dealer_code = target_dl;\n    return jsonb_build_object('ok', true, 'id', f_id, 'status', 'OPTED_OUT');\n  end if;\n\n  -- 5. DELETE FARMER RECORD\n  if p_op = 'delete_farmer' then\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    delete from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl;\n    return jsonb_build_object('ok', true, 'id', f_id, 'deleted', true);\n  end if;\n\n  return jsonb_build_object('ok', false, 'error', 'Unsupported Farmer CRM operation');\nend;\n$$;\n\ngrant execute on function public.fp_get_farmer_crm_kpis() to anon, authenticated, public;\ngrant execute on function public.fp_list_scoped_farmers(text, text, text, text) to anon, authenticated, public;\ngrant execute on function public.fp_manage_scoped_farmer(text, text, text, text, jsonb) to anon, authenticated, public;\n";
+const FARMER_CRM_SQL_PATCH = "-- 8. FASAL PANNA v65.28 \u2014 COUNTER-CONSENTED FARMER CRM, FOLLOW-UP TRACKER &\n--    PERSONALIZED ONLINE CROP / PRODUCT SUGGESTION ENGINE\n--    - Farmer PII (Name, Mobile, Village, Crop, Acre) is protected by RLS\n--      with ZERO public SELECT policy (unreadable by anonymous scrapers)\n--    - Accessible strictly via SECURITY DEFINER RPCs gated by:\n--      * Respective Dealer (Dealer Code + Counter PIN) -> own counter only\n--      * Assigned Ground Staff (Staff ID + PIN) -> assigned territory counters\n--        where dealer has not disabled staff_crm_allowed\n--      * Lead Agronomist (Agronomist Passkey) -> full audit & governance\n-- ============================================================================\n\n-- A. Counter-Level Farmer CRM Consent & Staff-Assist Toggle on fp_dealers\nalter table public.fp_dealers\n  add column if not exists farmer_crm_consent boolean not null default false,\n  add column if not exists farmer_crm_consent_by text default '',\n  add column if not exists farmer_crm_consent_at timestamptz,\n  add column if not exists staff_crm_allowed boolean not null default true;\n\n-- B. Private RLS-Protected Consented Farmer CRM Table\ncreate table if not exists public.fp_dealer_farmers (\n  id text primary key,\n  dealer_code text not null references public.fp_dealers(dealer_code) on delete cascade,\n  farmer_name text not null,\n  farmer_mobile text not null,\n  village text not null default '',\n  crop_id text not null default 'mustard',\n  secondary_crops text default '',\n  land_acres numeric not null default 1,\n  crop_stage_note text default '',\n  dealer_consent_confirmed boolean not null default true,\n  farmer_consent_confirmed boolean not null default true,\n  consent_mode text not null default 'counter_consented',\n  consent_recorded_by text not null default '',\n  consent_at timestamptz not null default now(),\n  followup_status text not null default 'ACTIVE' check (followup_status in ('ACTIVE', 'FOLLOWUP_DUE', 'ADVISED', 'OPTED_OUT')),\n  next_followup_date date,\n  last_followup_at timestamptz,\n  followup_count integer not null default 0,\n  last_suggested_sku_id text default '',\n  last_suggested_label text default '',\n  followup_history jsonb not null default '[]'::jsonb,\n  created_by text not null default '',\n  created_at timestamptz not null default now(),\n  updated_at timestamptz not null default now(),\n  unique (dealer_code, farmer_mobile)\n);\n\ncreate index if not exists idx_fp_dealer_farmers_dealer_crop\n  on public.fp_dealer_farmers (dealer_code, crop_id, updated_at desc);\n\ncreate index if not exists idx_fp_dealer_farmers_followup\n  on public.fp_dealer_farmers (dealer_code, followup_status, next_followup_date);\n\nalter table public.fp_dealer_farmers enable row level security;\n-- Intentionally NO public policies on fp_dealer_farmers so farmer mobile numbers stay private!\n\n-- C. Non-PII Aggregate KPI RPC for Field Desk Header Strip\ncreate or replace function public.fp_get_farmer_crm_kpis()\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  total_farmers int := 0;\n  consented_dealers int := 0;\n  due_followups int := 0;\n  total_acres numeric := 0;\nbegin\n  select count(*)::int,\n         coalesce(sum(land_acres), 0),\n         count(*) filter (where followup_status <> 'OPTED_OUT' and next_followup_date is not null and next_followup_date <= current_date)::int\n    into total_farmers, total_acres, due_followups\n    from public.fp_dealer_farmers\n   where followup_status <> 'OPTED_OUT';\n\n  select count(*)::int\n    into consented_dealers\n    from public.fp_dealers\n   where farmer_crm_consent = true;\n\n  return jsonb_build_object(\n    'ok', true,\n    'total_farmers', total_farmers,\n    'total_acres', round(total_acres, 2),\n    'due_followups', due_followups,\n    'consented_dealers', consented_dealers\n  );\nend;\n$$;\n\n-- D. Scoped Farmer List RPC (Dealer PIN -> Own Counter; Staff PIN -> Territory & Allowed; Agronomist -> All)\ncreate or replace function public.fp_list_scoped_farmers(\n  p_actor_role text,\n  p_actor_code text,\n  p_actor_secret text,\n  p_dealer_filter text default ''\n)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  auth_res jsonb;\n  actor_code_clean text;\n  actor_dists text;\n  filt_dl text := lower(trim(coalesce(p_dealer_filter, '')));\n  rows_arr jsonb;\nbegin\n  auth_res := public.fp_verify_portal_session(p_actor_role, p_actor_code, p_actor_secret);\n  if not coalesce((auth_res->>'ok')::boolean, false) then\n    return auth_res;\n  end if;\n\n  actor_code_clean := lower(trim(coalesce(auth_res->>'code', '')));\n  actor_dists := lower(trim(coalesce(auth_res->>'districts', '')));\n\n  if p_actor_role = 'dealer' then\n    select coalesce(jsonb_agg(to_jsonb(f) order by\n      (case when f.followup_status <> 'OPTED_OUT' and f.next_followup_date is not null and f.next_followup_date <= current_date then 0 else 1 end),\n      f.updated_at desc\n    ), '[]'::jsonb)\n      into rows_arr\n      from public.fp_dealer_farmers f\n     where f.dealer_code = actor_code_clean;\n\n  elsif p_actor_role = 'staff' then\n    select coalesce(jsonb_agg(to_jsonb(f) order by\n      (case when f.followup_status <> 'OPTED_OUT' and f.next_followup_date is not null and f.next_followup_date <= current_date then 0 else 1 end),\n      f.updated_at desc\n    ), '[]'::jsonb)\n      into rows_arr\n      from public.fp_dealer_farmers f\n      join public.fp_dealers d on d.dealer_code = f.dealer_code\n     where coalesce(d.staff_crm_allowed, true) = true\n       and (filt_dl = '' or f.dealer_code = filt_dl)\n       and (actor_dists = '' or actor_dists = 'all' or position(lower(d.district) in actor_dists) > 0);\n\n  elsif p_actor_role = 'agronomist' then\n    select coalesce(jsonb_agg(to_jsonb(f) order by\n      (case when f.followup_status <> 'OPTED_OUT' and f.next_followup_date is not null and f.next_followup_date <= current_date then 0 else 1 end),\n      f.updated_at desc\n    ), '[]'::jsonb)\n      into rows_arr\n      from public.fp_dealer_farmers f\n     where (filt_dl = '' or f.dealer_code = filt_dl);\n  else\n    return jsonb_build_object('ok', false, 'error', 'Invalid actor role');\n  end if;\n\n  return jsonb_build_object('ok', true, 'farmers', coalesce(rows_arr, '[]'::jsonb));\nend;\n$$;\n\n-- E. Scoped Farmer Consent, Upsert, Follow-Up & Online Suggestion Logger RPC\ncreate or replace function public.fp_manage_scoped_farmer(\n  p_actor_role text,\n  p_actor_code text,\n  p_actor_secret text,\n  p_op text,\n  p_payload jsonb\n)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  auth_res jsonb;\n  actor_code_clean text;\n  actor_lbl text;\n  actor_dists text;\n  target_dl text;\n  dl_row public.fp_dealers%rowtype;\n  fm_row public.fp_dealer_farmers%rowtype;\n  f_id text;\n  f_name text;\n  f_digits text;\n  f_mobile text;\n  f_village text;\n  f_crop text;\n  f_sec_crops text;\n  f_acres numeric;\n  f_note text;\n  f_next_dt date;\n  f_consent_ok boolean;\n  f_consent_mode text;\n  sug_sku_id text;\n  sug_label text;\n  sug_channel text;\n  sug_note text;\nbegin\n  auth_res := public.fp_verify_portal_session(p_actor_role, p_actor_code, p_actor_secret);\n  if not coalesce((auth_res->>'ok')::boolean, false) then\n    return auth_res;\n  end if;\n\n  actor_code_clean := lower(trim(coalesce(auth_res->>'code', '')));\n  actor_lbl := p_actor_role || ':' || actor_code_clean;\n  actor_dists := lower(trim(coalesce(auth_res->>'districts', '')));\n\n  -- Resolve target dealer_code (from payload or existing farmer row)\n  target_dl := lower(trim(coalesce(\n    case when p_actor_role = 'dealer' then actor_code_clean else p_payload->>'dealer_code' end,\n    ''\n  )));\n\n  if target_dl = '' and trim(coalesce(p_payload->>'id', '')) <> '' then\n    select dealer_code into target_dl\n      from public.fp_dealer_farmers\n     where id = trim(p_payload->>'id');\n  end if;\n\n  if target_dl = '' then\n    return jsonb_build_object('ok', false, 'error', 'Select a valid Partner Counter first');\n  end if;\n\n  select * into dl_row from public.fp_dealers where dealer_code = target_dl;\n  if not found then\n    return jsonb_build_object('ok', false, 'error', 'Partner Counter not found');\n  end if;\n\n  if p_actor_role = 'dealer' and target_dl <> actor_code_clean then\n    return jsonb_build_object('ok', false, 'error', 'Dealers can only manage consented farmers for their own counter');\n  end if;\n\n  if p_actor_role = 'staff' then\n    if not coalesce(dl_row.staff_crm_allowed, true) then\n      return jsonb_build_object('ok', false, 'error', 'This dealer has restricted Farmer CRM access to Counter PIN only');\n    end if;\n    if actor_dists <> '' and actor_dists <> 'all' and position(lower(dl_row.district) in actor_dists) = 0 then\n      return jsonb_build_object('ok', false, 'error', 'Counter district is outside your assigned staff territory');\n    end if;\n  end if;\n\n  -- 1. SET / UPDATE DEALER-LEVEL FARMER CRM CONSENT & STAFF ASSIST PERMISSION\n  if p_op = 'set_dealer_consent' then\n    update public.fp_dealers\n       set farmer_crm_consent = coalesce(nullif(trim(p_payload->>'farmer_crm_consent'), '')::boolean, true),\n           farmer_crm_consent_by = actor_lbl,\n           farmer_crm_consent_at = now(),\n           staff_crm_allowed = case\n             when p_actor_role in ('dealer', 'agronomist') and trim(coalesce(p_payload->>'staff_crm_allowed', '')) <> ''\n             then nullif(trim(p_payload->>'staff_crm_allowed'), '')::boolean\n             else staff_crm_allowed\n           end,\n           updated_at = now()\n     where dealer_code = target_dl;\n\n    return jsonb_build_object('ok', true, 'dealer_code', target_dl, 'op', 'set_dealer_consent');\n  end if;\n\n  -- 2. ADD OR UPDATE CONSENTED FARMER RECORD (Name, Mobile, Village, Crop, Acre)\n  if p_op = 'upsert_farmer' then\n    f_consent_ok := coalesce(nullif(trim(p_payload->>'dealer_consent_confirmed'), '')::boolean, false);\n    if not f_consent_ok then\n      return jsonb_build_object('ok', false, 'error', 'Respective dealer & farmer consent confirmation is required');\n    end if;\n\n    f_name := trim(coalesce(p_payload->>'farmer_name', ''));\n    f_digits := regexp_replace(coalesce(p_payload->>'farmer_mobile', ''), '[^0-9]+', '', 'g');\n    if length(f_digits) = 10 then\n      f_mobile := '91' || f_digits;\n    elsif length(f_digits) = 12 and left(f_digits, 2) = '91' then\n      f_mobile := f_digits;\n    else\n      return jsonb_build_object('ok', false, 'error', 'Enter a valid 10-digit Indian mobile / WhatsApp number');\n    end if;\n\n    if length(f_name) < 2 then\n      return jsonb_build_object('ok', false, 'error', 'Farmer name must be at least 2 characters');\n    end if;\n\n    f_village := trim(coalesce(p_payload->>'village', ''));\n    if length(f_village) < 2 then\n      return jsonb_build_object('ok', false, 'error', 'Enter farmer village / tehsil name');\n    end if;\n\n    f_crop := lower(trim(coalesce(nullif(p_payload->>'crop_id', ''), 'mustard')));\n    f_sec_crops := trim(coalesce(p_payload->>'secondary_crops', ''));\n    f_acres := greatest(0.05, coalesce(nullif(regexp_replace(trim(coalesce(p_payload->>'land_acres', '')), '[^0-9.]+', '', 'g'), '')::numeric, 1));\n    f_note := trim(coalesce(p_payload->>'crop_stage_note', ''));\n    f_consent_mode := coalesce(nullif(trim(p_payload->>'consent_mode'), ''), case when p_actor_role = 'dealer' then 'dealer_pin_direct' else 'staff_with_dealer_consent' end);\n\n    if trim(coalesce(p_payload->>'next_followup_date', '')) ~ '^\\d{4}-\\d{2}-\\d{2}$' then\n      f_next_dt := trim(p_payload->>'next_followup_date')::date;\n    else\n      f_next_dt := null;\n    end if;\n\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    if f_id = '' then\n      f_id := 'frm_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(target_dl || f_mobile || random()::text), 1, 5);\n    end if;\n\n    -- Ensure counter-level consent stamp is recorded when consented farmer is added\n    if not coalesce(dl_row.farmer_crm_consent, false) then\n      update public.fp_dealers\n         set farmer_crm_consent = true,\n             farmer_crm_consent_by = actor_lbl,\n             farmer_crm_consent_at = now(),\n             updated_at = now()\n       where dealer_code = target_dl;\n    end if;\n\n    -- If editing by explicit existing ID, update that row; otherwise upsert on (dealer_code, farmer_mobile)\n    if exists (select 1 from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl) then\n      update public.fp_dealer_farmers\n         set farmer_name = f_name,\n             farmer_mobile = f_mobile,\n             village = f_village,\n             crop_id = f_crop,\n             secondary_crops = f_sec_crops,\n             land_acres = f_acres,\n             crop_stage_note = f_note,\n             dealer_consent_confirmed = true,\n             farmer_consent_confirmed = true,\n             consent_mode = f_consent_mode,\n             followup_status = case when followup_status = 'OPTED_OUT' then 'ACTIVE' else followup_status end,\n             next_followup_date = coalesce(f_next_dt, next_followup_date),\n             updated_at = now()\n       where id = f_id and dealer_code = target_dl;\n    else\n      insert into public.fp_dealer_farmers (\n        id, dealer_code, farmer_name, farmer_mobile, village, crop_id, secondary_crops,\n        land_acres, crop_stage_note, dealer_consent_confirmed, farmer_consent_confirmed,\n        consent_mode, consent_recorded_by, consent_at, followup_status, next_followup_date, created_by\n      )\n      values (\n        f_id, target_dl, f_name, f_mobile, f_village, f_crop, f_sec_crops,\n        f_acres, f_note, true, true,\n        f_consent_mode, actor_lbl, now(),\n        case when f_next_dt is not null and f_next_dt <= current_date then 'FOLLOWUP_DUE' else 'ACTIVE' end,\n        f_next_dt, actor_lbl\n      )\n      on conflict (dealer_code, farmer_mobile) do update\n        set farmer_name = excluded.farmer_name,\n            village = excluded.village,\n            crop_id = excluded.crop_id,\n            secondary_crops = case when excluded.secondary_crops <> '' then excluded.secondary_crops else public.fp_dealer_farmers.secondary_crops end,\n            land_acres = excluded.land_acres,\n            crop_stage_note = case when excluded.crop_stage_note <> '' then excluded.crop_stage_note else public.fp_dealer_farmers.crop_stage_note end,\n            dealer_consent_confirmed = true,\n            farmer_consent_confirmed = true,\n            followup_status = case when public.fp_dealer_farmers.followup_status = 'OPTED_OUT' then 'ACTIVE' else public.fp_dealer_farmers.followup_status end,\n            next_followup_date = coalesce(excluded.next_followup_date, public.fp_dealer_farmers.next_followup_date),\n            updated_at = now()\n      returning id into f_id;\n    end if;\n\n    return jsonb_build_object('ok', true, 'id', f_id, 'dealer_code', target_dl, 'farmer_mobile', f_mobile);\n  end if;\n\n  -- 3. LOG FOLLOW-UP & ONLINE CROP / PRODUCT SUGGESTION\n  if p_op = 'log_online_followup' then\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    select * into fm_row from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl for update;\n    if not found then\n      return jsonb_build_object('ok', false, 'error', 'Farmer record not found');\n    end if;\n    if fm_row.followup_status = 'OPTED_OUT' then\n      return jsonb_build_object('ok', false, 'error', 'Farmer has opted out of follow-ups');\n    end if;\n\n    sug_sku_id  := trim(coalesce(p_payload->>'sku_id', ''));\n    sug_label   := trim(coalesce(p_payload->>'suggested_label', 'Crop Advisory'));\n    sug_channel := trim(coalesce(p_payload->>'channel', 'whatsapp_online'));\n    sug_note    := trim(coalesce(p_payload->>'note', ''));\n\n    if trim(coalesce(p_payload->>'next_followup_date', '')) ~ '^\\d{4}-\\d{2}-\\d{2}$' then\n      f_next_dt := trim(p_payload->>'next_followup_date')::date;\n    else\n      f_next_dt := fm_row.next_followup_date;\n    end if;\n\n    update public.fp_dealer_farmers\n       set last_followup_at = now(),\n           followup_count = coalesce(followup_count, 0) + 1,\n           followup_status = 'ADVISED',\n           next_followup_date = f_next_dt,\n           last_suggested_sku_id = case when sug_sku_id <> '' then sug_sku_id else last_suggested_sku_id end,\n           last_suggested_label = sug_label,\n           crop_stage_note = case when sug_note <> '' then sug_note else crop_stage_note end,\n           followup_history = (\n             coalesce(followup_history, '[]'::jsonb) ||\n             jsonb_build_array(jsonb_build_object(\n               'ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'),\n               'by', actor_lbl,\n               'channel', sug_channel,\n               'sku_id', sug_sku_id,\n               'label', sug_label,\n               'note', sug_note\n             ))\n           ),\n           updated_at = now()\n     where id = f_id;\n\n    -- Also log outbound online suggestion in fp_dealer_leads for unified attribution analytics\n    insert into public.fp_dealer_leads (id, event_kind, dealer_code, product_id, brand_name, crop_id, district, farmer_handle)\n    values (\n      'ld_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(f_id || random()::text), 1, 5),\n      'dealer_online_suggestion',\n      target_dl,\n      sug_sku_id,\n      sug_label,\n      fm_row.crop_id,\n      dl_row.district,\n      fm_row.village\n    );\n\n    return jsonb_build_object('ok', true, 'id', f_id, 'followup_count', coalesce(fm_row.followup_count, 0) + 1);\n  end if;\n\n  -- 4. OPT-OUT / WITHDRAW CONSENT\n  if p_op = 'opt_out_farmer' then\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    update public.fp_dealer_farmers\n       set followup_status = 'OPTED_OUT',\n           next_followup_date = null,\n           followup_history = coalesce(followup_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'), 'by', actor_lbl, 'channel', 'consent_opt_out')),\n           updated_at = now()\n     where id = f_id and dealer_code = target_dl;\n    return jsonb_build_object('ok', true, 'id', f_id, 'status', 'OPTED_OUT');\n  end if;\n\n  -- 5. DELETE FARMER RECORD\n  if p_op = 'delete_farmer' then\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    delete from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl;\n    return jsonb_build_object('ok', true, 'id', f_id, 'deleted', true);\n  end if;\n\n  return jsonb_build_object('ok', false, 'error', 'Unsupported Farmer CRM operation');\nend;\n$$;\n\ngrant execute on function public.fp_get_farmer_crm_kpis() to anon, authenticated, public;\ngrant execute on function public.fp_list_scoped_farmers(text, text, text, text) to anon, authenticated, public;\ngrant execute on function public.fp_manage_scoped_farmer(text, text, text, text, jsonb) to anon, authenticated, public;\n\n-- ============================================================================\n-- 9. FASAL PANNA v65.28 \u2014 RAPID WALK-IN COUNTER ENTRY & FIRST-PARTY FARMER\n--    QR SELF-OPT-IN ENGINE (DPDP ACT SECTION 5/6 & WHATSAPP OPT-IN ALIGNED)\n--    - Auto-defaults counter authorization on verified dealers (removes extra\n--      Tab 4 confirmation friction while keeping counter-level staff toggle)\n--    - Upgrades fp_manage_scoped_farmer so Mobile + Crop + Acres saves in ~5s\n--      (optional name defaults to 'Kisan' without overwriting real names;\n--      blank village defaults to counter tehsil/district; auto +7d follow-up)\n--    - Adds write-only SECURITY DEFINER RPC public.fp_farmer_self_optin(...)\n--      so farmers scanning ?dl=<dealer_code> QR standees can opt in directly\n--      from their own phone with an unticked-by-default affirmative action\n-- ============================================================================\n\n-- A. Default Dealer Authorization to True & Backfill Verified Counters\nalter table public.fp_dealers\n  alter column farmer_crm_consent set default true;\n\nupdate public.fp_dealers\n   set farmer_crm_consent = true,\n       farmer_crm_consent_by = coalesce(nullif(farmer_crm_consent_by, ''), 'v65.28_auto_onboard'),\n       farmer_crm_consent_at = coalesce(farmer_crm_consent_at, now())\n where status = 'VERIFIED'\n   and farmer_crm_consent = false;\n\n-- B. Upgrade Aggregate KPI RPC with schema_version & qr_optin_farmers count\ncreate or replace function public.fp_get_farmer_crm_kpis()\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  total_farmers int := 0;\n  qr_optins int := 0;\n  consented_dealers int := 0;\n  due_followups int := 0;\n  total_acres numeric := 0;\nbegin\n  select count(*)::int,\n         count(*) filter (where consent_mode = 'qr_self_optin')::int,\n         coalesce(sum(land_acres), 0),\n         count(*) filter (where followup_status <> 'OPTED_OUT' and next_followup_date is not null and next_followup_date <= current_date)::int\n    into total_farmers, qr_optins, total_acres, due_followups\n    from public.fp_dealer_farmers\n   where followup_status <> 'OPTED_OUT';\n\n  select count(*)::int\n    into consented_dealers\n    from public.fp_dealers\n   where farmer_crm_consent = true;\n\n  return jsonb_build_object(\n    'ok', true,\n    'schema_version', 'v65.28',\n    'total_farmers', total_farmers,\n    'qr_optins', qr_optins,\n    'total_acres', round(total_acres, 2),\n    'due_followups', due_followups,\n    'consented_dealers', consented_dealers\n  );\nend;\n$$;\n\n-- C. Upgrade fp_manage_scoped_farmer for Rapid 5-Second Counter Entry\ncreate or replace function public.fp_manage_scoped_farmer(\n  p_actor_role text,\n  p_actor_code text,\n  p_actor_secret text,\n  p_op text,\n  p_payload jsonb\n)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  auth_res jsonb;\n  actor_code_clean text;\n  actor_lbl text;\n  actor_dists text;\n  target_dl text;\n  dl_row public.fp_dealers%rowtype;\n  fm_row public.fp_dealer_farmers%rowtype;\n  f_id text;\n  f_name text;\n  f_digits text;\n  f_mobile text;\n  f_village text;\n  f_crop text;\n  f_sec_crops text;\n  f_acres numeric;\n  f_note text;\n  f_next_dt date;\n  f_clear_dt boolean;\n  f_consent_ok boolean;\n  f_consent_mode text;\n  sug_sku_id text;\n  sug_label text;\n  sug_channel text;\n  sug_note text;\nbegin\n  auth_res := public.fp_verify_portal_session(p_actor_role, p_actor_code, p_actor_secret);\n  if not coalesce((auth_res->>'ok')::boolean, false) then\n    return auth_res;\n  end if;\n\n  actor_code_clean := lower(trim(coalesce(auth_res->>'code', '')));\n  actor_lbl := p_actor_role || ':' || actor_code_clean;\n  actor_dists := lower(trim(coalesce(auth_res->>'districts', '')));\n\n  target_dl := lower(trim(coalesce(\n    case when p_actor_role = 'dealer' then actor_code_clean else p_payload->>'dealer_code' end,\n    ''\n  )));\n\n  if target_dl = '' and trim(coalesce(p_payload->>'id', '')) <> '' then\n    select dealer_code into target_dl\n      from public.fp_dealer_farmers\n     where id = trim(p_payload->>'id');\n  end if;\n\n  if target_dl = '' then\n    return jsonb_build_object('ok', false, 'error', 'Select a valid Partner Counter first');\n  end if;\n\n  select * into dl_row from public.fp_dealers where dealer_code = target_dl;\n  if not found then\n    return jsonb_build_object('ok', false, 'error', 'Partner Counter not found');\n  end if;\n\n  if p_actor_role = 'dealer' and target_dl <> actor_code_clean then\n    return jsonb_build_object('ok', false, 'error', 'Dealers can only manage farmers for their own counter');\n  end if;\n\n  if p_actor_role = 'staff' then\n    if not coalesce(dl_row.staff_crm_allowed, true) then\n      return jsonb_build_object('ok', false, 'error', 'This dealer has restricted Farmer CRM access to Counter PIN only');\n    end if;\n    if actor_dists <> '' and actor_dists <> 'all' and position(lower(dl_row.district) in actor_dists) = 0 then\n      return jsonb_build_object('ok', false, 'error', 'Counter district is outside your assigned staff territory');\n    end if;\n  end if;\n\n  -- 1. SET / UPDATE DEALER-LEVEL FARMER CRM CONSENT & STAFF ASSIST PERMISSION\n  if p_op = 'set_dealer_consent' then\n    update public.fp_dealers\n       set farmer_crm_consent = coalesce(nullif(trim(p_payload->>'farmer_crm_consent'), '')::boolean, true),\n           farmer_crm_consent_by = actor_lbl,\n           farmer_crm_consent_at = now(),\n           staff_crm_allowed = case\n             when p_actor_role in ('dealer', 'agronomist') and trim(coalesce(p_payload->>'staff_crm_allowed', '')) <> ''\n             then nullif(trim(p_payload->>'staff_crm_allowed'), '')::boolean\n             else staff_crm_allowed\n           end,\n           updated_at = now()\n     where dealer_code = target_dl;\n\n    return jsonb_build_object('ok', true, 'dealer_code', target_dl, 'op', 'set_dealer_consent');\n  end if;\n\n  -- 2. RAPID ADD OR UPDATE FARMER RECORD (Mobile + Crop + Acres required; Name & Village smart-defaulted)\n  if p_op = 'upsert_farmer' then\n    f_consent_ok := coalesce(nullif(trim(p_payload->>'dealer_consent_confirmed'), '')::boolean, true);\n    if not f_consent_ok then\n      return jsonb_build_object('ok', false, 'error', 'Verbal counter permission / notice confirmation is required');\n    end if;\n\n    f_digits := regexp_replace(coalesce(p_payload->>'farmer_mobile', ''), '[^0-9]+', '', 'g');\n    if length(f_digits) = 10 and left(f_digits, 1) ~ '^[6-9]$' then\n      f_mobile := '91' || f_digits;\n    elsif length(f_digits) = 12 and left(f_digits, 2) = '91' and substr(f_digits, 3, 1) ~ '^[6-9]$' then\n      f_mobile := f_digits;\n    else\n      return jsonb_build_object('ok', false, 'error', 'Enter a valid 10-digit Indian mobile / WhatsApp number');\n    end if;\n\n    f_name := coalesce(nullif(trim(coalesce(p_payload->>'farmer_name', '')), ''), 'Kisan');\n    f_village := coalesce(\n      nullif(trim(coalesce(p_payload->>'village', '')), ''),\n      nullif(trim(coalesce(dl_row.tehsil, '')), ''),\n      nullif(trim(coalesce(dl_row.district, '')), ''),\n      'Local'\n    );\n    f_crop := lower(trim(coalesce(nullif(p_payload->>'crop_id', ''), 'mustard')));\n    f_sec_crops := trim(coalesce(p_payload->>'secondary_crops', ''));\n    f_acres := greatest(0.05, coalesce(nullif(regexp_replace(trim(coalesce(p_payload->>'land_acres', '')), '[^0-9.]+', '', 'g'), '')::numeric, 1));\n    f_note := trim(coalesce(p_payload->>'crop_stage_note', ''));\n    f_clear_dt := coalesce(nullif(trim(p_payload->>'clear_followup'), '')::boolean, false);\n    f_consent_mode := coalesce(\n      nullif(trim(p_payload->>'consent_mode'), ''),\n      case when p_actor_role = 'dealer' then 'dealer_counter_notice' else 'staff_counter_notice' end\n    );\n\n    if f_clear_dt then\n      f_next_dt := null;\n    elsif trim(coalesce(p_payload->>'next_followup_date', '')) ~ '^\\d{4}-\\d{2}-\\d{2}$' then\n      f_next_dt := trim(p_payload->>'next_followup_date')::date;\n    else\n      f_next_dt := current_date + 7;\n    end if;\n\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    if f_id = '' then\n      f_id := 'frm_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(target_dl || f_mobile || random()::text), 1, 5);\n    end if;\n\n    if not coalesce(dl_row.farmer_crm_consent, false) then\n      update public.fp_dealers\n         set farmer_crm_consent = true,\n             farmer_crm_consent_by = actor_lbl,\n             farmer_crm_consent_at = now(),\n             updated_at = now()\n       where dealer_code = target_dl;\n    end if;\n\n    if exists (select 1 from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl) then\n      update public.fp_dealer_farmers\n         set farmer_name = case when f_name = 'Kisan' and farmer_name <> '' and farmer_name <> 'Kisan' then farmer_name else f_name end,\n             farmer_mobile = f_mobile,\n             village = f_village,\n             crop_id = f_crop,\n             secondary_crops = f_sec_crops,\n             land_acres = f_acres,\n             crop_stage_note = f_note,\n             dealer_consent_confirmed = true,\n             farmer_consent_confirmed = true,\n             followup_status = case when followup_status = 'OPTED_OUT' then 'ACTIVE' else followup_status end,\n             next_followup_date = case when f_clear_dt then null else coalesce(f_next_dt, next_followup_date) end,\n             updated_at = now()\n       where id = f_id and dealer_code = target_dl;\n    else\n      insert into public.fp_dealer_farmers (\n        id, dealer_code, farmer_name, farmer_mobile, village, crop_id, secondary_crops,\n        land_acres, crop_stage_note, dealer_consent_confirmed, farmer_consent_confirmed,\n        consent_mode, consent_recorded_by, consent_at, followup_status, next_followup_date, created_by\n      )\n      values (\n        f_id, target_dl, f_name, f_mobile, f_village, f_crop, f_sec_crops,\n        f_acres, f_note, true, true,\n        f_consent_mode, actor_lbl, now(),\n        case when f_next_dt is not null and f_next_dt <= current_date then 'FOLLOWUP_DUE' else 'ACTIVE' end,\n        f_next_dt, actor_lbl\n      )\n      on conflict (dealer_code, farmer_mobile) do update\n        set farmer_name = case\n              when excluded.farmer_name = 'Kisan' and public.fp_dealer_farmers.farmer_name <> '' and public.fp_dealer_farmers.farmer_name <> 'Kisan'\n              then public.fp_dealer_farmers.farmer_name\n              else excluded.farmer_name\n            end,\n            village = case\n              when excluded.village in ('Local', '') and public.fp_dealer_farmers.village <> ''\n              then public.fp_dealer_farmers.village\n              else excluded.village\n            end,\n            crop_id = excluded.crop_id,\n            secondary_crops = case when excluded.secondary_crops <> '' then excluded.secondary_crops else public.fp_dealer_farmers.secondary_crops end,\n            land_acres = excluded.land_acres,\n            crop_stage_note = case when excluded.crop_stage_note <> '' then excluded.crop_stage_note else public.fp_dealer_farmers.crop_stage_note end,\n            dealer_consent_confirmed = true,\n            farmer_consent_confirmed = true,\n            followup_status = case when public.fp_dealer_farmers.followup_status = 'OPTED_OUT' then 'ACTIVE' else public.fp_dealer_farmers.followup_status end,\n            next_followup_date = coalesce(excluded.next_followup_date, public.fp_dealer_farmers.next_followup_date),\n            updated_at = now()\n      returning id into f_id;\n    end if;\n\n    return jsonb_build_object(\n      'ok', true,\n      'id', f_id,\n      'dealer_code', target_dl,\n      'farmer_mobile', f_mobile,\n      'farmer_name', f_name,\n      'village', f_village,\n      'crop_id', f_crop,\n      'land_acres', f_acres\n    );\n  end if;\n\n  -- 3. LOG FOLLOW-UP & ONLINE CROP / PRODUCT SUGGESTION\n  if p_op = 'log_online_followup' then\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    select * into fm_row from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl for update;\n    if not found then\n      return jsonb_build_object('ok', false, 'error', 'Farmer record not found');\n    end if;\n    if fm_row.followup_status = 'OPTED_OUT' then\n      return jsonb_build_object('ok', false, 'error', 'Farmer has opted out of follow-ups');\n    end if;\n\n    sug_sku_id  := trim(coalesce(p_payload->>'sku_id', ''));\n    sug_label   := trim(coalesce(p_payload->>'suggested_label', 'Crop Advisory'));\n    sug_channel := trim(coalesce(p_payload->>'channel', 'whatsapp_online'));\n    sug_note    := trim(coalesce(p_payload->>'note', ''));\n\n    if trim(coalesce(p_payload->>'next_followup_date', '')) ~ '^\\d{4}-\\d{2}-\\d{2}$' then\n      f_next_dt := trim(p_payload->>'next_followup_date')::date;\n    else\n      f_next_dt := coalesce(fm_row.next_followup_date, current_date + 7);\n    end if;\n\n    update public.fp_dealer_farmers\n       set last_followup_at = now(),\n           followup_count = coalesce(followup_count, 0) + 1,\n           followup_status = 'ADVISED',\n           next_followup_date = f_next_dt,\n           last_suggested_sku_id = case when sug_sku_id <> '' then sug_sku_id else last_suggested_sku_id end,\n           last_suggested_label = sug_label,\n           crop_stage_note = case when sug_note <> '' then sug_note else crop_stage_note end,\n           followup_history = (\n             coalesce(followup_history, '[]'::jsonb) ||\n             jsonb_build_array(jsonb_build_object(\n               'ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'),\n               'by', actor_lbl,\n               'channel', sug_channel,\n               'sku_id', sug_sku_id,\n               'label', sug_label,\n               'note', sug_note\n             ))\n           ),\n           updated_at = now()\n     where id = f_id;\n\n    insert into public.fp_dealer_leads (id, event_kind, dealer_code, product_id, brand_name, crop_id, district, farmer_handle)\n    values (\n      'ld_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(f_id || random()::text), 1, 5),\n      'dealer_online_suggestion',\n      target_dl,\n      sug_sku_id,\n      sug_label,\n      fm_row.crop_id,\n      dl_row.district,\n      fm_row.village\n    );\n\n    return jsonb_build_object('ok', true, 'id', f_id, 'followup_count', coalesce(fm_row.followup_count, 0) + 1);\n  end if;\n\n  -- 4. OPT-OUT / WITHDRAW CONSENT\n  if p_op = 'opt_out_farmer' then\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    update public.fp_dealer_farmers\n       set followup_status = 'OPTED_OUT',\n           next_followup_date = null,\n           followup_history = coalesce(followup_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'), 'by', actor_lbl, 'channel', 'consent_opt_out')),\n           updated_at = now()\n     where id = f_id and dealer_code = target_dl;\n    return jsonb_build_object('ok', true, 'id', f_id, 'status', 'OPTED_OUT');\n  end if;\n\n  -- 5. DELETE FARMER RECORD\n  if p_op = 'delete_farmer' then\n    f_id := trim(coalesce(p_payload->>'id', ''));\n    delete from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl;\n    return jsonb_build_object('ok', true, 'id', f_id, 'deleted', true);\n  end if;\n\n  return jsonb_build_object('ok', false, 'error', 'Unsupported Farmer CRM operation');\nend;\n$$;\n\n-- D. Write-Only First-Party Farmer QR Self-Opt-In RPC (Zero PII Read Exposure!)\ncreate or replace function public.fp_farmer_self_optin(\n  p_dealer_code text,\n  p_farmer_mobile text,\n  p_farmer_name text default '',\n  p_village text default '',\n  p_crop_id text default 'mustard',\n  p_land_acres numeric default 1,\n  p_affirmative_optin boolean default false\n)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  clean_dl text := lower(trim(coalesce(p_dealer_code, '')));\n  dl_row public.fp_dealers%rowtype;\n  digits text;\n  f_mobile text;\n  f_name text;\n  f_village text;\n  f_crop text;\n  f_acres numeric;\n  f_id text;\nbegin\n  if not coalesce(p_affirmative_optin, false) then\n    return jsonb_build_object('ok', false, 'error', 'Please tick the WhatsApp crop advisory opt-in box first');\n  end if;\n\n  select * into dl_row\n    from public.fp_dealers\n   where lower(dealer_code) = clean_dl\n     and status = 'VERIFIED';\n\n  if not found then\n    return jsonb_build_object('ok', false, 'error', 'Verified partner counter not found');\n  end if;\n\n  digits := regexp_replace(coalesce(p_farmer_mobile, ''), '[^0-9]+', '', 'g');\n  if length(digits) = 10 and left(digits, 1) ~ '^[6-9]$' then\n    f_mobile := '91' || digits;\n  elsif length(digits) = 12 and left(digits, 2) = '91' and substr(digits, 3, 1) ~ '^[6-9]$' then\n    f_mobile := digits;\n  else\n    return jsonb_build_object('ok', false, 'error', 'Enter a valid 10-digit Indian WhatsApp mobile number');\n  end if;\n\n  f_name := left(coalesce(nullif(trim(coalesce(p_farmer_name, '')), ''), 'Kisan'), 80);\n  f_village := left(coalesce(\n    nullif(trim(coalesce(p_village, '')), ''),\n    nullif(trim(coalesce(dl_row.tehsil, '')), ''),\n    nullif(trim(coalesce(dl_row.district, '')), ''),\n    'Local'\n  ), 80);\n  f_crop := left(lower(trim(coalesce(nullif(p_crop_id, ''), 'mustard'))), 32);\n  f_acres := least(2000, greatest(0.05, coalesce(p_land_acres, 1)));\n  f_id := 'frm_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(dl_row.dealer_code || f_mobile || random()::text), 1, 5);\n\n  insert into public.fp_dealer_farmers (\n    id, dealer_code, farmer_name, farmer_mobile, village, crop_id,\n    land_acres, crop_stage_note, dealer_consent_confirmed, farmer_consent_confirmed,\n    consent_mode, consent_recorded_by, consent_at, followup_status, next_followup_date,\n    followup_history, created_by\n  )\n  values (\n    f_id, dl_row.dealer_code, f_name, f_mobile, f_village, f_crop,\n    f_acres, 'Direct QR Self-Opt-In on fasalpanna.in', true, true,\n    'qr_self_optin', 'farmer:self_qr', now(), 'ACTIVE', current_date + 7,\n    jsonb_build_array(jsonb_build_object(\n      'ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'),\n      'by', 'farmer:self_qr',\n      'channel', 'qr_self_optin',\n      'label', 'DPDP Affirmative WhatsApp Opt-In (' || f_crop || ', ' || round(f_acres, 2) || ' Ac)'\n    )),\n    'farmer:self_qr'\n  )\n  on conflict (dealer_code, farmer_mobile) do update\n    set farmer_name = case\n          when excluded.farmer_name = 'Kisan' and public.fp_dealer_farmers.farmer_name <> '' and public.fp_dealer_farmers.farmer_name <> 'Kisan'\n          then public.fp_dealer_farmers.farmer_name\n          else excluded.farmer_name\n        end,\n        village = case\n          when excluded.village in ('Local', '') and public.fp_dealer_farmers.village <> ''\n          then public.fp_dealer_farmers.village\n          else excluded.village\n        end,\n        crop_id = excluded.crop_id,\n        land_acres = excluded.land_acres,\n        dealer_consent_confirmed = true,\n        farmer_consent_confirmed = true,\n        consent_mode = 'qr_self_optin',\n        consent_at = now(),\n        followup_status = 'ACTIVE',\n        next_followup_date = coalesce(public.fp_dealer_farmers.next_followup_date, current_date + 7),\n        followup_history = coalesce(public.fp_dealer_farmers.followup_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object(\n          'ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'),\n          'by', 'farmer:self_qr',\n          'channel', 'qr_self_optin_refresh',\n          'label', 'Updated Crop/Plot via QR (' || f_crop || ', ' || round(f_acres, 2) || ' Ac)'\n        )),\n        updated_at = now()\n  returning id into f_id;\n\n  insert into public.fp_dealer_leads (id, event_kind, dealer_code, product_id, brand_name, crop_id, district, farmer_handle)\n  values (\n    'ld_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(f_id || random()::text), 1, 5),\n    'farmer_qr_optin',\n    dl_row.dealer_code,\n    '',\n    'QR WhatsApp Opt-In (' || round(f_acres, 2) || ' Ac)',\n    f_crop,\n    dl_row.district,\n    f_village\n  );\n\n  return jsonb_build_object(\n    'ok', true,\n    'dealer_code', dl_row.dealer_code,\n    'shop_name', dl_row.shop_name,\n    'crop_id', f_crop,\n    'land_acres', round(f_acres, 2)\n  );\nend;\n$$;\n\ngrant execute on function public.fp_get_farmer_crm_kpis() to anon, authenticated, public;\ngrant execute on function public.fp_manage_scoped_farmer(text, text, text, text, jsonb) to anon, authenticated, public;\ngrant execute on function public.fp_farmer_self_optin(text, text, text, text, text, numeric, boolean) to anon, authenticated, public;\n";
 let selectedCropsSet = new Set(["all"]);
 let selectedDealerCodesSet = new Set();
 let uploadedLabelPhotoUrl = "";
@@ -1595,7 +1605,7 @@ async function verifyAndStartSession() {
     });
     const j = await r.json().catch(() => null);
     if (!r.ok || !j || !j.ok) {
-      throw new Error((j && j.error) || "Run supabase-v65.27-hyperlocal-edit.sql in Supabase first");
+      throw new Error((j && j.error) || "Run supabase-v65.28-hyperlocal-edit.sql in Supabase first");
     }
     portalSession = {
       role: j.role,
@@ -2114,8 +2124,8 @@ async function refreshAllCatalogData() {
     if (dRes.status === 404 || pRes.status === 404 || iRes.status === 404) {
       alertEl.className = "alert-banner warn";
       alertEl.textContent = fdLang === "hi"
-        ? "⚠️ Supabase में v65.27 हाइपरलोकल/एडिट टेबल अभी सक्रिय नहीं है। कृपया supabase-v65.27-hyperlocal-edit.sql को Supabase SQL Editor में Run करें।"
-        : "⚠️ Run supabase-v65.27-hyperlocal-edit.sql once in your Supabase SQL Editor to activate multi-staff PINs, hyperlocal inventory & staged Edit/Unedit.";
+        ? "⚠️ Supabase में v65.28 हाइपरलोकल/एडिट टेबल अभी सक्रिय नहीं है। कृपया supabase-v65.28-hyperlocal-edit.sql को Supabase SQL Editor में Run करें।"
+        : "⚠️ Run supabase-v65.28-hyperlocal-edit.sql once in your Supabase SQL Editor to activate multi-staff PINs, hyperlocal inventory & staged Edit/Unedit.";
     } else {
       alertEl.className = "alert-banner";
       alertEl.textContent = "";
@@ -2138,9 +2148,11 @@ async function refreshAllCatalogData() {
     if (fkRes && fkRes.status === 404) {
       if (crmSqlEl) crmSqlEl.style.display = "block";
     } else if (fkRes && fkRes.ok) {
-      if (crmSqlEl) crmSqlEl.style.display = "none";
       const fkJson = await fkRes.json().catch(() => null);
-      if (fkJson && fkJson.ok) farmerCrmKpis = fkJson;
+      if (fkJson && fkJson.ok) {
+        farmerCrmKpis = fkJson;
+        if (crmSqlEl) crmSqlEl.style.display = (fkJson.schema_version === "v65.28") ? "none" : "block";
+      }
     }
 
     document.getElementById("kpiVerDealers").textContent = String(verD);
@@ -2199,6 +2211,7 @@ async function submitDealerDraft(ev) {
     license_no: document.getElementById("dlLicense").value.trim(),
     onboarded_by_staff: document.getElementById("dlStaffName").value.trim(),
     staff_code: staffCodeVal,
+    farmer_crm_consent: document.getElementById("dlCrmAuthChk")?.checked !== false,
     status: "PENDING"
   };
 
@@ -2737,7 +2750,7 @@ async function withdrawPendingDraft(type, id) {
   }
 }
 
-/* ---------------- Tab 4: Counter-Consented Farmer CRM & Online Suggestions ---------------- */
+/* ---------------- Tab 4: Rapid Counter Farmer CRM, QR Opt-In & Online Suggestions ---------------- */
 function focusTopSessionSignIn() {
   window.scrollTo({ top: 0, behavior: "smooth" });
   setTimeout(() => {
@@ -2751,9 +2764,9 @@ function focusTopSessionSignIn() {
 async function copyFarmerCrmSqlPatch() {
   try {
     await navigator.clipboard.writeText(FARMER_CRM_SQL_PATCH);
-    showToast("📋 v65.27 Farmer CRM SQL copied! Paste & Run in Supabase SQL Editor.");
+    showToast("📋 v65.28 Rapid CRM + QR Opt-In SQL copied! Run in Supabase SQL Editor.");
   } catch (e) {
-    prompt("Copy v65.27 Farmer CRM SQL:", FARMER_CRM_SQL_PATCH);
+    prompt("Copy v65.28 Rapid CRM + QR Opt-In SQL:", FARMER_CRM_SQL_PATCH);
   }
 }
 
@@ -2787,13 +2800,19 @@ function renderFarmerCrmSelectors() {
     opts += `<option value="__ALL__">📚 All Partner Counters (${eligible.length})</option>`;
   }
   opts += eligible.length
-    ? eligible.map(d => `<option value="${esc(d.dealer_code)}">${d.farmer_crm_consent ? "🛡️" : "🏪"} ${esc(d.shop_name)} (${esc(d.tehsil || d.district)}) — ?dl=${esc(d.dealer_code)}</option>`).join("")
+    ? eligible.map(d => `<option value="${esc(d.dealer_code)}">🏪 ${esc(d.shop_name)} (${esc(d.tehsil || d.district)}) — ?dl=${esc(d.dealer_code)}</option>`).join("")
     : `<option value="">No counters in scope — onboard a dealer in Tab 1 first</option>`;
   dSel.innerHTML = opts;
   if (prev && (prev === "__ALL__" || eligible.some(d => d.dealer_code === prev))) {
     dSel.value = prev;
   } else if (eligible.length) {
     dSel.value = eligible[0].dealer_code;
+  }
+
+  /* Default follow-up date to +7 days if currently blank */
+  const dtInp = document.getElementById("fmNextDate");
+  if (dtInp && !dtInp.value && !dtInp._clearedManually) {
+    dtInp.value = computeFutureDateIso(7);
   }
   onCrmDealerChange(true);
 }
@@ -2807,6 +2826,17 @@ function getSelectedCrmDealerObj() {
   return eligible[0] || null;
 }
 
+function syncCounterDefaultAreaUnit(dl) {
+  const uSel = document.getElementById("fmAreaUnitSel");
+  if (!uSel || uSel._userTouched || !dl) return;
+  const stObj = STATE_REGISTRY.find(s => s.code === (dl.state_code || "RJ"));
+  if (stObj && stObj.uMult) {
+    const matchOpt = Array.from(uSel.options).find(o => Math.abs(parseFloat(o.value) - Number(stObj.uMult)) < 0.01);
+    if (matchOpt) uSel.value = matchOpt.value;
+  }
+  updateLiveAcrePreview();
+}
+
 function onCrmDealerChange(skipDirectoryRender) {
   const rawVal = document.getElementById("crmDealerSel")?.value || "";
   const dl = getSelectedCrmDealerObj();
@@ -2817,22 +2847,28 @@ function onCrmDealerChange(skipDirectoryRender) {
   const auth = getEffectiveEditorAuth();
 
   if (dl) {
-    if (shopEn) shopEn.textContent = dl.shop_name + " (" + (dl.tehsil || dl.district) + ")";
-    if (shopHi) shopHi.textContent = dl.shop_name + " (" + (dl.tehsil || dl.district) + ")";
+    const shopLabel = dl.shop_name + " (" + (dl.tehsil || dl.district) + ")";
+    if (shopEn) shopEn.textContent = shopLabel;
+    if (shopHi) shopHi.textContent = shopLabel;
     if (staffChk) {
       staffChk.checked = dl.staff_crm_allowed !== false;
       staffChk.disabled = Boolean(auth && auth.role === "staff");
     }
     if (badge) {
-      if (dl.farmer_crm_consent) {
-        badge.className = "st-pill VERIFIED";
-        const dtStr = dl.farmer_crm_consent_at ? String(dl.farmer_crm_consent_at).slice(0, 10) : "";
-        badge.textContent = `🟢 Dealer Consent Active${dtStr ? " • " + dtStr : ""}`;
-      } else {
-        badge.className = "st-pill PENDING";
-        badge.textContent = "⏳ Consent Recorded on First Save";
-      }
+      const qrCnt = scopedFarmers.filter(f => f.dealer_code === dl.dealer_code && f.consent_mode === "qr_self_optin" && f.followup_status !== "OPTED_OUT").length;
+      badge.className = "st-pill VERIFIED";
+      badge.textContent = qrCnt > 0
+        ? `🟢 Dealer Authorized ✓ • 📲 ${qrCnt} QR Opt-In`
+        : "🟢 Dealer Authorized ✓";
     }
+    /* Pre-fill sticky Village from counter's default tehsil/first village if empty or switched counter */
+    const vilInp = document.getElementById("fmVillage");
+    if (vilInp && (!vilInp.value.trim() || vilInp._autoFromDealer !== dl.dealer_code) && !document.getElementById("fmEditId")?.value) {
+      const firstVil = String(dl.villages_covered || "").split(/[,;|]+/)[0].trim();
+      vilInp.value = dl.tehsil || firstVil || dl.district || "";
+      vilInp._autoFromDealer = dl.dealer_code;
+    }
+    syncCounterDefaultAreaUnit(dl);
   } else if (badge) {
     badge.className = "st-pill PENDING";
     badge.textContent = rawVal === "__ALL__" ? "📚 Viewing All Counters" : "⏳ Select Counter";
@@ -2842,10 +2878,10 @@ function onCrmDealerChange(skipDirectoryRender) {
   const vList = document.getElementById("crmVillagesDatalist");
   if (vList) {
     const vSet = new Set();
+    if (dl && dl.tehsil) vSet.add(dl.tehsil.trim());
     if (dl && dl.villages_covered) {
       dl.villages_covered.split(/[,;|]+/).map(x => x.trim()).filter(Boolean).forEach(v => vSet.add(v));
     }
-    if (dl && dl.tehsil) vSet.add(dl.tehsil.trim());
     scopedFarmers.forEach(f => {
       if ((!dl || rawVal === "__ALL__" || f.dealer_code === dl.dealer_code) && f.village) vSet.add(f.village.trim());
     });
@@ -2885,8 +2921,6 @@ async function syncScopedFarmersFromDb() {
     const j = await r.json().catch(() => null);
     if (r.ok && j && j.ok && Array.isArray(j.farmers)) {
       scopedFarmers = j.farmers;
-      const b = document.getElementById("crmSqlBanner");
-      if (b) b.style.display = "none";
     }
   } catch (e) {}
   onCrmDealerChange(true);
@@ -2895,9 +2929,9 @@ async function syncScopedFarmersFromDb() {
 
 async function saveDealerCrmConsentToggle(consentBool) {
   const auth = getEffectiveEditorAuth();
-  if (!auth) { showToast("🔑 Sign in with Counter PIN, Staff PIN, or Agronomist Passkey first"); focusTopSessionSignIn(); return; }
+  if (!auth) { showToast("🔑 Sign in with Counter PIN or Agronomist Passkey first"); focusTopSessionSignIn(); return; }
   const dl = getSelectedCrmDealerObj();
-  if (!dl) { showToast("⚠️ Select a Partner Counter first"); return; }
+  if (!dl) return;
 
   try {
     const r = await sbFetch("/rest/v1/rpc/fp_manage_scoped_farmer", {
@@ -2915,17 +2949,52 @@ async function saveDealerCrmConsentToggle(consentBool) {
       })
     });
     const j = await r.json().catch(() => null);
-    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || "Run supabase-v65.27-farmer-crm.sql first");
-    showToast("🛡️ Dealer Farmer-CRM consent & staff settings updated for " + dl.shop_name);
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || "Run supabase-v65.28-rapid-crm-qr-optin.sql first");
+    showToast("✓ Counter staff-assist setting updated");
     await refreshAllCatalogData();
   } catch (err) {
-    showToast("🛑 " + (err.message || "Could not update consent"));
+    showToast("🛑 " + (err.message || "Could not update counter setting"));
   }
 }
 
-function setQuickAcres(acVal) {
-  const el = document.getElementById("fmAcres");
-  if (el) el.value = String(acVal);
+function getCalculatedPlotAcres() {
+  const rawVal = parseFloat(document.getElementById("fmAcres")?.value || "1");
+  const mult   = parseFloat(document.getElementById("fmAreaUnitSel")?.value || "1");
+  const val = (Number.isFinite(rawVal) && rawVal > 0) ? rawVal : 1;
+  const m   = (Number.isFinite(mult) && mult > 0) ? mult : 1;
+  return Math.max(0.05, +(val * m).toFixed(2));
+}
+
+function updateLiveAcrePreview() {
+  const uSel = document.getElementById("fmAreaUnitSel");
+  if (uSel && document.activeElement === uSel) uSel._userTouched = true;
+  const ac = getCalculatedPlotAcres();
+  const bighaEq = +(ac / 0.625).toFixed(1);
+  const prevEl = document.getElementById("fmCalcAcrePreview");
+  if (prevEl) {
+    const mult = parseFloat(uSel?.value || "1");
+    prevEl.textContent = Math.abs(mult - 1) < 0.01
+      ? `= ${ac} Ac (≈ ${bighaEq} Pucca Bigha)`
+      : `= ${ac} Acres`;
+  }
+}
+
+function setQuickPlotSize(numVal, mode) {
+  const aEl = document.getElementById("fmAcres");
+  const uSel = document.getElementById("fmAreaUnitSel");
+  if (!aEl || !uSel) return;
+  uSel._userTouched = true;
+  if (mode === "bigha") {
+    const dl = getSelectedCrmDealerObj();
+    const stObj = STATE_REGISTRY.find(s => s.code === ((dl && dl.state_code) || "RJ"));
+    const targetMult = (stObj && stObj.uMult && stObj.uMult < 1) ? String(stObj.uMult) : "0.625";
+    const hit = Array.from(uSel.options).find(o => Math.abs(parseFloat(o.value) - parseFloat(targetMult)) < 0.01);
+    uSel.value = hit ? hit.value : "0.625";
+  } else {
+    uSel.value = "1";
+  }
+  aEl.value = String(numVal);
+  updateLiveAcrePreview();
 }
 
 function computeFutureDateIso(daysAhead) {
@@ -2939,20 +3008,33 @@ function computeFutureDateIso(daysAhead) {
 function setQuickFollowupDays(days) {
   const el = document.getElementById("fmNextDate");
   if (!el) return;
-  el.value = days > 0 ? computeFutureDateIso(days) : "";
+  if (days > 0) {
+    el._clearedManually = false;
+    el.value = computeFutureDateIso(days);
+  } else {
+    el._clearedManually = true;
+    el.value = "";
+  }
 }
 
-function resetFarmerCrmForm() {
+/* Rapid Reset: Keeps Crop, Village & Area Unit sticky; clears Mobile/Name/Note & focuses Mobile! */
+function resetFarmerCrmForm(focusMobile) {
   document.getElementById("fmEditId").value = "";
   document.getElementById("fmName").value = "";
   document.getElementById("fmMobile").value = "";
-  document.getElementById("fmVillage").value = "";
-  document.getElementById("fmAcres").value = "1.5";
-  document.getElementById("fmNextDate").value = "";
   document.getElementById("fmStageNote").value = "";
   document.getElementById("fmConsentChk").checked = true;
+  const dtEl = document.getElementById("fmNextDate");
+  if (dtEl) {
+    dtEl._clearedManually = false;
+    dtEl.value = computeFutureDateIso(7);
+  }
   const cancelBtn = document.getElementById("btnCancelFarmerEdit");
   if (cancelBtn) cancelBtn.style.display = "none";
+  updateLiveAcrePreview();
+  if (focusMobile) {
+    setTimeout(() => document.getElementById("fmMobile")?.focus(), 40);
+  }
 }
 
 function startEditFarmerRecord(farmerId) {
@@ -2966,12 +3048,15 @@ function startEditFarmerRecord(farmerId) {
   const dg = String(f.farmer_mobile || "").replace(/\D+/g, "");
   const ten = (dg.length === 12 && dg.startsWith("91")) ? dg.slice(2) : dg;
   document.getElementById("fmEditId").value = f.id;
-  document.getElementById("fmName").value = f.farmer_name || "";
+  document.getElementById("fmName").value = (f.farmer_name && f.farmer_name !== "Kisan") ? f.farmer_name : "";
   document.getElementById("fmMobile").value = ten;
   document.getElementById("fmVillage").value = f.village || "";
   const cSel = document.getElementById("fmCrop");
   if (cSel && Array.from(cSel.options).some(o => o.value === f.crop_id)) cSel.value = f.crop_id;
+  const uSel = document.getElementById("fmAreaUnitSel");
+  if (uSel) { uSel._userTouched = true; uSel.value = "1"; }
   document.getElementById("fmAcres").value = f.land_acres || 1;
+  updateLiveAcrePreview();
   document.getElementById("fmNextDate").value = f.next_followup_date ? String(f.next_followup_date).slice(0, 10) : "";
   document.getElementById("fmStageNote").value = f.crop_stage_note || "";
   document.getElementById("fmConsentChk").checked = true;
@@ -2980,30 +3065,78 @@ function startEditFarmerRecord(farmerId) {
   document.getElementById("formFarmerCrm")?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-async function submitConsentedFarmerForm(ev) {
-  ev.preventDefault();
+function buildOutboundWhatsAppMessage(farmerObj, picked, shopName, shopLoc, note) {
+  const acres = Number(farmerObj.land_acres) || 1;
+  const greetNameHi = (farmerObj.farmer_name && farmerObj.farmer_name !== "Kisan") ? `*${farmerObj.farmer_name}* जी` : `*किसान भाई*`;
+  const greetNameEn = (farmerObj.farmer_name && farmerObj.farmer_name !== "Kisan") ? `*${farmerObj.farmer_name}* ji` : `*Kisan Bhai*`;
+  const vilTag = farmerObj.village && farmerObj.village !== "Local" ? ` (${farmerObj.village})` : "";
+
+  const prodLineHi = picked.skuId
+    ? `🛡️ *सुझाया गया उत्पाद:* ${picked.shortLabel} (${picked.molecule})\n💧 *आपके ${acres} एकड़ खेत की कुल खुराक:* ${picked.scaledDose}${picked.price ? `\n💰 *काउंटर मूल्य:* ₹${picked.price}` : ""}`
+    : `📖 *ऑनलाइन फ़सल सलाह:* ${picked.cropNameHi} (${acres} एकड़ खेत अनुसार खुराक व मौसम)`;
+  const prodLineEn = picked.skuId
+    ? `🛡️ *Suggested Input:* ${picked.shortLabel} (${picked.molecule})\n💧 *Your ${acres} Acre Plot Dose:* ${picked.scaledDose}${picked.price ? ` • Counter Price: ₹${picked.price}` : ""}`
+    : `📖 *Online Crop Advisory:* ${picked.cropNameEn} (${acres} Acre Plot Guide)`;
+
+  const noticeHi = `\n\n_🛡️ आपका मोबाइल व फसल विवरण ${shopName} कृषि सलाह हेतु सुरक्षित है • बंद करने हेतु STOP लिखें_`;
+  const noticeEn = `\n\n_🛡️ Saved at ${shopName} for crop dose & stock alerts • Reply STOP anytime to opt out_`;
+
+  return fdLang === "hi"
+    ? `नमस्ते ${greetNameHi}${vilTag},\n\n*${shopName}${shopLoc ? " (" + shopLoc + ")" : ""}* की ओर से आपकी *${picked.cropNameHi} (${acres} एकड़)* फ़सल हेतु ऑनलाइन सलाह:\n\n${prodLineHi}${note ? `\n📝 *विशेष नोट:* ${note}` : ""}\n\n📲 *पैक फ़ोटो, सटीक टंकी खुराक व 7-दिन स्प्रे मौसम ऑनलाइन देखें:*\n${picked.url}${noticeHi}`
+    : `Namaste ${greetNameEn}${vilTag},\n\nOnline crop advisory for your *${picked.cropNameEn} (${acres} Acre)* plot from *${shopName}${shopLoc ? " (" + shopLoc + ")" : ""}*:\n\n${prodLineEn}${note ? `\n📝 *Counter Note:* ${note}` : ""}\n\n📲 *Open HD Packshot, Exact Tank Dose & 7-Day Spray Weather Online:*\n${picked.url}${noticeEn}`;
+}
+
+async function submitConsentedFarmerForm(ev, andLaunchWhatsApp) {
+  if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
   const auth = getEffectiveEditorAuth();
   if (!auth) { showToast("🔑 Sign in at the top Scoped Edit bar first"); focusTopSessionSignIn(); return; }
   const dl = getSelectedCrmDealerObj();
   if (!dl) { showToast("⚠️ Select a Partner Counter first"); return; }
+
+  const rawMob = (document.getElementById("fmMobile")?.value || "").trim();
+  const mobDigits = rawMob.replace(/\D+/g, "");
+  const clean10 = (mobDigits.length === 12 && mobDigits.startsWith("91")) ? mobDigits.slice(2) : mobDigits;
+  if (clean10.length !== 10 || !/^[6-9]/.test(clean10)) {
+    showToast("⚠️ Enter a valid 10-digit Indian WhatsApp mobile number");
+    document.getElementById("fmMobile")?.focus();
+    return;
+  }
   if (!document.getElementById("fmConsentChk")?.checked) {
-    showToast("🛡️ Confirm respective dealer & farmer consent first");
+    showToast("🛡️ Confirm counter verbal permission first");
     return;
   }
 
-  const btn = document.getElementById("btnSaveFarmerCrm");
-  btn.disabled = true;
+  const calcAcres = getCalculatedPlotAcres();
+  const typedName = (document.getElementById("fmName")?.value || "").trim();
+  const typedVil  = (document.getElementById("fmVillage")?.value || "").trim() || dl.tehsil || dl.district || "Local";
+  const pickedCrop = document.getElementById("fmCrop")?.value || "mustard";
+  const stageNote  = (document.getElementById("fmStageNote")?.value || "").trim();
+  const rawDate    = (document.getElementById("fmNextDate")?.value || "").trim();
+  const nextDateIso = rawDate || (document.getElementById("fmNextDate")?._clearedManually ? "" : computeFutureDateIso(7));
+
+  /* Open blank popup synchronously on user gesture if Save & WhatsApp was clicked so browsers never block wa.me! */
+  let waPopup = null;
+  if (andLaunchWhatsApp) {
+    waPopup = window.open("about:blank", "_blank");
+  }
+
+  const btn1 = document.getElementById("btnSaveFarmerCrm");
+  const btn2 = document.getElementById("btnSaveAndWhatsApp");
+  if (btn1) btn1.disabled = true;
+  if (btn2) btn2.disabled = true;
+
   try {
     const payload = {
       id: (document.getElementById("fmEditId")?.value || "").trim(),
       dealer_code: dl.dealer_code,
-      farmer_name: document.getElementById("fmName").value.trim(),
-      farmer_mobile: document.getElementById("fmMobile").value.trim(),
-      village: document.getElementById("fmVillage").value.trim(),
-      crop_id: document.getElementById("fmCrop").value || "mustard",
-      land_acres: Number(document.getElementById("fmAcres").value || 1),
-      next_followup_date: (document.getElementById("fmNextDate").value || "").trim(),
-      crop_stage_note: document.getElementById("fmStageNote").value.trim(),
+      farmer_name: typedName || "Kisan",
+      farmer_mobile: clean10,
+      village: typedVil,
+      crop_id: pickedCrop,
+      land_acres: calcAcres,
+      next_followup_date: nextDateIso,
+      clear_followup: Boolean(!nextDateIso),
+      crop_stage_note: stageNote,
       dealer_consent_confirmed: true
     };
     const r = await sbFetch("/rest/v1/rpc/fp_manage_scoped_farmer", {
@@ -3017,14 +3150,60 @@ async function submitConsentedFarmerForm(ev) {
       })
     });
     const j = await r.json().catch(() => null);
-    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || "Run supabase-v65.27-farmer-crm.sql in Supabase first");
-    showToast("✓ Consented farmer saved under " + dl.shop_name + "!");
-    resetFarmerCrmForm();
+    if (!r.ok || !j || !j.ok) {
+      if (waPopup && !waPopup.closed) waPopup.close();
+      throw new Error((j && j.error) || "Run supabase-v65.28-rapid-crm-qr-optin.sql in Supabase first");
+    }
+
+    if (andLaunchWhatsApp) {
+      const tempFarmer = {
+        id: j.id,
+        dealer_code: dl.dealer_code,
+        farmer_name: typedName || "Kisan",
+        farmer_mobile: "91" + clean10,
+        village: typedVil,
+        crop_id: pickedCrop,
+        land_acres: calcAcres
+      };
+      const opts = buildOnlineSuggestionOptionsForFarmer(tempFarmer);
+      const bestOpt = opts[0];
+      const msg = buildOutboundWhatsAppMessage(tempFarmer, bestOpt, dl.shop_name, dl.tehsil || dl.district, stageNote);
+      const waTarget = `https://wa.me/91${clean10}?text=${encodeURIComponent(msg)}`;
+      if (waPopup && !waPopup.closed) waPopup.location.replace(waTarget);
+      else window.open(waTarget, "_blank", "noopener");
+
+      /* Log the immediate online advisory in background */
+      sbFetch("/rest/v1/rpc/fp_manage_scoped_farmer", {
+        method: "POST",
+        body: JSON.stringify({
+          p_actor_role: auth.role,
+          p_actor_code: auth.code,
+          p_actor_secret: auth.secret,
+          p_op: "log_online_followup",
+          p_payload: {
+            id: j.id,
+            dealer_code: dl.dealer_code,
+            sku_id: bestOpt.skuId || "",
+            suggested_label: bestOpt.shortLabel,
+            channel: "rapid_save_whatsapp",
+            note: stageNote,
+            next_followup_date: nextDateIso || computeFutureDateIso(7)
+          }
+        })
+      }).catch(() => {});
+      showToast(`⚡ Saved & launched WhatsApp dose (${calcAcres} Ac) for +91 ${clean10}!`);
+    } else {
+      showToast(`✓ Saved +91 ${clean10} (${calcAcres} Ac) — ready for next farmer!`);
+    }
+
+    resetFarmerCrmForm(true);
     await refreshAllCatalogData();
   } catch (err) {
+    if (waPopup && !waPopup.closed) waPopup.close();
     showToast("🛑 " + (err.message || "Could not save farmer"));
   } finally {
-    btn.disabled = false;
+    if (btn1) btn1.disabled = false;
+    if (btn2) btn2.disabled = false;
   }
 }
 
@@ -3035,34 +3214,46 @@ function toggleBulkFarmerBox() {
 
 function resolveCropIdFuzzy(rawCrop) {
   const q = String(rawCrop || "").trim().toLowerCase();
-  if (!q) return "mustard";
+  if (!q) return document.getElementById("fmCrop")?.value || "mustard";
   const exact = CROP_CATALOG.find(c => c.id === q || c.name.en.toLowerCase() === q || (c.name.hi || "") === q);
   if (exact) return exact.id;
   const part = CROP_CATALOG.find(c => c.name.en.toLowerCase().includes(q) || q.includes(c.id) || (c.name.hi || "").includes(q));
-  return part ? part.id : "mustard";
+  return part ? part.id : (document.getElementById("fmCrop")?.value || "mustard");
 }
 
+/* Supports BOTH 3-column rapid lines (`Mobile, Crop, Acres`) AND 5-column lines (`Name, Mobile, Village, Crop, Acres`) */
 async function submitBulkFarmersCsv() {
   const auth = getEffectiveEditorAuth();
   if (!auth) { showToast("🔑 Sign in at the top Scoped Edit bar first"); focusTopSessionSignIn(); return; }
   const dl = getSelectedCrmDealerObj();
   if (!dl) { showToast("⚠️ Select a Partner Counter first"); return; }
-  if (!document.getElementById("fmConsentChk")?.checked) {
-    showToast("🛡️ Tick the Respective Dealer & Farmer Consent box above first");
-    return;
-  }
   const rawTxt = (document.getElementById("crmBulkTextarea")?.value || "").trim();
-  if (!rawTxt) { showToast("⚠️ Paste at least one 'Name, Mobile, Village, Crop, Acres' line"); return; }
+  if (!rawTxt) { showToast("⚠️ Paste at least one farmer line first"); return; }
 
-  const lines = rawTxt.split(/\r?\n/).map(l => l.trim()).filter(l => l && !/^name\s*,/i.test(l));
+  const lines = rawTxt.split(/\r?\n/).map(l => l.trim()).filter(l => l && !/^(name|mobile)\s*,/i.test(l));
   const btn = document.getElementById("btnBulkImportFarmers");
   btn.disabled = true;
+  const defaultVil = (document.getElementById("fmVillage")?.value || "").trim() || dl.tehsil || dl.district || "Local";
   let okCnt = 0, failCnt = 0;
   try {
     for (const ln of lines) {
       const parts = ln.split(/[,;\t|]+/).map(s => s.trim());
-      if (parts.length < 2) { failCnt++; continue; }
-      const [nm, mob, vil, crp, ac] = parts;
+      if (parts.length < 1) { failCnt++; continue; }
+      let nm = "Kisan", mob = "", vil = defaultVil, crp = "", ac = "1";
+      const p0Digits = parts[0].replace(/\D+/g, "");
+      if (p0Digits.length >= 10) {
+        /* Fast 3-column format: Mobile, Crop, Acres */
+        mob = parts[0];
+        crp = parts[1] || "";
+        ac  = parts[2] || "1";
+      } else {
+        /* Classic 5-column format: Name, Mobile, Village, Crop, Acres */
+        nm  = parts[0] || "Kisan";
+        mob = parts[1] || "";
+        vil = parts[2] || defaultVil;
+        crp = parts[3] || "";
+        ac  = parts[4] || "1";
+      }
       const r = await sbFetch("/rest/v1/rpc/fp_manage_scoped_farmer", {
         method: "POST",
         body: JSON.stringify({
@@ -3072,13 +3263,14 @@ async function submitBulkFarmersCsv() {
           p_op: "upsert_farmer",
           p_payload: {
             dealer_code: dl.dealer_code,
-            farmer_name: nm || "Farmer",
-            farmer_mobile: mob || "",
-            village: vil || dl.tehsil || dl.district || "Local",
+            farmer_name: nm,
+            farmer_mobile: mob,
+            village: vil,
             crop_id: resolveCropIdFuzzy(crp),
             land_acres: parseFloat(ac) > 0 ? parseFloat(ac) : 1,
+            next_followup_date: computeFutureDateIso(7),
             dealer_consent_confirmed: true,
-            consent_mode: "bulk_dealer_consented"
+            consent_mode: "bulk_dealer_register"
           }
         })
       });
@@ -3087,7 +3279,7 @@ async function submitBulkFarmersCsv() {
       else failCnt++;
     }
     document.getElementById("crmBulkTextarea").value = "";
-    showToast(`✓ Imported ${okCnt} consented farmer(s)${failCnt ? " (" + failCnt + " skipped)" : ""}`);
+    showToast(`✓ Imported ${okCnt} farmer(s)${failCnt ? " (" + failCnt + " skipped)" : ""}`);
     await refreshAllCatalogData();
   } finally {
     btn.disabled = false;
@@ -3096,24 +3288,23 @@ async function submitBulkFarmersCsv() {
 
 function exportScopedFarmersCsv() {
   const list = getFilteredScopedFarmers();
-  if (!list.length) { showToast("⚠️ No consented farmers in current filter to export"); return; }
-  const hdr = ["Dealer Code","Farmer Name","Mobile","Village","Crop","Acres","Stage Note","Status","Next Follow-Up","Follow-Up Count","Last Suggested"];
+  if (!list.length) { showToast("⚠️ No farmers in current filter to export"); return; }
+  const hdr = ["Dealer Code","Farmer Name","Mobile","Village","Crop","Acres","Consent Source","Stage Note","Status","Next Follow-Up","Follow-Up Count","Last Suggested"];
   const csvEsc = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
   const rows = list.map(f => [
     f.dealer_code, f.farmer_name, f.farmer_mobile, f.village, f.crop_id,
-    f.land_acres, f.crop_stage_note, f.followup_status, f.next_followup_date || "",
+    f.land_acres, f.consent_mode || "", f.crop_stage_note, f.followup_status, f.next_followup_date || "",
     f.followup_count || 0, f.last_suggested_label || ""
   ].map(csvEsc).join(","));
   const blob = new Blob(["\uFEFF" + [hdr.map(csvEsc).join(",")].concat(rows).join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   const dlSelVal = document.getElementById("crmDealerSel")?.value || "all";
-  a.download = `FasalPanna-Consented-Farmers-${dlSelVal}.csv`;
+  a.download = `FasalPanna-Farmers-${dlSelVal}.csv`;
   a.href = URL.createObjectURL(blob);
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-/* Compute exact plot-scaled dose string for a product & farmer's land_acres */
 function scaleProductDoseToAcres(dosePerAcreStr, acresNum) {
   const ac = Number(acresNum) > 0 ? Number(acresNum) : 1;
   const raw = String(dosePerAcreStr || "").trim();
@@ -3123,7 +3314,6 @@ function scaleProductDoseToAcres(dosePerAcreStr, acresNum) {
   return `${total} ${m[2]} total (${ac} Ac @ ${m[1]} ${m[2]}/Ac)`;
 }
 
-/* Build smart online suggestion options (Dealer's Verified SKUs + Crop Advisory Cards) for a farmer */
 function buildOnlineSuggestionOptionsForFarmer(farmerObj) {
   const dl = allDealers.find(d => d.dealer_code === farmerObj.dealer_code) || null;
   const stCode = (dl && dl.state_code) || "RJ";
@@ -3135,7 +3325,6 @@ function buildOnlineSuggestionOptionsForFarmer(farmerObj) {
   const base = window.location.origin + window.location.pathname.replace(/\/field-desk(?:\.html)?\/?$/i, "/");
   const cleanBase = base.endsWith("/") ? base : (base + "/");
 
-  /* Find Verified SKUs aligned with this dealer or dealer's district */
   const dlDistLow = String((dl && dl.district) || "").toLowerCase();
   const counterSkus = [];
   allProducts.forEach(p => {
@@ -3176,7 +3365,6 @@ function buildOnlineSuggestionOptionsForFarmer(farmerObj) {
 
   counterSkus.sort((a, b) => a.priority - b.priority);
 
-  /* Standard Online Crop Advisory options (always available even if 0 SKUs) */
   const guideOptions = [
     {
       key: "guide:crop_protection",
@@ -3235,10 +3423,11 @@ function getFilteredScopedFarmers() {
     const isDue = f.followup_status !== "OPTED_OUT" && f.next_followup_date && String(f.next_followup_date).slice(0, 10) <= todayIso;
     if (stF === "ACTIVE_ALL" && f.followup_status === "OPTED_OUT") return false;
     if (stF === "DUE_NOW" && !isDue) return false;
+    if (stF === "QR_OPTIN" && f.consent_mode !== "qr_self_optin") return false;
     if (stF === "ADVISED" && f.followup_status !== "ADVISED") return false;
     if (stF === "OPTED_OUT" && f.followup_status !== "OPTED_OUT") return false;
     if (q) {
-      const hay = [f.farmer_name, f.farmer_mobile, f.village, f.crop_id, f.crop_stage_note, f.dealer_code, f.last_suggested_label].join(" ").toLowerCase();
+      const hay = [f.farmer_name, f.farmer_mobile, f.village, f.crop_id, f.crop_stage_note, f.dealer_code, f.last_suggested_label, f.consent_mode].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -3251,7 +3440,7 @@ function renderFarmerCrmDirectory() {
   if (!grid) return;
   const auth = getEffectiveEditorAuth();
   if (!auth) {
-    if (statsEl) statsEl.textContent = fdLang === "hi" ? "किसान सूची देखने हेतु ऊपर PIN/पासकी से लॉगिन करें।" : "Sign in above with Counter PIN, Staff PIN, or Agronomist Passkey to view consented farmers.";
+    if (statsEl) statsEl.textContent = fdLang === "hi" ? "किसान सूची देखने हेतु ऊपर PIN/पासकी से लॉगिन करें।" : "Sign in above with Counter PIN, Staff PIN, or Agronomist Passkey to view farmers.";
     grid.innerHTML = "";
     return;
   }
@@ -3260,15 +3449,16 @@ function renderFarmerCrmDirectory() {
   const todayIso = computeFutureDateIso(0);
   const totAcres = +list.reduce((s, f) => s + (Number(f.land_acres) || 0), 0).toFixed(2);
   const dueCnt = list.filter(f => f.followup_status !== "OPTED_OUT" && f.next_followup_date && String(f.next_followup_date).slice(0, 10) <= todayIso).length;
+  const qrCnt  = list.filter(f => f.consent_mode === "qr_self_optin").length;
 
   if (statsEl) {
     statsEl.textContent = fdLang === "hi"
-      ? `👨‍🌾 ${list.length} सहमति-युक्त किसान • 📐 कुल ${totAcres} एकड़ • ⏰ ${dueCnt} फॉलो-अप आज देय`
-      : `👨‍🌾 ${list.length} Consented Farmer(s) • 📐 ${totAcres} Total Acres • ⏰ ${dueCnt} Follow-Up(s) Due`;
+      ? `👨‍🌾 ${list.length} किसान • 📐 कुल ${totAcres} एकड़ • 📲 ${qrCnt} QR सेल्फ-ऑप्ट-इन • ⏰ ${dueCnt} फॉलो-अप देय`
+      : `👨‍🌾 ${list.length} Farmer(s) • 📐 ${totAcres} Total Acres • 📲 ${qrCnt} QR Self-Opt-In • ⏰ ${dueCnt} Due`;
   }
 
   if (!list.length) {
-    grid.innerHTML = `<div style="font-size:.82rem;color:var(--mut);padding:10px 2px">${fdLang === "hi" ? "इस फ़िल्टर में अभी कोई किसान दर्ज नहीं है। ऊपर फॉर्म से पहला सहमति-युक्त किसान जोड़ें।" : "No consented farmers match this filter yet. Add your first farmer using the form above."}</div>`;
+    grid.innerHTML = `<div style="font-size:.82rem;color:var(--mut);padding:10px 2px">${fdLang === "hi" ? "इस फ़िल्टर में अभी कोई किसान दर्ज नहीं है। ऊपर त्वरित पैड से मोबाइल व एकड़ डालें या दुकान पर QR स्कैन करवाएं।" : "No farmers match this filter yet. Punch Mobile + Crop + Bigha/Acre above or let farmers scan the counter's ?dl= QR standee."}</div>`;
     return;
   }
 
@@ -3282,6 +3472,7 @@ function renderFarmerCrmDirectory() {
     const nextIso = f.next_followup_date ? String(f.next_followup_date).slice(0, 10) : "";
     const isDue = f.followup_status !== "OPTED_OUT" && nextIso && nextIso <= todayIso;
     const optedOut = f.followup_status === "OPTED_OUT";
+    const isQrSelf = f.consent_mode === "qr_self_optin";
     const opts = buildOnlineSuggestionOptionsForFarmer(f);
     const dispMob = formatDispMobile(f.farmer_mobile);
     const dg = String(f.farmer_mobile || "").replace(/\D+/g, "");
@@ -3291,10 +3482,11 @@ function renderFarmerCrmDirectory() {
       <div class="item-card" style="border-color:${isDue ? "#f59e0b" : (optedOut ? "#fca5a5" : "var(--line)")};background:${isDue ? "#fffdf7" : "#ffffff"}">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
           <div>
-            <strong style="font-size:.96rem;color:var(--ink)">👨‍🌾 ${esc(f.farmer_name)}</strong>
+            <strong style="font-size:.96rem;color:var(--ink)">👨‍🌾 ${esc(f.farmer_name || "Kisan")}</strong>
             <div style="font-size:.77rem;font-weight:850;color:var(--em-800)">📞 ${esc(dispMob)} • 🏘️ ${esc(f.village)}</div>
           </div>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
+            ${isQrSelf ? `<span class="st-pill VERIFIED" style="background:#dbeafe;color:#1e40af;border-color:#93c5fd">📲 QR Opt-In ✓</span>` : ""}
             ${isDue ? `<span class="st-pill PENDING">⏰ DUE ${esc(nextIso)}</span>` : ""}
             <span class="st-pill ${optedOut ? "REJECTED" : "VERIFIED"}">${optedOut ? "OPTED OUT" : esc(f.followup_status)}</span>
           </div>
@@ -3302,21 +3494,21 @@ function renderFarmerCrmDirectory() {
 
         <div style="font-size:.78rem;color:var(--sub);background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0">
           <b>${cropLbl}</b> • 📐 <b>${acres} Acre</b> <small style="color:var(--mut)">(≈ ${bighaRef} Pucca Bigha)</small><br>
-          🏪 <b>Counter:</b> ${esc(shopLbl)} • 🛡️ <small style="color:var(--em-700);font-weight:800">Dealer Consented ✓</small>
-          ${f.crop_stage_note ? `<br>📝 <b>Stage/Issue:</b> ${esc(f.crop_stage_note)}` : ""}
+          🏪 <b>Counter:</b> ${esc(shopLbl)} • 🛡️ <small style="color:var(--em-700);font-weight:800">${isQrSelf ? "1st-Party Farmer QR Opt-In ✓" : "Counter Notice ✓"}</small>
+          ${f.crop_stage_note ? `<br>📝 <b>Note:</b> ${esc(f.crop_stage_note)}` : ""}
           ${f.last_suggested_label ? `<br>📲 <b>Last Suggested (${f.followup_count || 1}x):</b> ${esc(f.last_suggested_label)}` : ""}
           ${nextIso && !isDue ? `<br>📅 <b>Next Follow-Up:</b> ${esc(nextIso)}` : ""}
         </div>
 
         ${!optedOut ? `
           <div>
-            <label class="flbl">🎯 <span data-en>Choose Online Product / Crop Advisory (Auto-Scaled to ${acres} Acre)</span><span data-hi>${acres} एकड़ अनुसार ऑनलाइन उत्पाद / सलाह चुनें</span></label>
+            <label class="flbl">🎯 <span data-en>Online Product / Crop Advisory (Auto-Scaled to ${acres} Acre)</span><span data-hi>${acres} एकड़ अनुसार ऑनलाइन उत्पाद / सलाह चुनें</span></label>
             <select id="crmSugSel_${esc(f.id)}" style="min-height:35px;font-size:.77rem">
               ${opts.map((o, oi) => `<option value="${oi}">${esc(o.optLabel)}</option>`).join("")}
             </select>
           </div>
           <div style="display:grid;grid-template-columns:1fr auto;gap:6px">
-            <input type="text" id="crmSugNote_${esc(f.id)}" placeholder="${fdLang === "hi" ? "डीलर सलाह नोट (जैसे: शाम 4 बजे स्प्रे करें)..." : "Optional dealer note (e.g. Spray after 4 PM)..."}" style="min-height:34px;font-size:.76rem">
+            <input type="text" id="crmSugNote_${esc(f.id)}" placeholder="${fdLang === "hi" ? "डीलर नोट (जैसे: शाम 4 बजे स्प्रे करें)..." : "Optional dealer note (e.g. Spray after 4 PM)..."}" style="min-height:34px;font-size:.76rem">
             <select id="crmNextSel_${esc(f.id)}" style="width:auto;min-height:34px;font-size:.75rem;padding:4px 8px" title="Next Follow-Up Reminder">
               <option value="7">⏰ +7d Follow-up</option>
               <option value="14">⏰ +14d Follow-up</option>
@@ -3325,7 +3517,7 @@ function renderFarmerCrmDirectory() {
             </select>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="btn pri" style="flex:1;min-height:36px;font-size:.77rem" onclick="sendFarmerOnlineSuggestion('${esc(f.id)}','whatsapp')">📲 ${fdLang === "hi" ? "WhatsApp ऑनलाइन सलाह भेजें" : "Suggest Online (WhatsApp)"}</button>
+            <button type="button" class="btn pri" style="flex:1;min-height:36px;font-size:.77rem" onclick="sendFarmerOnlineSuggestion('${esc(f.id)}','whatsapp')">📲 ${fdLang === "hi" ? "WhatsApp सलाह भेजें" : "Suggest Online (WhatsApp)"}</button>
             <button type="button" class="btn" style="min-height:36px;font-size:.75rem;padding:0 10px" title="Copy Personalized Online Link" onclick="sendFarmerOnlineSuggestion('${esc(f.id)}','copy_link')">🔗 Link</button>
             <button type="button" class="btn" style="min-height:36px;font-size:.75rem;padding:0 10px" title="Preview Farmer's Personalized Online View" onclick="previewFarmerOnlineLink('${esc(f.id)}')">👁️</button>
           </div>
@@ -3371,17 +3563,7 @@ async function sendFarmerOnlineSuggestion(farmerId, mode) {
   const acres = Number(f.land_acres) || 1;
 
   if (mode === "whatsapp") {
-    const prodLineHi = picked.skuId
-      ? `🛡️ *सुझाया गया उत्पाद:* ${picked.shortLabel} (${picked.molecule})\n💧 *आपके ${acres} एकड़ खेत की कुल खुराक:* ${picked.scaledDose}${picked.price ? `\n💰 *काउंटर मूल्य:* ₹${picked.price}` : ""}`
-      : `📖 *ऑनलाइन फ़सल सलाह:* ${picked.cropNameHi} (${acres} एकड़ खेत अनुसार खुराक व मौसम)`;
-    const prodLineEn = picked.skuId
-      ? `🛡️ *Suggested Input:* ${picked.shortLabel} (${picked.molecule})\n💧 *Your ${acres} Acre Plot Dose:* ${picked.scaledDose}${picked.price ? ` • Counter Price: ₹${picked.price}` : ""}`
-      : `📖 *Online Crop Advisory:* ${picked.cropNameEn} (${acres} Acre Plot Guide)`;
-
-    const msg = fdLang === "hi"
-      ? `नमस्ते *${f.farmer_name}* जी (${f.village}),\n\n*${shopName}${shopLoc ? " (" + shopLoc + ")" : ""}* की ओर से आपकी *${picked.cropNameHi} (${acres} एकड़)* फ़सल हेतु ऑनलाइन सलाह:\n\n${prodLineHi}${note ? `\n📝 *विशेष नोट:* ${note}` : ""}\n\n📲 *पैक फ़ोटो, सटीक टंकी खुराक व 7-दिन स्प्रे मौसम ऑनलाइन देखें:*\n${picked.url}`
-      : `Namaste *${f.farmer_name}* ji (${f.village}),\n\nOnline crop advisory for your *${picked.cropNameEn} (${acres} Acre)* plot from *${shopName}${shopLoc ? " (" + shopLoc + ")" : ""}*:\n\n${prodLineEn}${note ? `\n📝 *Counter Note:* ${note}` : ""}\n\n📲 *Open HD Packshot, Exact Tank Dose & 7-Day Spray Weather Online:*\n${picked.url}`;
-
+    const msg = buildOutboundWhatsAppMessage(f, picked, shopName, shopLoc, note);
     const dg = String(f.farmer_mobile || "").replace(/\D+/g, "");
     const waPhone = dg.length === 10 ? ("91" + dg) : dg;
     window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
@@ -3394,7 +3576,6 @@ async function sendFarmerOnlineSuggestion(farmerId, mode) {
     }
   }
 
-  /* Log the follow-up & online suggestion asynchronously in Supabase */
   try {
     await sbFetch("/rest/v1/rpc/fp_manage_scoped_farmer", {
       method: "POST",

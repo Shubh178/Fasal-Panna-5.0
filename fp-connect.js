@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_27")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_27", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_28")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_28", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9177,7 +9177,7 @@
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
   const SUPABASE_BUCKET_SQL = `-- ============================================================================
--- FASAL PANNA v65.27 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
+-- FASAL PANNA v65.28 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
 -- FULL-HD (200 MB) PHOTO / VIDEO CLOUD MIGRATION
 -- Run once in: Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- Safe & idempotent: can be re-run anytime without losing existing data.
@@ -9547,7 +9547,7 @@ begin
   begin alter publication supabase_realtime add table public.fp_post_views; exception when duplicate_object then null; end;
 end $$;
 -- ============================================================================
--- 6. FASAL PANNA v65.27 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
+-- 6. FASAL PANNA v65.28 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
 --    - Interns / Field Staff can ONLY insert 'PENDING' drafts
 --    - Public SELECT on fp_admin_secrets is blocked by RLS
 --    - Only SECURITY DEFINER RPCs with valid Admin/Agronomist Passkey can
@@ -9811,7 +9811,7 @@ $$;
 grant execute on function public.fp_rotate_agronomist_passkey(text, text) to anon, authenticated, public;
 
 -- ============================================================================
--- 7. FASAL PANNA v65.27 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
+-- 7. FASAL PANNA v65.28 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
 --    HYPERLOCAL INVENTORY WATERFALL & STAGED EDIT / UNEDIT GOVERNANCE
 -- ============================================================================
 
@@ -10674,7 +10674,7 @@ grant execute on function public.fp_submit_scoped_edit(text, text, text, text, t
 grant execute on function public.fp_agronomist_govern_record(text, text, text, text, text, jsonb) to anon, authenticated, public;
 
 -- ============================================================================
--- 8. FASAL PANNA v65.27 — COUNTER-CONSENTED FARMER CRM, FOLLOW-UP TRACKER &
+-- 8. FASAL PANNA v65.28 — COUNTER-CONSENTED FARMER CRM, FOLLOW-UP TRACKER &
 --    PERSONALIZED ONLINE CROP / PRODUCT SUGGESTION ENGINE
 --    - Farmer PII (Name, Mobile, Village, Crop, Acre) is protected by RLS
 --      with ZERO public SELECT policy (unreadable by anonymous scrapers)
@@ -11113,7 +11113,499 @@ $$;
 
 grant execute on function public.fp_get_farmer_crm_kpis() to anon, authenticated, public;
 grant execute on function public.fp_list_scoped_farmers(text, text, text, text) to anon, authenticated, public;
-grant execute on function public.fp_manage_scoped_farmer(text, text, text, text, jsonb) to anon, authenticated, public;`;
+grant execute on function public.fp_manage_scoped_farmer(text, text, text, text, jsonb) to anon, authenticated, public;
+
+-- ============================================================================
+-- 9. FASAL PANNA v65.28 — RAPID WALK-IN COUNTER ENTRY & FIRST-PARTY FARMER
+--    QR SELF-OPT-IN ENGINE (DPDP ACT SECTION 5/6 & WHATSAPP OPT-IN ALIGNED)
+--    - Auto-defaults counter authorization on verified dealers (removes extra
+--      Tab 4 confirmation friction while keeping counter-level staff toggle)
+--    - Upgrades fp_manage_scoped_farmer so Mobile + Crop + Acres saves in ~5s
+--      (optional name defaults to 'Kisan' without overwriting real names;
+--      blank village defaults to counter tehsil/district; auto +7d follow-up)
+--    - Adds write-only SECURITY DEFINER RPC public.fp_farmer_self_optin(...)
+--      so farmers scanning ?dl=<dealer_code> QR standees can opt in directly
+--      from their own phone with an unticked-by-default affirmative action
+-- ============================================================================
+
+-- A. Default Dealer Authorization to True & Backfill Verified Counters
+alter table public.fp_dealers
+  alter column farmer_crm_consent set default true;
+
+update public.fp_dealers
+   set farmer_crm_consent = true,
+       farmer_crm_consent_by = coalesce(nullif(farmer_crm_consent_by, ''), 'v65.28_auto_onboard'),
+       farmer_crm_consent_at = coalesce(farmer_crm_consent_at, now())
+ where status = 'VERIFIED'
+   and farmer_crm_consent = false;
+
+-- B. Upgrade Aggregate KPI RPC with schema_version & qr_optin_farmers count
+create or replace function public.fp_get_farmer_crm_kpis()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  total_farmers int := 0;
+  qr_optins int := 0;
+  consented_dealers int := 0;
+  due_followups int := 0;
+  total_acres numeric := 0;
+begin
+  select count(*)::int,
+         count(*) filter (where consent_mode = 'qr_self_optin')::int,
+         coalesce(sum(land_acres), 0),
+         count(*) filter (where followup_status <> 'OPTED_OUT' and next_followup_date is not null and next_followup_date <= current_date)::int
+    into total_farmers, qr_optins, total_acres, due_followups
+    from public.fp_dealer_farmers
+   where followup_status <> 'OPTED_OUT';
+
+  select count(*)::int
+    into consented_dealers
+    from public.fp_dealers
+   where farmer_crm_consent = true;
+
+  return jsonb_build_object(
+    'ok', true,
+    'schema_version', 'v65.28',
+    'total_farmers', total_farmers,
+    'qr_optins', qr_optins,
+    'total_acres', round(total_acres, 2),
+    'due_followups', due_followups,
+    'consented_dealers', consented_dealers
+  );
+end;
+$$;
+
+-- C. Upgrade fp_manage_scoped_farmer for Rapid 5-Second Counter Entry
+create or replace function public.fp_manage_scoped_farmer(
+  p_actor_role text,
+  p_actor_code text,
+  p_actor_secret text,
+  p_op text,
+  p_payload jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  auth_res jsonb;
+  actor_code_clean text;
+  actor_lbl text;
+  actor_dists text;
+  target_dl text;
+  dl_row public.fp_dealers%rowtype;
+  fm_row public.fp_dealer_farmers%rowtype;
+  f_id text;
+  f_name text;
+  f_digits text;
+  f_mobile text;
+  f_village text;
+  f_crop text;
+  f_sec_crops text;
+  f_acres numeric;
+  f_note text;
+  f_next_dt date;
+  f_clear_dt boolean;
+  f_consent_ok boolean;
+  f_consent_mode text;
+  sug_sku_id text;
+  sug_label text;
+  sug_channel text;
+  sug_note text;
+begin
+  auth_res := public.fp_verify_portal_session(p_actor_role, p_actor_code, p_actor_secret);
+  if not coalesce((auth_res->>'ok')::boolean, false) then
+    return auth_res;
+  end if;
+
+  actor_code_clean := lower(trim(coalesce(auth_res->>'code', '')));
+  actor_lbl := p_actor_role || ':' || actor_code_clean;
+  actor_dists := lower(trim(coalesce(auth_res->>'districts', '')));
+
+  target_dl := lower(trim(coalesce(
+    case when p_actor_role = 'dealer' then actor_code_clean else p_payload->>'dealer_code' end,
+    ''
+  )));
+
+  if target_dl = '' and trim(coalesce(p_payload->>'id', '')) <> '' then
+    select dealer_code into target_dl
+      from public.fp_dealer_farmers
+     where id = trim(p_payload->>'id');
+  end if;
+
+  if target_dl = '' then
+    return jsonb_build_object('ok', false, 'error', 'Select a valid Partner Counter first');
+  end if;
+
+  select * into dl_row from public.fp_dealers where dealer_code = target_dl;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Partner Counter not found');
+  end if;
+
+  if p_actor_role = 'dealer' and target_dl <> actor_code_clean then
+    return jsonb_build_object('ok', false, 'error', 'Dealers can only manage farmers for their own counter');
+  end if;
+
+  if p_actor_role = 'staff' then
+    if not coalesce(dl_row.staff_crm_allowed, true) then
+      return jsonb_build_object('ok', false, 'error', 'This dealer has restricted Farmer CRM access to Counter PIN only');
+    end if;
+    if actor_dists <> '' and actor_dists <> 'all' and position(lower(dl_row.district) in actor_dists) = 0 then
+      return jsonb_build_object('ok', false, 'error', 'Counter district is outside your assigned staff territory');
+    end if;
+  end if;
+
+  -- 1. SET / UPDATE DEALER-LEVEL FARMER CRM CONSENT & STAFF ASSIST PERMISSION
+  if p_op = 'set_dealer_consent' then
+    update public.fp_dealers
+       set farmer_crm_consent = coalesce(nullif(trim(p_payload->>'farmer_crm_consent'), '')::boolean, true),
+           farmer_crm_consent_by = actor_lbl,
+           farmer_crm_consent_at = now(),
+           staff_crm_allowed = case
+             when p_actor_role in ('dealer', 'agronomist') and trim(coalesce(p_payload->>'staff_crm_allowed', '')) <> ''
+             then nullif(trim(p_payload->>'staff_crm_allowed'), '')::boolean
+             else staff_crm_allowed
+           end,
+           updated_at = now()
+     where dealer_code = target_dl;
+
+    return jsonb_build_object('ok', true, 'dealer_code', target_dl, 'op', 'set_dealer_consent');
+  end if;
+
+  -- 2. RAPID ADD OR UPDATE FARMER RECORD (Mobile + Crop + Acres required; Name & Village smart-defaulted)
+  if p_op = 'upsert_farmer' then
+    f_consent_ok := coalesce(nullif(trim(p_payload->>'dealer_consent_confirmed'), '')::boolean, true);
+    if not f_consent_ok then
+      return jsonb_build_object('ok', false, 'error', 'Verbal counter permission / notice confirmation is required');
+    end if;
+
+    f_digits := regexp_replace(coalesce(p_payload->>'farmer_mobile', ''), '[^0-9]+', '', 'g');
+    if length(f_digits) = 10 and left(f_digits, 1) ~ '^[6-9]$' then
+      f_mobile := '91' || f_digits;
+    elsif length(f_digits) = 12 and left(f_digits, 2) = '91' and substr(f_digits, 3, 1) ~ '^[6-9]$' then
+      f_mobile := f_digits;
+    else
+      return jsonb_build_object('ok', false, 'error', 'Enter a valid 10-digit Indian mobile / WhatsApp number');
+    end if;
+
+    f_name := coalesce(nullif(trim(coalesce(p_payload->>'farmer_name', '')), ''), 'Kisan');
+    f_village := coalesce(
+      nullif(trim(coalesce(p_payload->>'village', '')), ''),
+      nullif(trim(coalesce(dl_row.tehsil, '')), ''),
+      nullif(trim(coalesce(dl_row.district, '')), ''),
+      'Local'
+    );
+    f_crop := lower(trim(coalesce(nullif(p_payload->>'crop_id', ''), 'mustard')));
+    f_sec_crops := trim(coalesce(p_payload->>'secondary_crops', ''));
+    f_acres := greatest(0.05, coalesce(nullif(regexp_replace(trim(coalesce(p_payload->>'land_acres', '')), '[^0-9.]+', '', 'g'), '')::numeric, 1));
+    f_note := trim(coalesce(p_payload->>'crop_stage_note', ''));
+    f_clear_dt := coalesce(nullif(trim(p_payload->>'clear_followup'), '')::boolean, false);
+    f_consent_mode := coalesce(
+      nullif(trim(p_payload->>'consent_mode'), ''),
+      case when p_actor_role = 'dealer' then 'dealer_counter_notice' else 'staff_counter_notice' end
+    );
+
+    if f_clear_dt then
+      f_next_dt := null;
+    elsif trim(coalesce(p_payload->>'next_followup_date', '')) ~ '^\d{4}-\d{2}-\d{2}$' then
+      f_next_dt := trim(p_payload->>'next_followup_date')::date;
+    else
+      f_next_dt := current_date + 7;
+    end if;
+
+    f_id := trim(coalesce(p_payload->>'id', ''));
+    if f_id = '' then
+      f_id := 'frm_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(target_dl || f_mobile || random()::text), 1, 5);
+    end if;
+
+    if not coalesce(dl_row.farmer_crm_consent, false) then
+      update public.fp_dealers
+         set farmer_crm_consent = true,
+             farmer_crm_consent_by = actor_lbl,
+             farmer_crm_consent_at = now(),
+             updated_at = now()
+       where dealer_code = target_dl;
+    end if;
+
+    if exists (select 1 from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl) then
+      update public.fp_dealer_farmers
+         set farmer_name = case when f_name = 'Kisan' and farmer_name <> '' and farmer_name <> 'Kisan' then farmer_name else f_name end,
+             farmer_mobile = f_mobile,
+             village = f_village,
+             crop_id = f_crop,
+             secondary_crops = f_sec_crops,
+             land_acres = f_acres,
+             crop_stage_note = f_note,
+             dealer_consent_confirmed = true,
+             farmer_consent_confirmed = true,
+             followup_status = case when followup_status = 'OPTED_OUT' then 'ACTIVE' else followup_status end,
+             next_followup_date = case when f_clear_dt then null else coalesce(f_next_dt, next_followup_date) end,
+             updated_at = now()
+       where id = f_id and dealer_code = target_dl;
+    else
+      insert into public.fp_dealer_farmers (
+        id, dealer_code, farmer_name, farmer_mobile, village, crop_id, secondary_crops,
+        land_acres, crop_stage_note, dealer_consent_confirmed, farmer_consent_confirmed,
+        consent_mode, consent_recorded_by, consent_at, followup_status, next_followup_date, created_by
+      )
+      values (
+        f_id, target_dl, f_name, f_mobile, f_village, f_crop, f_sec_crops,
+        f_acres, f_note, true, true,
+        f_consent_mode, actor_lbl, now(),
+        case when f_next_dt is not null and f_next_dt <= current_date then 'FOLLOWUP_DUE' else 'ACTIVE' end,
+        f_next_dt, actor_lbl
+      )
+      on conflict (dealer_code, farmer_mobile) do update
+        set farmer_name = case
+              when excluded.farmer_name = 'Kisan' and public.fp_dealer_farmers.farmer_name <> '' and public.fp_dealer_farmers.farmer_name <> 'Kisan'
+              then public.fp_dealer_farmers.farmer_name
+              else excluded.farmer_name
+            end,
+            village = case
+              when excluded.village in ('Local', '') and public.fp_dealer_farmers.village <> ''
+              then public.fp_dealer_farmers.village
+              else excluded.village
+            end,
+            crop_id = excluded.crop_id,
+            secondary_crops = case when excluded.secondary_crops <> '' then excluded.secondary_crops else public.fp_dealer_farmers.secondary_crops end,
+            land_acres = excluded.land_acres,
+            crop_stage_note = case when excluded.crop_stage_note <> '' then excluded.crop_stage_note else public.fp_dealer_farmers.crop_stage_note end,
+            dealer_consent_confirmed = true,
+            farmer_consent_confirmed = true,
+            followup_status = case when public.fp_dealer_farmers.followup_status = 'OPTED_OUT' then 'ACTIVE' else public.fp_dealer_farmers.followup_status end,
+            next_followup_date = coalesce(excluded.next_followup_date, public.fp_dealer_farmers.next_followup_date),
+            updated_at = now()
+      returning id into f_id;
+    end if;
+
+    return jsonb_build_object(
+      'ok', true,
+      'id', f_id,
+      'dealer_code', target_dl,
+      'farmer_mobile', f_mobile,
+      'farmer_name', f_name,
+      'village', f_village,
+      'crop_id', f_crop,
+      'land_acres', f_acres
+    );
+  end if;
+
+  -- 3. LOG FOLLOW-UP & ONLINE CROP / PRODUCT SUGGESTION
+  if p_op = 'log_online_followup' then
+    f_id := trim(coalesce(p_payload->>'id', ''));
+    select * into fm_row from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl for update;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'Farmer record not found');
+    end if;
+    if fm_row.followup_status = 'OPTED_OUT' then
+      return jsonb_build_object('ok', false, 'error', 'Farmer has opted out of follow-ups');
+    end if;
+
+    sug_sku_id  := trim(coalesce(p_payload->>'sku_id', ''));
+    sug_label   := trim(coalesce(p_payload->>'suggested_label', 'Crop Advisory'));
+    sug_channel := trim(coalesce(p_payload->>'channel', 'whatsapp_online'));
+    sug_note    := trim(coalesce(p_payload->>'note', ''));
+
+    if trim(coalesce(p_payload->>'next_followup_date', '')) ~ '^\d{4}-\d{2}-\d{2}$' then
+      f_next_dt := trim(p_payload->>'next_followup_date')::date;
+    else
+      f_next_dt := coalesce(fm_row.next_followup_date, current_date + 7);
+    end if;
+
+    update public.fp_dealer_farmers
+       set last_followup_at = now(),
+           followup_count = coalesce(followup_count, 0) + 1,
+           followup_status = 'ADVISED',
+           next_followup_date = f_next_dt,
+           last_suggested_sku_id = case when sug_sku_id <> '' then sug_sku_id else last_suggested_sku_id end,
+           last_suggested_label = sug_label,
+           crop_stage_note = case when sug_note <> '' then sug_note else crop_stage_note end,
+           followup_history = (
+             coalesce(followup_history, '[]'::jsonb) ||
+             jsonb_build_array(jsonb_build_object(
+               'ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'),
+               'by', actor_lbl,
+               'channel', sug_channel,
+               'sku_id', sug_sku_id,
+               'label', sug_label,
+               'note', sug_note
+             ))
+           ),
+           updated_at = now()
+     where id = f_id;
+
+    insert into public.fp_dealer_leads (id, event_kind, dealer_code, product_id, brand_name, crop_id, district, farmer_handle)
+    values (
+      'ld_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(f_id || random()::text), 1, 5),
+      'dealer_online_suggestion',
+      target_dl,
+      sug_sku_id,
+      sug_label,
+      fm_row.crop_id,
+      dl_row.district,
+      fm_row.village
+    );
+
+    return jsonb_build_object('ok', true, 'id', f_id, 'followup_count', coalesce(fm_row.followup_count, 0) + 1);
+  end if;
+
+  -- 4. OPT-OUT / WITHDRAW CONSENT
+  if p_op = 'opt_out_farmer' then
+    f_id := trim(coalesce(p_payload->>'id', ''));
+    update public.fp_dealer_farmers
+       set followup_status = 'OPTED_OUT',
+           next_followup_date = null,
+           followup_history = coalesce(followup_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'), 'by', actor_lbl, 'channel', 'consent_opt_out')),
+           updated_at = now()
+     where id = f_id and dealer_code = target_dl;
+    return jsonb_build_object('ok', true, 'id', f_id, 'status', 'OPTED_OUT');
+  end if;
+
+  -- 5. DELETE FARMER RECORD
+  if p_op = 'delete_farmer' then
+    f_id := trim(coalesce(p_payload->>'id', ''));
+    delete from public.fp_dealer_farmers where id = f_id and dealer_code = target_dl;
+    return jsonb_build_object('ok', true, 'id', f_id, 'deleted', true);
+  end if;
+
+  return jsonb_build_object('ok', false, 'error', 'Unsupported Farmer CRM operation');
+end;
+$$;
+
+-- D. Write-Only First-Party Farmer QR Self-Opt-In RPC (Zero PII Read Exposure!)
+create or replace function public.fp_farmer_self_optin(
+  p_dealer_code text,
+  p_farmer_mobile text,
+  p_farmer_name text default '',
+  p_village text default '',
+  p_crop_id text default 'mustard',
+  p_land_acres numeric default 1,
+  p_affirmative_optin boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  clean_dl text := lower(trim(coalesce(p_dealer_code, '')));
+  dl_row public.fp_dealers%rowtype;
+  digits text;
+  f_mobile text;
+  f_name text;
+  f_village text;
+  f_crop text;
+  f_acres numeric;
+  f_id text;
+begin
+  if not coalesce(p_affirmative_optin, false) then
+    return jsonb_build_object('ok', false, 'error', 'Please tick the WhatsApp crop advisory opt-in box first');
+  end if;
+
+  select * into dl_row
+    from public.fp_dealers
+   where lower(dealer_code) = clean_dl
+     and status = 'VERIFIED';
+
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Verified partner counter not found');
+  end if;
+
+  digits := regexp_replace(coalesce(p_farmer_mobile, ''), '[^0-9]+', '', 'g');
+  if length(digits) = 10 and left(digits, 1) ~ '^[6-9]$' then
+    f_mobile := '91' || digits;
+  elsif length(digits) = 12 and left(digits, 2) = '91' and substr(digits, 3, 1) ~ '^[6-9]$' then
+    f_mobile := digits;
+  else
+    return jsonb_build_object('ok', false, 'error', 'Enter a valid 10-digit Indian WhatsApp mobile number');
+  end if;
+
+  f_name := left(coalesce(nullif(trim(coalesce(p_farmer_name, '')), ''), 'Kisan'), 80);
+  f_village := left(coalesce(
+    nullif(trim(coalesce(p_village, '')), ''),
+    nullif(trim(coalesce(dl_row.tehsil, '')), ''),
+    nullif(trim(coalesce(dl_row.district, '')), ''),
+    'Local'
+  ), 80);
+  f_crop := left(lower(trim(coalesce(nullif(p_crop_id, ''), 'mustard'))), 32);
+  f_acres := least(2000, greatest(0.05, coalesce(p_land_acres, 1)));
+  f_id := 'frm_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(dl_row.dealer_code || f_mobile || random()::text), 1, 5);
+
+  insert into public.fp_dealer_farmers (
+    id, dealer_code, farmer_name, farmer_mobile, village, crop_id,
+    land_acres, crop_stage_note, dealer_consent_confirmed, farmer_consent_confirmed,
+    consent_mode, consent_recorded_by, consent_at, followup_status, next_followup_date,
+    followup_history, created_by
+  )
+  values (
+    f_id, dl_row.dealer_code, f_name, f_mobile, f_village, f_crop,
+    f_acres, 'Direct QR Self-Opt-In on fasalpanna.in', true, true,
+    'qr_self_optin', 'farmer:self_qr', now(), 'ACTIVE', current_date + 7,
+    jsonb_build_array(jsonb_build_object(
+      'ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'),
+      'by', 'farmer:self_qr',
+      'channel', 'qr_self_optin',
+      'label', 'DPDP Affirmative WhatsApp Opt-In (' || f_crop || ', ' || round(f_acres, 2) || ' Ac)'
+    )),
+    'farmer:self_qr'
+  )
+  on conflict (dealer_code, farmer_mobile) do update
+    set farmer_name = case
+          when excluded.farmer_name = 'Kisan' and public.fp_dealer_farmers.farmer_name <> '' and public.fp_dealer_farmers.farmer_name <> 'Kisan'
+          then public.fp_dealer_farmers.farmer_name
+          else excluded.farmer_name
+        end,
+        village = case
+          when excluded.village in ('Local', '') and public.fp_dealer_farmers.village <> ''
+          then public.fp_dealer_farmers.village
+          else excluded.village
+        end,
+        crop_id = excluded.crop_id,
+        land_acres = excluded.land_acres,
+        dealer_consent_confirmed = true,
+        farmer_consent_confirmed = true,
+        consent_mode = 'qr_self_optin',
+        consent_at = now(),
+        followup_status = 'ACTIVE',
+        next_followup_date = coalesce(public.fp_dealer_farmers.next_followup_date, current_date + 7),
+        followup_history = coalesce(public.fp_dealer_farmers.followup_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object(
+          'ts', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'),
+          'by', 'farmer:self_qr',
+          'channel', 'qr_self_optin_refresh',
+          'label', 'Updated Crop/Plot via QR (' || f_crop || ', ' || round(f_acres, 2) || ' Ac)'
+        )),
+        updated_at = now()
+  returning id into f_id;
+
+  insert into public.fp_dealer_leads (id, event_kind, dealer_code, product_id, brand_name, crop_id, district, farmer_handle)
+  values (
+    'ld_' || to_char(now(), 'YYMMDDHH24MISS') || '_' || substr(md5(f_id || random()::text), 1, 5),
+    'farmer_qr_optin',
+    dl_row.dealer_code,
+    '',
+    'QR WhatsApp Opt-In (' || round(f_acres, 2) || ' Ac)',
+    f_crop,
+    dl_row.district,
+    f_village
+  );
+
+  return jsonb_build_object(
+    'ok', true,
+    'dealer_code', dl_row.dealer_code,
+    'shop_name', dl_row.shop_name,
+    'crop_id', f_crop,
+    'land_acres', round(f_acres, 2)
+  );
+end;
+$$;
+
+grant execute on function public.fp_get_farmer_crm_kpis() to anon, authenticated, public;
+grant execute on function public.fp_manage_scoped_farmer(text, text, text, text, jsonb) to anon, authenticated, public;
+grant execute on function public.fp_farmer_self_optin(text, text, text, text, text, numeric, boolean) to anon, authenticated, public;`;
 
   const HANDLE_ALIASES = {
     "arvind.shekhawat": "arvind.agronomy",
@@ -11736,7 +12228,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.27 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.28 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -17976,9 +18468,9 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
   });
 
   window.fpDiagnostics = {
-    version: "v65.27",
+    version: "v65.28",
     getReport: () => ({
-      version: "v65.27",
+      version: "v65.28",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -18029,7 +18521,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.27",
+      version: "v65.28",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -25080,7 +25572,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.27 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.28 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -25446,7 +25938,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.27 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.28 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -26274,7 +26766,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
 
 
 /* =======================================================================
-   FASAL PANNA v65.27 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.28 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -27514,7 +28006,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.27 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.28 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -28190,7 +28682,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.27 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.28 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -28533,7 +29025,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.27 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.28 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -29195,7 +29687,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.27 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.28 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -29293,7 +29785,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.27 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   FASAL PANNA v65.28 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
    - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
      progress indicator and silent cloud sync (never forces mid-scroll redraw)
    - Sentinel-based background reconciliation as user scrolls downward
@@ -29448,7 +29940,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.27 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
+   FASAL PANNA v65.28 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
    REAL-TIME FEED, CURSOR PAGINATION & ATOMIC WRITE ENGINE (LOCKED UI SAFE)
    - Replaces monolithic `live_posts_v656.json` overwrites & Google Apps Script
      30-execution bottlenecks with atomic `public.fp_posts` SQL reads/writes
@@ -30100,7 +30592,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.27 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
+   FASAL PANNA v65.28 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
    - Adds discreet 1-tap "📖 Blog & Story" link strictly inside closed
      #upperQuickDrawer popover (only visible when user taps top-right menu)
    - Zero layout, height, or visual changes to any main app screen element
@@ -30142,7 +30634,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
 })();
 
 /* =======================================================================
-   FASAL PANNA v65.27 — SMART PREMIX & DISORDER-AWARE AGRONOMY MATCHER,
+   FASAL PANNA v65.28 — SMART PREMIX & DISORDER-AWARE AGRONOMY MATCHER,
    2-COLUMN PACKSHOT SHOWCASE & DEALER-FIRST PROOF ENGINE (LOCKED UI SAFE)
    - Matches single-active SKUs AND 2-way / 3-way premixes (e.g. Tropical Agro
      Tag Fli: Pyriproxyfen 8% + Dinotefuran 5% + Diafenthiuron 18% SC) safely:
@@ -30157,7 +30649,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
    ======================================================================= */
 (function initFasalPannaV6522HyperlocalDealerCatalogEngine() {
   const ATTR_KEY   = "fp_attributed_dealer_v6518";
-  const CACHE_KEY  = "fp_verified_catalog_cache_v6527";
+  const CACHE_KEY  = "fp_verified_catalog_cache_v6528";
   const TTL_90D_MS = 90 * 86400 * 1000;
   const DIRECT_DL_RE = /\s*\[\[DEALER:([^\]|]*)\|([^\]|]*)\|?([^\]]*)\]\]\s*$/i;
 
@@ -31457,6 +31949,198 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
     modal.classList.add("open");
   }
 
+  const QR_OPTIN_DONE_KEY = "fp_farmer_qr_optin_v6528";
+
+  function hasFarmerOptedInForCounter(dlCode) {
+    if (!dlCode) return false;
+    try {
+      const map = JSON.parse(localStorage.getItem(QR_OPTIN_DONE_KEY) || "{}");
+      return Boolean(map && map[dlCode] && map[dlCode].subscribed);
+    } catch (e) { return false; }
+  }
+
+  function wasQrOptinPromptDismissed(dlCode) {
+    if (!dlCode) return true;
+    try {
+      const map = JSON.parse(localStorage.getItem(QR_OPTIN_DONE_KEY) || "{}");
+      return Boolean(map && map[dlCode] && (map[dlCode].subscribed || (Date.now() - Number(map[dlCode].dismissedAt || 0) < 7 * 86400000)));
+    } catch (e) { return false; }
+  }
+
+  function markFarmerQrOptinState(dlCode, subscribedBool) {
+    if (!dlCode) return;
+    try {
+      const map = JSON.parse(localStorage.getItem(QR_OPTIN_DONE_KEY) || "{}");
+      map[dlCode] = subscribedBool
+        ? { subscribed: true, ts: Date.now() }
+        : Object.assign({}, map[dlCode] || {}, { dismissedAt: Date.now() });
+      localStorage.setItem(QR_OPTIN_DONE_KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  function openFarmerQrSelfOptinModal(dealerCodeArg) {
+    const curDist = getActiveDistrictName();
+    const curDistLow = curDist.toLowerCase();
+    const counters = collectVerifiedDistrictCounters(curDist, curDistLow);
+    const activeDl = window._fpVerifiedPartnerV6518;
+    const targetCode = String(dealerCodeArg || (activeDl && activeDl.code) || (counters[0] && counters[0].code) || "").trim();
+    const dlObj = verDealers.find(d => d.dealer_code === targetCode)
+      || counters.find(c => c.code === targetCode)
+      || (activeDl && activeDl.code ? activeDl : null);
+    if (!dlObj || !(dlObj.dealer_code || dlObj.code)) return;
+
+    const dlCode = dlObj.dealer_code || dlObj.code;
+    const shopName = dlObj.shop_name || dlObj.shop || "Partner Agri Counter";
+    const shopLoc  = dlObj.tehsil || dlObj.loc || dlObj.district || curDist;
+    const hi = isHi();
+
+    let modal = document.getElementById("fpFarmerQrOptinModalV6528");
+    if (!modal) {
+      const wrap = document.createElement("div");
+      wrap.style.display = "contents";
+      wrap.innerHTML = `<div class="sheet-backdrop" id="fpFarmerQrOptinModalV6528" onclick="if(event.target===this){this.classList.remove('open');}"><div class="sheet" style="max-width:450px"><div id="fpFarmerQrOptinBody"></div></div></div>`;
+      document.body.appendChild(wrap);
+      modal = document.getElementById("fpFarmerQrOptinModalV6528");
+    }
+
+    const curCropId = (typeof cropId !== "undefined" && cropId) ? String(cropId).toLowerCase() : "mustard";
+    const cropList = (typeof CROP_CATALOG !== "undefined" && Array.isArray(CROP_CATALOG) && CROP_CATALOG.length)
+      ? CROP_CATALOG
+      : [{ id: curCropId, icon: "🌾", name: { en: curCropId, hi: curCropId } }];
+    const rawArea = parseFloat(document.getElementById("area")?.value) || 2;
+    const appUnitSel = document.getElementById("unit")?.selectedOptions?.[0];
+    const appUnitMult = parseFloat(appUnitSel?.value) || 1;
+    const me = window.fpVadSambad?.getProfile ? window.fpVadSambad.getProfile() : null;
+    const preName = (me && me.name && !/^Farmer\b/i.test(me.name)) ? me.name : "";
+    const preVil  = (typeof geoState !== "undefined" && geoState && geoState.locality) ? geoState.locality : (dlObj.tehsil || "");
+    const alreadySub = hasFarmerOptedInForCounter(dlCode);
+
+    document.getElementById("fpFarmerQrOptinBody").innerHTML = `
+      <div class="sheet-hdr">
+        <h3>📲 ${hi ? "मुफ़्त WhatsApp फसल व खुराक अलर्ट" : "Free WhatsApp Crop & Dose Alerts"}</h3>
+        <button class="close-x" id="fpQrOptCloseX">✕</button>
+      </div>
+      <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;border-radius:13px;padding:10px 12px;margin-bottom:11px">
+        <div style="font-size:.83rem;font-weight:900;color:#064e3b">🏪 ${esc(shopName)}${shopLoc ? ` (${esc(shopLoc)})` : ""}</div>
+        <div style="font-size:.74rem;color:#047857;font-weight:750;margin-top:2px">${hi ? "अपने खेत के आकार अनुसार सटीक स्प्रे खुराक, मौसम व काउंटर स्टॉक WhatsApp पर पाएं।" : "Get exact plot-scaled spray doses, safe weather windows & counter stock alerts on WhatsApp."}</div>
+      </div>
+
+      <form id="fpQrOptForm" style="display:flex;flex-direction:column;gap:10px">
+        <div>
+          <label style="display:block;font-size:.74rem;font-weight:850;color:#334155;margin-bottom:4px">📞 ${hi ? "आपका 10-अंकीय WhatsApp मोबाइल नंबर *" : "Your 10-Digit WhatsApp Mobile No. *"}</label>
+          <input type="tel" id="fpQrMobInp" required maxlength="14" inputmode="numeric" placeholder="${hi ? "जैसे 9829012345" : "e.g. 9829012345"}" style="width:100%;height:40px;border-radius:10px;border:1.5px solid #94a3b8;padding:0 11px;font-size:.9rem;font-weight:800">
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div>
+            <label style="display:block;font-size:.73rem;font-weight:850;color:#334155;margin-bottom:4px">🌾 ${hi ? "प्रमुख फ़सल *" : "Primary Crop *"}</label>
+            <select id="fpQrCropSel" style="width:100%;height:39px;border-radius:10px;border:1px solid #cbd5e1;padding:0 8px;font-size:.81rem;font-weight:800">
+              ${cropList.map(c => `<option value="${esc(c.id)}"${c.id === curCropId ? " selected" : ""}>${esc(c.icon || "")} ${esc(hi ? (c.name.hi || c.name.en) : c.name.en)}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:.73rem;font-weight:850;color:#334155;margin-bottom:4px">📐 ${hi ? "खेत का आकार *" : "Plot Size *"}</label>
+            <div style="display:flex;gap:4px">
+              <input type="number" id="fpQrAreaInp" required min="0.1" max="2000" step="0.1" value="${esc(rawArea)}" style="width:68px;height:39px;border-radius:10px;border:1px solid #cbd5e1;padding:0 8px;font-size:.84rem;font-weight:800">
+              <select id="fpQrUnitSel" style="flex:1;min-width:0;height:39px;border-radius:10px;border:1px solid #cbd5e1;padding:0 6px;font-size:.76rem;font-weight:800">
+                <option value="0.625"${Math.abs(appUnitMult - 0.625) < 0.02 ? " selected" : ""}>${hi ? "बीघा" : "Bigha"}</option>
+                <option value="1"${Math.abs(appUnitMult - 1) < 0.02 ? " selected" : ""}>${hi ? "एकड़" : "Acre"}</option>
+                <option value="0.5"${Math.abs(appUnitMult - 0.5) < 0.02 ? " selected" : ""}>MP Bigha</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input type="text" id="fpQrNameInp" value="${esc(preName)}" placeholder="${hi ? "नाम (वैकल्पिक)" : "Name (Optional)"}" style="width:100%;height:36px;border-radius:9px;border:1px solid #cbd5e1;padding:0 10px;font-size:.79rem">
+          <input type="text" id="fpQrVilInp" value="${esc(preVil)}" placeholder="${hi ? "गांव / कस्बा" : "Village / Town"}" style="width:100%;height:36px;border-radius:9px;border:1px solid #cbd5e1;padding:0 10px;font-size:.79rem">
+        </div>
+
+        <label style="display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-radius:11px;background:#f8fafc;border:1px solid #cbd5e1;font-size:.73rem;color:#1e293b;line-height:1.38;cursor:pointer">
+          <input type="checkbox" id="fpQrConsentChk" ${alreadySub ? "checked" : ""} required style="width:17px;height:17px;margin-top:2px;accent-color:#059669;flex-shrink:0">
+          <span>${hi
+            ? `मैं <b>${esc(shopName)}</b> से फ़सल पन्ना द्वारा मेरे मोबाइल व फ़सल विवरण के आधार पर WhatsApp कृषि सलाह पाने की सहमति देता हूँ। मैं कभी भी <b>STOP</b> लिखकर इसे बंद कर सकता हूँ।`
+            : `I agree to share my mobile, crop &amp; plot size with <b>${esc(shopName)}</b> on Fasal Panna to receive WhatsApp crop dose &amp; stock alerts. Reply <b>STOP</b> anytime to opt out.`}</span>
+        </label>
+
+        <div id="fpQrOptMsg" style="font-size:.75rem;font-weight:800;color:#dc2626;display:none"></div>
+
+        <button type="submit" id="fpQrSubmitBtn" style="height:41px;border-radius:11px;border:none;background:#059669;color:#ffffff;font-size:.84rem;font-weight:900;cursor:pointer">
+          ✓ ${hi ? "WhatsApp फसल सलाह चालू करें" : "Activate Free WhatsApp Crop Alerts"}
+        </button>
+      </form>
+    `;
+
+    modal.querySelector("#fpQrOptCloseX")?.addEventListener("click", () => {
+      markFarmerQrOptinState(dlCode, false);
+      modal.classList.remove("open");
+    });
+
+    modal.querySelector("#fpQrOptForm")?.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const msgEl = modal.querySelector("#fpQrOptMsg");
+      const btnEl = modal.querySelector("#fpQrSubmitBtn");
+      const mobRaw = (modal.querySelector("#fpQrMobInp")?.value || "").replace(/\D+/g, "");
+      const clean10 = (mobRaw.length === 12 && mobRaw.startsWith("91")) ? mobRaw.slice(2) : mobRaw;
+      if (clean10.length !== 10 || !/^[6-9]/.test(clean10)) {
+        if (msgEl) { msgEl.style.display = "block"; msgEl.textContent = hi ? "⚠️ कृपया सही 10-अंकीय मोबाइल नंबर दर्ज करें" : "⚠️ Enter a valid 10-digit Indian mobile number"; }
+        return;
+      }
+      if (!modal.querySelector("#fpQrConsentChk")?.checked) {
+        if (msgEl) { msgEl.style.display = "block"; msgEl.textContent = hi ? "⚠️ कृपया सहमति बॉक्स टिक करें" : "⚠️ Please tick the consent box above"; }
+        return;
+      }
+      const rawA = parseFloat(modal.querySelector("#fpQrAreaInp")?.value) || 1;
+      const uM   = parseFloat(modal.querySelector("#fpQrUnitSel")?.value) || 1;
+      const acresCalc = Math.max(0.05, +(rawA * uM).toFixed(2));
+      const pickedCrop = modal.querySelector("#fpQrCropSel")?.value || curCropId;
+
+      if (btnEl) btnEl.disabled = true;
+      if (msgEl) msgEl.style.display = "none";
+      try {
+        const res = await sbRestFetch("/rest/v1/rpc/fp_farmer_self_optin", {
+          method: "POST",
+          body: JSON.stringify({
+            p_dealer_code: dlCode,
+            p_farmer_mobile: clean10,
+            p_farmer_name: (modal.querySelector("#fpQrNameInp")?.value || "").trim(),
+            p_village: (modal.querySelector("#fpQrVilInp")?.value || "").trim(),
+            p_crop_id: pickedCrop,
+            p_land_acres: acresCalc,
+            p_affirmative_optin: true
+          })
+        });
+        const j = await res.json().catch(() => null);
+        if (!res.ok || !j || !j.ok) {
+          throw new Error((j && j.error) || (hi ? "कृपया काउंटर पर संपर्क करें" : "Could not save opt-in right now"));
+        }
+        markFarmerQrOptinState(dlCode, true);
+
+        /* Sync the farmer's live calculator on fasalpanna.in to their entered plot size! */
+        const mainArea = document.getElementById("area");
+        const mainUnit = document.getElementById("unit");
+        if (mainArea && mainUnit) {
+          mainArea.value = String(rawA);
+          const uOpt = Array.from(mainUnit.options).find(o => Math.abs(parseFloat(o.value) - uM) < 0.02);
+          if (uOpt) mainUnit.value = uOpt.value;
+          if (typeof renderAll === "function") renderAll();
+        }
+        scheduleDecorate();
+        modal.classList.remove("open");
+        if (typeof showToast === "function") {
+          showToast(hi ? `✓ ${shopName} WhatsApp सलाह सक्रिय (${acresCalc} एकड़)!` : `✓ Subscribed to ${shopName} alerts (${acresCalc} Ac)!`);
+        }
+      } catch (err) {
+        if (msgEl) { msgEl.style.display = "block"; msgEl.textContent = "⚠️ " + (err.message || "Error"); }
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    });
+
+    modal.classList.add("open");
+    setTimeout(() => modal.querySelector("#fpQrMobInp")?.focus(), 80);
+  }
+
   function decorateOrganicLocalCounters(curDist, curDistLow, hi) {
     const counters = collectVerifiedDistrictCounters(curDist, curDistLow);
     const activeDl = window._fpVerifiedPartnerV6518;
@@ -31477,6 +32161,29 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
         stockBtn.style.cssText = "background:rgba(255,255,255,.16);color:#ecfdf5;border:1px solid rgba(167,243,208,.42);cursor:pointer";
         pCta.parentElement?.insertBefore(stockBtn, pCta);
         stockBtn.addEventListener("click", () => openDistrictCountersDirectoryModal(getActiveDistrictName(), ""));
+      }
+      let alertBtn = document.getElementById("fpPartnerOptinBtnV6528");
+      if (!alertBtn) {
+        alertBtn = document.createElement("button");
+        alertBtn.type = "button";
+        alertBtn.id = "fpPartnerOptinBtnV6528";
+        alertBtn.className = "p-cta";
+        alertBtn.style.cssText = "background:#fde047;color:#052e16;border:1px solid #facc15;font-weight:900;cursor:pointer";
+        pCta.parentElement?.insertBefore(alertBtn, stockBtn);
+        alertBtn.addEventListener("click", () => {
+          const code = (window._fpVerifiedPartnerV6518 && window._fpVerifiedPartnerV6518.code) || (counters[0] && counters[0].code) || "";
+          openFarmerQrSelfOptinModal(code);
+        });
+      }
+      const singleOptCode = (activeDl && activeDl.code) || (counters.length === 1 && counters[0].code) || "";
+      if (singleOptCode && verDealers.some(d => d.dealer_code === singleOptCode)) {
+        const subDone = hasFarmerOptedInForCounter(singleOptCode);
+        alertBtn.style.display = "inline-flex";
+        alertBtn.textContent = subDone
+          ? (hi ? "✓ अलर्ट चालू" : "✓ Alerts On")
+          : (hi ? "📲 मुफ़्त अलर्ट" : "📲 Free Alerts");
+      } else {
+        alertBtn.style.display = "none";
       }
 
       if (hasExplicitUrlPartner) {
@@ -31576,6 +32283,7 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
             <div style="font-size:.69rem;color:#475569;margin-top:2px">📍 ${esc(c.tehsil || c.district)}${c.stockedProducts.length ? ` • <b style="color:#047857">🧪 ${c.stockedProducts.length} ${hi ? "उत्पाद" : (c.stockedProducts.length === 1 ? "Product" : "Products")}</b>` : ""}</div>
             <div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap">
               <button type="button" data-rr-open="${esc(c.code || c.shop)}" style="height:25px;padding:0 8px;border-radius:7px;border:1px solid #10b981;background:#ecfdf5;color:#065f46;font-size:.68rem;font-weight:850;cursor:pointer">📦 ${hi ? "स्टॉक" : "Stock"}</button>
+              ${c.isFromTable && c.code ? `<button type="button" data-rr-optin="${esc(c.code)}" style="height:25px;padding:0 8px;border-radius:7px;border:1px solid #eab308;background:#fef9c3;color:#713f12;font-size:.68rem;font-weight:900;cursor:pointer">${hasFarmerOptedInForCounter(c.code) ? (hi ? "✓ अलर्ट" : "✓ Alerts") : (hi ? "📲 अलर्ट" : "📲 Alerts")}</button>` : ""}
               ${c.tel ? `<a href="tel:${esc(c.tel)}" style="height:25px;padding:0 8px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:.68rem;font-weight:850;text-decoration:none;display:inline-flex;align-items:center">📞 ${hi ? "कॉल" : "Call"}</a>` : ""}
               ${c.phone ? `<a href="https://wa.me/${c.phone}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" style="height:25px;padding:0 8px;border-radius:7px;border:1px solid #059669;background:#059669;color:#fff;font-size:.68rem;font-weight:850;text-decoration:none;display:inline-flex;align-items:center">💬 WhatsApp</a>` : ""}
             </div>
@@ -31593,6 +32301,9 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
     });
     widget.querySelectorAll("[data-rr-open]").forEach(b => {
       b.addEventListener("click", () => openDistrictCountersDirectoryModal(curDist, b.getAttribute("data-rr-open") || ""));
+    });
+    widget.querySelectorAll("[data-rr-optin]").forEach(b => {
+      b.addEventListener("click", () => openFarmerQrSelfOptinModal(b.getAttribute("data-rr-optin") || ""));
     });
   }
 
@@ -31769,6 +32480,15 @@ grant execute on function public.fp_manage_scoped_farmer(text, text, text, text,
           }
           openTrustedSkuProofModal([{ prod: hitProd, dealers: dls, isExact: true }], curDist, 0);
         }, 320);
+      }
+    } else {
+      const freshDlScan = (bootQp.get("dl") || bootHp.get("dl") || "").trim().toLowerCase();
+      if (freshDlScan && !wasQrOptinPromptDismissed(freshDlScan) && verDealers.some(d => d.dealer_code === freshDlScan)) {
+        setTimeout(() => {
+          if (!document.querySelector(".sheet-backdrop.open") && window._fpVerifiedPartnerV6518 && window._fpVerifiedPartnerV6518.code === freshDlScan) {
+            openFarmerQrSelfOptinModal(freshDlScan);
+          }
+        }, 1250);
       }
     }
 

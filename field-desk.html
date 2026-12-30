@@ -1,643 +1,243 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#0b2218">
-<title>Fasal Panna Field Desk — Partner Dealers, Trusted Private Labels &amp; Agronomy Review</title>
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<style>
-  :root {
-    --bg: #f4f8f5; --card: #ffffff; --ink: #0f172a; --sub: #334155; --mut: #64748b;
-    --line: #d6e2db; --em-950: #071d14; --em-900: #0b2218; --em-800: #064e3b;
-    --em-700: #047857; --em-600: #059669; --em-50: #ecfdf5;
-    --warn-bg: #fffbeb; --warn-bd: #fde68a; --warn-ink: #92400e;
-    --err-bg: #fef2f2; --err-bd: #fecaca; --err-ink: #991b1b; --radius: 16px;
+/* =======================================================================
+   FASAL PANNA v65.18 — VERIFIED PRIVATE-LABEL PROOF SHEET & 90-DAY COUNTER
+   ATTRIBUTION ENGINE (LOCKED FARMER UI SAFE)
+   ======================================================================= */
+(function initFasalPannaV6518TrustedDealerCatalogEngine() {
+  const ATTR_KEY   = "fp_attributed_dealer_v6518";
+  const CACHE_KEY  = "fp_verified_catalog_cache_v6518";
+  const TTL_90D_MS = 90 * 86400 * 1000;
+
+  let verDealers = [];
+  let verProducts = [];
+
+  const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const normMol = s => String(s || "").toLowerCase().replace(/[^a-z0-9%+]+/g, " ").trim();
+  const isHi = () => (typeof lang !== "undefined" && lang === "hi");
+
+  function getCfg() {
+    const c = window.fpSupabaseMedia?.getConfig?.();
+    if (c?.url && c?.anonKey) return { url: String(c.url).replace(/\/+$/, ""), anonKey: String(c.anonKey).trim() };
+    return { url: "https://vtsbvpebwbacgrrybewz.supabase.co", anonKey: "sb_publishable_m3xss_BNMrxvNK8DhVpQsQ_nRCjCgtI" };
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif; background: var(--bg); color: var(--ink); }
-  body { min-height: 100dvh; line-height: 1.5; -webkit-font-smoothing: antialiased; padding-bottom: 48px; }
-  body[data-lang="en"] [data-hi] { display: none !important; }
-  body[data-lang="hi"] [data-en] { display: none !important; }
 
-  .topbar { position: sticky; top: 0; z-index: 60; background: linear-gradient(135deg, var(--em-950), var(--em-900)); color: #fff; border-bottom: 1px solid rgba(110,231,183,.22); }
-  .topbar-in { max-width: 1060px; margin: 0 auto; padding: 11px 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; color: #fff; }
-  .brand-mark { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #10b981, #047857); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.12rem; }
-  .brand-txt strong { display: block; font-size: .95rem; font-weight: 900; line-height: 1.15; }
-  .brand-txt small { display: block; font-size: .69rem; color: #a7f3d0; font-weight: 600; }
-  .top-acts { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; }
-  .tbtn { height: 33px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(167,243,208,.35); background: rgba(255,255,255,.1); color: #ecfdf5; font-size: .74rem; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
-  .tbtn.gold { background: #fde047; color: #052e16; border-color: #facc15; font-weight: 900; }
-
-  .navtabs { position: sticky; top: 58px; z-index: 50; background: #fff; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-  .navtabs::-webkit-scrollbar { display: none; }
-  .navtabs-in { max-width: 1060px; margin: 0 auto; padding: 8px 15px; display: flex; gap: 8px; white-space: nowrap; }
-  .ntab { height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #cbd5e1; background: #f8fafc; color: var(--sub); font-size: .79rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-  .ntab.on { background: var(--em-800); border-color: var(--em-800); color: #fff; box-shadow: 0 4px 12px rgba(6,78,59,.2); }
-  .nbadge { background: #fde047; color: #052e16; border-radius: 999px; padding: 1px 7px; font-size: .68rem; font-weight: 900; }
-
-  .wrap { max-width: 1060px; margin: 0 auto; padding: 18px 15px; }
-  .alert-banner { padding: 11px 14px; border-radius: 13px; margin-bottom: 14px; font-size: .81rem; font-weight: 750; display: none; }
-  .alert-banner.warn { display: block; background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn-ink); }
-  .alert-banner.err { display: block; background: var(--err-bg); border: 1px solid var(--err-bd); color: var(--err-ink); }
-
-  .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
-  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; }
-  .kpi small { display: block; font-size: .71rem; color: var(--mut); font-weight: 800; }
-  .kpi strong { display: block; font-size: 1.24rem; color: var(--em-800); font-weight: 900; margin-top: 2px; }
-
-  .pane { display: none; }
-  .pane.on { display: block; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; box-shadow: 0 6px 18px rgba(15,23,42,.035); }
-  .card h2 { font-size: 1.06rem; font-weight: 900; color: var(--ink); margin-bottom: 4px; display: flex; align-items: center; gap: 7px; }
-  .card p.sub { font-size: .81rem; color: var(--mut); margin-bottom: 14px; }
-
-  .fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
-  .ffull { grid-column: 1 / -1; }
-  label.flbl { display: block; font-size: .74rem; font-weight: 850; color: var(--sub); margin-bottom: 4px; }
-  label.flbl b { color: #dc2626; }
-  input[type="text"], input[type="tel"], input[type="number"], input[type="password"], select, textarea {
-    width: 100%; min-height: 39px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff;
-    padding: 7px 11px; font-size: .84rem; color: var(--ink); font-family: inherit; outline: none;
+  function hdrs(cfg) {
+    const h = { apikey: cfg.anonKey, "Content-Type": "application/json" };
+    if (String(cfg.anonKey).startsWith("eyJ")) h.Authorization = "Bearer " + cfg.anonKey;
+    return h;
   }
-  textarea { min-height: 68px; resize: vertical; }
-  input:focus, select:focus, textarea:focus { border-color: var(--em-600); box-shadow: 0 0 0 3px rgba(5,150,105,.12); }
 
-  .trust-rules { background: linear-gradient(135deg, #f0fdf4, #ecfdf5); border: 1px solid #86efac; border-radius: 13px; padding: 12px 14px; margin-bottom: 14px; font-size: .79rem; color: var(--em-800); }
-  .trust-rules strong { display: block; font-weight: 900; margin-bottom: 4px; }
-
-  .chip-box { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px; border: 1px solid #cbd5e1; border-radius: 11px; background: #f8fafc; max-height: 150px; overflow-y: auto; }
-  .cchip { padding: 4px 10px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: var(--sub); font-size: .74rem; font-weight: 800; cursor: pointer; user-select: none; }
-  .cchip.on { background: var(--em-700); border-color: var(--em-700); color: #fff; }
-
-  .photo-drop { border: 1.5px dashed #10b981; border-radius: 12px; background: #f0fdf4; padding: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .photo-prev { width: 68px; height: 68px; border-radius: 10px; object-fit: cover; border: 1px solid #86efac; background: #fff; display: none; cursor: zoom-in; }
-
-  .btn { min-height: 40px; padding: 0 15px; border-radius: 11px; border: 1px solid #cbd5e1; background: #fff; color: var(--ink); font-size: .83rem; font-weight: 850; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-  .btn.pri { background: var(--em-600); border-color: var(--em-600); color: #fff; }
-  .btn.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
-  .btn.err { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
-  .btn:disabled { opacity: .55; cursor: not-allowed; }
-
-  .list-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(305px, 1fr)); gap: 13px; }
-  .item-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 9px; }
-  .st-pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: .69rem; font-weight: 900; }
-  .st-pill.VERIFIED { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-  .st-pill.PENDING { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
-  .st-pill.PAUSED, .st-pill.REJECTED { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-
-  .qr-stage { background: linear-gradient(145deg, var(--em-950), var(--em-800)); color: #fff; border-radius: 16px; padding: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 12px; }
-  .qr-box { background: #fff; padding: 10px; border-radius: 14px; display: inline-flex; }
-
-  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(90px); background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: .8rem; font-weight: 800; z-index: 200; opacity: 0; transition: all .2s ease; box-shadow: 0 10px 26px rgba(2,6,23,.32); max-width: 92vw; text-align: center; pointer-events: none; }
-  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-  .zoom-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,.82); z-index: 180; display: none; align-items: center; justify-content: center; padding: 16px; }
-  .zoom-backdrop.open { display: flex; }
-  .zoom-backdrop img { max-width: 96vw; max-height: 88dvh; border-radius: 12px; background: #fff; }
-  @media (max-width: 560px) { .brand-txt small { display: none; } .card { padding: 14px; } }
-</style>
-</head>
-<body data-lang="en">
-
-<header class="topbar">
-  <div class="topbar-in">
-    <a class="brand" href="./">
-      <span class="brand-mark">🛡️</span>
-      <span class="brand-txt">
-        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk</strong>
-        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क</strong>
-        <small data-en>Partner Dealers • Molecule-Verified Private Labels • Counter QR</small>
-        <small data-hi>पार्टनर डीलर • प्रमाणित प्राइवेट लेबल • काउंटर QR</small>
-      </span>
-    </a>
-    <div class="top-acts">
-      <button type="button" class="tbtn" id="fdLangBtn" onclick="toggleFdLang()">हिन्दी</button>
-      <button type="button" class="tbtn" onclick="refreshAllCatalogData()">↻ <span data-en>Sync</span><span data-hi>सिंक</span></button>
-      <a class="tbtn gold" href="./"><span data-en>Live App ↗</span><span data-hi>लाइव ऐप ↗</span></a>
-    </div>
-  </div>
-</header>
-
-<nav class="navtabs">
-  <div class="navtabs-in">
-    <button type="button" class="ntab on" data-tab="dealer" onclick="switchFdTab('dealer')">🏪 <span data-en>1. Onboard Dealer</span><span data-hi>1. डीलर जोड़ें</span></button>
-    <button type="button" class="ntab" data-tab="sku" onclick="switchFdTab('sku')">🧪 <span data-en>2. List Private Label</span><span data-hi>2. प्राइवेट लेबल जोड़ें</span></button>
-    <button type="button" class="ntab" data-tab="qr" onclick="switchFdTab('qr')">📲 <span data-en>3. Counter QR &amp; Links</span><span data-hi>3. काउंटर QR व लिंक</span></button>
-    <button type="button" class="ntab" data-tab="review" onclick="switchFdTab('review')">🛡️ <span data-en>4. Agronomist Queue</span><span data-hi>4. एग्रोनॉमिस्ट मंज़ूरी</span> <span class="nbadge" id="fdPendingBadge">0</span></button>
-  </div>
-</nav>
-
-<main class="wrap">
-  <div id="fdDbAlert" class="alert-banner"></div>
-
-  <div class="kpi-strip">
-    <div class="kpi"><small data-en>Verified Counters</small><small data-hi>प्रमाणित काउंटर</small><strong id="kpiVerDealers">0</strong></div>
-    <div class="kpi"><small data-en>Verified Private-Label SKUs</small><small data-hi>प्रमाणित उत्पाद</small><strong id="kpiVerSkus">0</strong></div>
-    <div class="kpi"><small data-en>Pending Agronomy Review</small><small data-hi>समीक्षा हेतु लंबित</small><strong id="kpiPendingAll">0</strong></div>
-    <div class="kpi"><small data-en>Farmer Counter Inquiries</small><small data-hi>किसान पूछताछ (Leads)</small><strong id="kpiLeadsAll">0</strong></div>
-  </div>
-
-  <!-- TAB 1: DEALER & VILLAGE ONBOARDING -->
-  <section class="pane on" id="pane-dealer">
-    <div class="card">
-      <h2>🏪 <span data-en>Dealer &amp; Village Identification</span><span data-hi>डीलर एवं गांव पंजीकरण (Pending Draft)</span></h2>
-      <p class="sub" data-en>Field staff submit partner Krishi Seva Kendras and surrounding high-potential villages. Counters activate on farmer pages after Agronomist verification.</p>
-      <p class="sub" data-hi>फील्ड स्टाफ यहाँ कृषि सेवा केंद्र और उससे जुड़े गांवों का विवरण दर्ज करें। एग्रोनॉमिस्ट सत्यापन के बाद ही काउंटर लाइव होगा।</p>
-
-      <form onsubmit="submitDealerDraft(event)">
-        <div class="fgrid">
-          <div>
-            <label class="flbl"><span data-en>Staff / Intern Name</span><span data-hi>स्टाफ / इंटर्न का नाम</span> <b>*</b></label>
-            <input type="text" id="dlStaffName" required placeholder="e.g. Arvind Meena / Ankush" oninput="saveStaffName(this.value)">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Krishi Seva Kendra / Shop Name</span><span data-hi>कृषि सेवा केंद्र / दुकान का नाम</span> <b>*</b></label>
-            <input type="text" id="dlShopName" required placeholder="e.g. Shree Shyam Krishi Kendra" oninput="autoSlugDealerCode()">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Owner Name</span><span data-hi>संचालक का नाम</span></label>
-            <input type="text" id="dlOwnerName" placeholder="e.g. Ramesh Choudhary">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>WhatsApp Mobile (10-digit)</span><span data-hi>डीलर WhatsApp नंबर</span> <b>*</b></label>
-            <input type="tel" id="dlWhatsapp" required maxlength="13" placeholder="e.g. 9829012345">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>State</span><span data-hi>राज्य</span> <b>*</b></label>
-            <select id="dlState" onchange="onDealerStateChange(this.value)"></select>
-          </div>
-          <div>
-            <label class="flbl"><span data-en>District</span><span data-hi>जिला</span> <b>*</b></label>
-            <input type="text" id="dlDistrict" list="fdDistrictList" required placeholder="e.g. Jaipur / Dausa" oninput="autoSlugDealerCode()">
-            <datalist id="fdDistrictList"></datalist>
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Tehsil / Mandi</span><span data-hi>तहसील / मंडी</span> <b>*</b></label>
-            <input type="text" id="dlTehsil" required placeholder="e.g. Lalsot / Chomu" oninput="autoSlugDealerCode()">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Unique Dealer Code (?dl=)</span><span data-hi>यूनिक डीलर कोड (?dl=)</span> <b>*</b></label>
-            <input type="text" id="dlCode" required placeholder="e.g. shyam-chomu">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Retail License No. (Insecticide / FCO / Seed)</span><span data-hi>कृषि लाइसेंस संख्या</span></label>
-            <input type="text" id="dlLicense" placeholder="e.g. RJ-JPR-INS-2024-118">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Mapped Villages Covered</span><span data-hi>जुड़े हुए प्रमुख गांव</span></label>
-            <input type="text" id="dlVillages" placeholder="e.g. Achrol, Samod, Govindgarh">
-          </div>
-          <div class="ffull" style="display:flex;justify-content:flex-end">
-            <button type="submit" class="btn pri" id="btnSaveDealer">🏪 <span data-en>Submit Dealer Draft</span><span data-hi>सत्यापन हेतु डीलर सेव करें</span></button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </section>
-
-  <!-- TAB 2: PRIVATE LABEL / DEALER-ALIGNED SKU -->
-  <section class="pane" id="pane-sku">
-    <div class="card">
-      <h2>🧪 <span data-en>List Trusted Private-Label / Dealer-Aligned SKU</span><span data-hi>प्रमाणित प्राइवेट-लेबल / डीलर उत्पाद जोड़ें</span></h2>
-      <div class="trust-rules">
-        <strong data-en>🛡️ Farmer-Trust Checklist (Checked Before Publishing):</strong>
-        <strong data-hi>🛡️ किसान-विश्वास नियम (लाइव होने से पहले अनिवार्य):</strong>
-        <span data-en>Exact Technical Molecule parity • Valid CIB&amp;RC / FCO 1985 / Seeds Act registration + clear pack-label photo • Displayed transparently beside reference brands at stocked counters.</span>
-        <span data-hi>सटीक टेक्निकल मॉलिक्यूल मिलान • वैध CIB&amp;RC / FCO 1985 पंजीकरण व साफ़ लेबल फ़ोटो • संदर्भ ब्रांडों के साथ पारदर्शी प्रदर्शन।</span>
-      </div>
-
-      <form onsubmit="submitSkuDraft(event)">
-        <div class="fgrid">
-          <div>
-            <label class="flbl"><span data-en>Staff / Intern Name</span><span data-hi>स्टाफ / इंटर्न का नाम</span> <b>*</b></label>
-            <input type="text" id="skStaffName" required placeholder="e.g. Arvind Meena" oninput="saveStaffName(this.value)">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Private-Label / Brand Name</span><span data-hi>प्राइवेट-लेबल / ब्रांड नाम</span> <b>*</b></label>
-            <input type="text" id="skBrand" required placeholder="e.g. FasalShield Azoxy-Tebu SC">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Category</span><span data-hi>उत्पाद श्रेणी</span> <b>*</b></label>
-            <select id="skCategory" onchange="syncRegAuthorityDefault(this.value)">
-              <option value="crop_protection">Crop Protection (Fungicide / Insecticide / Herbicide)</option>
-              <option value="fco_fertiliser">FCO Fertiliser / WSF / Micronutrient</option>
-              <option value="hybrid_seed">Hybrid / Certified Seed</option>
-              <option value="bio_organic">Bio-Pesticide / Organic Input</option>
-            </select>
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Exact Technical Molecule &amp; Strength</span><span data-hi>सटीक टेक्निकल मॉलिक्यूल व प्रतिशत</span> <b>*</b></label>
-            <input type="text" id="skMolecule" list="fdMoleculeList" required placeholder="e.g. Azoxystrobin 11% + Tebuconazole 18.3% SC">
-            <datalist id="fdMoleculeList"></datalist>
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Regulatory Authority</span><span data-hi>पंजीकरण मानक संस्था</span> <b>*</b></label>
-            <select id="skRegAuth">
-              <option value="CIB&RC">CIB&amp;RC Registered</option>
-              <option value="FCO 1985">FCO 1985 Compliant Grade</option>
-              <option value="Seeds Act">Seeds Act Certified / TL</option>
-              <option value="Organic/NPOP">NPOP / Bio-Input Registered</option>
-            </select>
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Registration / License No.</span><span data-hi>पैक पर छपा रजिस्ट्रेशन नंबर</span> <b>*</b></label>
-            <input type="text" id="skRegNo" required placeholder="e.g. CIR-142589/2023">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Manufacturer / Marketer</span><span data-hi>निर्माता कंपनी का नाम</span> <b>*</b></label>
-            <input type="text" id="skMfg" required placeholder="e.g. AgroLife Formulations Pvt Ltd">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Recommended Dose Per Acre</span><span data-hi>प्रति एकड़ खुराक</span> <b>*</b></label>
-            <input type="text" id="skDose" required placeholder="e.g. 300 ml / Acre in 200L water">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Waiting Period / PHI</span><span data-hi>प्रतीक्षा अवधि (PHI)</span></label>
-            <input type="text" id="skPhi" placeholder="e.g. 21d (or 0d FCO)">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Pack Sizes</span><span data-hi>उपलब्ध पैक साइज</span></label>
-            <input type="text" id="skPack" placeholder="e.g. 250 ml, 500 ml, 1L">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Printed MRP (₹)</span><span data-hi>प्रिंट MRP (₹)</span></label>
-            <input type="number" id="skMrp" min="0" step="1" placeholder="e.g. 890">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Indicative Farmer Counter Price (₹)</span><span data-hi>अनुमानित किसान मूल्य (₹)</span></label>
-            <input type="number" id="skPrice" min="0" step="1" placeholder="e.g. 720">
-          </div>
-
-          <div class="ffull">
-            <label class="flbl"><span data-en>Target Crops</span><span data-hi>लक्षित फ़सलें</span></label>
-            <div class="chip-box" id="skCropsChips"></div>
-          </div>
-
-          <div>
-            <label class="flbl"><span data-en>Target Pest / Disorder Hint</span><span data-hi>लक्षित रोग / कीट</span></label>
-            <input type="text" id="skDisorder" placeholder="e.g. Alternaria Blight / Thrips">
-          </div>
-          <div>
-            <label class="flbl"><span data-en>Target Districts</span><span data-hi>लक्षित जिले</span></label>
-            <input type="text" id="skDistricts" placeholder="e.g. Jaipur, Dausa">
-          </div>
-
-          <div class="ffull">
-            <label class="flbl"><span data-en>Align Stocking Partner Counters</span><span data-hi>स्टॉक रखने वाले पार्टनर डीलर चुनें</span></label>
-            <div class="chip-box" id="skDealersChips"></div>
-          </div>
-
-          <div class="ffull">
-            <label class="flbl"><span data-en>Pack Front / Statutory Label Photo (Uploads to Supabase HD Storage)</span><span data-hi>पैक लेबल फ़ोटो अपलोड करें</span></label>
-            <div class="photo-drop">
-              <img id="skPhotoPrev" class="photo-prev" alt="Label" onclick="openZoomImg(this.src)">
-              <div style="flex:1;min-width:210px">
-                <input type="file" id="skPhotoInp" accept="image/*" onchange="handleLabelPhotoPick(event)">
-                <div id="skPhotoStatus" style="font-size:.74rem;color:var(--em-800);font-weight:750;margin-top:4px">Attach clear label composition photo for verification.</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="ffull">
-            <label class="flbl"><span data-en>Field Trial / Counter Note</span><span data-hi>फील्ड नोट</span></label>
-            <textarea id="skNote" placeholder="e.g. Verified physical stock at counter & clean tank solubility."></textarea>
-          </div>
-
-          <div class="ffull" style="display:flex;justify-content:flex-end">
-            <button type="submit" class="btn pri" id="btnSaveSku">🧪 <span data-en>Submit SKU for Agronomy Review</span><span data-hi>एग्रोनॉमी मंज़ूरी हेतु भेजें</span></button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </section>
-
-  <!-- TAB 3: COUNTER QR & ATTRIBUTION LINKS -->
-  <section class="pane" id="pane-qr">
-    <div class="card">
-      <h2>📲 <span data-en>Counter QR Standee &amp; 90-Day Attribution Links</span><span data-hi>काउंटर QR पोस्टर व 90-दिन रेफरल लिंक</span></h2>
-      <p class="sub" data-en>Scanning a verified counter QR links the farmer's browser to that dealer for 90 days—activating their Ask Counter WhatsApp button and verified stock badges.</p>
-      <div class="fgrid">
-        <div>
-          <label class="flbl"><span data-en>Select Partner Dealer</span><span data-hi>पार्टनर डीलर चुनें</span></label>
-          <select id="qrDealerSel" onchange="renderSelectedDealerQr()"></select>
-        </div>
-        <div>
-          <label class="flbl"><span data-en>Default Landing Crop</span><span data-hi>प्रारंभिक फ़सल</span></label>
-          <select id="qrCropSel" onchange="renderSelectedDealerQr()"></select>
-        </div>
-      </div>
-
-      <div class="qr-stage" id="qrStageBox" style="display:none">
-        <div class="qr-box"><canvas id="fdQrCanvas" width="176" height="176"></canvas></div>
-        <div style="flex:1;min-width:240px">
-          <div id="qrStatusTag" style="font-size:.72rem;font-weight:900;color:#fde047;margin-bottom:3px"></div>
-          <h3 id="qrShopTitle" style="font-size:1.15rem;font-weight:900;margin-bottom:4px"></h3>
-          <div id="qrShopMeta" style="font-size:.8rem;color:#a7f3d0;margin-bottom:10px"></div>
-          <div id="qrUrlBox" style="background:rgba(0,0,0,.28);padding:8px 10px;border-radius:9px;font-family:monospace;font-size:.76rem;word-break:break-all;margin-bottom:12px"></div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px">
-            <button type="button" class="btn" style="min-height:36px;font-size:.78rem" onclick="copySelectedQrUrl()">🔗 Copy ?dl= Link</button>
-            <button type="button" class="btn pri" style="min-height:36px;font-size:.78rem" onclick="shareDealerLinkWhatsApp()">📲 Send on WhatsApp</button>
-            <button type="button" class="btn" style="min-height:36px;font-size:.78rem;background:#fde047;border-color:#facc15;color:#052e16" onclick="downloadPrintableStandeePng()">🖨️ Download Standee PNG</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>📋 <span data-en>Registered Counters &amp; Inquiry Reach</span><span data-hi>पंजीकृत काउंटर व किसान पूछताछ</span></h2>
-      <div id="qrDealersGrid" class="list-grid" style="margin-top:12px"></div>
-    </div>
-  </section>
-
-  <!-- TAB 4: AGRONOMIST PASSKEY QUEUE -->
-  <section class="pane" id="pane-review">
-    <div class="card">
-      <h2>🛡️ <span data-en>Agronomist / Admin Verification Gate</span><span data-hi>एग्रोनॉमिस्ट / एडमिन सत्यापन कक्ष</span></h2>
-      <div class="fgrid" style="align-items:end;margin-top:10px">
-        <div>
-          <label class="flbl"><span data-en>Agronomist Passkey</span><span data-hi>एग्रोनॉमिस्ट पासकी</span> <b>*</b></label>
-          <input type="password" id="rvPasskey" placeholder="Enter passkey">
-        </div>
-        <div>
-          <label class="flbl"><span data-en>Verifier Name</span><span data-hi>सत्यापनकर्ता</span></label>
-          <input type="text" id="rvVerifier" value="Shubham Agrawal • Agronomy Desk">
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <select id="rvFilter" onchange="renderReviewQueues()" style="flex:1;min-width:145px">
-            <option value="PENDING">⏳ Pending Approval</option>
-            <option value="VERIFIED">🟢 Verified Live</option>
-            <option value="ALL">📚 All Records</option>
-          </select>
-          <button type="button" class="btn warn" style="min-height:39px;font-size:.77rem" onclick="promptRotatePasskey()">🔑 Rotate Key</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>🧪 <span data-en>Private-Label SKU Review Queue</span><span data-hi>प्राइवेट-लेबल उत्पाद समीक्षा</span></h2>
-      <div id="rvProductsList" class="list-grid" style="margin-top:12px"></div>
-    </div>
-
-    <div class="card">
-      <h2>🏪 <span data-en>Partner Dealer Review Queue</span><span data-hi>पार्टनर डीलर समीक्षा</span></h2>
-      <div id="rvDealersList" class="list-grid" style="margin-top:12px"></div>
-    </div>
-
-    <div class="card">
-      <h2>📈 <span data-en>Recent Farmer Counter Inquiries</span><span data-hi>हालिया किसान पूछताछ लॉग</span></h2>
-      <div id="rvLeadsList" style="margin-top:10px;font-size:.82rem;color:var(--sub)"></div>
-    </div>
-  </section>
-</main>
-
-<div class="zoom-backdrop" id="fdZoomModal" onclick="this.classList.remove('open')">
-  <img id="fdZoomImg" src="" alt="Label Preview">
-</div>
-<div class="toast" id="fdToast"></div>
-
-<script>
-const DEFAULT_SB_URL    = "https://vtsbvpebwbacgrrybewz.supabase.co";
-const DEFAULT_SB_KEY    = "sb_publishable_m3xss_BNMrxvNK8DhVpQsQ_nRCjCgtI";
-const DEFAULT_SB_BUCKET = "fasal-media";
-
-const STATES_LIST = [
-  {code:"RJ",en:"Rajasthan"},{code:"MP",en:"Madhya Pradesh"},{code:"UP",en:"Uttar Pradesh"},
-  {code:"HR",en:"Haryana"},{code:"PB",en:"Punjab"},{code:"GJ",en:"Gujarat"},
-  {code:"MH",en:"Maharashtra"},{code:"BR",en:"Bihar"},{code:"CG",en:"Chhattisgarh"},
-  {code:"JH",en:"Jharkhand"},{code:"WB",en:"West Bengal"},{code:"OD",en:"Odisha"},
-  {code:"KA",en:"Karnataka"},{code:"AP",en:"Andhra Pradesh"},{code:"TG",en:"Telangana"},
-  {code:"TN",en:"Tamil Nadu"},{code:"UK",en:"Uttarakhand"},{code:"HP",en:"Himachal Pradesh"},
-  {code:"AS",en:"Assam"},{code:"DL",en:"Delhi"}
-];
-
-const CROPS_LIST = [
-  {id:"mustard",icon:"🌼",en:"Mustard",hi:"सरसों"},{id:"wheat",icon:"🌾",en:"Wheat",hi:"गेहूं"},
-  {id:"gram",icon:"🟡",en:"Gram (Chana)",hi:"चना"},{id:"garlic",icon:"🧄",en:"Garlic",hi:"लहसुन"},
-  {id:"onion",icon:"🧅",en:"Onion",hi:"प्याज़"},{id:"tomato",icon:"🍅",en:"Tomato",hi:"टमाटर"},
-  {id:"potato",icon:"🥔",en:"Potato",hi:"आलू"},{id:"chilli",icon:"🌶️",en:"Chilli",hi:"मिर्च"},
-  {id:"brinjal",icon:"🍆",en:"Brinjal",hi:"बैंगन"},{id:"jeera",icon:"🌿",en:"Jeera (Cumin)",hi:"जीरा"},
-  {id:"coriander",icon:"🌿",en:"Coriander",hi:"धनिया"},{id:"bajra",icon:"🌾",en:"Bajra",hi:"बाजरा"},
-  {id:"maize",icon:"🌽",en:"Maize",hi:"मक्का"},{id:"paddy",icon:"🍚",en:"Paddy",hi:"धान"},
-  {id:"cotton",icon:"☁️",en:"Cotton",hi:"कपास"},{id:"soybean",icon:"🫘",en:"Soybean",hi:"सोयाबीन"},
-  {id:"groundnut",icon:"🥜",en:"Groundnut",hi:"मूंगफली"},{id:"barley",icon:"🌾",en:"Barley",hi:"जौ"},
-  {id:"pea",icon:"🫛",en:"Pea",hi:"मटर"},{id:"cauliflower",icon:"🥦",en:"Cauliflower",hi:"गोभी"},
-  {id:"okra",icon:"🥬",en:"Okra (Bhindi)",hi:"भिंडी"},{id:"methi",icon:"🌿",en:"Methi",hi:"मेथी"},
-  {id:"isabgol",icon:"🌾",en:"Isabgol",hi:"ईसबगोल"},{id:"pomegranate",icon:"🍎",en:"Pomegranate",hi:"अनार"}
-];
-
-const SEED_MOLECULES = [
-  "Azoxystrobin 11% + Tebuconazole 18.3% SC","Azoxystrobin 18.2% + Difenoconazole 11.4% SC",
-  "Azoxystrobin 23% SC","Trifloxystrobin 25% + Tebuconazole 50% WG","Tebuconazole 25.9% EC",
-  "Propiconazole 25% EC","Hexaconazole 5% SC","Metalaxyl 8% + Mancozeb 64% WP",
-  "Cymoxanil 8% + Mancozeb 64% WP","Carbendazim 12% + Mancozeb 63% WP","Mancozeb 75% WP",
-  "Propineb 70% WP","Copper Oxychloride 50% WP","Thiophanate Methyl 70% WP",
-  "Wettable Sulphur 80% WDG","Water-Soluble Sulphur 80% WDG","Bentonite Sulphur 90%",
-  "Chlorantraniliprole 18.5% SC","Chlorantraniliprole 0.4% GR","Cyantraniliprole 10.26% OD",
-  "Emamectin Benzoate 5% SG","Spinetoram 11.7% SC","Spinosad 45% SC","Indoxacarb 14.5% SC",
-  "Thiamethoxam 25% WG","Thiamethoxam 12.6% + Lambda-Cyhalothrin 9.5% ZC","Imidacloprid 17.8% SL",
-  "Acetamiprid 20% SP","Flonicamid 50% WG","Diafenthiuron 50% WP","Spiromesifen 22.9% SC",
-  "Abamectin 1.9% EC","Fipronil 5% SC","Fipronil 0.3% GR","Dimethoate 30% EC",
-  "Profenofos 40% + Cypermethrin 4% EC","Lambda-Cyhalothrin 4.9% CS","Pendimethalin 30% EC",
-  "Clodinafop-Propargyl 15% WP","Sulfosulfuron 75% WG","Metribuzin 70% WP","Imazethapyr 10% SL",
-  "Chelated Zinc (Zn-EDTA 12%)","Chelated Iron (Fe-EDTA 12%)","Chelated Calcium (Ca-EDTA 10%)",
-  "FCO Chelated Multi-Micronutrient Mixture (Zn+Fe+Mn+B)","Boron 20% (Disodium Octaborate Tetrahydrate)",
-  "Water-Soluble NPK 19:19:19","Water-Soluble NPK 12:61:00 (MAP)","Water-Soluble NPK 00:52:34 (MKP)",
-  "Water-Soluble NPK 13:00:45","Water-Soluble Potassium Sulphate (NPK 00:00:50)",
-  "Zinc Sulphate 21%","Magnesium Sulphate (MgSO4 9.6% Mg)","Trichoderma viride 1.5% WP"
-];
-
-/* Offline ISO Reed-Solomon QR Matrix Encoder */
-const QR_V_TABLE = [null,[19,7,1,19,0,0,[]],[34,10,1,34,0,0,[6,18]],[55,15,1,55,0,0,[6,22]],[80,20,1,80,0,0,[6,26]],[108,26,1,108,0,0,[6,30]],[136,18,2,68,0,0,[6,34]],[156,20,2,78,0,0,[6,22,38]],[194,24,2,97,0,0,[6,24,42]],[232,30,2,116,0,0,[6,26,46]],[274,18,2,68,2,69,[6,28,50]]];
-const QR_GF = (() => {
-  const exp = new Array(512).fill(0), log = new Array(256).fill(0);
-  let x = 1;
-  for (let i = 0; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
-  for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
-  const mul = (a, b) => (a === 0 || b === 0) ? 0 : exp[log[a] + log[b]];
-  const rsEncode = (data, ecLen) => {
-    let g = [1];
-    for (let i = 0; i < ecLen; i++) {
-      const ng = new Array(g.length + 1).fill(0), root = exp[i];
-      for (let j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= mul(g[j], root); }
-      g = ng;
-    }
-    const res = new Array(ecLen).fill(0);
-    for (const b of data) {
-      const f = b ^ res[0]; res.shift(); res.push(0);
-      if (f !== 0) for (let j = 0; j < ecLen; j++) res[j] ^= mul(g[j + 1], f);
-    }
-    return res;
-  };
-  return { rsEncode };
-})();
-
-function buildQrMatrix(text) {
-  const raw = Array.from(new TextEncoder().encode(String(text || "")));
-  let ver = 0;
-  for (let v = 1; v <= 10; v++) { if (raw.length + (v < 10 ? 2 : 3) <= QR_V_TABLE[v][0]) { ver = v; break; } }
-  if (!ver) return null;
-  const [totDcw, ecLen, nb1, dcw1, nb2, dcw2, aligns] = QR_V_TABLE[ver];
-  const bits = [], pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
-  pushBits(4, 4); pushBits(raw.length, ver < 10 ? 8 : 16); raw.forEach(b => pushBits(b, 8));
-  pushBits(0, Math.min(4, totDcw * 8 - bits.length));
-  while (bits.length % 8 !== 0) bits.push(0);
-  const dataCw = [];
-  for (let i = 0; i < bits.length; i += 8) { let v = 0; for (let k = 0; k < 8; k++) v = (v << 1) | bits[i + k]; dataCw.push(v); }
-  let pi = 0; while (dataCw.length < totDcw) dataCw.push((pi++ % 2 === 0) ? 0xEC : 0x11);
-  const blkD = [], blkE = []; let idx = 0;
-  for (let i = 0; i < nb1; i++) { const b = dataCw.slice(idx, idx + dcw1); idx += dcw1; blkD.push(b); blkE.push(QR_GF.rsEncode(b, ecLen)); }
-  for (let i = 0; i < nb2; i++) { const b = dataCw.slice(idx, idx + dcw2); idx += dcw2; blkD.push(b); blkE.push(QR_GF.rsEncode(b, ecLen)); }
-  const finalCw = [], maxD = Math.max(dcw1, dcw2);
-  for (let i = 0; i < maxD; i++) for (const b of blkD) if (i < b.length) finalCw.push(b[i]);
-  for (let i = 0; i < ecLen; i++) for (const e of blkE) finalCw.push(e[i]);
-  const size = ver * 4 + 17;
-  const mat = Array.from({length: size}, () => new Array(size).fill(0));
-  const isF = Array.from({length: size}, () => new Array(size).fill(false));
-  const setF = (r, c, dark) => { if (r >= 0 && r < size && c >= 0 && c < size) { mat[r][c] = dark ? 1 : 0; isF[r][c] = true; } };
-  const finder = (tr, tc) => {
-    for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
-      const in7 = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
-      setF(tr + dr, tc + dc, in7 && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)));
-    }
-  };
-  finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
-  for (let i = 8; i < size - 8; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
-  for (const ar of aligns) for (const ac of aligns) {
-    if ((ar === 6 && ac === 6) || (ar === 6 && ac === size - 7) || (ar === size - 7 && ac === 6)) continue;
-    for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setF(ar + dr, ac + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+  function logLeadQuiet(kind, dlCode, prod, dist) {
+    if (!navigator.onLine) return;
+    const cfg = getCfg();
+    const me = window.fpVadSambad?.getProfile?.();
+    fetch(`${cfg.url}/rest/v1/fp_dealer_leads`, {
+      method: "POST",
+      headers: Object.assign(hdrs(cfg), { Prefer: "return=minimal" }),
+      body: JSON.stringify({
+        id: "ld_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+        event_kind: kind,
+        dealer_code: dlCode || "",
+        product_id: prod?.id || "",
+        brand_name: prod?.brand_name || "",
+        crop_id: (typeof cropId !== "undefined" && cropId) ? String(cropId) : "",
+        district: dist || "",
+        farmer_handle: me?.username || ""
+      })
+    }).catch(() => {});
   }
-  for (let i = 0; i < 9; i++) if (i !== 6) { if (!isF[8][i]) setF(8, i, false); if (!isF[i][8]) setF(i, 8, false); }
-  for (let i = 0; i < 8; i++) { if (!isF[8][size - 1 - i]) setF(8, size - 1 - i, false); if (!isF[size - 1 - i][8]) setF(size - 1 - i, 8, false); }
-  setF(size - 8, 8, true);
-  if (ver >= 7) {
-    let rem = ver << 12;
-    for (let i = 5; i >= 0; i--) if (rem & (1 << (i + 12))) rem ^= (0x1f25 << i);
-    const vbits = (ver << 12) | rem;
-    for (let i = 0; i < 18; i++) { const bit = ((vbits >> i) & 1) === 1, r = Math.floor(i / 3), c = size - 11 + (i % 3); setF(r, c, bit); setF(c, r, bit); }
+
+  function matchesMolecule(cardMolTxt, skuMolTxt) {
+    const a = normMol(cardMolTxt), b = normMol(skuMolTxt);
+    if (!a || !b) return false;
+    if (a.includes(b) || b.includes(a)) return true;
+    const tokens = b.split(/\s+/).filter(t => t.length >= 4 || /\d+%/.test(t));
+    return tokens.length >= 2 && tokens.every(t => a.includes(t));
   }
-  const allBits = []; finalCw.forEach(cw => { for (let i = 7; i >= 0; i--) allBits.push((cw >> i) & 1); });
-  let bi = 0, up = true;
-  for (let col = size - 1; col > 0; col -= 2) {
-    if (col === 6) col--;
-    for (let step = 0; step < size; step++) {
-      const r = up ? (size - 1 - step) : step;
-      for (let dc = 0; dc >= -1; dc--) {
-        const c = col + dc;
-        if (!isF[r][c]) { let bit = bi < allBits.length ? allBits[bi++] : 0; if ((r + c) % 2 === 0) bit ^= 1; mat[r][c] = bit; }
+
+  function syncDealerAttribution() {
+    const qp = new URLSearchParams(window.location.search || "");
+    const hp = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+    const dlParam = (qp.get("dl") || hp.get("dl") || "").trim().toLowerCase();
+
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(ATTR_KEY) || "null"); } catch (e) {}
+
+    if (dlParam) {
+      const hit = verDealers.find(d => String(d.dealer_code).toLowerCase() === dlParam);
+      if (hit) {
+        saved = {
+          code: hit.dealer_code, shop: hit.shop_name, phone: String(hit.whatsapp || "").replace(/\D+/g, ""),
+          loc: hit.tehsil || hit.district, district: hit.district, license: hit.license_no || "", ts: Date.now()
+        };
+        try { localStorage.setItem(ATTR_KEY, JSON.stringify(saved)); } catch (e) {}
       }
     }
-    up = !up;
+
+    if (saved && (Date.now() - Number(saved.ts || 0) < TTL_90D_MS)) {
+      window._fpVerifiedPartnerV6518 = saved;
+      if (typeof urlPartner !== "undefined" && (!urlPartner || !urlPartner.shop)) {
+        urlPartner = { shop: saved.shop, phone: saved.phone, loc: saved.loc, fromUrl: true };
+        if (typeof renderAll === "function") renderAll();
+      }
+    }
+
+    if (typeof window.clearUrlPartner === "function" && !window.clearUrlPartner._v6518Hooked) {
+      const origClear = window.clearUrlPartner;
+      window.clearUrlPartner = function() {
+        window._fpVerifiedPartnerV6518 = null;
+        try { localStorage.removeItem(ATTR_KEY); } catch (e) {}
+        return origClear.apply(this, arguments);
+      };
+      window.clearUrlPartner._v6518Hooked = true;
+    }
   }
-  let frem = 8 << 10;
-  for (let i = 4; i >= 0; i--) if (frem & (1 << (i + 10))) frem ^= (0x537 << i);
-  const fbits = ((8 << 10) | frem) ^ 0x5412;
-  for (let i = 0; i < 6; i++) setF(8, i, ((fbits >> (14 - i)) & 1) === 1);
-  setF(8, 7, ((fbits >> 8) & 1) === 1); setF(8, 8, ((fbits >> 7) & 1) === 1); setF(7, 8, ((fbits >> 6) & 1) === 1);
-  for (let i = 0; i < 6; i++) setF(5 - i, 8, ((fbits >> (5 - i)) & 1) === 1);
-  for (let i = 0; i < 7; i++) setF(size - 1 - i, 8, ((fbits >> (14 - i)) & 1) === 1);
-  for (let i = 0; i < 8; i++) setF(8, size - 8 + i, ((fbits >> (7 - i)) & 1) === 1);
-  return mat;
-}
 
-function drawQrToCanvas(canvas, urlText, targetPx, darkColor) {
-  if (!canvas) return;
-  const mat = buildQrMatrix(urlText) || buildQrMatrix(urlText.split("#")[0]);
-  const ctx = canvas.getContext("2d");
-  if (!mat) return;
-  const pad = 3, totalMods = mat.length + pad * 2, cell = Math.max(2, Math.floor((targetPx || 176) / totalMods));
-  const actualPx = totalMods * cell;
-  canvas.width = actualPx; canvas.height = actualPx;
-  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, actualPx, actualPx);
-  ctx.fillStyle = darkColor || "#0b2218";
-  for (let r = 0; r < mat.length; r++) for (let c = 0; c < mat.length; c++) if (mat[r][c]) ctx.fillRect((c + pad) * cell, (r + pad) * cell, cell, cell);
-}
+  function openTrustedSkuProofModal(prod, matchedDealers, curDist) {
+    let modal = document.getElementById("fpTrustedSkuModalV6518");
+    if (!modal) {
+      const wrap = document.createElement("div");
+      wrap.style.display = "contents";
+      wrap.innerHTML = `<div class="sheet-backdrop" id="fpTrustedSkuModalV6518" onclick="if(event.target===this)this.classList.remove('open')"><div class="sheet" style="max-width:480px"><div id="fpTrustedSkuBody"></div></div></div>`;
+      document.body.appendChild(wrap);
+      modal = document.getElementById("fpTrustedSkuModalV6518");
+    }
+    const hi = isHi();
+    const rawArea = parseFloat(document.getElementById("area")?.value) || 1;
+    const unitSel = document.getElementById("unit")?.selectedOptions?.[0];
+    const unitMult = parseFloat(unitSel?.value) || 1;
+    const unitLbl = unitSel?.getAttribute(hi ? "data-hi" : "data-en") || "Acre";
+    const acres = rawArea * unitMult;
+    const doseMatch = String(prod.dose_per_acre || "").match(/(\d+(?:\.\d+)?)\s*(ml|g|kg|l)\b/i);
+    const scaledNote = doseMatch
+      ? `${+(parseFloat(doseMatch[1]) * acres).toFixed(1)} ${doseMatch[2]} (${rawArea} ${unitLbl})`
+      : prod.dose_per_acre;
 
-let fdLang = "en", allDealers = [], allProducts = [], allLeads = [];
-let selectedCropsSet = new Set(["all"]), selectedDealerCodesSet = new Set();
-let uploadedLabelPhotoUrl = "", moleculeSet = new Set(SEED_MOLECULES);
+    const countersHtml = matchedDealers.map(d => {
+      const ph = String(d.whatsapp || d.phone || "").replace(/\D+/g, "");
+      const msg = hi
+        ? `नमस्ते ${d.shop_name || d.shop}, मैंने *फ़सल पन्ना* पर प्रमाणित *${prod.brand_name}* (${prod.technical_molecule}) देखा। कृपया उपलब्धता व मूल्य बताएं।`
+        : `Namaste ${d.shop_name || d.shop}, I checked verified *${prod.brand_name}* (${prod.technical_molecule}) on *Fasal Panna*. Please share stock availability & price.`;
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:11px;background:#f8fafc;border:1px solid #cbd5e1;margin-top:7px">
+        <div style="min-width:0">
+          <strong style="font-size:.82rem;color:#0f172a;display:block">🏪 ${esc(d.shop_name || d.shop)}</strong>
+          <small style="font-size:.72rem;color:#475569">📍 ${esc(d.tehsil || d.loc || d.district || curDist)}${d.license_no || d.license ? ` • Lic: ${esc(d.license_no || d.license)}` : ""}</small>
+        </div>
+        ${ph ? `<a class="dbtn share" style="height:34px;padding:0 11px;font-size:.74rem;text-decoration:none;flex-shrink:0" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(msg)}" data-dl-lead="${esc(d.dealer_code || d.code || '')}">💬 ${hi ? "स्टॉक पूछें" : "Ask Stock"}</a>` : ""}
+      </div>`;
+    }).join("");
 
-function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-function showToast(msg) {
-  const el = document.getElementById("fdToast"); if (!el) return;
-  el.textContent = msg; el.classList.add("show");
-  clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 3200);
-}
-function openZoomImg(src) { if (!src) return; document.getElementById("fdZoomImg").src = src; document.getElementById("fdZoomModal").classList.add("open"); }
+    document.getElementById("fpTrustedSkuBody").innerHTML = `
+      <div class="sheet-hdr">
+        <h3>🛡️ ${hi ? "प्रमाणित उत्पाद एवं लेबल विवरण" : "Verified Partner Stock & Label Proof"}</h3>
+        <button class="close-x" onclick="document.getElementById('fpTrustedSkuModalV6518').classList.remove('open')">✕</button>
+      </div>
+      <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;border-radius:13px;padding:11px 12px;margin-bottom:10px">
+        <div style="font-size:.69rem;font-weight:900;color:#047857;text-transform:uppercase">✓ ${esc(prod.reg_authority)} • ${hi ? "एग्रोनॉमी सत्यापित" : "Verified by " + (prod.verified_by || "Fasal Panna Agronomy")}</div>
+        <div style="font-size:1.02rem;font-weight:900;color:#064e3b;margin-top:2px">${esc(prod.brand_name)}</div>
+        <div style="font-size:.8rem;font-weight:800;color:#0f172a;margin-top:2px">${esc(prod.technical_molecule)}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.78rem;margin-bottom:10px">
+        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "पंजीकरण संख्या" : "Registration No."}</small><b>${esc(prod.reg_number)}</b></div>
+        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "निर्माता" : "Manufacturer"}</small><b>${esc(prod.manufacturer_name)}</b></div>
+        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "आपके खेत की खुराक" : "Your Plot Dose"}</small><b style="color:#047857">${esc(scaledNote)}</b></div>
+        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "MRP / काउंटर मूल्य" : "MRP / Counter Ref"}</small><b>${prod.mrp_inr ? `MRP ₹${prod.mrp_inr}` : "—"}${prod.indicative_price_inr ? ` • ~₹${prod.indicative_price_inr}` : ""}${prod.pack_size ? ` (${esc(prod.pack_size)})` : ""}</b></div>
+      </div>
+      ${prod.pack_photo_url ? `<div style="margin-bottom:10px"><a href="${esc(prod.pack_photo_url)}" target="_blank" rel="noopener"><img src="${esc(prod.pack_photo_url)}" alt="Pack Label" style="width:100%;max-height:190px;object-fit:contain;border-radius:11px;border:1px solid #cbd5e1;background:#f8fafc"></a></div>` : ""}
+      ${countersHtml ? `<div style="margin-top:6px"><div style="font-size:.75rem;font-weight:850;color:#334155">${hi ? "उपलब्ध प्रमाणित काउंटर:" : "Stocked at Verified Local Counter(s):"}</div>${countersHtml}</div>` : ""}
+    `;
+    modal.querySelectorAll("[data-dl-lead]").forEach(a => {
+      a.addEventListener("click", () => logLeadQuiet("whatsapp_inquiry", a.getAttribute("data-dl-lead"), prod, curDist));
+    });
+    logLeadQuiet("proof_view", matchedDealers[0]?.dealer_code || matchedDealers[0]?.code || "", prod, curDist);
+    modal.classList.add("open");
+  }
 
-function getSbCfg() {
-  try {
-    const s = JSON.parse(localStorage.getItem("fp_supabase_cfg_v42") || "null");
-    if (s && s.url && s.anonKey) return { url: String(s.url).replace(/\/+$/, ""), anonKey: String(s.anonKey).trim(), bucket: s.bucket || DEFAULT_SB_BUCKET };
-  } catch (e) {}
-  return { url: DEFAULT_SB_URL, anonKey: DEFAULT_SB_KEY, bucket: DEFAULT_SB_BUCKET };
-}
-function sbHeaders(cfg, extra) {
-  const h = Object.assign({ "apikey": cfg.anonKey, "Content-Type": "application/json" }, extra || {});
-  if (String(cfg.anonKey).startsWith("eyJ")) h["Authorization"] = "Bearer " + cfg.anonKey;
-  return h;
-}
+  function decorateDoseCards() {
+    if (!verProducts.length) return;
+    const activeDl = window._fpVerifiedPartnerV6518;
+    const curDist = String(document.getElementById("dist")?.value || "").trim();
+    const curDistLow = curDist.toLowerCase();
+    const curCrop = (typeof cropId !== "undefined" && cropId) ? String(cropId).toLowerCase() : "";
+    const hi = isHi();
 
-function toggleFdLang() {
-  fdLang = (fdLang === "en") ? "hi" : "en";
-  document.body.setAttribute("data-lang", fdLang);
-  document.getElementById("fdLangBtn").textContent = (fdLang === "hi") ? "English" : "हिन्दी";
-  renderCropChips(); renderDealerChips(); renderQrSelectors(); renderReviewQueues();
-}
-function switchFdTab(tabId) {
-  document.querySelectorAll(".ntab").forEach(b => b.classList.toggle("on", b.getAttribute("data-tab") === tabId));
-  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + tabId));
-  if (tabId === "qr") renderSelectedDealerQr();
-}
-function saveStaffName(val) {
-  try { localStorage.setItem("fp_field_staff_name_v6518", String(val || "").trim()); } catch (e) {}
-  ["dlStaffName", "skStaffName"].forEach(id => { const el = document.getElementById(id); if (el && el.value !== val) el.value = val; });
-}
-function autoSlugDealerCode() {
-  const shop = (document.getElementById("dlShopName")?.value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").split("-").slice(0, 2).join("-");
-  const loc = (document.getElementById("dlTehsil")?.value || document.getElementById("dlDistrict")?.value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").split("-")[0] || "";
-  const codeInp = document.getElementById("dlCode");
-  if (codeInp && !codeInp._manualEdit) codeInp.value = [shop, loc].filter(Boolean).join("-").slice(0, 28);
-}
-function syncRegAuthorityDefault(cat) {
-  const sel = document.getElementById("skRegAuth"); if (!sel) return;
-  sel.value = cat === "fco_fertiliser" ? "FCO 1985" : (cat === "hybrid_seed" ? "Seeds Act" : (cat === "bio_organic" ? "Organic/NPOP" : "CIB&RC"));
-}
-function refreshMoleculeDatalist() {
-  const dl = document.getElementById("fdMoleculeList");
-  if (dl) dl.innerHTML = Array.from(moleculeSet).sort().map(m => `<option value="${esc(m)}"></option>`).join("");
-}
-async function enrichMoleculesFromCropJson(cropId) {
-  if (!cropId || cropId === "all") return;
-  try {
-    const r = await fetch(`./data/crops/${encodeURIComponent(cropId)}.json`);
-    if (!r.ok) return;
-    const j = await r.json();
-    (j.cards || []).forEach(c => (c.meds || []).forEach(m => { if (m && m.tech) moleculeSet.add(String(m.tech).trim()); }));
-    refreshMoleculeDatalist();
-  } catch (e) {}
-}
-async function onDealerStateChange(stCode) {
-  const dl = document.getElementById("fdDistrictList"); if (!dl) return;
-  let dists = stCode === "RJ" ? ["Jaipur","Dausa","Alwar","Sikar","Jhunjhunu","Bharatpur","Kota","Bundi","Baran","Jhalawar","Ajmer","Tonk","Nagaur","Jodhpur","Bikaner","Sri Ganganagar","Hanumangarh","Udaipur","Chittorgarh","Bhilwara","Sawai Madhopur","Karauli"] : [];
-  try {
-    const r = await fetch(`./data/states/${encodeURIComponent(stCode)}.json`);
-    if (r.ok) { const j = await r.json(); if (Array.isArray(j.districts)) dists = j.districts.map(d => d.en).filter(Boolean); }
-  } catch (e) {}
-  dl.innerHTML = dists.map(d => `<option value="${esc(d)}"></option>`).join("");
-}
+    document.querySelectorAll("#slidesHost .dose-card").forEach(card => {
+      const molSpan = card.querySelector(".mol-title span");
+      const brandsRow = card.querySelector(".brands-inline");
+      if (!molSpan || !brandsRow) return;
+      brandsRow.querySelectorAll(".fp-v6518-trust-pill").forEach(n => n.remove());
 
-function renderCropChips() {
-  const host = document.getElementById("skCropsChips"); if (!host) return;
-  const allOn = selectedCropsSet.has("all");
-  let html = `<span class="cchip ${allOn ? 'on' : ''}" onclick="toggleCropPick('all')">🌾 ${fdLang === 'hi' ? 'सभी फ़सलें' : 'All Crops'}</span>`;
-  html += CROPS_LIST.map(c => `<span class="cchip ${!allOn && selectedCropsSet.has(c.id) ? 'on' : ''}" onclick="toggleCropPick('${c.id}')">${c.icon} ${esc(fdLang === 'hi' ? c.hi : c.en)}</span>`).join("");
-  host.innerHTML = html;
-}
-function toggleCropPick(cid) {
-  if (cid === "all") selectedCropsSet = new Set(["all"]);
-  else {
-    selectedCropsSet.delete("all");
+      const cardMol = molSpan.textContent || "";
+      const match = verProducts.find(p => {
+        if (!matchesMolecule(cardMol, p.technical_molecule)) return false;
+        const tc = String(p.target_crops || "all").toLowerCase();
+        if (tc !== "all" && curCrop && !tc.split(/[\s,;]+/).includes(curCrop)) return false;
+        const codes = Array.isArray(p.aligned_dealer_codes) ? p.aligned_dealer_codes : [];
+        if (activeDl && codes.includes(activeDl.code)) return true;
+        if (codes.some(c => verDealers.some(d => d.dealer_code === c && String(d.district || "").toLowerCase() === curDistLow))) return true;
+        const td = String(p.target_districts || "").toLowerCase();
+        return Boolean(td && curDistLow && td.includes(curDistLow));
+      });
+      if (!match) return;
+
+      const codes = Array.isArray(match.aligned_dealer_codes) ? match.aligned_dealer_codes : [];
+      const matchedDealers = [];
+      if (activeDl && codes.includes(activeDl.code)) matchedDealers.push(activeDl);
+      verDealers.forEach(d => {
+        if (codes.includes(d.dealer_code) && !matchedDealers.some(x => (x.dealer_code || x.code) === d.dealer_code)) {
+          if (!curDistLow || String(d.district || "").toLowerCase() === curDistLow) matchedDealers.push(d);
+        }
+      });
+
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "fp-v6518-trust-pill";
+      pill.style.cssText = "margin-left:6px;padding:1px 8px;border-radius:999px;border:1px solid #10b981;background:#ecfdf5;color:#065f46;font-size:.72rem;font-weight:850;cursor:pointer;display:inline-flex;align-items:center;gap:4px;vertical-align:middle";
+      pill.textContent = hi
+        ? `🛡️ प्रमाणित उपलब्ध: ${match.brand_name} (${match.reg_authority} ✓)`
+        : `🛡️ Verified Stock: ${match.brand_name} (${match.reg_authority} ✓)`;
+      pill.addEventListener("click", e => {
+        e.stopPropagation();
+        openTrustedSkuProofModal(match, matchedDealers, curDist);
+      });
+      brandsRow.appendChild(pill);
+    });
+  }
+
+  async function bootVerifiedCatalog() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (cached) { verDealers = cached.dealers || []; verProducts = cached.products || []; }
+    } catch (e) {}
+
+    if (typeof window.renderAll === "function" && !window.renderAll._v6518Hooked) {
+      const origRender = window.renderAll;
+      window.renderAll = function() {
+        const out = origRender.apply(this, arguments);
+        decorateDoseCards();
+        return out;
+      };
+      window.renderAll._v6518Hooked = true;
+    }
+
+    if (navigator.onLine) {
+      try {
+        const cfg = getCfg();
+        const [dRes, pRes] = await Promise.all([
+          fetch(`${cfg.url}/rest/v1/fp_dealers?select=*&status=eq.VERIFIED&limit=400`, { headers: hdrs(cfg) }),
+          fetch(`${cfg.url}/rest/v1/fp_dealer_products?select=*&status=eq.VERIFIED&limit=500`, { headers: hdrs(cfg) })
+        ]);
+        if (dRes.ok && pRes.ok) {
+          verDealers = await dRes.json();
+          verProducts = await pRes.json();
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ dealers: verDealers, products: verProducts, ts: Date.now() })); } catch (e) {}
+        }
+      } catch (e) {}
+    }
+
+    syncDealerAttribution();
+    decorateDoseCards();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootVerifiedCatalog, 550));
+  else setTimeout(bootVerifiedCatalog, 550);
+})();

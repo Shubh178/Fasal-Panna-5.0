@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.20: Incremental upgrade — Dealer Name & Mobile No. First Proof Sheet (replaces internal 'Verified by' text) + Direct Dealer Contact fields in Field Desk (Zero extra SQL needed, Locked UI Safe) */
+/* FASAL PANNA v65.21: Incremental upgrade — 2-Column 'PRODUCT PACKSHOT' Split Showcase with Interactive Pack-Size Pills + 1-Click Studio Packshot Generator & Uploader on Field Desk (Zero extra SQL, Locked UI Safe) */

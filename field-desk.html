@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b2218">
-<title>Fasal Panna Field Desk (v65.20) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
+<title>Fasal Panna Field Desk (v65.21) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <style>
@@ -250,8 +250,8 @@
     <a class="brand" href="./" title="Back to Fasal Panna App">
       <span class="brand-mark">🛡️</span>
       <span class="brand-txt">
-        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.20</strong>
-        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.20</strong>
+        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.21</strong>
+        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.21</strong>
         <small data-en>Multi-Staff PINs • Hyperlocal Private Labels • Staged Edit &amp; Unedit</small>
         <small data-hi>मल्टी-स्टाफ PIN • हाइपरलोकल प्राइवेट लेबल • सुरक्षित एडिट/अनएडिट</small>
       </span>
@@ -647,7 +647,7 @@
           </div>
           <div>
             <label class="flbl"><span data-en>Available Pack Sizes</span><span data-hi>उपलब्ध पैक साइज</span></label>
-            <input type="text" id="skPack" placeholder="e.g. 250 ml, 500 ml, 1 Litre">
+            <input type="text" id="skPack" placeholder="e.g. 500 ml, 250 ml (or 500 ml @ ₹705, 250 ml @ ₹380)">
           </div>
           <div>
             <label class="flbl"><span data-en>Printed MRP (₹)</span><span data-hi>प्रिंट MRP (₹)</span></label>
@@ -695,12 +695,17 @@
           </div>
 
           <div class="ffull">
-            <label class="flbl"><span data-en>Pack Front / Statutory Composition Label Photo (Uploaded to Supabase HD Cloud)</span><span data-hi>पैक लेबल व टेक्निकल विवरण की फ़ोटो अपलोड करें</span></label>
+            <label class="flbl"><span data-en>📦 Product Packshot Studio (Upload Bottle/Pouch Photo, Auto-Generate Studio Packshot, or Paste URL)</span><span data-hi>📦 प्रोडक्ट पैकशॉट स्टूडियो (फ़ोटो अपलोड करें, 1-क्लिक पैकशॉट बनाएं, या URL पेस्ट करें)</span></label>
             <div class="photo-drop">
-              <img id="skPhotoPrev" class="photo-prev" alt="Pack Label Preview" onclick="openZoomImg(this.src)">
-              <div style="flex:1;min-width:210px">
-                <input type="file" id="skPhotoInp" accept="image/*" onchange="handleLabelPhotoPick(event)">
-                <div id="skPhotoStatus" style="font-size:.74rem;color:var(--em-800);font-weight:750;margin-top:4px">Clear label photo builds farmer &amp; agronomist trust.</div>
+              <img id="skPhotoPrev" class="photo-prev" style="width:76px;height:94px;object-fit:contain;padding:3px" alt="Packshot Preview" onclick="openZoomImg(this.src)">
+              <div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:7px">
+                <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center">
+                  <input type="file" id="skPhotoInp" accept="image/*" onchange="handleLabelPhotoPick(event)" style="flex:1;min-width:190px">
+                  <button type="button" class="btn pri" style="min-height:36px;font-size:.76rem" onclick="generateStudioPackshot('tab2')">✨ <span data-en>Auto-Generate Clean Packshot</span><span data-hi>1-क्लिक स्टूडियो पैकशॉट बनाएं</span></button>
+                  <button type="button" class="btn err" style="min-height:36px;font-size:.75rem;padding:0 10px" onclick="clearPackshotSelection('tab2')">✕</button>
+                </div>
+                <input type="url" id="skPhotoUrlInp" placeholder="Or paste direct https:// packshot image URL..." oninput="applyDirectPhotoUrl('tab2', this.value)" style="min-height:34px;font-size:.78rem">
+                <div id="skPhotoStatus" style="font-size:.74rem;color:var(--em-800);font-weight:750">Renders in the 2-column 'PRODUCT PACKSHOT' showcase with clickable pack-size pills on fasalpanna.in.</div>
               </div>
             </div>
           </div>
@@ -1273,7 +1278,7 @@ async function verifyAndStartSession() {
     });
     const j = await r.json().catch(() => null);
     if (!r.ok || !j || !j.ok) {
-      throw new Error((j && j.error) || "Run supabase-v65.20-hyperlocal-edit.sql in Supabase first");
+      throw new Error((j && j.error) || "Run supabase-v65.21-hyperlocal-edit.sql in Supabase first");
     }
     portalSession = {
       role: j.role,
@@ -1556,6 +1561,8 @@ async function handleLabelPhotoPick(ev) {
     const pack = await compressLabelImageToBlob(f);
     const url = await uploadLabelBlobToSupabase(pack.blob, pack.ext);
     uploadedLabelPhotoUrl = url;
+    const uInp = document.getElementById("skPhotoUrlInp");
+    if (uInp) uInp.value = url;
     prev.src = url;
     prev.style.display = "block";
     st.textContent = fdLang === "hi" ? "✓ पैक लेबल फ़ोटो क्लाउड पर सुरक्षित!" : "✓ Pack-label HD photo uploaded & linked!";
@@ -1565,18 +1572,205 @@ async function handleLabelPhotoPick(ev) {
   }
 }
 
+let modalPhotoCleared = false;
+
 async function handleModalPhotoPick(ev) {
   const f = ev.target.files && ev.target.files[0];
   if (!f) return;
   const st = document.getElementById("mdPhotoStatus");
-  if (st) st.textContent = "☁️ Uploading updated label photo...";
+  const prev = document.getElementById("mdPhotoPrev");
+  const uInp = document.getElementById("mdPhotoUrlInp");
+  if (st) st.textContent = "☁️ Uploading packshot to Supabase HD Cloud...";
   try {
     const pack = await compressLabelImageToBlob(f);
     const url = await uploadLabelBlobToSupabase(pack.blob, pack.ext);
     modalUploadedPhotoUrl = url;
-    if (st) st.textContent = "✓ Updated label photo uploaded!";
+    modalPhotoCleared = false;
+    if (uInp) uInp.value = url;
+    if (prev) { prev.src = url; prev.style.display = "block"; }
+    if (st) st.textContent = "✓ Packshot uploaded & linked!";
   } catch (err) {
     if (st) st.textContent = "⚠️ " + (err.message || "Upload failed");
+  }
+}
+
+function applyDirectPhotoUrl(ctx, rawUrl) {
+  const clean = String(rawUrl || "").trim();
+  const isTab2 = (ctx === "tab2");
+  const prev = document.getElementById(isTab2 ? "skPhotoPrev" : "mdPhotoPrev");
+  const st   = document.getElementById(isTab2 ? "skPhotoStatus" : "mdPhotoStatus");
+  if (/^https?:\/\//i.test(clean)) {
+    if (isTab2) uploadedLabelPhotoUrl = clean;
+    else { modalUploadedPhotoUrl = clean; modalPhotoCleared = false; }
+    if (prev) { prev.src = clean; prev.style.display = "block"; }
+    if (st) st.textContent = "✓ External packshot URL linked!";
+  }
+}
+
+function clearPackshotSelection(ctx) {
+  if (ctx === "tab2") {
+    uploadedLabelPhotoUrl = "";
+    const inp = document.getElementById("skPhotoInp");
+    const uInp = document.getElementById("skPhotoUrlInp");
+    const prev = document.getElementById("skPhotoPrev");
+    const st = document.getElementById("skPhotoStatus");
+    if (inp) inp.value = "";
+    if (uInp) uInp.value = "";
+    if (prev) { prev.src = ""; prev.style.display = "none"; }
+    if (st) st.textContent = "Packshot cleared.";
+  } else {
+    modalUploadedPhotoUrl = "";
+    modalPhotoCleared = true;
+    const inp = document.getElementById("mdPhotoInp");
+    const uInp = document.getElementById("mdPhotoUrlInp");
+    const prev = document.getElementById("mdPhotoPrev");
+    const st = document.getElementById("mdPhotoStatus");
+    if (inp) inp.value = "";
+    if (uInp) uInp.value = "";
+    if (prev) { prev.src = ""; prev.style.display = "none"; }
+    if (st) st.textContent = "Packshot cleared (click Save to remove from live card).";
+  }
+}
+
+/* 1-Click Clean Studio Bottle / Stand-Up Pouch Packshot Generator (Uploads to Supabase fasal-media) */
+async function generateStudioPackshot(ctx) {
+  const isTab2 = (ctx === "tab2");
+  const brand = (document.getElementById(isTab2 ? "skBrand" : "mdBrand")?.value || "").trim() || "FasalShield";
+  const mol   = (document.getElementById(isTab2 ? "skMolecule" : "mdMol")?.value || "").trim() || "Verified Formulation";
+  const auth  = (document.getElementById(isTab2 ? "skRegAuth" : "mdRegAuth")?.value || "CIB&RC").trim();
+  const regNo = (document.getElementById(isTab2 ? "skRegNo" : "mdRegNo")?.value || "").trim() || "VERIFIED";
+  const mfg   = (document.getElementById(isTab2 ? "skMfg" : "mdMfg")?.value || "").trim() || "Partner Formulations";
+  const pack  = (document.getElementById(isTab2 ? "skPack" : "mdPack")?.value || "").trim() || "500 ml";
+  const cat   = isTab2 ? (document.getElementById("skCategory")?.value || "crop_protection") : "crop_protection";
+  const st    = document.getElementById(isTab2 ? "skPhotoStatus" : "mdPhotoStatus");
+  const prev  = document.getElementById(isTab2 ? "skPhotoPrev" : "mdPhotoPrev");
+  const uInp  = document.getElementById(isTab2 ? "skPhotoUrlInp" : "mdPhotoUrlInp");
+
+  const isPouch = cat === "fco_fertiliser" || cat === "hybrid_seed" || /\b(wp|wg|wdg|sg|sp|gr|df|kg|g)\b/i.test(mol + " " + pack);
+  if (st) st.textContent = "✨ Rendering studio packshot & uploading to Supabase...";
+
+  try {
+    const cv = document.createElement("canvas");
+    cv.width = 720; cv.height = 900;
+    const cx = cv.getContext("2d");
+
+    cx.fillStyle = "#f8fbf9";
+    cx.fillRect(0, 0, 720, 900);
+
+    // Floor shadow
+    cx.fillStyle = "#dce6e0";
+    cx.beginPath(); cx.ellipse(360, 818, 168, 26, 0, 0, Math.PI * 2); cx.fill();
+
+    const rRect = (x, y, w, h, r) => {
+      cx.beginPath();
+      cx.moveTo(x + r, y);
+      cx.arcTo(x + w, y, x + w, y + h, r);
+      cx.arcTo(x + w, y + h, x, y + h, r);
+      cx.arcTo(x, y + h, x, y, r);
+      cx.arcTo(x, y, x + w, y, r);
+      cx.closePath();
+    };
+
+    if (isPouch) {
+      // Stand-up laminated agro pouch / fertiliser bag
+      rRect(185, 135, 350, 675, 28);
+      cx.fillStyle = "#ffffff"; cx.fill();
+      cx.lineWidth = 4; cx.strokeStyle = "#cbd5e1"; cx.stroke();
+      // Top heat-seal header strip
+      rRect(185, 135, 350, 64, 22);
+      cx.fillStyle = "#064e3b"; cx.fill();
+      cx.fillStyle = "#a7f3d0"; cx.fillRect(320, 158, 80, 12);
+    } else {
+      // HDPE Liquid Agrochemical Bottle
+      rRect(306, 175, 108, 72, 12);
+      cx.fillStyle = "#eef2f0"; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = "#cbd5e1"; cx.stroke();
+      // Ribbed green cap
+      rRect(292, 104, 136, 80, 14);
+      cx.fillStyle = "#059669"; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = "#065f46"; cx.stroke();
+      cx.strokeStyle = "#047857"; cx.lineWidth = 2;
+      for (let rx = 306; rx < 420; rx += 14) { cx.beginPath(); cx.moveTo(rx, 112); cx.lineTo(rx, 176); cx.stroke(); }
+      // Shoulder & Cylinder
+      cx.beginPath(); cx.arc(360, 308, 150, Math.PI, 0, false);
+      cx.fillStyle = "#fcfefd"; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = "#cbd5e1"; cx.stroke();
+      rRect(210, 295, 300, 515, 34);
+      cx.fillStyle = "#fcfefd"; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = "#cbd5e1"; cx.stroke();
+    }
+
+    // Front Printed Label Panel
+    const lx = isPouch ? 206 : 224, ly = isPouch ? 225 : 362, lw = isPouch ? 308 : 272, lh = isPouch ? 545 : 386;
+    rRect(lx, ly, lw, lh, 16);
+    cx.fillStyle = "#ffffff"; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = "#a7f3d0"; cx.stroke();
+
+    // Top Label Banner
+    rRect(lx, ly, lw, 58, 16);
+    cx.fillStyle = "#064e3b"; cx.fill();
+    cx.fillRect(lx, ly + 38, lw, 20);
+    cx.fillStyle = "#fde047";
+    cx.font = "900 17px system-ui, sans-serif";
+    cx.textAlign = "center";
+    cx.fillText((auth + " VERIFIED").toUpperCase(), 360, ly + 35);
+
+    // Emblem
+    cx.beginPath(); cx.arc(360, ly + 98, 25, 0, Math.PI * 2);
+    cx.fillStyle = "#ecfdf5"; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = "#10b981"; cx.stroke();
+    cx.fillStyle = "#059669"; cx.font = "900 24px system-ui, sans-serif";
+    cx.fillText("🛡️", 360, ly + 107);
+
+    // Brand Words
+    const words = brand.split(/\s+/);
+    const bTop = words.slice(0, 2).join(" ").slice(0, 18);
+    const bSub = words.slice(2).join(" ").slice(0, 24);
+    cx.fillStyle = "#064e3b";
+    cx.font = "900 28px system-ui, sans-serif";
+    cx.fillText(bTop, 360, ly + 158);
+    if (bSub) {
+      cx.fillStyle = "#047857";
+      cx.font = "800 18px system-ui, sans-serif";
+      cx.fillText(bSub.toUpperCase(), 360, ly + 184);
+    }
+
+    // Molecule wrap (2 lines max)
+    cx.strokeStyle = "#d1fae5"; cx.lineWidth = 2;
+    cx.beginPath(); cx.moveTo(lx + 22, ly + 202); cx.lineTo(lx + lw - 22, ly + 202); cx.stroke();
+    cx.fillStyle = "#0f172a";
+    cx.font = "800 15px system-ui, sans-serif";
+    const mol1 = mol.length > 32 ? mol.slice(0, 32) : mol;
+    const mol2 = mol.length > 32 ? mol.slice(32, 64) : "";
+    cx.fillText(mol1, 360, ly + 228);
+    if (mol2) cx.fillText(mol2, 360, ly + 248);
+
+    cx.fillStyle = "#475569";
+    cx.font = "700 13px system-ui, sans-serif";
+    cx.fillText("Reg: " + regNo.slice(0, 28), 360, ly + lh - 86);
+
+    // Bottom Label Band
+    rRect(lx, ly + lh - 68, lw, 68, 16);
+    cx.fillStyle = "#059669"; cx.fill();
+    cx.fillRect(lx, ly + lh - 68, lw, 20);
+    cx.fillStyle = "#d1fae5";
+    cx.font = "700 13px system-ui, sans-serif";
+    cx.fillText(mfg.slice(0, 30), 360, ly + lh - 42);
+    cx.fillStyle = "#ffffff";
+    cx.font = "900 16px system-ui, sans-serif";
+    const firstPack = pack.split(",")[0].split("@")[0].trim() || "500 ml";
+    cx.fillText("Net Content: " + firstPack, 360, ly + lh - 18);
+
+    const blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("Canvas encode failed")), "image/webp", 0.9));
+    const url = await uploadLabelBlobToSupabase(blob, "webp");
+
+    if (isTab2) {
+      uploadedLabelPhotoUrl = url;
+    } else {
+      modalUploadedPhotoUrl = url;
+      modalPhotoCleared = false;
+    }
+    if (uInp) uInp.value = url;
+    if (prev) { prev.src = url; prev.style.display = "block"; }
+    if (st) st.textContent = "✓ Clean studio packshot generated & uploaded to Supabase!";
+    showToast("✨ Studio packshot uploaded & linked!");
+  } catch (err) {
+    if (st) st.textContent = "⚠️ " + (err.message || "Packshot generation failed");
+    showToast("⚠️ " + (err.message || "Packshot generation failed"));
   }
 }
 
@@ -1595,8 +1789,8 @@ async function refreshAllCatalogData() {
     if (dRes.status === 404 || pRes.status === 404 || iRes.status === 404) {
       alertEl.className = "alert-banner warn";
       alertEl.textContent = fdLang === "hi"
-        ? "⚠️ Supabase में v65.20 हाइपरलोकल/एडिट टेबल अभी सक्रिय नहीं है। कृपया supabase-v65.20-hyperlocal-edit.sql को Supabase SQL Editor में Run करें।"
-        : "⚠️ Run supabase-v65.20-hyperlocal-edit.sql once in your Supabase SQL Editor to activate multi-staff PINs, hyperlocal inventory & staged Edit/Unedit.";
+        ? "⚠️ Supabase में v65.21 हाइपरलोकल/एडिट टेबल अभी सक्रिय नहीं है। कृपया supabase-v65.21-hyperlocal-edit.sql को Supabase SQL Editor में Run करें।"
+        : "⚠️ Run supabase-v65.21-hyperlocal-edit.sql once in your Supabase SQL Editor to activate multi-staff PINs, hyperlocal inventory & staged Edit/Unedit.";
     } else {
       alertEl.className = "alert-banner";
       alertEl.textContent = "";
@@ -1744,7 +1938,7 @@ async function submitSkuDraft(ev) {
       throw new Error(errTxt.slice(0, 120) || ("HTTP " + r.status));
     }
     showToast("✓ Hyperlocal Private-Label SKU submitted! Approve in Tab 5.");
-    ["skBrand","skRegNo","skDose","skPhi","skPack","skMrp","skPrice","skDisorder","skTehsils","skVillages","skDirectDealerName","skDirectDealerPhone","skNote","skPhotoInp"].forEach(id => {
+    ["skBrand","skRegNo","skDose","skPhi","skPack","skMrp","skPrice","skDisorder","skTehsils","skVillages","skDirectDealerName","skDirectDealerPhone","skNote","skPhotoInp","skPhotoUrlInp"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = "";
     });
@@ -1946,6 +2140,7 @@ function openEditModal(type, id) {
   }
   activeEditCtx = { type, id };
   modalUploadedPhotoUrl = "";
+  modalPhotoCleared = false;
   const modal = document.getElementById("fdEditModal");
   const body  = document.getElementById("fdEditModalBody");
 
@@ -1981,9 +2176,19 @@ function openEditModal(type, id) {
         <div><label class="flbl">Hyperlocal Tehsils</label><input type="text" id="mdTehsils" value="${esc(base.tehsil_targets || "")}"></div>
         <div class="ffull"><label class="flbl">Hyperlocal Priority Villages</label><input type="text" id="mdVillages" value="${esc(base.village_targets || "")}"></div>
         <div class="ffull">
-          <label class="flbl">Replace Pack-Label Photo (Optional)</label>
-          <input type="file" accept="image/*" onchange="handleModalPhotoPick(event)">
-          <div id="mdPhotoStatus" style="font-size:.73rem;color:var(--em-700);margin-top:3px">${base.pack_photo_url ? "Current photo linked ✓" : "No photo linked yet"}</div>
+          <label class="flbl">📦 Product Packshot (Upload Photo, 1-Click Studio Packshot, or Paste URL)</label>
+          <div class="photo-drop">
+            <img id="mdPhotoPrev" class="photo-prev" src="${/^https?:\/\//i.test(base.pack_photo_url || "") ? esc(base.pack_photo_url) : ""}" style="width:74px;height:92px;object-fit:contain;padding:3px;display:${/^https?:\/\//i.test(base.pack_photo_url || "") ? "block" : "none"}" alt="Packshot" onclick="openZoomImg(this.src)">
+            <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                <input type="file" id="mdPhotoInp" accept="image/*" onchange="handleModalPhotoPick(event)" style="flex:1;min-width:175px">
+                <button type="button" class="btn pri" style="min-height:34px;font-size:.75rem" onclick="generateStudioPackshot('modal')">✨ Auto-Generate Packshot</button>
+                <button type="button" class="btn err" style="min-height:34px;font-size:.74rem;padding:0 10px" onclick="clearPackshotSelection('modal')">✕ Clear</button>
+              </div>
+              <input type="url" id="mdPhotoUrlInp" value="${/^https?:\/\//i.test(base.pack_photo_url || "") ? esc(base.pack_photo_url) : ""}" placeholder="Or paste direct https:// packshot image URL..." oninput="applyDirectPhotoUrl('modal', this.value)" style="min-height:33px;font-size:.77rem">
+              <div id="mdPhotoStatus" style="font-size:.73rem;color:var(--em-700);font-weight:750">${/^https?:\/\//i.test(base.pack_photo_url || "") ? "✓ Packshot linked — tap thumbnail to zoom" : "No packshot linked yet"}</div>
+            </div>
+          </div>
         </div>
         <div class="ffull"><label class="flbl">Field Note (Internal)</label><textarea id="mdNote">${esc(dmMeta.cleanNote)}</textarea></div>
       </div>
@@ -2053,7 +2258,7 @@ async function saveModalEdit() {
       target_districts: document.getElementById("mdDists").value.trim(),
       tehsil_targets: document.getElementById("mdTehsils").value.trim(),
       village_targets: document.getElementById("mdVillages").value.trim(),
-      pack_photo_url: modalUploadedPhotoUrl || p.pack_photo_url || "",
+      pack_photo_url: modalPhotoCleared ? "NONE" : (modalUploadedPhotoUrl || (document.getElementById("mdPhotoUrlInp")?.value || "").trim() || p.pack_photo_url || ""),
       field_trial_note: packNoteWithDirectDealer(
         document.getElementById("mdNote").value.trim(),
         document.getElementById("mdDirectShop")?.value || "",
@@ -2509,7 +2714,7 @@ function renderReviewQueues() {
           📍 <b>Hyperlocal:</b> ${esc([p.target_districts, p.tehsil_targets, p.village_targets].filter(Boolean).join(" | ") || "Aligned Counters")} • <b>Staff:</b> ${esc(p.submitted_by_staff || p.staff_code || "—")}
           ${(() => { const dm = parseDirectDealerMeta(p.field_trial_note); return (dm.dealerName || dm.dealerPhone) ? `<br>🏪 <b>Farmer Card Dealer:</b> <span style="color:var(--em-800);font-weight:850">${esc(dm.dealerName || "Counter")} ${dm.dealerPhone ? "• 📞 " + esc(formatDispMobile(dm.dealerPhone)) : ""}</span>` : ""; })()}
         </div>
-        ${p.pack_photo_url ? `<div><img src="${esc(p.pack_photo_url)}" alt="Label" style="height:62px;border-radius:8px;border:1px solid #86efac;cursor:zoom-in" onclick="openZoomImg('${esc(p.pack_photo_url)}')"> <small style="color:var(--em-700);font-weight:800">Tap label to zoom</small></div>` : `<div style="font-size:.73rem;color:#b45309;font-weight:750">⚠️ No pack-label photo attached</div>`}
+        ${/^https?:\/\//i.test(p.pack_photo_url || "") ? `<div><img src="${esc(p.pack_photo_url)}" alt="Label" style="height:62px;border-radius:8px;border:1px solid #86efac;cursor:zoom-in" onclick="openZoomImg('${esc(p.pack_photo_url)}')"> <small style="color:var(--em-700);font-weight:800">Tap label to zoom</small></div>` : `<div style="font-size:.73rem;color:#b45309;font-weight:750">⚠️ No pack-label photo attached</div>`}
         ${diffHtml}
         ${p.pending_edit ? `
           <div style="display:flex;gap:7px;flex-wrap:wrap">

@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_20")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_20", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_21")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_21", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9177,7 +9177,7 @@
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
   const SUPABASE_BUCKET_SQL = `-- ============================================================================
--- FASAL PANNA v65.20 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
+-- FASAL PANNA v65.21 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
 -- FULL-HD (200 MB) PHOTO / VIDEO CLOUD MIGRATION
 -- Run once in: Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- Safe & idempotent: can be re-run anytime without losing existing data.
@@ -9547,7 +9547,7 @@ begin
   begin alter publication supabase_realtime add table public.fp_post_views; exception when duplicate_object then null; end;
 end $$;
 -- ============================================================================
--- 6. FASAL PANNA v65.20 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
+-- 6. FASAL PANNA v65.21 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
 --    - Interns / Field Staff can ONLY insert 'PENDING' drafts
 --    - Public SELECT on fp_admin_secrets is blocked by RLS
 --    - Only SECURITY DEFINER RPCs with valid Admin/Agronomist Passkey can
@@ -9811,7 +9811,7 @@ $$;
 grant execute on function public.fp_rotate_agronomist_passkey(text, text) to anon, authenticated, public;
 
 -- ============================================================================
--- 7. FASAL PANNA v65.20 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
+-- 7. FASAL PANNA v65.21 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
 --    HYPERLOCAL INVENTORY WATERFALL & STAGED EDIT / UNEDIT GOVERNANCE
 -- ============================================================================
 
@@ -11294,7 +11294,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.20 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.21 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -17534,9 +17534,9 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   });
 
   window.fpDiagnostics = {
-    version: "v65.20",
+    version: "v65.21",
     getReport: () => ({
-      version: "v65.20",
+      version: "v65.21",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -17587,7 +17587,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.20",
+      version: "v65.21",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -24638,7 +24638,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.20 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.21 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -25004,7 +25004,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.20 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.21 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -25832,7 +25832,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
 
 
 /* =======================================================================
-   FASAL PANNA v65.20 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.21 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -27072,7 +27072,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.20 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.21 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -27748,7 +27748,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.20 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.21 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -28091,7 +28091,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.20 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.21 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -28753,7 +28753,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.20 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.21 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -28851,7 +28851,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.20 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   FASAL PANNA v65.21 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
    - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
      progress indicator and silent cloud sync (never forces mid-scroll redraw)
    - Sentinel-based background reconciliation as user scrolls downward
@@ -29006,7 +29006,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.20 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
+   FASAL PANNA v65.21 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
    REAL-TIME FEED, CURSOR PAGINATION & ATOMIC WRITE ENGINE (LOCKED UI SAFE)
    - Replaces monolithic `live_posts_v656.json` overwrites & Google Apps Script
      30-execution bottlenecks with atomic `public.fp_posts` SQL reads/writes
@@ -29658,7 +29658,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.20 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
+   FASAL PANNA v65.21 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
    - Adds discreet 1-tap "📖 Blog & Story" link strictly inside closed
      #upperQuickDrawer popover (only visible when user taps top-right menu)
    - Zero layout, height, or visual changes to any main app screen element
@@ -29700,7 +29700,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
 })();
 
 /* =======================================================================
-   FASAL PANNA v65.20 — DEALER NAME & MOBILE FIRST PROOF SHEET, HYPERLOCAL
+   FASAL PANNA v65.21 — DEALER NAME & MOBILE FIRST PROOF SHEET, HYPERLOCAL
    MULTI-DEALER WATERFALL & 90-DAY ATTRIBUTION ENGINE (LOCKED UI SAFE)
    - Shows Stocking Dealer Name & Mobile Number (with 1-tap Call + WhatsApp)
      right in the Proof Sheet header — NEVER exposes internal 'Verified by'
@@ -30062,13 +30062,68 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     return candidates;
   }
 
-  function openTrustedSkuProofModal(matchesArr, curDist, startIdx) {
+  function parsePackSizeOptions(rawPackStr) {
+    const raw = String(rawPackStr || "").trim();
+    if (!raw) return [];
+    return raw.split(/[,;|]+/).map(part => {
+      const s = part.trim();
+      if (!s) return null;
+      const pm = s.match(/^([^@:₹]+?)(?:\s*[@:]\s*₹?\s*(\d+))?$/);
+      if (!pm) return { label: s, price: 0 };
+      return { label: pm[1].trim(), price: pm[2] ? Number(pm[2]) : 0 };
+    }).filter(Boolean);
+  }
+
+  function injectPackshotShowcaseCssOnce() {
+    if (document.getElementById("fpPackshotShowcaseCssV6521")) return;
+    const st = document.createElement("style");
+    st.id = "fpPackshotShowcaseCssV6521";
+    st.textContent = `
+      #fpTrustedSkuModalV6518 .sheet.has-packshot { max-width: 730px !important; }
+      #fpTrustedSkuModalV6518 .sheet.no-packshot  { max-width: 495px !important; }
+      .fp-ps-grid { display: flex; flex-direction: column; gap: 13px; }
+      @media (min-width: 580px) {
+        .fp-ps-grid.split { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 16px; align-items: stretch; }
+      }
+      .fp-ps-left {
+        background: #f8faf9; border: 1px solid #dbe5df; border-radius: 15px;
+        padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px;
+      }
+      .fp-ps-tag {
+        align-self: flex-start; font-size: .64rem; font-weight: 900; letter-spacing: .04em;
+        color: #475569; background: #ffffff; border: 1px solid #e2e8f0;
+        padding: 3px 9px; border-radius: 999px; text-transform: uppercase;
+      }
+      .fp-ps-imgwrap {
+        width: 100%; min-height: 195px; max-height: 245px; display: flex; align-items: center; justify-content: center;
+        cursor: zoom-in;
+      }
+      .fp-ps-imgwrap img {
+        max-width: 100%; max-height: 235px; object-fit: contain; border-radius: 10px;
+        filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.08));
+      }
+      .fp-ps-sizes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 100%; }
+      .fp-ps-szbtn {
+        height: 28px; padding: 0 11px; border-radius: 999px; border: 1.5px solid #cbd5e1;
+        background: #ffffff; color: #334155; font-size: .73rem; font-weight: 850; cursor: pointer;
+        transition: all .14s ease;
+      }
+      .fp-ps-szbtn.on {
+        border-color: #10b981; background: #ecfdf5; color: #065f46;
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.16);
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function openTrustedSkuProofModal(matchesArr, curDist, startIdx, chosenPackIdx) {
     if (!Array.isArray(matchesArr) || !matchesArr.length) return;
+    injectPackshotShowcaseCssOnce();
     let modal = document.getElementById("fpTrustedSkuModalV6518");
     if (!modal) {
       const wrap = document.createElement("div");
       wrap.style.display = "contents";
-      wrap.innerHTML = `<div class="sheet-backdrop" id="fpTrustedSkuModalV6518" onclick="if(event.target===this)this.classList.remove('open')"><div class="sheet" style="max-width:490px"><div id="fpTrustedSkuBody"></div></div></div>`;
+      wrap.innerHTML = `<div class="sheet-backdrop" id="fpTrustedSkuModalV6518" onclick="if(event.target===this)this.classList.remove('open')"><div class="sheet" id="fpTrustedSkuSheetBox"><div id="fpTrustedSkuBody"></div></div></div>`;
       document.body.appendChild(wrap);
       modal = document.getElementById("fpTrustedSkuModalV6518");
     }
@@ -30078,6 +30133,19 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     const prod = entry.prod;
     const matchedDealers = entry.dealers || [];
     const primaryDl = matchedDealers[0] || null;
+    const hasPhoto = /^https?:\/\//i.test(String(prod.pack_photo_url || "").trim());
+
+    const sheetBox = modal.querySelector(".sheet");
+    if (sheetBox) {
+      sheetBox.classList.toggle("has-packshot", hasPhoto);
+      sheetBox.classList.toggle("no-packshot", !hasPhoto);
+    }
+
+    const packOpts = parsePackSizeOptions(prod.pack_size);
+    const activePackIdx = packOpts.length
+      ? Math.max(0, Math.min(packOpts.length - 1, chosenPackIdx != null ? Number(chosenPackIdx) : 0))
+      : -1;
+    const activePackObj = activePackIdx >= 0 ? packOpts[activePackIdx] : null;
 
     const hi = isHi();
     const rawArea = parseFloat(document.getElementById("area")?.value) || 1;
@@ -30090,10 +30158,12 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
       ? `${+(parseFloat(doseMatch[1]) * acres).toFixed(1)} ${doseMatch[2]} (${rawArea} ${unitLbl})`
       : prod.dose_per_acre;
 
-    const bestPrice = matchedDealers.reduce((acc, d) => (d.offerPrice > 0 && (acc === 0 || d.offerPrice < acc) ? d.offerPrice : acc), Number(prod.indicative_price_inr || 0));
+    const baseBestPrice = matchedDealers.reduce((acc, d) => (d.offerPrice > 0 && (acc === 0 || d.offerPrice < acc) ? d.offerPrice : acc), Number(prod.indicative_price_inr || 0));
+    const displayCounterPrice = (activePackObj && activePackObj.price > 0) ? activePackObj.price : baseBestPrice;
+    const packSummaryClean = packOpts.length ? packOpts.map(o => o.label).join(", ") : String(prod.pack_size || "");
 
     const switcherHtml = matchesArr.length > 1
-      ? `<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #e2e8f0">
+      ? `<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid #e2e8f0">
           ${matchesArr.map((m, mi) => {
             const locHint = (m.dealers && m.dealers[0] && (m.dealers[0].shop || m.dealers[0].tehsil)) ? ` (${m.dealers[0].shop || m.dealers[0].tehsil})` : "";
             const on = mi === idx;
@@ -30102,7 +30172,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
          </div>`
       : "";
 
-    /* Top Eyebrow inside Green Banner: Dealer Name & Mobile No. FIRST (zero internal 'Verified by' text!) */
+    /* Top Eyebrow inside Green Banner: Dealer Name & Mobile No. FIRST */
     const headerDealerLine = primaryDl
       ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
            <span style="font-size:.76rem;font-weight:900;color:#064e3b">🏪 ${esc(primaryDl.shop)}${primaryDl.phoneDisp ? ` • 📞 <a href="tel:${esc(primaryDl.tel)}" style="color:#047857;text-decoration:underline">${esc(primaryDl.phoneDisp)}</a>` : ""}</span>
@@ -30110,11 +30180,13 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
          </div>`
       : `<div style="font-size:.71rem;font-weight:900;color:#047857">✓ ${esc(prod.reg_authority)} ${hi ? "पंजीकृत" : "Registered"}${curDist ? ` • 📍 ${esc(curDist)}` : ""}</div>`;
 
+    const chosenPackSuffix = activePackObj ? ` (${activePackObj.label})` : "";
     const countersHtml = matchedDealers.map(d => {
+      const rowPrice = (activePackObj && activePackObj.price > 0) ? activePackObj.price : d.offerPrice;
       const msg = hi
-        ? `नमस्ते ${d.shop}, मैंने *फ़सल पन्ना* पर *${prod.brand_name}* (${prod.technical_molecule}) देखा। कृपया उपलब्धता व मूल्य बताएं।`
-        : `Namaste ${d.shop}, I checked *${prod.brand_name}* (${prod.technical_molecule}) on *Fasal Panna*. Please share stock availability & price.`;
-      const priceBadge = d.offerPrice > 0 ? `<span style="color:#047857;font-weight:900"> • ₹${d.offerPrice}</span>` : "";
+        ? `नमस्ते ${d.shop}, मैंने *फ़सल पन्ना* पर *${prod.brand_name}${chosenPackSuffix}* (${prod.technical_molecule}) देखा। कृपया उपलब्धता व मूल्य बताएं।`
+        : `Namaste ${d.shop}, I checked *${prod.brand_name}${chosenPackSuffix}* (${prod.technical_molecule}) on *Fasal Panna*. Please share stock availability & price.`;
+      const priceBadge = rowPrice > 0 ? `<span style="color:#047857;font-weight:900"> • ₹${rowPrice}</span>` : "";
       return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;margin-top:7px;flex-wrap:wrap">
         <div style="min-width:0;flex:1">
           <strong style="font-size:.84rem;color:#0f172a;display:block">🏪 ${esc(d.shop)}${priceBadge}</strong>
@@ -30128,29 +30200,58 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
       </div>`;
     }).join("");
 
+    const sizePillsHtml = packOpts.length
+      ? `<div class="fp-ps-sizes">
+          ${packOpts.map((po, pi) => `<button type="button" class="fp-ps-szbtn ${pi === activePackIdx ? "on" : ""}" data-ps-size="${pi}">${pi === activePackIdx ? "✓ " : ""}${esc(po.label)}</button>`).join("")}
+         </div>`
+      : "";
+
+    const packshotLeftColHtml = hasPhoto
+      ? `<div class="fp-ps-left">
+           <span class="fp-ps-tag">${hi ? "प्रोडक्ट पैकशॉट" : "PRODUCT PACKSHOT"}</span>
+           <a class="fp-ps-imgwrap" href="${esc(prod.pack_photo_url)}" target="_blank" rel="noopener" title="${hi ? "बड़ा देखने हेतु टैप करें" : "Tap to view full-size packshot"}">
+             <img src="${esc(prod.pack_photo_url)}" alt="${esc(prod.brand_name)}">
+           </a>
+           ${sizePillsHtml}
+         </div>`
+      : "";
+
+    const rightDetailsColHtml = `
+      <div style="min-width:0;display:flex;flex-direction:column;justify-content:space-between">
+        <div>
+          <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;border-radius:13px;padding:11px 12px;margin-bottom:10px">
+            ${headerDealerLine}
+            <div style="font-size:1.05rem;font-weight:900;color:#064e3b;margin-top:4px">${esc(prod.brand_name)}</div>
+            <div style="font-size:.8rem;font-weight:800;color:#0f172a;margin-top:2px">${esc(prod.technical_molecule)}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.78rem;margin-bottom:10px">
+            <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "पंजीकरण संख्या" : "Registration No."}</small><b>${esc(prod.reg_number)}</b></div>
+            <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "निर्माता" : "Manufacturer"}</small><b>${esc(prod.manufacturer_name)}</b></div>
+            <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "आपके खेत की खुराक" : "Your Plot Dose"}</small><b style="color:#047857">${esc(scaledNote)}</b></div>
+            <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "MRP / काउंटर मूल्य" : "MRP / Counter Price"}</small><b>${prod.mrp_inr ? `MRP ₹${prod.mrp_inr}` : "—"}${displayCounterPrice ? ` • ₹${displayCounterPrice}` : ""}${packSummaryClean ? ` (${esc(packSummaryClean)})` : ""}</b></div>
+          </div>
+          ${!hasPhoto && packOpts.length > 1 ? `<div style="margin-bottom:10px">${sizePillsHtml}</div>` : ""}
+        </div>
+        ${countersHtml ? `<div style="margin-top:2px"><div style="font-size:.75rem;font-weight:850;color:#334155">${hi ? "डीलर संपर्क व काउंटर उपलब्धता:" : "Dealer Contact & Stocking Counter(s):"}</div>${countersHtml}</div>` : ""}
+      </div>`;
+
     document.getElementById("fpTrustedSkuBody").innerHTML = `
       <div class="sheet-hdr">
         <h3>🛡️ ${hi ? "उपलब्ध डीलर एवं उत्पाद विवरण" : "Local Dealer & Product Details"}</h3>
         <button class="close-x" onclick="document.getElementById('fpTrustedSkuModalV6518').classList.remove('open')">✕</button>
       </div>
       ${switcherHtml}
-      <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;border-radius:13px;padding:11px 12px;margin-bottom:10px">
-        ${headerDealerLine}
-        <div style="font-size:1.03rem;font-weight:900;color:#064e3b;margin-top:4px">${esc(prod.brand_name)}</div>
-        <div style="font-size:.8rem;font-weight:800;color:#0f172a;margin-top:2px">${esc(prod.technical_molecule)}</div>
+      <div class="fp-ps-grid ${hasPhoto ? "split" : ""}">
+        ${packshotLeftColHtml}
+        ${rightDetailsColHtml}
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.78rem;margin-bottom:10px">
-        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "पंजीकरण संख्या" : "Registration No."}</small><b>${esc(prod.reg_number)}</b></div>
-        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "निर्माता" : "Manufacturer"}</small><b>${esc(prod.manufacturer_name)}</b></div>
-        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "आपके खेत की खुराक" : "Your Plot Dose"}</small><b style="color:#047857">${esc(scaledNote)}</b></div>
-        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "MRP / काउंटर मूल्य" : "MRP / Counter Price"}</small><b>${prod.mrp_inr ? `MRP ₹${prod.mrp_inr}` : "—"}${bestPrice ? ` • ₹${bestPrice}` : ""}${prod.pack_size ? ` (${esc(prod.pack_size)})` : ""}</b></div>
-      </div>
-      ${prod.pack_photo_url ? `<div style="margin-bottom:10px"><a href="${esc(prod.pack_photo_url)}" target="_blank" rel="noopener"><img src="${esc(prod.pack_photo_url)}" alt="Pack Label" style="width:100%;max-height:190px;object-fit:contain;border-radius:11px;border:1px solid #cbd5e1;background:#f8fafc"></a></div>` : ""}
-      ${countersHtml ? `<div style="margin-top:6px"><div style="font-size:.75rem;font-weight:850;color:#334155">${hi ? "डीलर संपर्क व काउंटर उपलब्धता:" : "Dealer Contact & Stocking Counter(s):"}</div>${countersHtml}</div>` : ""}
     `;
 
     modal.querySelectorAll("[data-sku-tab]").forEach(b => {
-      b.addEventListener("click", () => openTrustedSkuProofModal(matchesArr, curDist, Number(b.getAttribute("data-sku-tab"))));
+      b.addEventListener("click", () => openTrustedSkuProofModal(matchesArr, curDist, Number(b.getAttribute("data-sku-tab")), 0));
+    });
+    modal.querySelectorAll("[data-ps-size]").forEach(b => {
+      b.addEventListener("click", () => openTrustedSkuProofModal(matchesArr, curDist, idx, Number(b.getAttribute("data-ps-size"))));
     });
     modal.querySelectorAll("[data-dl-lead]").forEach(a => {
       a.addEventListener("click", () => logLeadQuiet("whatsapp_inquiry", a.getAttribute("data-dl-lead"), prod, curDist));
@@ -30158,7 +30259,9 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     modal.querySelectorAll("[data-dl-call]").forEach(a => {
       a.addEventListener("click", () => logLeadQuiet("phone_call_click", a.getAttribute("data-dl-call"), prod, curDist));
     });
-    logLeadQuiet("proof_view", primaryDl?.code || "", prod, curDist);
+    if (chosenPackIdx == null) {
+      logLeadQuiet("proof_view", primaryDl?.code || "", prod, curDist);
+    }
     modal.classList.add("open");
   }
 

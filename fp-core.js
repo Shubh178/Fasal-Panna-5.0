@@ -530,7 +530,7 @@ async function loadStatePackByCode(code){
 }
 
 /* =======================================================================
-   FASAL PANNA v65.17 — 40-CROP NUTRITIONAL DEFICIENCY & FCO FOLIAR LIBRARY
+   FASAL PANNA v65.18 — 40-CROP NUTRITIONAL DEFICIENCY & FCO FOLIAR LIBRARY
    - Priority crop-specific + category-smart FCO foliar & basal prescriptions
    - Includes Leaf-Age Zone, 10-Second Field Test, Look-Alike & Tank Mix Guard
    ======================================================================= */
@@ -2345,7 +2345,7 @@ const APP_CONFIG = {
   districtPartners: {}
 };
 
-const ASSET_VERSION = "2026-12-26-v65.17";
+const ASSET_VERSION = "2026-12-30-v65.18";
 
 /* Crash-proof storage helpers */
 const _memStore = {};
@@ -4848,7 +4848,7 @@ function resolveCropSafeZoneTip(c, zoneObj, distObj){
 }
 
 /* =======================================================================
-   FASAL PANNA v65.17 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
+   FASAL PANNA v65.18 — "MERI FASAL" SOWING-DATE CALENDAR & STAGE ENGINE
    - Tracks multi-crop sowing dates in localStorage (0 MB cloud media cost)
    - Generates exact calendar-dated Irrigation, Fertiliser (kg/bags) & Pest alerts
    ======================================================================= */

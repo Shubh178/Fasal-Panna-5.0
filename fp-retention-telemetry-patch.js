@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.17: Incremental upgrade — Standalone bilingual upfront Product Blog (blog.html -> /blog) + discreet closed-drawer links in #upperQuickDrawer, Fasal Saathi & #setupSheet (Locked UI Safe) */
+/* FASAL PANNA v65.18: Incremental upgrade — Field & Agronomy Desk (field-desk.html), 90-day ?dl= dealer attribution, molecule-verified Private-Label Proof Sheet & Supabase lead tracking (Locked UI Safe) */

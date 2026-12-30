@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_17")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_17", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_18")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_18", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9177,7 +9177,7 @@
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
   const SUPABASE_BUCKET_SQL = `-- ============================================================================
--- FASAL PANNA v65.17 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
+-- FASAL PANNA v65.18 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
 -- FULL-HD (200 MB) PHOTO / VIDEO CLOUD MIGRATION
 -- Run once in: Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- Safe & idempotent: can be re-run anytime without losing existing data.
@@ -9545,7 +9545,270 @@ begin
   begin alter publication supabase_realtime add table public.fp_ops_telemetry; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.fp_post_likes; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.fp_post_views; exception when duplicate_object then null; end;
-end $$;`;
+end $$;
+-- ============================================================================
+-- 6. FASAL PANNA v65.18 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
+--    - Interns / Field Staff can ONLY insert 'PENDING' drafts
+--    - Public SELECT on fp_admin_secrets is blocked by RLS
+--    - Only SECURITY DEFINER RPCs with valid Admin/Agronomist Passkey can
+--      verify ('VERIFIED') or reject/pause dealers & private-label SKUs
+--    - Default passkey below is 'FP-ADMIN-2027' — change anytime via:
+--      update public.fp_admin_secrets set secret_val = 'YOUR_NEW_KEY' where secret_key = 'agronomist_passkey';
+-- ============================================================================
+
+create table if not exists public.fp_admin_secrets (
+  secret_key text primary key,
+  secret_val text not null,
+  updated_at timestamptz default now()
+);
+
+alter table public.fp_admin_secrets enable row level security;
+-- Intentionally NO public policies on fp_admin_secrets so anon key cannot read passkey!
+
+insert into public.fp_admin_secrets (secret_key, secret_val)
+values ('agronomist_passkey', 'FP-ADMIN-2027')
+on conflict (secret_key) do nothing;
+
+-- A. Partner Krishi Seva Kendras / Dealers Table
+create table if not exists public.fp_dealers (
+  dealer_code text primary key,
+  shop_name text not null,
+  owner_name text default '',
+  whatsapp text not null,
+  state_code text default 'RJ',
+  district text not null,
+  tehsil text default '',
+  villages_covered text default '',
+  license_no text default '',
+  onboarded_by_staff text not null default '',
+  status text not null default 'PENDING' check (status in ('PENDING', 'VERIFIED', 'PAUSED')),
+  verified_by text default '',
+  reviewer_note text default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_fp_dealers_dist_status
+  on public.fp_dealers (status, state_code, district);
+
+alter table public.fp_dealers enable row level security;
+drop policy if exists "fp_dealers_public_select" on public.fp_dealers;
+drop policy if exists "fp_dealers_public_insert_pending" on public.fp_dealers;
+
+create policy "fp_dealers_public_select"
+  on public.fp_dealers for select to public
+  using (true);
+
+create policy "fp_dealers_public_insert_pending"
+  on public.fp_dealers for insert to public
+  with check (
+    status = 'PENDING'
+    and length(dealer_code) >= 3
+    and length(shop_name) >= 3
+    and length(whatsapp) >= 10
+  );
+
+-- B. Trusted Private-Label & Dealer-Aligned Input Catalog
+create table if not exists public.fp_dealer_products (
+  id text primary key,
+  brand_name text not null,
+  category text not null default 'crop_protection',
+  technical_molecule text not null,
+  target_crops text not null default 'all',
+  disorder_hint text default '',
+  reg_authority text not null default 'CIB&RC',
+  reg_number text not null,
+  manufacturer_name text not null,
+  dose_per_acre text not null,
+  phi_days text default '',
+  pack_size text default '',
+  mrp_inr numeric default 0,
+  indicative_price_inr numeric default 0,
+  pack_photo_url text default '',
+  aligned_dealer_codes text[] not null default '{}',
+  target_districts text default '',
+  submitted_by_staff text not null default '',
+  field_trial_note text default '',
+  status text not null default 'PENDING' check (status in ('PENDING', 'VERIFIED', 'REJECTED')),
+  verified_by text default '',
+  reviewer_note text default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_fp_dealer_products_status_mol
+  on public.fp_dealer_products (status, technical_molecule);
+
+alter table public.fp_dealer_products enable row level security;
+drop policy if exists "fp_dealer_products_public_select" on public.fp_dealer_products;
+drop policy if exists "fp_dealer_products_insert_pending" on public.fp_dealer_products;
+
+create policy "fp_dealer_products_public_select"
+  on public.fp_dealer_products for select to public
+  using (true);
+
+create policy "fp_dealer_products_insert_pending"
+  on public.fp_dealer_products for insert to public
+  with check (
+    status = 'PENDING'
+    and length(brand_name) >= 2
+    and length(technical_molecule) >= 4
+    and length(reg_number) >= 3
+    and length(manufacturer_name) >= 2
+  );
+
+-- C. Attributed Farmer-to-Dealer Inquiry & Trust Audit Log
+create table if not exists public.fp_dealer_leads (
+  id text primary key,
+  created_at timestamptz not null default now(),
+  event_kind text not null default 'whatsapp_inquiry',
+  dealer_code text default '',
+  product_id text default '',
+  brand_name text default '',
+  crop_id text default '',
+  district text default '',
+  farmer_handle text default ''
+);
+
+create index if not exists idx_fp_dealer_leads_dealer
+  on public.fp_dealer_leads (dealer_code, created_at desc);
+
+alter table public.fp_dealer_leads enable row level security;
+drop policy if exists "fp_dealer_leads_public_select" on public.fp_dealer_leads;
+drop policy if exists "fp_dealer_leads_public_insert" on public.fp_dealer_leads;
+
+create policy "fp_dealer_leads_public_select"
+  on public.fp_dealer_leads for select to public
+  using (true);
+
+create policy "fp_dealer_leads_public_insert"
+  on public.fp_dealer_leads for insert to public
+  with check (length(id) >= 4);
+
+-- D. Agronomist / Admin Passkey-Gated Verification RPCs
+create or replace function public.fp_review_dealer(
+  p_dealer_code text,
+  p_new_status text,
+  p_admin_passkey text,
+  p_verified_by text default 'Lead Agronomist',
+  p_note text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  expected_key text;
+begin
+  select secret_val into expected_key
+    from public.fp_admin_secrets
+   where secret_key = 'agronomist_passkey';
+
+  if expected_key is null or coalesce(p_admin_passkey, '') <> expected_key then
+    return jsonb_build_object('ok', false, 'error', 'Invalid Admin / Agronomist Passkey');
+  end if;
+
+  if p_new_status not in ('PENDING', 'VERIFIED', 'PAUSED') then
+    return jsonb_build_object('ok', false, 'error', 'Invalid dealer status');
+  end if;
+
+  update public.fp_dealers
+     set status = p_new_status,
+         verified_by = coalesce(nullif(p_verified_by, ''), 'Lead Agronomist'),
+         reviewer_note = coalesce(p_note, ''),
+         updated_at = now()
+   where dealer_code = p_dealer_code;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Dealer code not found');
+  end if;
+
+  return jsonb_build_object('ok', true, 'dealer_code', p_dealer_code, 'status', p_new_status);
+end;
+$$;
+
+create or replace function public.fp_review_dealer_product(
+  p_product_id text,
+  p_new_status text,
+  p_admin_passkey text,
+  p_verified_by text default 'Lead Agronomist',
+  p_note text default '',
+  p_aligned_dealers text[] default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  expected_key text;
+begin
+  select secret_val into expected_key
+    from public.fp_admin_secrets
+   where secret_key = 'agronomist_passkey';
+
+  if expected_key is null or coalesce(p_admin_passkey, '') <> expected_key then
+    return jsonb_build_object('ok', false, 'error', 'Invalid Admin / Agronomist Passkey');
+  end if;
+
+  if p_new_status not in ('PENDING', 'VERIFIED', 'REJECTED') then
+    return jsonb_build_object('ok', false, 'error', 'Invalid product status');
+  end if;
+
+  update public.fp_dealer_products
+     set status = p_new_status,
+         verified_by = coalesce(nullif(p_verified_by, ''), 'Lead Agronomist'),
+         reviewer_note = coalesce(p_note, ''),
+         aligned_dealer_codes = coalesce(p_aligned_dealers, aligned_dealer_codes),
+         updated_at = now()
+   where id = p_product_id;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Product ID not found');
+  end if;
+
+  return jsonb_build_object('ok', true, 'id', p_product_id, 'status', p_new_status);
+end;
+$$;
+
+grant execute on function public.fp_review_dealer(text, text, text, text, text) to anon, authenticated, public;
+grant execute on function public.fp_review_dealer_product(text, text, text, text, text, text[]) to anon, authenticated, public;
+
+create or replace function public.fp_rotate_agronomist_passkey(
+  p_current_passkey text,
+  p_new_passkey text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  expected_key text;
+begin
+  select secret_val into expected_key
+    from public.fp_admin_secrets
+   where secret_key = 'agronomist_passkey';
+
+  if expected_key is null or coalesce(p_current_passkey, '') <> expected_key then
+    return jsonb_build_object('ok', false, 'error', 'Current passkey is incorrect');
+  end if;
+
+  if length(trim(coalesce(p_new_passkey, ''))) < 6 then
+    return jsonb_build_object('ok', false, 'error', 'New passkey must be at least 6 characters');
+  end if;
+
+  update public.fp_admin_secrets
+     set secret_val = trim(p_new_passkey),
+         updated_at = now()
+   where secret_key = 'agronomist_passkey';
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+grant execute on function public.fp_rotate_agronomist_passkey(text, text) to anon, authenticated, public;`;
 
   const HANDLE_ALIASES = {
     "arvind.shekhawat": "arvind.agronomy",
@@ -10168,7 +10431,7 @@ end $$;`;
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.17 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.18 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -16408,9 +16671,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.17",
+    version: "v65.18",
     getReport: () => ({
-      version: "v65.17",
+      version: "v65.18",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16461,7 +16724,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.17",
+      version: "v65.18",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -23512,7 +23775,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.17 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.18 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23878,7 +24141,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.17 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.18 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24706,7 +24969,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.17 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.18 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -25946,7 +26209,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.17 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.18 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -26622,7 +26885,7 @@ end $$;`;
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.17 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.18 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -26965,7 +27228,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.17 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.18 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -27627,7 +27890,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.17 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.18 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -27725,7 +27988,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.17 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   FASAL PANNA v65.18 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
    - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
      progress indicator and silent cloud sync (never forces mid-scroll redraw)
    - Sentinel-based background reconciliation as user scrolls downward
@@ -27880,7 +28143,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.17 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
+   FASAL PANNA v65.18 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
    REAL-TIME FEED, CURSOR PAGINATION & ATOMIC WRITE ENGINE (LOCKED UI SAFE)
    - Replaces monolithic `live_posts_v656.json` overwrites & Google Apps Script
      30-execution bottlenecks with atomic `public.fp_posts` SQL reads/writes
@@ -28532,7 +28795,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.17 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
+   FASAL PANNA v65.18 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
    - Adds discreet 1-tap "📖 Blog & Story" link strictly inside closed
      #upperQuickDrawer popover (only visible when user taps top-right menu)
    - Zero layout, height, or visual changes to any main app screen element
@@ -28571,4 +28834,362 @@ end $$;`;
   }
   document.getElementById("topIdentityBtn")?.addEventListener("click", () => setTimeout(syncDrawerBlogBtn, 30));
   document.getElementById("langBtn")?.addEventListener("click", () => setTimeout(syncDrawerBlogBtn, 80));
+})();
+/* =======================================================================
+   FASAL PANNA v65.18 — VERIFIED PRIVATE-LABEL PROOF SHEET & 90-DAY COUNTER
+   ATTRIBUTION ENGINE (LOCKED FARMER UI SAFE)
+   - Reads strictly 'VERIFIED' rows from `fp_dealers` & `fp_dealer_products`
+   - Persists `?dl=<dealer_code>` counter attribution for 90 days across visits
+   - Appends compact `🛡️ Verified Stock` pill inline beside benchmark brands
+     on matching `.dose-card` molecules & inside `🩺 AI Cure` prescriptions
+   - Opens Statutory CIB&RC / FCO Proof Sheet + logs inquiries to `fp_dealer_leads`
+   ======================================================================= */
+(function initFasalPannaV6518TrustedDealerCatalogEngine() {
+  const ATTR_KEY   = "fp_attributed_dealer_v6518";
+  const CACHE_KEY  = "fp_verified_catalog_cache_v6518";
+  const TTL_90D_MS = 90 * 86400 * 1000;
+
+  let verDealers = [];
+  let verProducts = [];
+  let decorateRaf = 0;
+
+  const esc = s => String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  const normMol = s => String(s || "").toLowerCase().replace(/[^a-z0-9%+]+/g, " ").trim();
+
+  function isHi() {
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      return window.fpIndicLang.getMeta().base === "hi";
+    }
+    return (typeof lang !== "undefined" && lang === "hi");
+  }
+
+  function getCfg() {
+    const c = window.fpSupabaseMedia?.getConfig ? window.fpSupabaseMedia.getConfig() : null;
+    if (c && c.url && c.anonKey) {
+      return { url: String(c.url).replace(/\/+$/, ""), anonKey: String(c.anonKey).trim() };
+    }
+    return {
+      url: "https://vtsbvpebwbacgrrybewz.supabase.co",
+      anonKey: "sb_publishable_m3xss_BNMrxvNK8DhVpQsQ_nRCjCgtI"
+    };
+  }
+
+  function buildHdrs(cfg, extra, forceBearer) {
+    const h = Object.assign({ apikey: cfg.anonKey, "Content-Type": "application/json" }, extra || {});
+    if (String(cfg.anonKey).startsWith("eyJ") || forceBearer) {
+      h.Authorization = "Bearer " + cfg.anonKey;
+    }
+    return h;
+  }
+
+  async function sbRestFetch(path, opts) {
+    const cfg = getCfg();
+    const o = opts || {};
+    let res = await fetch(cfg.url + path, {
+      method: o.method || "GET",
+      headers: buildHdrs(cfg, o.headers, false),
+      body: o.body
+    });
+    if (!res.ok && !String(cfg.anonKey).startsWith("eyJ") && (res.status === 401 || res.status === 403)) {
+      res = await fetch(cfg.url + path, {
+        method: o.method || "GET",
+        headers: buildHdrs(cfg, o.headers, true),
+        body: o.body
+      });
+    }
+    return res;
+  }
+
+  function logLeadQuiet(kind, dlCode, prod, dist) {
+    if (!navigator.onLine) return;
+    const me = window.fpVadSambad?.getProfile ? window.fpVadSambad.getProfile() : null;
+    sbRestFetch("/rest/v1/fp_dealer_leads", {
+      method: "POST",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({
+        id: "ld_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+        event_kind: kind,
+        dealer_code: dlCode || "",
+        product_id: prod?.id || "",
+        brand_name: prod?.brand_name || "",
+        crop_id: (typeof cropId !== "undefined" && cropId) ? String(cropId) : "",
+        district: dist || "",
+        farmer_handle: (me && me.username) ? String(me.username) : ""
+      })
+    }).catch(() => {});
+  }
+
+  function matchesMolecule(cardMolTxt, skuMolTxt) {
+    const a = normMol(cardMolTxt);
+    const b = normMol(skuMolTxt);
+    if (!a || !b) return false;
+    if (a.includes(b) || b.includes(a)) return true;
+    const tokens = b.split(/\s+/).filter(t => t.length >= 4 || /\d+%/.test(t));
+    return tokens.length >= 2 && tokens.every(t => a.includes(t));
+  }
+
+  function syncDealerAttribution() {
+    const qp = new URLSearchParams(window.location.search || "");
+    const hp = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+    const dlParam = (qp.get("dl") || hp.get("dl") || "").trim().toLowerCase();
+
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(ATTR_KEY) || "null"); } catch (e) {}
+
+    if (dlParam) {
+      const hit = verDealers.find(d => String(d.dealer_code || "").toLowerCase() === dlParam);
+      if (hit) {
+        saved = {
+          code: hit.dealer_code,
+          shop: hit.shop_name,
+          phone: String(hit.whatsapp || "").replace(/\D+/g, ""),
+          loc: hit.tehsil || hit.district,
+          district: hit.district,
+          license: hit.license_no || "",
+          ts: Date.now()
+        };
+        try { localStorage.setItem(ATTR_KEY, JSON.stringify(saved)); } catch (e) {}
+      }
+    }
+
+    if (saved && (Date.now() - Number(saved.ts || 0) < TTL_90D_MS)) {
+      window._fpVerifiedPartnerV6518 = saved;
+      if (typeof urlPartner !== "undefined" && (!urlPartner || !urlPartner.shop)) {
+        urlPartner = { shop: saved.shop, phone: saved.phone, loc: saved.loc, fromUrl: true };
+        if (typeof renderAll === "function") renderAll();
+      }
+    }
+
+    if (typeof window.clearUrlPartner === "function" && !window.clearUrlPartner._v6518Hooked) {
+      const origClear = window.clearUrlPartner;
+      window.clearUrlPartner = function() {
+        window._fpVerifiedPartnerV6518 = null;
+        try { localStorage.removeItem(ATTR_KEY); } catch (e) {}
+        return origClear.apply(this, arguments);
+      };
+      window.clearUrlPartner._v6518Hooked = true;
+    }
+
+    /* Log click when attributed farmer taps existing #partnerCta ("Ask Counter") */
+    const pCta = document.getElementById("partnerCta");
+    if (pCta && !pCta._v6518LeadWired) {
+      pCta._v6518LeadWired = true;
+      pCta.addEventListener("click", () => {
+        const activeDl = window._fpVerifiedPartnerV6518;
+        if (activeDl && activeDl.code) {
+          const curDist = String(document.getElementById("dist")?.value || activeDl.district || "").trim();
+          logLeadQuiet("counter_bar_whatsapp", activeDl.code, null, curDist);
+        }
+      });
+    }
+  }
+
+  function resolveMatchedDealersForProduct(prod, curDistLow) {
+    const activeDl = window._fpVerifiedPartnerV6518;
+    const codes = Array.isArray(prod.aligned_dealer_codes) ? prod.aligned_dealer_codes : [];
+    const matched = [];
+    if (activeDl && codes.includes(activeDl.code)) matched.push(activeDl);
+    verDealers.forEach(d => {
+      if (codes.includes(d.dealer_code) && !matched.some(x => (x.dealer_code || x.code) === d.dealer_code)) {
+        if (!curDistLow || String(d.district || "").toLowerCase() === curDistLow) {
+          matched.push(d);
+        }
+      }
+    });
+    return matched;
+  }
+
+  function openTrustedSkuProofModal(prod, matchedDealers, curDist) {
+    let modal = document.getElementById("fpTrustedSkuModalV6518");
+    if (!modal) {
+      const wrap = document.createElement("div");
+      wrap.style.display = "contents";
+      wrap.innerHTML = `<div class="sheet-backdrop" id="fpTrustedSkuModalV6518" onclick="if(event.target===this)this.classList.remove('open')"><div class="sheet" style="max-width:480px"><div id="fpTrustedSkuBody"></div></div></div>`;
+      document.body.appendChild(wrap);
+      modal = document.getElementById("fpTrustedSkuModalV6518");
+    }
+
+    const hi = isHi();
+    const rawArea = parseFloat(document.getElementById("area")?.value) || 1;
+    const unitSel = document.getElementById("unit")?.selectedOptions?.[0];
+    const unitMult = parseFloat(unitSel?.value) || 1;
+    const unitLbl = unitSel?.getAttribute(hi ? "data-hi" : "data-en") || "Acre";
+    const acres = rawArea * unitMult;
+    const doseMatch = String(prod.dose_per_acre || "").match(/(\d+(?:\.\d+)?)\s*(ml|g|kg|l)\b/i);
+    const scaledNote = doseMatch
+      ? `${+(parseFloat(doseMatch[1]) * acres).toFixed(1)} ${doseMatch[2]} (${rawArea} ${unitLbl})`
+      : prod.dose_per_acre;
+
+    const countersHtml = matchedDealers.map(d => {
+      const ph = String(d.whatsapp || d.phone || "").replace(/\D+/g, "");
+      const shopName = d.shop_name || d.shop || "Partner Counter";
+      const msg = hi
+        ? `नमस्ते ${shopName}, मैंने *फ़सल पन्ना* पर प्रमाणित *${prod.brand_name}* (${prod.technical_molecule}) देखा। कृपया उपलब्धता व मूल्य बताएं।`
+        : `Namaste ${shopName}, I checked verified *${prod.brand_name}* (${prod.technical_molecule}) on *Fasal Panna*. Please share stock availability & price.`;
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:11px;background:#f8fafc;border:1px solid #cbd5e1;margin-top:7px">
+        <div style="min-width:0">
+          <strong style="font-size:.82rem;color:#0f172a;display:block">🏪 ${esc(shopName)}</strong>
+          <small style="font-size:.72rem;color:#475569">📍 ${esc(d.tehsil || d.loc || d.district || curDist)}${(d.license_no || d.license) ? ` • Lic: ${esc(d.license_no || d.license)}` : ""}</small>
+        </div>
+        ${ph ? `<a class="dbtn share" style="height:34px;padding:0 11px;font-size:.74rem;text-decoration:none;flex-shrink:0" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(msg)}" data-dl-lead="${esc(d.dealer_code || d.code || "")}">💬 ${hi ? "स्टॉक पूछें" : "Ask Stock"}</a>` : ""}
+      </div>`;
+    }).join("");
+
+    document.getElementById("fpTrustedSkuBody").innerHTML = `
+      <div class="sheet-hdr">
+        <h3>🛡️ ${hi ? "प्रमाणित उत्पाद एवं लेबल विवरण" : "Verified Partner Stock & Label Proof"}</h3>
+        <button class="close-x" onclick="document.getElementById('fpTrustedSkuModalV6518').classList.remove('open')">✕</button>
+      </div>
+      <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;border-radius:13px;padding:11px 12px;margin-bottom:10px">
+        <div style="font-size:.69rem;font-weight:900;color:#047857;text-transform:uppercase">✓ ${esc(prod.reg_authority)} • ${hi ? "एग्रोनॉमी सत्यापित" : "Verified by " + (prod.verified_by || "Fasal Panna Agronomy")}</div>
+        <div style="font-size:1.02rem;font-weight:900;color:#064e3b;margin-top:2px">${esc(prod.brand_name)}</div>
+        <div style="font-size:.8rem;font-weight:800;color:#0f172a;margin-top:2px">${esc(prod.technical_molecule)}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.78rem;margin-bottom:10px">
+        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "पंजीकरण संख्या" : "Registration No."}</small><b>${esc(prod.reg_number)}</b></div>
+        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "निर्माता" : "Manufacturer"}</small><b>${esc(prod.manufacturer_name)}</b></div>
+        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "आपके खेत की खुराक" : "Your Plot Dose"}</small><b style="color:#047857">${esc(scaledNote)}</b></div>
+        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "MRP / काउंटर मूल्य" : "MRP / Counter Ref"}</small><b>${prod.mrp_inr ? `MRP ₹${prod.mrp_inr}` : "—"}${prod.indicative_price_inr ? ` • ~₹${prod.indicative_price_inr}` : ""}${prod.pack_size ? ` (${esc(prod.pack_size)})` : ""}</b></div>
+      </div>
+      ${prod.pack_photo_url ? `<div style="margin-bottom:10px"><a href="${esc(prod.pack_photo_url)}" target="_blank" rel="noopener"><img src="${esc(prod.pack_photo_url)}" alt="Pack Label" style="width:100%;max-height:190px;object-fit:contain;border-radius:11px;border:1px solid #cbd5e1;background:#f8fafc"></a></div>` : ""}
+      ${countersHtml ? `<div style="margin-top:6px"><div style="font-size:.75rem;font-weight:850;color:#334155">${hi ? "उपलब्ध प्रमाणित काउंटर:" : "Stocked at Verified Local Counter(s):"}</div>${countersHtml}</div>` : ""}
+    `;
+    modal.querySelectorAll("[data-dl-lead]").forEach(a => {
+      a.addEventListener("click", () => logLeadQuiet("whatsapp_inquiry", a.getAttribute("data-dl-lead"), prod, curDist));
+    });
+    logLeadQuiet("proof_view", matchedDealers[0]?.dealer_code || matchedDealers[0]?.code || "", prod, curDist);
+    modal.classList.add("open");
+  }
+
+  function isProductRelevantToFarmer(p, curCrop, curDistLow) {
+    const activeDl = window._fpVerifiedPartnerV6518;
+    const tc = String(p.target_crops || "all").toLowerCase();
+    if (tc !== "all" && curCrop && !tc.split(/[\s,;]+/).includes(curCrop)) return false;
+    const codes = Array.isArray(p.aligned_dealer_codes) ? p.aligned_dealer_codes : [];
+    if (activeDl && codes.includes(activeDl.code)) return true;
+    if (codes.some(c => verDealers.some(d => d.dealer_code === c && String(d.district || "").toLowerCase() === curDistLow))) return true;
+    const td = String(p.target_districts || "").toLowerCase();
+    return Boolean(td && curDistLow && td.includes(curDistLow));
+  }
+
+  function decorateDoseCardsAndAiCure() {
+    if (!verProducts.length) return;
+    const curDist = String(document.getElementById("dist")?.value || "").trim();
+    const curDistLow = curDist.toLowerCase();
+    const curCrop = (typeof cropId !== "undefined" && cropId) ? String(cropId).toLowerCase() : "";
+    const hi = isHi();
+
+    /* 1. 40-Crop Dose Cards (.brands-inline) */
+    document.querySelectorAll("#slidesHost .dose-card").forEach(card => {
+      const molSpan = card.querySelector(".mol-title span");
+      const brandsRow = card.querySelector(".brands-inline");
+      if (!molSpan || !brandsRow) return;
+      const cardMol = molSpan.textContent || "";
+      const match = verProducts.find(p => matchesMolecule(cardMol, p.technical_molecule) && isProductRelevantToFarmer(p, curCrop, curDistLow));
+
+      const prevPill = brandsRow.querySelector(".fp-v6518-trust-pill");
+      if (!match) {
+        if (prevPill) prevPill.remove();
+        return;
+      }
+      if (prevPill && prevPill.getAttribute("data-sku-id") === match.id) return;
+      if (prevPill) prevPill.remove();
+
+      const matchedDealers = resolveMatchedDealersForProduct(match, curDistLow);
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "fp-v6518-trust-pill";
+      pill.setAttribute("data-sku-id", match.id);
+      pill.style.cssText = "margin-left:6px;padding:1px 8px;border-radius:999px;border:1px solid #10b981;background:#ecfdf5;color:#065f46;font-size:.72rem;font-weight:850;cursor:pointer;display:inline-flex;align-items:center;gap:4px;vertical-align:middle";
+      pill.textContent = hi
+        ? `🛡️ प्रमाणित उपलब्ध: ${match.brand_name} (${match.reg_authority} ✓)`
+        : `🛡️ Verified Stock: ${match.brand_name} (${match.reg_authority} ✓)`;
+      pill.addEventListener("click", e => {
+        e.stopPropagation();
+        openTrustedSkuProofModal(match, matchedDealers, curDist);
+      });
+      brandsRow.appendChild(pill);
+    });
+
+    /* 2. AI Cure Prescription Modal (#fpAicRxBox) — subtle bottom proof strip when diagnosis mentions a verified stocked molecule */
+    const rxBox = document.getElementById("fpAicRxBox");
+    const aicModal = document.getElementById("fpAiCureModalV653");
+    if (rxBox && aicModal && aicModal.classList.contains("open")) {
+      const rxTxt = rxBox.textContent || "";
+      const rxMatch = verProducts.find(p => {
+        const primaryChem = normMol(p.technical_molecule).split(/\s+/)[0] || "";
+        return primaryChem.length >= 5 && normMol(rxTxt).includes(primaryChem) && isProductRelevantToFarmer(p, "", curDistLow);
+      });
+      const existingStrip = rxBox.querySelector(".fp-v6518-aic-strip");
+      if (rxMatch && (!existingStrip || existingStrip.getAttribute("data-sku-id") !== rxMatch.id)) {
+        if (existingStrip) existingStrip.remove();
+        const matchedDealers = resolveMatchedDealersForProduct(rxMatch, curDistLow);
+        const strip = document.createElement("div");
+        strip.className = "fp-v6518-aic-strip";
+        strip.setAttribute("data-sku-id", rxMatch.id);
+        strip.style.cssText = "margin-top:10px;padding:8px 10px;border-radius:10px;background:#ecfdf5;border:1px solid #6ee7b7;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap";
+        strip.innerHTML = `<span style="font-size:.76rem;font-weight:850;color:#065f46">🛡️ ${hi ? "प्रमाणित काउंटर स्टॉक:" : "Verified Counter Stock:"} <b>${esc(rxMatch.brand_name)}</b> (${esc(rxMatch.reg_authority)} ✓)</span><button type="button" style="height:28px;padding:0 10px;border-radius:999px;border:1px solid #059669;background:#059669;color:#fff;font-size:.72rem;font-weight:850;cursor:pointer">${hi ? "लेबल व काउंटर देखें" : "View Label & Counter"}</button>`;
+        strip.querySelector("button")?.addEventListener("click", () => openTrustedSkuProofModal(rxMatch, matchedDealers, curDist));
+        rxBox.appendChild(strip);
+      }
+    }
+  }
+
+  function scheduleDecorate() {
+    if (decorateRaf) return;
+    decorateRaf = requestAnimationFrame(() => {
+      decorateRaf = 0;
+      decorateDoseCardsAndAiCure();
+    });
+  }
+
+  async function bootVerifiedCatalog() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (cached) { verDealers = cached.dealers || []; verProducts = cached.products || []; }
+    } catch (e) {}
+
+    if (typeof window.renderAll === "function" && !window.renderAll._v6518Hooked) {
+      const origRender = window.renderAll;
+      window.renderAll = function() {
+        const out = origRender.apply(this, arguments);
+        scheduleDecorate();
+        return out;
+      };
+      window.renderAll._v6518Hooked = true;
+    }
+
+    if (navigator.onLine) {
+      try {
+        const [dRes, pRes] = await Promise.all([
+          sbRestFetch("/rest/v1/fp_dealers?select=*&status=eq.VERIFIED&limit=400"),
+          sbRestFetch("/rest/v1/fp_dealer_products?select=*&status=eq.VERIFIED&limit=500")
+        ]);
+        if (dRes.ok && pRes.ok) {
+          verDealers = await dRes.json();
+          verProducts = await pRes.json();
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ dealers: verDealers, products: verProducts, ts: Date.now() })); } catch (e) {}
+        }
+      } catch (e) {}
+    }
+
+    syncDealerAttribution();
+    scheduleDecorate();
+
+    const slidesHost = document.getElementById("slidesHost");
+    if (slidesHost && typeof MutationObserver !== "undefined") {
+      new MutationObserver(scheduleDecorate).observe(slidesHost, { childList: true, subtree: true });
+    }
+    document.addEventListener("click", ev => {
+      if (ev.target && ev.target.closest && ev.target.closest(".mtab, .fp-v653-aicure-btn")) {
+        setTimeout(scheduleDecorate, 120);
+      }
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootVerifiedCatalog, 520));
+  else setTimeout(bootVerifiedCatalog, 520);
 })();

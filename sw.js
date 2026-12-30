@@ -1,5 +1,5 @@
-const SHELL_CACHE    = "fasal-panna-shell-v65.17";
-const DATA_CACHE     = "fasal-panna-data-v65.17";
+const SHELL_CACHE    = "fasal-panna-shell-v65.18";
+const DATA_CACHE     = "fasal-panna-data-v65.18";
 const HD_MEDIA_CACHE = "fasal-panna-hd-media-v1";
 
 const CORE_SHELL = [
@@ -14,12 +14,12 @@ const CORE_SHELL = [
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./og-banner.png",
-  "./fp-bundle.css?v=65.17",
-  "./fp-icons.js?v=65.17",
-  "./fp-core.js?v=65.17",
-  "./fp-reels.js?v=65.17",
-  "./fp-community.js?v=65.17",
-  "./fp-connect.js?v=65.17"
+  "./fp-bundle.css?v=65.18",
+  "./fp-icons.js?v=65.18",
+  "./fp-core.js?v=65.18",
+  "./fp-reels.js?v=65.18",
+  "./fp-community.js?v=65.18",
+  "./fp-connect.js?v=65.18"
 ];
 
 self.addEventListener("install", event => {
@@ -100,7 +100,7 @@ self.addEventListener("fetch", event => {
     url.hostname.includes("dzcdn.net") ||
     req.destination === "audio" ||
     req.destination === "video" ||
-    /\/admin(\.html)?$/i.test(url.pathname) ||
+    /\/(admin|field-desk)(\.html)?$/i.test(url.pathname) ||
     url.pathname.endsWith(".apk") ||
     url.pathname.includes("/.well-known/")
   ) {
@@ -171,7 +171,7 @@ self.addEventListener("fetch", event => {
 });
 
 /* =====================================================================
-   FASAL PANNA v65.17 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
+   FASAL PANNA v65.18 — NATIVE MOBILE TRAY, WEB PUSH, APP ICON BADGE &
    1-TAP DEEP-LINK ROUTER (Android Chrome, Installed PWA, TWA & iOS 16.4+)
    ===================================================================== */
 function fpSetSwBadge(cnt) {

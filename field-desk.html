@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b2218">
-<title>Fasal Panna Field Desk (v65.25) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
+<title>Fasal Panna Field Desk (v65.26) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <style>
@@ -250,8 +250,8 @@
     <a class="brand" href="./" title="Back to Fasal Panna App">
       <span class="brand-mark">🛡️</span>
       <span class="brand-txt">
-        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.25</strong>
-        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.25</strong>
+        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.26</strong>
+        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.26</strong>
         <small data-en>Multi-Staff PINs • Hyperlocal Private Labels • Staged Edit &amp; Unedit</small>
         <small data-hi>मल्टी-स्टाफ PIN • हाइपरलोकल प्राइवेट लेबल • सुरक्षित एडिट/अनएडिट</small>
       </span>
@@ -1342,7 +1342,7 @@ async function verifyAndStartSession() {
     });
     const j = await r.json().catch(() => null);
     if (!r.ok || !j || !j.ok) {
-      throw new Error((j && j.error) || "Run supabase-v65.25-hyperlocal-edit.sql in Supabase first");
+      throw new Error((j && j.error) || "Run supabase-v65.26-hyperlocal-edit.sql in Supabase first");
     }
     portalSession = {
       role: j.role,
@@ -1853,8 +1853,8 @@ async function refreshAllCatalogData() {
     if (dRes.status === 404 || pRes.status === 404 || iRes.status === 404) {
       alertEl.className = "alert-banner warn";
       alertEl.textContent = fdLang === "hi"
-        ? "⚠️ Supabase में v65.25 हाइपरलोकल/एडिट टेबल अभी सक्रिय नहीं है। कृपया supabase-v65.25-hyperlocal-edit.sql को Supabase SQL Editor में Run करें।"
-        : "⚠️ Run supabase-v65.25-hyperlocal-edit.sql once in your Supabase SQL Editor to activate multi-staff PINs, hyperlocal inventory & staged Edit/Unedit.";
+        ? "⚠️ Supabase में v65.26 हाइपरलोकल/एडिट टेबल अभी सक्रिय नहीं है। कृपया supabase-v65.26-hyperlocal-edit.sql को Supabase SQL Editor में Run करें।"
+        : "⚠️ Run supabase-v65.26-hyperlocal-edit.sql once in your Supabase SQL Editor to activate multi-staff PINs, hyperlocal inventory & staged Edit/Unedit.";
     } else {
       alertEl.className = "alert-banner";
       alertEl.textContent = "";

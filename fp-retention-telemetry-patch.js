@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.25: Organic Local Counter Discovery (Desktop Right-Rail + Mobile/Center Counter Bar + Tehsil Directory) & Multi-Brand / Multi-Dealer Geographic Waterfall Isolation (Locked UI Safe) */
+/* FASAL PANNA v65.26: Strict State & District Territory Guard — prevents out-of-state/out-of-district ?dl= counters from appearing when switching regions (e.g. Indore, MP vs Dausa, RJ) while preserving local territory attribution */

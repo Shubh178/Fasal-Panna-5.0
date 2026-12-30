@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_25")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_25", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_26")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_26", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9177,7 +9177,7 @@
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
   const SUPABASE_BUCKET_SQL = `-- ============================================================================
--- FASAL PANNA v65.25 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
+-- FASAL PANNA v65.26 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
 -- FULL-HD (200 MB) PHOTO / VIDEO CLOUD MIGRATION
 -- Run once in: Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- Safe & idempotent: can be re-run anytime without losing existing data.
@@ -9547,7 +9547,7 @@ begin
   begin alter publication supabase_realtime add table public.fp_post_views; exception when duplicate_object then null; end;
 end $$;
 -- ============================================================================
--- 6. FASAL PANNA v65.25 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
+-- 6. FASAL PANNA v65.26 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
 --    - Interns / Field Staff can ONLY insert 'PENDING' drafts
 --    - Public SELECT on fp_admin_secrets is blocked by RLS
 --    - Only SECURITY DEFINER RPCs with valid Admin/Agronomist Passkey can
@@ -9811,7 +9811,7 @@ $$;
 grant execute on function public.fp_rotate_agronomist_passkey(text, text) to anon, authenticated, public;
 
 -- ============================================================================
--- 7. FASAL PANNA v65.25 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
+-- 7. FASAL PANNA v65.26 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
 --    HYPERLOCAL INVENTORY WATERFALL & STAGED EDIT / UNEDIT GOVERNANCE
 -- ============================================================================
 
@@ -11294,7 +11294,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.25 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.26 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -17534,9 +17534,9 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   });
 
   window.fpDiagnostics = {
-    version: "v65.25",
+    version: "v65.26",
     getReport: () => ({
-      version: "v65.25",
+      version: "v65.26",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -17587,7 +17587,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.25",
+      version: "v65.26",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -24638,7 +24638,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.25 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.26 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -25004,7 +25004,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.25 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.26 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -25832,7 +25832,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
 
 
 /* =======================================================================
-   FASAL PANNA v65.25 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.26 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -27072,7 +27072,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.25 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.26 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -27748,7 +27748,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.25 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.26 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -28091,7 +28091,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.25 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.26 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -28753,7 +28753,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.25 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.26 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -28851,7 +28851,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.25 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   FASAL PANNA v65.26 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
    - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
      progress indicator and silent cloud sync (never forces mid-scroll redraw)
    - Sentinel-based background reconciliation as user scrolls downward
@@ -29006,7 +29006,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.25 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
+   FASAL PANNA v65.26 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
    REAL-TIME FEED, CURSOR PAGINATION & ATOMIC WRITE ENGINE (LOCKED UI SAFE)
    - Replaces monolithic `live_posts_v656.json` overwrites & Google Apps Script
      30-execution bottlenecks with atomic `public.fp_posts` SQL reads/writes
@@ -29658,7 +29658,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.25 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
+   FASAL PANNA v65.26 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
    - Adds discreet 1-tap "📖 Blog & Story" link strictly inside closed
      #upperQuickDrawer popover (only visible when user taps top-right menu)
    - Zero layout, height, or visual changes to any main app screen element
@@ -29700,7 +29700,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
 })();
 
 /* =======================================================================
-   FASAL PANNA v65.25 — SMART PREMIX & DISORDER-AWARE AGRONOMY MATCHER,
+   FASAL PANNA v65.26 — SMART PREMIX & DISORDER-AWARE AGRONOMY MATCHER,
    2-COLUMN PACKSHOT SHOWCASE & DEALER-FIRST PROOF ENGINE (LOCKED UI SAFE)
    - Matches single-active SKUs AND 2-way / 3-way premixes (e.g. Tropical Agro
      Tag Fli: Pyriproxyfen 8% + Dinotefuran 5% + Diafenthiuron 18% SC) safely:
@@ -29715,7 +29715,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
    ======================================================================= */
 (function initFasalPannaV6522HyperlocalDealerCatalogEngine() {
   const ATTR_KEY   = "fp_attributed_dealer_v6518";
-  const CACHE_KEY  = "fp_verified_catalog_cache_v6525";
+  const CACHE_KEY  = "fp_verified_catalog_cache_v6526";
   const TTL_90D_MS = 90 * 86400 * 1000;
   const DIRECT_DL_RE = /\s*\[\[DEALER:([^\]|]*)\|([^\]|]*)\|?([^\]]*)\]\]\s*$/i;
 
@@ -29810,12 +29810,63 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 
   function districtMatches(rawTarget, curDistLow) {
-    if (!curDistLow) return true;
+    const cLow = String(curDistLow || "").toLowerCase().trim();
+    if (!cLow) return false;
     const tLow = String(rawTarget || "").toLowerCase().trim();
     if (!tLow) return false;
-    if (tLow === "all" || tLow.includes(curDistLow) || curDistLow.includes(tLow)) return true;
-    const curParts = curDistLow.split(/[\s,\-\/]+/).filter(w => w.length >= 4);
-    return curParts.length > 0 && curParts.some(p => tLow.includes(p));
+    if (tLow === "all") return true;
+    const targetEntries = tLow.split(/[,;|]+/).map(x => x.trim()).filter(Boolean);
+    const curTokens = cLow.split(/[\s,\-\/()]+/).filter(w => w.length >= 3);
+    return targetEntries.some(entry => {
+      if (entry === cLow) return true;
+      const entryTokens = entry.split(/[\s,\-\/()]+/).filter(w => w.length >= 3);
+      return entryTokens.length > 0 && entryTokens.some(et => curTokens.includes(et));
+    });
+  }
+
+  function getActiveStateCode() {
+    if (typeof stateCode !== "undefined" && stateCode) return String(stateCode).trim().toUpperCase();
+    const sel = document.getElementById("geoStateSel")?.value || "";
+    if (sel) return String(sel).trim().toUpperCase();
+    const hp = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+    return String(hp.get("state") || "RJ").trim().toUpperCase();
+  }
+
+  function dealerMatchesActiveState(dObj, curState) {
+    if (!dObj || !curState) return true;
+    const live = dObj.dealer_code
+      ? dObj
+      : (dObj.code ? verDealers.find(x => x.dealer_code === dObj.code) : null);
+    const dlSt = String((live && live.state_code) || dObj.state_code || "").trim().toUpperCase();
+    return !dlSt || dlSt === curState.toUpperCase();
+  }
+
+  function isCounterValidForActiveLocation(dlObj, curState, curDistLow) {
+    if (!dlObj) return false;
+    const dlCode = String(dlObj.code || dlObj.dealer_code || "").trim();
+    const live = dlCode ? verDealers.find(d => d.dealer_code === dlCode) : null;
+    const dlState = String((live && live.state_code) || dlObj.state_code || "").trim().toUpperCase();
+    if (dlState && curState && dlState !== curState.toUpperCase()) {
+      return false; // Hard State Firewall: e.g. RJ dealer never activates in MP!
+    }
+    if (!curDistLow) return true;
+    const dlDist = (live && live.district) || dlObj.district || "";
+    const dlTeh  = (live && live.tehsil) || dlObj.tehsil || dlObj.loc || "";
+    if (districtMatches(dlDist, curDistLow) || districtMatches(dlTeh, curDistLow)) {
+      return true;
+    }
+    if (dlCode) {
+      const coversViaStockedSku = verProducts.some(p => {
+        const codes = Array.isArray(p.aligned_dealer_codes) ? p.aligned_dealer_codes : [];
+        const inInv = invRows.some(r => r && r.product_id === p.id && r.dealer_code === dlCode && r.in_stock !== false);
+        if (!codes.includes(dlCode) && !inInv) return false;
+        const td = String(p.target_districts || "").trim().toLowerCase();
+        if (td === "all") return false;
+        return districtMatches(p.target_districts, curDistLow) || districtMatches(p.tehsil_targets, curDistLow);
+      });
+      if (coversViaStockedSku) return true;
+    }
+    return false;
   }
 
   function extractMoleculeProfile(molStr, category, regAuth) {
@@ -30143,10 +30194,28 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
       .filter(s => s.length >= 3);
   }
 
-  function syncDealerAttribution() {
-    const qp = new URLSearchParams(window.location.search || window._fpEntrySearch || "");
+  let _dlBootConsumed = false;
+
+  function stripStaleDlFromAddressBar() {
+    window._fpEntrySearch = "";
+    try {
+      const u = new URL(window.location.href);
+      if (u.searchParams.has("dl")) {
+        u.searchParams.delete("dl");
+        const cleanSearch = u.searchParams.toString();
+        history.replaceState(null, "", u.pathname + (cleanSearch ? "?" + cleanSearch : "") + u.hash);
+      }
+    } catch (e) {}
+  }
+
+  function syncDealerAttribution(isManualRegionSwitch) {
+    const rawSearch = !_dlBootConsumed ? (window.location.search || window._fpEntrySearch || "") : (window.location.search || "");
+    const isInitialBoot = !_dlBootConsumed;
+    _dlBootConsumed = true;
+
+    const qp = new URLSearchParams(rawSearch);
     const hp = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
-    const dlParam = (qp.get("dl") || hp.get("dl") || "").trim().toLowerCase();
+    const dlParam = isManualRegionSwitch ? "" : (qp.get("dl") || hp.get("dl") || "").trim().toLowerCase();
 
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(ATTR_KEY) || "null"); } catch (e) {}
@@ -30161,13 +30230,32 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
           loc: hit.tehsil || hit.district,
           tehsil: hit.tehsil || "",
           district: hit.district,
+          state_code: String(hit.state_code || "RJ").trim().toUpperCase(),
           villages: hit.villages_covered || "",
           license: hit.license_no || "",
           ts: Date.now()
         };
         try { localStorage.setItem(ATTR_KEY, JSON.stringify(saved)); } catch (e) {}
+
+        /* On initial QR scan boot (e.g. ?dl=shree-shyam-didwana#state=RJ), auto-select the counter's district if state matches */
+        const hashState = String(hp.get("state") || "").trim().toUpperCase();
+        if (isInitialBoot && hit.district && (!hashState || hashState === saved.state_code)) {
+          const distSel = document.getElementById("dist");
+          if (distSel && getActiveStateCode() === saved.state_code) {
+            const matchingOpt = Array.from(distSel.options).find(o => districtMatches(hit.district, o.value));
+            if (matchingOpt && distSel.value !== matchingOpt.value) {
+              distSel.value = matchingOpt.value;
+              if (typeof prefs !== "undefined" && prefs) prefs.dist = matchingOpt.value;
+              if (typeof geoState !== "undefined" && geoState) geoState.distEn = matchingOpt.value;
+            }
+          }
+        }
       }
     }
+
+    const curState = getActiveStateCode();
+    const curDist  = getActiveDistrictName();
+    const curDistLow = curDist.toLowerCase();
 
     if (!saved && typeof urlPartner !== "undefined" && urlPartner && urlPartner.shop) {
       const pPh = String(urlPartner.phone || "").replace(/\D+/g, "");
@@ -30176,7 +30264,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
         (pPh && String(d.whatsapp || "").replace(/\D+/g, "").endsWith(pPh.slice(-10))) ||
         String(d.shop_name || "").trim().toLowerCase() === pSh
       );
-      if (hitByBar) {
+      if (hitByBar && isCounterValidForActiveLocation(hitByBar, curState, curDistLow)) {
         saved = {
           code: hitByBar.dealer_code,
           shop: hitByBar.shop_name,
@@ -30184,6 +30272,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
           loc: hitByBar.tehsil || hitByBar.district,
           tehsil: hitByBar.tehsil || "",
           district: hitByBar.district,
+          state_code: String(hitByBar.state_code || "RJ").trim().toUpperCase(),
           villages: hitByBar.villages_covered || "",
           license: hitByBar.license_no || "",
           ts: Date.now()
@@ -30191,11 +30280,38 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
       }
     }
 
-    if (saved && (Date.now() - Number(saved.ts || 0) < TTL_90D_MS)) {
+    /* Backfill state_code on legacy cached attribution objects from live verDealers */
+    if (saved && !saved.state_code && saved.code) {
+      const liveHit = verDealers.find(d => d.dealer_code === saved.code);
+      if (liveHit && liveHit.state_code) {
+        saved.state_code = String(liveHit.state_code).trim().toUpperCase();
+        try { localStorage.setItem(ATTR_KEY, JSON.stringify(saved)); } catch (e) {}
+      }
+    }
+
+    const withinTtl = Boolean(saved && (Date.now() - Number(saved.ts || 0) < TTL_90D_MS));
+    const inTerritory = withinTtl && isCounterValidForActiveLocation(saved, curState, curDistLow);
+
+    if (inTerritory) {
       window._fpVerifiedPartnerV6518 = saved;
-      if (typeof urlPartner !== "undefined" && (!urlPartner || !urlPartner.shop)) {
-        urlPartner = { shop: saved.shop, phone: saved.phone, loc: saved.loc, fromUrl: true };
-        if (typeof renderAll === "function") renderAll();
+      if (typeof urlPartner !== "undefined" && (!urlPartner || !urlPartner.shop || urlPartner._fromVerifiedDl)) {
+        const changed = !urlPartner || urlPartner.shop !== saved.shop;
+        urlPartner = { shop: saved.shop, phone: saved.phone, loc: saved.loc, fromUrl: true, _fromVerifiedDl: true };
+        if (changed && typeof renderAll === "function") renderAll();
+      }
+    } else {
+      window._fpVerifiedPartnerV6518 = null;
+      stripStaleDlFromAddressBar();
+      if (typeof urlPartner !== "undefined" && urlPartner && (
+        urlPartner._fromVerifiedDl ||
+        (saved && (
+          String(urlPartner.shop || "").toLowerCase() === String(saved.shop || "").toLowerCase() ||
+          (saved.phone && String(urlPartner.phone || "").replace(/\D+/g, "").endsWith(saved.phone.slice(-10)))
+        ))
+      )) {
+        urlPartner = null;
+        try { sessionStorage.removeItem("fp_url_partner"); } catch (e) {}
+        document.getElementById("partnerBar")?.classList.remove("show");
       }
     }
 
@@ -30251,18 +30367,22 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
       });
     };
 
-    if (activeDl && activeDl.code) {
+    const curState = getActiveStateCode();
+    if (activeDl && activeDl.code && isCounterValidForActiveLocation(activeDl, curState, curDistLow)) {
       pushCounter(activeDl, activeDl.code, true);
     }
-    /* Pass 1: Strictly dealers in farmer's active district/tehsil (prevents cross-district dealer leakage!) */
+    /* Pass 1: Strictly dealers in farmer's active state + district/tehsil */
     verDealers.forEach(d => {
+      if (!dealerMatchesActiveState(d, curState)) return;
       if (!curDistLow || districtMatches(d.district, curDistLow) || districtMatches(d.tehsil, curDistLow)) {
         pushCounter(d, d.dealer_code, true);
       }
     });
-    /* Pass 2: Border-tehsil fallback ONLY if product explicitly covers curDistLow and Pass 1 found 0 counters */
-    if (!out.length && prodCoversCurDist) {
+    /* Pass 2: Same-state border-tehsil fallback ONLY if product explicitly names curDistLow (not 'all') */
+    const explicitProdDist = String(prod.target_districts || "").trim().toLowerCase() !== "all" && prodCoversCurDist;
+    if (!out.length && explicitProdDist) {
       verDealers.forEach(d => {
+        if (!dealerMatchesActiveState(d, curState)) return;
         if (!prod.tehsil_targets || districtMatches(prod.tehsil_targets, String(d.tehsil || "").toLowerCase())) {
           pushCounter(d, d.dealer_code, true);
         }
@@ -30315,12 +30435,14 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
           districtMatches(p.tehsil_targets, String(activeDl.tehsil || "").toLowerCase())
         )
       );
+      const rawTd = String(p.target_districts || "").trim().toLowerCase();
+      const explicitDistHit = (rawTd && rawTd !== "all" && districtMatches(p.target_districts, curDistLow)) || districtMatches(p.tehsil_targets, curDistLow);
+      const allDistSameStateHit = (rawTd === "all") && (alignedDealers.length > 0 || (!anyExplicitCodes && directDealer && (!directDealer.district || districtMatches(directDealer.district, curDistLow))));
       const matchesDist = Boolean(
-        districtMatches(p.target_districts, curDistLow) ||
-        districtMatches(p.tehsil_targets, curDistLow) ||
+        explicitDistHit ||
+        allDistSameStateHit ||
         directMatchesActiveDl ||
-        matchesCounterTerritory ||
-        (!String(p.target_districts || "").trim() && !anyExplicitCodes && directDealer)
+        matchesCounterTerritory
       );
 
       if (anyExplicitCodes && alignedDealers.length === 0 && !(directDealer && matchesDist)) return;
@@ -30352,9 +30474,10 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
         if (directDealer && !displayDealers.some(d => (directDealer.phone && d.phone === directDealer.phone) || d.shop.toLowerCase() === directDealer.shop.toLowerCase())) {
           displayDealers.push(directDealer);
         }
+        const curStateForCard = getActiveStateCode();
         if (!displayDealers.length) {
           verDealers.forEach(d => {
-            if (curDistLow && districtMatches(d.district, curDistLow)) {
+            if (curDistLow && dealerMatchesActiveState(d, curStateForCard) && districtMatches(d.district, curDistLow)) {
               const pm = formatPhoneMeta(d.whatsapp);
               displayDealers.push({
                 code: d.dealer_code,
@@ -30656,11 +30779,13 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
       return map.get(key);
     };
 
-    /* 1. Verified counters from fp_dealers in active district (plus pinned counter if active) */
+    const curState = getActiveStateCode();
+
+    /* 1. Verified counters strictly in the active State + District/Tehsil (NEVER leak out-of-state pinned dealers!) */
     verDealers.forEach(d => {
+      if (!dealerMatchesActiveState(d, curState)) return;
       const inDist = !curDistLow || districtMatches(d.district, curDistLow) || districtMatches(d.tehsil, curDistLow);
-      const isPinned = Boolean(activeDl && activeDl.code === d.dealer_code);
-      if (!inDist && !isPinned) return;
+      if (!inDist) return;
       const pm = formatPhoneMeta(d.whatsapp);
       const key = d.dealer_code || (String(d.shop_name || "").toLowerCase() + "|" + pm.wa.slice(-10));
       upsertCounter(key, {
@@ -30671,6 +30796,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
         phoneDisp: pm.disp,
         tehsil: d.tehsil || "",
         district: d.district || curDist,
+        state_code: d.state_code || curState,
         villages: d.villages_covered || "",
         license: d.license_no || "",
         isFromTable: true
@@ -30694,7 +30820,8 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
 
       const directDl = parseDirectDealerFromProduct(p);
       if (directDl) {
-        const matchesDist = !curDistLow || districtMatches(p.target_districts, curDistLow) || districtMatches(p.tehsil_targets, curDistLow);
+        const rawTd = String(p.target_districts || "").trim().toLowerCase();
+        const matchesDist = Boolean(curDistLow && ((rawTd && rawTd !== "all" && districtMatches(p.target_districts, curDistLow)) || districtMatches(p.tehsil_targets, curDistLow)));
         if (matchesDist) {
           let targetEntry = null;
           for (const val of map.values()) {
@@ -30757,7 +30884,8 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
       phone: counterObj.phone || "",
       loc: counterObj.tehsil || counterObj.district || "",
       tehsil: counterObj.tehsil || "",
-      district: counterObj.district || "",
+      district: counterObj.district || getActiveDistrictName(),
+      state_code: counterObj.state_code || getActiveStateCode(),
       villages: counterObj.villages || "",
       license: counterObj.license || "",
       ts: Date.now()
@@ -30765,7 +30893,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     window._fpVerifiedPartnerV6518 = saved;
     try { localStorage.setItem(ATTR_KEY, JSON.stringify(saved)); } catch (e) {}
     if (typeof urlPartner !== "undefined") {
-      urlPartner = { shop: saved.shop, phone: saved.phone, loc: saved.loc, fromUrl: true };
+      urlPartner = { shop: saved.shop, phone: saved.phone, loc: saved.loc, fromUrl: true, _fromVerifiedDl: true };
     }
     if (typeof renderAll === "function") renderAll();
     scheduleDecorate();
@@ -30943,6 +31071,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
         pCta.style.display = "none";
       } else {
         stockBtn.style.display = "none";
+        if (!hasExplicitUrlPartner) pBar.classList.remove("show");
       }
     }
 
@@ -31121,14 +31250,28 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
       }
     } catch (e) {}
 
+    let _inSyncAttrGuard = false;
     if (typeof window.renderAll === "function" && !window.renderAll._v6522Hooked) {
       const origRender = window.renderAll;
       window.renderAll = function() {
+        if (!_inSyncAttrGuard && _dlBootConsumed) {
+          _inSyncAttrGuard = true;
+          try { syncDealerAttribution(true); } finally { _inSyncAttrGuard = false; }
+        }
         const out = origRender.apply(this, arguments);
         scheduleDecorate();
         return out;
       };
       window.renderAll._v6522Hooked = true;
+    }
+    if (window.FPStore && typeof window.FPStore.subscribe === "function") {
+      window.FPStore.subscribe("region", () => {
+        if (!_inSyncAttrGuard && _dlBootConsumed) {
+          _inSyncAttrGuard = true;
+          try { syncDealerAttribution(true); } finally { _inSyncAttrGuard = false; }
+        }
+        scheduleDecorate();
+      });
     }
 
     if (navigator.onLine) {
@@ -31157,7 +31300,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     syncDealerAttribution();
     scheduleDecorate();
 
-    document.getElementById("dist")?.addEventListener("change", () => setTimeout(scheduleDecorate, 60));
+    document.getElementById("dist")?.addEventListener("change", () => setTimeout(() => { syncDealerAttribution(true); scheduleDecorate(); }, 40));
     const slidesHost = document.getElementById("slidesHost");
     if (slidesHost && typeof MutationObserver !== "undefined") {
       new MutationObserver(scheduleDecorate).observe(slidesHost, { childList: true, subtree: true });

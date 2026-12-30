@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_18")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_18", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_19")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_19", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9177,7 +9177,7 @@
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
   const SUPABASE_BUCKET_SQL = `-- ============================================================================
--- FASAL PANNA v65.18 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
+-- FASAL PANNA v65.19 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
 -- FULL-HD (200 MB) PHOTO / VIDEO CLOUD MIGRATION
 -- Run once in: Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- Safe & idempotent: can be re-run anytime without losing existing data.
@@ -9547,7 +9547,7 @@ begin
   begin alter publication supabase_realtime add table public.fp_post_views; exception when duplicate_object then null; end;
 end $$;
 -- ============================================================================
--- 6. FASAL PANNA v65.18 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
+-- 6. FASAL PANNA v65.19 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
 --    - Interns / Field Staff can ONLY insert 'PENDING' drafts
 --    - Public SELECT on fp_admin_secrets is blocked by RLS
 --    - Only SECURITY DEFINER RPCs with valid Admin/Agronomist Passkey can
@@ -9808,7 +9808,870 @@ begin
 end;
 $$;
 
-grant execute on function public.fp_rotate_agronomist_passkey(text, text) to anon, authenticated, public;`;
+grant execute on function public.fp_rotate_agronomist_passkey(text, text) to anon, authenticated, public;
+
+-- ============================================================================
+-- 7. FASAL PANNA v65.19 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
+--    HYPERLOCAL INVENTORY WATERFALL & STAGED EDIT / UNEDIT GOVERNANCE
+-- ============================================================================
+
+-- A. Scoped Ground Staff Roster (RLS enabled with NO public SELECT so PINs stay secret)
+create table if not exists public.fp_field_staff (
+  staff_code text primary key,
+  full_name text not null,
+  phone text default '',
+  assigned_districts text default '',
+  assigned_tehsils text default '',
+  pin_code text not null,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.fp_field_staff enable row level security;
+
+-- B. Dealer Counter PIN Store (RLS enabled with NO public SELECT so Counter PINs stay secret)
+create table if not exists public.fp_dealer_secrets (
+  dealer_code text primary key references public.fp_dealers(dealer_code) on delete cascade,
+  pin_code text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.fp_dealer_secrets enable row level security;
+
+-- C. Hyperlocal Counter-to-Product Inventory & Local Offer Pricing
+create table if not exists public.fp_dealer_inventory (
+  dealer_code text not null references public.fp_dealers(dealer_code) on delete cascade,
+  product_id text not null references public.fp_dealer_products(id) on delete cascade,
+  counter_price_inr numeric default 0,
+  in_stock boolean not null default true,
+  priority_villages text default '',
+  updated_by text default '',
+  updated_at timestamptz not null default now(),
+  primary key (dealer_code, product_id)
+);
+
+create index if not exists idx_fp_dealer_inv_prod
+  on public.fp_dealer_inventory (product_id, in_stock);
+
+alter table public.fp_dealer_inventory enable row level security;
+drop policy if exists "fp_dealer_inventory_public_select" on public.fp_dealer_inventory;
+create policy "fp_dealer_inventory_public_select"
+  on public.fp_dealer_inventory for select to public
+  using (true);
+
+-- D. Governance, Hyperlocal Targeting, Staged Edit & Snapshot Rollback ("Unedit") Columns
+alter table public.fp_dealers
+  add column if not exists staff_code text default '',
+  add column if not exists has_counter_pin boolean not null default false,
+  add column if not exists is_edit_locked boolean not null default false,
+  add column if not exists pending_edit jsonb,
+  add column if not exists pending_edit_by text default '',
+  add column if not exists pending_edit_at timestamptz,
+  add column if not exists last_verified_snapshot jsonb,
+  add column if not exists edit_history jsonb not null default '[]'::jsonb;
+
+alter table public.fp_dealer_products
+  add column if not exists staff_code text default '',
+  add column if not exists tehsil_targets text default '',
+  add column if not exists village_targets text default '',
+  add column if not exists is_edit_locked boolean not null default false,
+  add column if not exists pending_edit jsonb,
+  add column if not exists pending_edit_by text default '',
+  add column if not exists pending_edit_at timestamptz,
+  add column if not exists last_verified_snapshot jsonb,
+  add column if not exists edit_history jsonb not null default '[]'::jsonb;
+
+-- Seamless backfill of fp_dealer_inventory from any existing v65.18 aligned_dealer_codes
+insert into public.fp_dealer_inventory (dealer_code, product_id, counter_price_inr, in_stock, updated_by)
+select d.dealer_code, p.id, coalesce(p.indicative_price_inr, 0), true, 'v65.19_backfill'
+  from public.fp_dealer_products p
+  cross join lateral unnest(p.aligned_dealer_codes) as c(code)
+  join public.fp_dealers d on d.dealer_code = c.code
+on conflict (dealer_code, product_id) do nothing;
+
+-- E. Upgrade fp_review_dealer_product to auto-snapshot & sync fp_dealer_inventory on VERIFIED
+create or replace function public.fp_review_dealer_product(
+  p_product_id text,
+  p_new_status text,
+  p_admin_passkey text,
+  p_verified_by text default 'Lead Agronomist',
+  p_note text default '',
+  p_aligned_dealers text[] default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  expected_key text;
+  cur_row public.fp_dealer_products%rowtype;
+  final_codes text[];
+  d_code text;
+begin
+  select secret_val into expected_key
+    from public.fp_admin_secrets
+   where secret_key = 'agronomist_passkey';
+
+  if expected_key is null or coalesce(p_admin_passkey, '') <> expected_key then
+    return jsonb_build_object('ok', false, 'error', 'Invalid Admin / Agronomist Passkey');
+  end if;
+
+  if p_new_status not in ('PENDING', 'VERIFIED', 'REJECTED') then
+    return jsonb_build_object('ok', false, 'error', 'Invalid product status');
+  end if;
+
+  select * into cur_row from public.fp_dealer_products where id = p_product_id for update;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Product ID not found');
+  end if;
+
+  final_codes := coalesce(p_aligned_dealers, cur_row.aligned_dealer_codes, '{}'::text[]);
+
+  update public.fp_dealer_products
+     set status = p_new_status,
+         verified_by = coalesce(nullif(p_verified_by, ''), 'Lead Agronomist'),
+         reviewer_note = coalesce(p_note, ''),
+         aligned_dealer_codes = final_codes,
+         last_verified_snapshot = case
+           when p_new_status = 'VERIFIED' then jsonb_build_object(
+             'brand_name', cur_row.brand_name,
+             'category', cur_row.category,
+             'technical_molecule', cur_row.technical_molecule,
+             'target_crops', cur_row.target_crops,
+             'disorder_hint', cur_row.disorder_hint,
+             'reg_authority', cur_row.reg_authority,
+             'reg_number', cur_row.reg_number,
+             'manufacturer_name', cur_row.manufacturer_name,
+             'dose_per_acre', cur_row.dose_per_acre,
+             'phi_days', cur_row.phi_days,
+             'pack_size', cur_row.pack_size,
+             'mrp_inr', cur_row.mrp_inr,
+             'indicative_price_inr', cur_row.indicative_price_inr,
+             'pack_photo_url', cur_row.pack_photo_url,
+             'aligned_dealer_codes', to_jsonb(final_codes),
+             'target_districts', cur_row.target_districts,
+             'tehsil_targets', cur_row.tehsil_targets,
+             'village_targets', cur_row.village_targets,
+             'field_trial_note', cur_row.field_trial_note
+           )
+           else cur_row.last_verified_snapshot
+         end,
+         updated_at = now()
+   where id = p_product_id;
+
+  if array_length(final_codes, 1) is not null then
+    foreach d_code in array final_codes loop
+      if exists (select 1 from public.fp_dealers where dealer_code = d_code) then
+        insert into public.fp_dealer_inventory (dealer_code, product_id, counter_price_inr, in_stock, updated_by)
+        values (d_code, p_product_id, coalesce(cur_row.indicative_price_inr, 0), true, coalesce(nullif(p_verified_by, ''), 'Agronomist'))
+        on conflict (dealer_code, product_id) do nothing;
+      end if;
+    end loop;
+  end if;
+
+  return jsonb_build_object('ok', true, 'id', p_product_id, 'status', p_new_status);
+end;
+$$;
+
+-- F. Public Safe Staff Directory RPC (Never exposes pin_code)
+create or replace function public.fp_list_field_staff_public()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  out_arr jsonb;
+begin
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'staff_code', staff_code,
+        'full_name', full_name,
+        'phone', phone,
+        'assigned_districts', assigned_districts,
+        'assigned_tehsils', assigned_tehsils,
+        'active', active
+      ) order by active desc, full_name asc
+    ),
+    '[]'::jsonb
+  ) into out_arr
+  from public.fp_field_staff;
+
+  return out_arr;
+end;
+$$;
+
+-- G. Portal Session Verification RPC (Validates Staff PIN, Dealer Counter PIN, or Agronomist Passkey)
+create or replace function public.fp_verify_portal_session(
+  p_role text,
+  p_code text,
+  p_secret text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  expected_adm text;
+  st_rec public.fp_field_staff%rowtype;
+  dl_rec public.fp_dealers%rowtype;
+  dl_pin text;
+  clean_code text := lower(trim(coalesce(p_code, '')));
+  clean_sec  text := trim(coalesce(p_secret, ''));
+begin
+  if p_role = 'agronomist' then
+    select secret_val into expected_adm
+      from public.fp_admin_secrets
+     where secret_key = 'agronomist_passkey';
+    if expected_adm is null or clean_sec <> expected_adm then
+      return jsonb_build_object('ok', false, 'error', 'Invalid Agronomist Passkey');
+    end if;
+    return jsonb_build_object('ok', true, 'role', 'agronomist', 'code', 'agronomist', 'name', 'Lead Agronomist');
+
+  elsif p_role = 'staff' then
+    select * into st_rec
+      from public.fp_field_staff
+     where lower(staff_code) = clean_code;
+    if not found or not st_rec.active then
+      return jsonb_build_object('ok', false, 'error', 'Staff ID not found or inactive');
+    end if;
+    if st_rec.pin_code <> clean_sec then
+      return jsonb_build_object('ok', false, 'error', 'Incorrect Staff PIN');
+    end if;
+    return jsonb_build_object(
+      'ok', true,
+      'role', 'staff',
+      'code', st_rec.staff_code,
+      'name', st_rec.full_name,
+      'districts', st_rec.assigned_districts,
+      'tehsils', st_rec.assigned_tehsils
+    );
+
+  elsif p_role = 'dealer' then
+    select * into dl_rec
+      from public.fp_dealers
+     where lower(dealer_code) = clean_code;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'Dealer code not found');
+    end if;
+    if dl_rec.status = 'PAUSED' then
+      return jsonb_build_object('ok', false, 'error', 'Counter is currently paused by Agronomy Desk');
+    end if;
+    select pin_code into dl_pin
+      from public.fp_dealer_secrets
+     where dealer_code = dl_rec.dealer_code;
+    if dl_pin is null or dl_pin <> clean_sec then
+      return jsonb_build_object('ok', false, 'error', 'Invalid Counter PIN (ask Agronomy Desk to issue your 4-digit PIN)');
+    end if;
+    return jsonb_build_object(
+      'ok', true,
+      'role', 'dealer',
+      'code', dl_rec.dealer_code,
+      'name', dl_rec.shop_name,
+      'district', dl_rec.district,
+      'tehsil', dl_rec.tehsil,
+      'villages', dl_rec.villages_covered
+    );
+  end if;
+
+  return jsonb_build_object('ok', false, 'error', 'Unknown session role');
+end;
+$$;
+
+-- H. Agronomist Team Roster & Dealer Counter PIN Manager RPC
+create or replace function public.fp_manage_staff_and_pins(
+  p_admin_passkey text,
+  p_op text,
+  p_payload jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  expected_key text;
+  s_code text;
+  s_pin  text;
+  d_code text;
+  d_pin  text;
+begin
+  select secret_val into expected_key
+    from public.fp_admin_secrets
+   where secret_key = 'agronomist_passkey';
+
+  if expected_key is null or coalesce(p_admin_passkey, '') <> expected_key then
+    return jsonb_build_object('ok', false, 'error', 'Invalid Agronomist Passkey');
+  end if;
+
+  if p_op = 'upsert_staff' then
+    s_code := lower(regexp_replace(trim(coalesce(p_payload->>'staff_code', '')), '[^a-zA-Z0-9_-]+', '-', 'g'));
+    s_pin  := trim(coalesce(p_payload->>'pin_code', ''));
+    if length(s_code) < 3 or length(trim(coalesce(p_payload->>'full_name', ''))) < 2 then
+      return jsonb_build_object('ok', false, 'error', 'Staff code (3+ chars) and full name required');
+    end if;
+    if exists (select 1 from public.fp_field_staff where staff_code = s_code) then
+      update public.fp_field_staff
+         set full_name = trim(p_payload->>'full_name'),
+             phone = coalesce(trim(p_payload->>'phone'), ''),
+             assigned_districts = coalesce(trim(p_payload->>'assigned_districts'), ''),
+             assigned_tehsils = coalesce(trim(p_payload->>'assigned_tehsils'), ''),
+             pin_code = case when length(s_pin) >= 4 then s_pin else pin_code end,
+             active = coalesce(nullif(trim(p_payload->>'active'), '')::boolean, true),
+             updated_at = now()
+       where staff_code = s_code;
+    else
+      if length(s_pin) < 4 then
+        return jsonb_build_object('ok', false, 'error', 'PIN must be at least 4 characters for new staff');
+      end if;
+      insert into public.fp_field_staff (staff_code, full_name, phone, assigned_districts, assigned_tehsils, pin_code, active)
+      values (
+        s_code,
+        trim(p_payload->>'full_name'),
+        coalesce(trim(p_payload->>'phone'), ''),
+        coalesce(trim(p_payload->>'assigned_districts'), ''),
+        coalesce(trim(p_payload->>'assigned_tehsils'), ''),
+        s_pin,
+        true
+      );
+    end if;
+    return jsonb_build_object('ok', true, 'staff_code', s_code);
+
+  elsif p_op = 'toggle_staff' then
+    s_code := lower(trim(coalesce(p_payload->>'staff_code', '')));
+    update public.fp_field_staff
+       set active = not active,
+           updated_at = now()
+     where staff_code = s_code;
+    return jsonb_build_object('ok', true, 'staff_code', s_code);
+
+  elsif p_op = 'set_dealer_pin' then
+    d_code := lower(trim(coalesce(p_payload->>'dealer_code', '')));
+    d_pin  := trim(coalesce(p_payload->>'pin_code', ''));
+    if length(d_pin) < 4 then
+      return jsonb_build_object('ok', false, 'error', 'Counter PIN must be at least 4 digits/chars');
+    end if;
+    if not exists (select 1 from public.fp_dealers where dealer_code = d_code) then
+      return jsonb_build_object('ok', false, 'error', 'Dealer code not found');
+    end if;
+    insert into public.fp_dealer_secrets (dealer_code, pin_code, updated_at)
+    values (d_code, d_pin, now())
+    on conflict (dealer_code) do update
+      set pin_code = excluded.pin_code,
+          updated_at = now();
+    update public.fp_dealers set has_counter_pin = true, updated_at = now() where dealer_code = d_code;
+    return jsonb_build_object('ok', true, 'dealer_code', d_code);
+
+  elsif p_op = 'revoke_dealer_pin' then
+    d_code := lower(trim(coalesce(p_payload->>'dealer_code', '')));
+    delete from public.fp_dealer_secrets where dealer_code = d_code;
+    update public.fp_dealers set has_counter_pin = false, updated_at = now() where dealer_code = d_code;
+    return jsonb_build_object('ok', true, 'dealer_code', d_code);
+  end if;
+
+  return jsonb_build_object('ok', false, 'error', 'Unsupported management operation');
+end;
+$$;
+
+-- I. Scoped Ground Staff & Dealer Self-Service Edit / Inventory / Draft Withdraw RPC
+create or replace function public.fp_submit_scoped_edit(
+  p_actor_role text,
+  p_actor_code text,
+  p_actor_secret text,
+  p_target_type text,
+  p_target_id text,
+  p_action text,
+  p_changes jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  auth_res jsonb;
+  actor_lbl text;
+  actor_dists text := '';
+  prod_row public.fp_dealer_products%rowtype;
+  dl_row public.fp_dealers%rowtype;
+  inv_dealer text;
+  inv_price numeric;
+  inv_stock boolean;
+  inv_villages text;
+  codes_arr text[];
+begin
+  auth_res := public.fp_verify_portal_session(p_actor_role, p_actor_code, p_actor_secret);
+  if not coalesce((auth_res->>'ok')::boolean, false) then
+    return auth_res;
+  end if;
+
+  actor_lbl := p_actor_role || ':' || coalesce(auth_res->>'code', '');
+  actor_dists := lower(trim(coalesce(auth_res->>'districts', '')));
+
+  -- 1. FAST COUNTER INVENTORY & LOCAL OFFER PRICE UPDATE (Staff, Dealer, or Agronomist)
+  if p_action = 'update_inventory' then
+    inv_dealer := lower(trim(coalesce(p_changes->>'dealer_code', case when p_actor_role = 'dealer' then auth_res->>'code' else '' end)));
+    if p_actor_role = 'dealer' and inv_dealer <> lower(coalesce(auth_res->>'code', '')) then
+      return jsonb_build_object('ok', false, 'error', 'Dealers can only update their own counter stock');
+    end if;
+
+    select * into prod_row from public.fp_dealer_products where id = p_target_id;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'Product not found');
+    end if;
+    if prod_row.is_edit_locked and p_actor_role <> 'agronomist' then
+      return jsonb_build_object('ok', false, 'error', 'This product is locked by Lead Agronomist');
+    end if;
+
+    select * into dl_row from public.fp_dealers where dealer_code = inv_dealer;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'Counter code not found');
+    end if;
+
+    if p_actor_role = 'staff' and actor_dists <> '' and actor_dists <> 'all' then
+      if position(lower(dl_row.district) in actor_dists) = 0 then
+        return jsonb_build_object('ok', false, 'error', 'Counter district is outside your assigned staff territory');
+      end if;
+    end if;
+
+    inv_price := greatest(0, coalesce(nullif(trim(p_changes->>'counter_price_inr'), '')::numeric, prod_row.indicative_price_inr, 0));
+    if coalesce(prod_row.mrp_inr, 0) > 0 and inv_price > prod_row.mrp_inr then
+      return jsonb_build_object('ok', false, 'error', 'Counter price (Rs ' || inv_price || ') cannot exceed printed MRP (Rs ' || prod_row.mrp_inr || ')');
+    end if;
+    inv_stock := coalesce(nullif(trim(p_changes->>'in_stock'), '')::boolean, true);
+    inv_villages := coalesce(trim(p_changes->>'priority_villages'), '');
+
+    insert into public.fp_dealer_inventory (dealer_code, product_id, counter_price_inr, in_stock, priority_villages, updated_by, updated_at)
+    values (inv_dealer, p_target_id, inv_price, inv_stock, inv_villages, actor_lbl, now())
+    on conflict (dealer_code, product_id) do update
+      set counter_price_inr = excluded.counter_price_inr,
+          in_stock = excluded.in_stock,
+          priority_villages = excluded.priority_villages,
+          updated_by = excluded.updated_by,
+          updated_at = now();
+
+    if not (inv_dealer = any(coalesce(prod_row.aligned_dealer_codes, '{}'::text[]))) and p_actor_role in ('staff', 'agronomist') then
+      update public.fp_dealer_products
+         set aligned_dealer_codes = array_append(coalesce(aligned_dealer_codes, '{}'::text[]), inv_dealer),
+             updated_at = now()
+       where id = p_target_id;
+    end if;
+
+    update public.fp_dealer_products
+       set edit_history = (
+             coalesce(edit_history, '[]'::jsonb) ||
+             jsonb_build_array(jsonb_build_object('ts', now(), 'by', actor_lbl, 'op', 'inventory_update', 'dealer', inv_dealer, 'price', inv_price, 'in_stock', inv_stock))
+           )
+     where id = p_target_id;
+
+    return jsonb_build_object('ok', true, 'mode', 'live_inventory_updated', 'dealer_code', inv_dealer, 'product_id', p_target_id);
+  end if;
+
+  -- 2. PRODUCT DRAFT EDIT / WITHDRAW / STAGED CORE EDIT
+  if p_target_type = 'product' then
+    if p_actor_role = 'dealer' then
+      return jsonb_build_object('ok', false, 'error', 'Dealers can update counter stock/price; core label edits require Field Staff or Agronomist');
+    end if;
+
+    select * into prod_row from public.fp_dealer_products where id = p_target_id for update;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'Product not found');
+    end if;
+    if prod_row.is_edit_locked and p_actor_role <> 'agronomist' then
+      return jsonb_build_object('ok', false, 'error', 'Record is locked by Lead Agronomist');
+    end if;
+
+    if p_action = 'withdraw_draft' then
+      if prod_row.status <> 'PENDING' then
+        return jsonb_build_object('ok', false, 'error', 'Only PENDING unapproved drafts can be withdrawn');
+      end if;
+      delete from public.fp_dealer_products where id = p_target_id;
+      return jsonb_build_object('ok', true, 'mode', 'draft_withdrawn', 'id', p_target_id);
+    end if;
+
+    if jsonb_typeof(p_changes->'aligned_dealer_codes') = 'array' then
+      select coalesce(array_agg(lower(trim(x))), '{}'::text[])
+        into codes_arr
+        from jsonb_array_elements_text(p_changes->'aligned_dealer_codes') as x
+       where length(trim(x)) > 0;
+    else
+      codes_arr := prod_row.aligned_dealer_codes;
+    end if;
+
+    if prod_row.status = 'PENDING' and p_action in ('update_draft', 'propose_edit') then
+      update public.fp_dealer_products
+         set brand_name = coalesce(nullif(trim(p_changes->>'brand_name'), ''), brand_name),
+             category = coalesce(nullif(trim(p_changes->>'category'), ''), category),
+             technical_molecule = coalesce(nullif(trim(p_changes->>'technical_molecule'), ''), technical_molecule),
+             target_crops = coalesce(nullif(trim(p_changes->>'target_crops'), ''), target_crops),
+             disorder_hint = coalesce(trim(p_changes->>'disorder_hint'), disorder_hint),
+             reg_authority = coalesce(nullif(trim(p_changes->>'reg_authority'), ''), reg_authority),
+             reg_number = coalesce(nullif(trim(p_changes->>'reg_number'), ''), reg_number),
+             manufacturer_name = coalesce(nullif(trim(p_changes->>'manufacturer_name'), ''), manufacturer_name),
+             dose_per_acre = coalesce(nullif(trim(p_changes->>'dose_per_acre'), ''), dose_per_acre),
+             phi_days = coalesce(trim(p_changes->>'phi_days'), phi_days),
+             pack_size = coalesce(trim(p_changes->>'pack_size'), pack_size),
+             mrp_inr = coalesce(nullif(trim(p_changes->>'mrp_inr'), '')::numeric, mrp_inr),
+             indicative_price_inr = coalesce(nullif(trim(p_changes->>'indicative_price_inr'), '')::numeric, indicative_price_inr),
+             pack_photo_url = coalesce(nullif(trim(p_changes->>'pack_photo_url'), ''), pack_photo_url),
+             aligned_dealer_codes = codes_arr,
+             target_districts = coalesce(trim(p_changes->>'target_districts'), target_districts),
+             tehsil_targets = coalesce(trim(p_changes->>'tehsil_targets'), tehsil_targets),
+             village_targets = coalesce(trim(p_changes->>'village_targets'), village_targets),
+             field_trial_note = coalesce(trim(p_changes->>'field_trial_note'), field_trial_note),
+             staff_code = case when p_actor_role = 'staff' then coalesce(auth_res->>'code', staff_code) else staff_code end,
+             updated_at = now()
+       where id = p_target_id;
+      return jsonb_build_object('ok', true, 'mode', 'pending_draft_updated', 'id', p_target_id);
+    end if;
+
+    -- Staged Core Edit on VERIFIED / live SKU (leaves live columns untouched until Agronomist approves!)
+    update public.fp_dealer_products
+       set pending_edit = p_changes,
+           pending_edit_by = actor_lbl,
+           pending_edit_at = now(),
+           edit_history = (
+             coalesce(edit_history, '[]'::jsonb) ||
+             jsonb_build_array(jsonb_build_object('ts', now(), 'by', actor_lbl, 'op', 'proposed_core_edit'))
+           ),
+           updated_at = now()
+     where id = p_target_id;
+
+    return jsonb_build_object('ok', true, 'mode', 'staged_for_agronomist', 'id', p_target_id);
+  end if;
+
+  -- 3. DEALER RECORD DRAFT EDIT / WITHDRAW / STAGED EDIT
+  if p_target_type = 'dealer' then
+    select * into dl_row from public.fp_dealers where dealer_code = lower(trim(p_target_id)) for update;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'Dealer not found');
+    end if;
+    if dl_row.is_edit_locked and p_actor_role <> 'agronomist' then
+      return jsonb_build_object('ok', false, 'error', 'Counter record is locked by Lead Agronomist');
+    end if;
+    if p_actor_role = 'dealer' and lower(coalesce(auth_res->>'code', '')) <> dl_row.dealer_code then
+      return jsonb_build_object('ok', false, 'error', 'You can only edit your own counter profile');
+    end if;
+
+    if p_action = 'withdraw_draft' then
+      if dl_row.status <> 'PENDING' or p_actor_role = 'dealer' then
+        return jsonb_build_object('ok', false, 'error', 'Only PENDING drafts can be withdrawn by staff');
+      end if;
+      delete from public.fp_dealers where dealer_code = dl_row.dealer_code;
+      return jsonb_build_object('ok', true, 'mode', 'draft_withdrawn', 'dealer_code', dl_row.dealer_code);
+    end if;
+
+    if dl_row.status = 'PENDING' then
+      update public.fp_dealers
+         set shop_name = coalesce(nullif(trim(p_changes->>'shop_name'), ''), shop_name),
+             owner_name = coalesce(trim(p_changes->>'owner_name'), owner_name),
+             whatsapp = coalesce(nullif(trim(p_changes->>'whatsapp'), ''), whatsapp),
+             district = coalesce(nullif(trim(p_changes->>'district'), ''), district),
+             tehsil = coalesce(trim(p_changes->>'tehsil'), tehsil),
+             villages_covered = coalesce(trim(p_changes->>'villages_covered'), villages_covered),
+             license_no = coalesce(trim(p_changes->>'license_no'), license_no),
+             updated_at = now()
+       where dealer_code = dl_row.dealer_code;
+      return jsonb_build_object('ok', true, 'mode', 'pending_draft_updated', 'dealer_code', dl_row.dealer_code);
+    end if;
+
+    update public.fp_dealers
+       set pending_edit = p_changes,
+           pending_edit_by = actor_lbl,
+           pending_edit_at = now(),
+           edit_history = (
+             coalesce(edit_history, '[]'::jsonb) ||
+             jsonb_build_array(jsonb_build_object('ts', now(), 'by', actor_lbl, 'op', 'proposed_dealer_edit'))
+           ),
+           updated_at = now()
+     where dealer_code = dl_row.dealer_code;
+
+    return jsonb_build_object('ok', true, 'mode', 'staged_for_agronomist', 'dealer_code', dl_row.dealer_code);
+  end if;
+
+  return jsonb_build_object('ok', false, 'error', 'Invalid edit target or action');
+end;
+$$;
+
+-- J. Agronomist Edit & Unedit Governance RPC (Approve Diff, Discard Edit, Revert Snapshot, Hard Lock, Direct Edit)
+create or replace function public.fp_agronomist_govern_record(
+  p_admin_passkey text,
+  p_target_type text,
+  p_target_id text,
+  p_op text,
+  p_verifier text default 'Lead Agronomist',
+  p_payload jsonb default '{}'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  expected_key text;
+  prod_row public.fp_dealer_products%rowtype;
+  dl_row public.fp_dealers%rowtype;
+  src jsonb;
+  snap jsonb;
+  codes_arr text[];
+  d_code text;
+  ver_lbl text := coalesce(nullif(trim(p_verifier), ''), 'Lead Agronomist');
+begin
+  select secret_val into expected_key
+    from public.fp_admin_secrets
+   where secret_key = 'agronomist_passkey';
+
+  if expected_key is null or coalesce(p_admin_passkey, '') <> expected_key then
+    return jsonb_build_object('ok', false, 'error', 'Invalid Agronomist Passkey');
+  end if;
+
+  -- PRODUCT GOVERNANCE
+  if p_target_type = 'product' then
+    select * into prod_row from public.fp_dealer_products where id = p_target_id for update;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'Product not found');
+    end if;
+
+    if p_op = 'toggle_lock' then
+      update public.fp_dealer_products
+         set is_edit_locked = not coalesce(is_edit_locked, false),
+             edit_history = coalesce(edit_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', now(), 'by', ver_lbl, 'op', case when not coalesce(is_edit_locked, false) then 'locked' else 'unlocked' end)),
+             updated_at = now()
+       where id = p_target_id;
+      return jsonb_build_object('ok', true, 'id', p_target_id, 'is_edit_locked', not coalesce(prod_row.is_edit_locked, false));
+
+    elsif p_op = 'discard_edit' then
+      update public.fp_dealer_products
+         set pending_edit = null,
+             pending_edit_by = '',
+             pending_edit_at = null,
+             edit_history = coalesce(edit_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', now(), 'by', ver_lbl, 'op', 'discarded_pending_edit')),
+             updated_at = now()
+       where id = p_target_id;
+      return jsonb_build_object('ok', true, 'id', p_target_id, 'op', 'discard_edit');
+
+    elsif p_op in ('approve_edit', 'direct_edit') then
+      src := case when p_op = 'approve_edit' then prod_row.pending_edit else p_payload end;
+      if src is null or jsonb_typeof(src) <> 'object' then
+        return jsonb_build_object('ok', false, 'error', 'No pending edit payload found');
+      end if;
+
+      snap := jsonb_build_object(
+        'brand_name', prod_row.brand_name,
+        'category', prod_row.category,
+        'technical_molecule', prod_row.technical_molecule,
+        'target_crops', prod_row.target_crops,
+        'disorder_hint', prod_row.disorder_hint,
+        'reg_authority', prod_row.reg_authority,
+        'reg_number', prod_row.reg_number,
+        'manufacturer_name', prod_row.manufacturer_name,
+        'dose_per_acre', prod_row.dose_per_acre,
+        'phi_days', prod_row.phi_days,
+        'pack_size', prod_row.pack_size,
+        'mrp_inr', prod_row.mrp_inr,
+        'indicative_price_inr', prod_row.indicative_price_inr,
+        'pack_photo_url', prod_row.pack_photo_url,
+        'aligned_dealer_codes', to_jsonb(prod_row.aligned_dealer_codes),
+        'target_districts', prod_row.target_districts,
+        'tehsil_targets', prod_row.tehsil_targets,
+        'village_targets', prod_row.village_targets,
+        'field_trial_note', prod_row.field_trial_note
+      );
+
+      if jsonb_typeof(src->'aligned_dealer_codes') = 'array' then
+        select coalesce(array_agg(lower(trim(x))), '{}'::text[])
+          into codes_arr
+          from jsonb_array_elements_text(src->'aligned_dealer_codes') as x
+         where length(trim(x)) > 0;
+      else
+        codes_arr := prod_row.aligned_dealer_codes;
+      end if;
+
+      update public.fp_dealer_products
+         set last_verified_snapshot = snap,
+             brand_name = coalesce(nullif(trim(src->>'brand_name'), ''), brand_name),
+             category = coalesce(nullif(trim(src->>'category'), ''), category),
+             technical_molecule = coalesce(nullif(trim(src->>'technical_molecule'), ''), technical_molecule),
+             target_crops = coalesce(nullif(trim(src->>'target_crops'), ''), target_crops),
+             disorder_hint = coalesce(trim(src->>'disorder_hint'), disorder_hint),
+             reg_authority = coalesce(nullif(trim(src->>'reg_authority'), ''), reg_authority),
+             reg_number = coalesce(nullif(trim(src->>'reg_number'), ''), reg_number),
+             manufacturer_name = coalesce(nullif(trim(src->>'manufacturer_name'), ''), manufacturer_name),
+             dose_per_acre = coalesce(nullif(trim(src->>'dose_per_acre'), ''), dose_per_acre),
+             phi_days = coalesce(trim(src->>'phi_days'), phi_days),
+             pack_size = coalesce(trim(src->>'pack_size'), pack_size),
+             mrp_inr = coalesce(nullif(trim(src->>'mrp_inr'), '')::numeric, mrp_inr),
+             indicative_price_inr = coalesce(nullif(trim(src->>'indicative_price_inr'), '')::numeric, indicative_price_inr),
+             pack_photo_url = coalesce(nullif(trim(src->>'pack_photo_url'), ''), pack_photo_url),
+             aligned_dealer_codes = codes_arr,
+             target_districts = coalesce(trim(src->>'target_districts'), target_districts),
+             tehsil_targets = coalesce(trim(src->>'tehsil_targets'), tehsil_targets),
+             village_targets = coalesce(trim(src->>'village_targets'), village_targets),
+             field_trial_note = coalesce(trim(src->>'field_trial_note'), field_trial_note),
+             verified_by = ver_lbl,
+             pending_edit = null,
+             pending_edit_by = '',
+             pending_edit_at = null,
+             edit_history = coalesce(edit_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', now(), 'by', ver_lbl, 'op', p_op)),
+             updated_at = now()
+       where id = p_target_id;
+
+      if array_length(codes_arr, 1) is not null then
+        foreach d_code in array codes_arr loop
+          if exists (select 1 from public.fp_dealers where dealer_code = d_code) then
+            insert into public.fp_dealer_inventory (dealer_code, product_id, counter_price_inr, in_stock, updated_by)
+            values (d_code, p_target_id, coalesce(nullif(trim(src->>'indicative_price_inr'), '')::numeric, prod_row.indicative_price_inr, 0), true, ver_lbl)
+            on conflict (dealer_code, product_id) do nothing;
+          end if;
+        end loop;
+      end if;
+
+      return jsonb_build_object('ok', true, 'id', p_target_id, 'op', p_op);
+
+    elsif p_op = 'revert_snapshot' then
+      snap := prod_row.last_verified_snapshot;
+      if snap is null or jsonb_typeof(snap) <> 'object' then
+        return jsonb_build_object('ok', false, 'error', 'No previous snapshot stored to revert to');
+      end if;
+
+      if jsonb_typeof(snap->'aligned_dealer_codes') = 'array' then
+        select coalesce(array_agg(lower(trim(x))), '{}'::text[])
+          into codes_arr
+          from jsonb_array_elements_text(snap->'aligned_dealer_codes') as x
+         where length(trim(x)) > 0;
+      else
+        codes_arr := prod_row.aligned_dealer_codes;
+      end if;
+
+      update public.fp_dealer_products
+         set brand_name = coalesce(snap->>'brand_name', brand_name),
+             category = coalesce(snap->>'category', category),
+             technical_molecule = coalesce(snap->>'technical_molecule', technical_molecule),
+             target_crops = coalesce(snap->>'target_crops', target_crops),
+             disorder_hint = coalesce(snap->>'disorder_hint', disorder_hint),
+             reg_authority = coalesce(snap->>'reg_authority', reg_authority),
+             reg_number = coalesce(snap->>'reg_number', reg_number),
+             manufacturer_name = coalesce(snap->>'manufacturer_name', manufacturer_name),
+             dose_per_acre = coalesce(snap->>'dose_per_acre', dose_per_acre),
+             phi_days = coalesce(snap->>'phi_days', phi_days),
+             pack_size = coalesce(snap->>'pack_size', pack_size),
+             mrp_inr = coalesce(nullif(trim(snap->>'mrp_inr'), '')::numeric, mrp_inr),
+             indicative_price_inr = coalesce(nullif(trim(snap->>'indicative_price_inr'), '')::numeric, indicative_price_inr),
+             pack_photo_url = coalesce(snap->>'pack_photo_url', pack_photo_url),
+             aligned_dealer_codes = codes_arr,
+             target_districts = coalesce(snap->>'target_districts', target_districts),
+             tehsil_targets = coalesce(snap->>'tehsil_targets', tehsil_targets),
+             village_targets = coalesce(snap->>'village_targets', village_targets),
+             field_trial_note = coalesce(snap->>'field_trial_note', field_trial_note),
+             pending_edit = null,
+             pending_edit_by = '',
+             pending_edit_at = null,
+             edit_history = coalesce(edit_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', now(), 'by', ver_lbl, 'op', 'reverted_to_snapshot')),
+             updated_at = now()
+       where id = p_target_id;
+
+      return jsonb_build_object('ok', true, 'id', p_target_id, 'op', 'revert_snapshot');
+    end if;
+  end if;
+
+  -- DEALER GOVERNANCE
+  if p_target_type = 'dealer' then
+    select * into dl_row from public.fp_dealers where dealer_code = lower(trim(p_target_id)) for update;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'Dealer not found');
+    end if;
+
+    if p_op = 'toggle_lock' then
+      update public.fp_dealers
+         set is_edit_locked = not coalesce(is_edit_locked, false),
+             edit_history = coalesce(edit_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', now(), 'by', ver_lbl, 'op', case when not coalesce(is_edit_locked, false) then 'locked' else 'unlocked' end)),
+             updated_at = now()
+       where dealer_code = dl_row.dealer_code;
+      return jsonb_build_object('ok', true, 'dealer_code', dl_row.dealer_code, 'is_edit_locked', not coalesce(dl_row.is_edit_locked, false));
+
+    elsif p_op = 'discard_edit' then
+      update public.fp_dealers
+         set pending_edit = null,
+             pending_edit_by = '',
+             pending_edit_at = null,
+             edit_history = coalesce(edit_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', now(), 'by', ver_lbl, 'op', 'discarded_pending_edit')),
+             updated_at = now()
+       where dealer_code = dl_row.dealer_code;
+      return jsonb_build_object('ok', true, 'dealer_code', dl_row.dealer_code, 'op', 'discard_edit');
+
+    elsif p_op in ('approve_edit', 'direct_edit') then
+      src := case when p_op = 'approve_edit' then dl_row.pending_edit else p_payload end;
+      if src is null or jsonb_typeof(src) <> 'object' then
+        return jsonb_build_object('ok', false, 'error', 'No pending edit payload found');
+      end if;
+
+      snap := jsonb_build_object(
+        'shop_name', dl_row.shop_name,
+        'owner_name', dl_row.owner_name,
+        'whatsapp', dl_row.whatsapp,
+        'district', dl_row.district,
+        'tehsil', dl_row.tehsil,
+        'villages_covered', dl_row.villages_covered,
+        'license_no', dl_row.license_no
+      );
+
+      update public.fp_dealers
+         set last_verified_snapshot = snap,
+             shop_name = coalesce(nullif(trim(src->>'shop_name'), ''), shop_name),
+             owner_name = coalesce(trim(src->>'owner_name'), owner_name),
+             whatsapp = coalesce(nullif(trim(src->>'whatsapp'), ''), whatsapp),
+             district = coalesce(nullif(trim(src->>'district'), ''), district),
+             tehsil = coalesce(trim(src->>'tehsil'), tehsil),
+             villages_covered = coalesce(trim(src->>'villages_covered'), villages_covered),
+             license_no = coalesce(trim(src->>'license_no'), license_no),
+             verified_by = ver_lbl,
+             pending_edit = null,
+             pending_edit_by = '',
+             pending_edit_at = null,
+             edit_history = coalesce(edit_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', now(), 'by', ver_lbl, 'op', p_op)),
+             updated_at = now()
+       where dealer_code = dl_row.dealer_code;
+
+      return jsonb_build_object('ok', true, 'dealer_code', dl_row.dealer_code, 'op', p_op);
+
+    elsif p_op = 'revert_snapshot' then
+      snap := dl_row.last_verified_snapshot;
+      if snap is null or jsonb_typeof(snap) <> 'object' then
+        return jsonb_build_object('ok', false, 'error', 'No previous snapshot stored to revert to');
+      end if;
+
+      update public.fp_dealers
+         set shop_name = coalesce(snap->>'shop_name', shop_name),
+             owner_name = coalesce(snap->>'owner_name', owner_name),
+             whatsapp = coalesce(snap->>'whatsapp', whatsapp),
+             district = coalesce(snap->>'district', district),
+             tehsil = coalesce(snap->>'tehsil', tehsil),
+             villages_covered = coalesce(snap->>'villages_covered', villages_covered),
+             license_no = coalesce(snap->>'license_no', license_no),
+             pending_edit = null,
+             pending_edit_by = '',
+             pending_edit_at = null,
+             edit_history = coalesce(edit_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('ts', now(), 'by', ver_lbl, 'op', 'reverted_to_snapshot')),
+             updated_at = now()
+       where dealer_code = dl_row.dealer_code;
+
+      return jsonb_build_object('ok', true, 'dealer_code', dl_row.dealer_code, 'op', 'revert_snapshot');
+    end if;
+  end if;
+
+  return jsonb_build_object('ok', false, 'error', 'Unsupported governance operation');
+end;
+$$;
+
+grant execute on function public.fp_list_field_staff_public() to anon, authenticated, public;
+grant execute on function public.fp_verify_portal_session(text, text, text) to anon, authenticated, public;
+grant execute on function public.fp_manage_staff_and_pins(text, text, jsonb) to anon, authenticated, public;
+grant execute on function public.fp_submit_scoped_edit(text, text, text, text, text, text, jsonb) to anon, authenticated, public;
+grant execute on function public.fp_agronomist_govern_record(text, text, text, text, text, jsonb) to anon, authenticated, public;`;
 
   const HANDLE_ALIASES = {
     "arvind.shekhawat": "arvind.agronomy",
@@ -10431,7 +11294,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.18 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.19 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -16671,9 +17534,9 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   });
 
   window.fpDiagnostics = {
-    version: "v65.18",
+    version: "v65.19",
     getReport: () => ({
-      version: "v65.18",
+      version: "v65.19",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16724,7 +17587,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.18",
+      version: "v65.19",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -23775,7 +24638,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.18 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.19 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -24141,7 +25004,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.18 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.19 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24969,7 +25832,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
 
 
 /* =======================================================================
-   FASAL PANNA v65.18 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.19 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -26209,7 +27072,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.18 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.19 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -26885,7 +27748,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.18 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.19 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -27228,7 +28091,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.18 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.19 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -27890,7 +28753,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.18 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.19 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -27988,7 +28851,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.18 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   FASAL PANNA v65.19 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
    - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
      progress indicator and silent cloud sync (never forces mid-scroll redraw)
    - Sentinel-based background reconciliation as user scrolls downward
@@ -28143,7 +29006,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.18 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
+   FASAL PANNA v65.19 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
    REAL-TIME FEED, CURSOR PAGINATION & ATOMIC WRITE ENGINE (LOCKED UI SAFE)
    - Replaces monolithic `live_posts_v656.json` overwrites & Google Apps Script
      30-execution bottlenecks with atomic `public.fp_posts` SQL reads/writes
@@ -28795,7 +29658,7 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.18 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
+   FASAL PANNA v65.19 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
    - Adds discreet 1-tap "📖 Blog & Story" link strictly inside closed
      #upperQuickDrawer popover (only visible when user taps top-right menu)
    - Zero layout, height, or visual changes to any main app screen element
@@ -28835,22 +29698,28 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   document.getElementById("topIdentityBtn")?.addEventListener("click", () => setTimeout(syncDrawerBlogBtn, 30));
   document.getElementById("langBtn")?.addEventListener("click", () => setTimeout(syncDrawerBlogBtn, 80));
 })();
+
 /* =======================================================================
-   FASAL PANNA v65.18 — VERIFIED PRIVATE-LABEL PROOF SHEET & 90-DAY COUNTER
-   ATTRIBUTION ENGINE (LOCKED FARMER UI SAFE)
-   - Reads strictly 'VERIFIED' rows from `fp_dealers` & `fp_dealer_products`
-   - Persists `?dl=<dealer_code>` counter attribution for 90 days across visits
-   - Appends compact `🛡️ Verified Stock` pill inline beside benchmark brands
-     on matching `.dose-card` molecules & inside `🩺 AI Cure` prescriptions
-   - Opens Statutory CIB&RC / FCO Proof Sheet + logs inquiries to `fp_dealer_leads`
+   FASAL PANNA v65.19 — HYPERLOCAL MULTI-DEALER PRIVATE-LABEL WATERFALL,
+   PER-COUNTER LIVE STOCK/PRICE & 90-DAY ATTRIBUTION ENGINE (LOCKED UI SAFE)
+   - Reads strictly 'VERIFIED' rows from `fp_dealers`, `fp_dealer_products`
+     plus live counter stock & local offer prices from `fp_dealer_inventory`
+   - 3-Tier Hyperlocal Waterfall:
+     1) Attributed Counter QR (`?dl=<dealer_code>`, 90d) -> isolates that
+        counter's in-stock brand(s) & exact counter offer price
+     2) Village / Tehsil Locality Match -> prioritises local tehsil/village SKUs
+     3) District Stock Match -> groups multiple local brands into ONE compact
+        inline pill (`+N more`) with an interactive switcher inside Proof Sheet
+   - Hides any SKU whose stocking counters mark `in_stock = false`
    ======================================================================= */
-(function initFasalPannaV6518TrustedDealerCatalogEngine() {
+(function initFasalPannaV6519HyperlocalDealerCatalogEngine() {
   const ATTR_KEY   = "fp_attributed_dealer_v6518";
-  const CACHE_KEY  = "fp_verified_catalog_cache_v6518";
+  const CACHE_KEY  = "fp_verified_catalog_cache_v6519";
   const TTL_90D_MS = 90 * 86400 * 1000;
 
   let verDealers = [];
   let verProducts = [];
+  let invRows = [];
   let decorateRaf = 0;
 
   const esc = s => String(s == null ? "" : s)
@@ -28931,6 +29800,27 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
     return tokens.length >= 2 && tokens.every(t => a.includes(t));
   }
 
+  function getInvEntry(dealerCode, prodId) {
+    return invRows.find(r => r && r.dealer_code === dealerCode && r.product_id === prodId) || null;
+  }
+
+  function getFarmerLocalityHints() {
+    const rawParts = [];
+    try { if (typeof geoState !== "undefined" && geoState && geoState.locality) rawParts.push(geoState.locality); } catch (e) {}
+    try {
+      const me = window.fpVadSambad?.getProfile ? window.fpVadSambad.getProfile() : null;
+      if (me && me.location) rawParts.push(me.location);
+    } catch (e) {}
+    const fbV = document.getElementById("fbVillage")?.value || "";
+    if (fbV) rawParts.push(fbV);
+    return rawParts
+      .join(",")
+      .toLowerCase()
+      .split(/[,/|]+/)
+      .map(s => s.trim())
+      .filter(s => s.length >= 3);
+  }
+
   function syncDealerAttribution() {
     const qp = new URLSearchParams(window.location.search || "");
     const hp = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
@@ -28947,7 +29837,9 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
           shop: hit.shop_name,
           phone: String(hit.whatsapp || "").replace(/\D+/g, ""),
           loc: hit.tehsil || hit.district,
+          tehsil: hit.tehsil || "",
           district: hit.district,
+          villages: hit.villages_covered || "",
           license: hit.license_no || "",
           ts: Date.now()
         };
@@ -28973,7 +29865,6 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
       window.clearUrlPartner._v6518Hooked = true;
     }
 
-    /* Log click when attributed farmer taps existing #partnerCta ("Ask Counter") */
     const pCta = document.getElementById("partnerCta");
     if (pCta && !pCta._v6518LeadWired) {
       pCta._v6518LeadWired = true;
@@ -28987,30 +29878,105 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
     }
   }
 
-  function resolveMatchedDealersForProduct(prod, curDistLow) {
+  /* Resolve in-stock verified counters + hyperlocal counter prices for a product */
+  function resolveInStockDealersForProduct(prod, curDistLow) {
     const activeDl = window._fpVerifiedPartnerV6518;
-    const codes = Array.isArray(prod.aligned_dealer_codes) ? prod.aligned_dealer_codes : [];
-    const matched = [];
-    if (activeDl && codes.includes(activeDl.code)) matched.push(activeDl);
+    const alignedCodes = new Set(Array.isArray(prod.aligned_dealer_codes) ? prod.aligned_dealer_codes : []);
+    invRows.forEach(r => { if (r && r.product_id === prod.id && r.in_stock !== false) alignedCodes.add(r.dealer_code); });
+
+    const out = [];
+    const pushIfInStock = (dObj, codeStr) => {
+      if (!codeStr || !alignedCodes.has(codeStr)) return;
+      const inv = getInvEntry(codeStr, prod.id);
+      if (inv && inv.in_stock === false) return; // Explicitly marked Out of Stock!
+      if (out.some(x => x.code === codeStr)) return;
+      out.push({
+        code: codeStr,
+        shop: dObj.shop_name || dObj.shop || "Partner Counter",
+        phone: String(dObj.whatsapp || dObj.phone || "").replace(/\D+/g, ""),
+        tehsil: dObj.tehsil || dObj.loc || "",
+        district: dObj.district || "",
+        villages: [inv && inv.priority_villages, dObj.villages_covered || dObj.villages].filter(Boolean).join(", "),
+        license: dObj.license_no || dObj.license || "",
+        offerPrice: (inv && Number(inv.counter_price_inr) > 0) ? Number(inv.counter_price_inr) : Number(prod.indicative_price_inr || 0)
+      });
+    };
+
+    if (activeDl && activeDl.code) {
+      pushIfInStock(activeDl, activeDl.code);
+    }
     verDealers.forEach(d => {
-      if (codes.includes(d.dealer_code) && !matched.some(x => (x.dealer_code || x.code) === d.dealer_code)) {
-        if (!curDistLow || String(d.district || "").toLowerCase() === curDistLow) {
-          matched.push(d);
-        }
+      if (!curDistLow || String(d.district || "").toLowerCase() === curDistLow) {
+        pushIfInStock(d, d.dealer_code);
       }
     });
-    return matched;
+    return out;
   }
 
-  function openTrustedSkuProofModal(prod, matchedDealers, curDist) {
+  /* 3-Tier Hyperlocal Waterfall Ranking for a Molecule + Crop + District */
+  function rankHyperlocalProductsForCard(cardMolTxt, curCrop, curDistLow) {
+    const activeDl = window._fpVerifiedPartnerV6518;
+    const hints = getFarmerLocalityHints();
+    const candidates = [];
+
+    verProducts.forEach(p => {
+      if (!matchesMolecule(cardMolTxt, p.technical_molecule)) return;
+      const tc = String(p.target_crops || "all").toLowerCase();
+      if (tc !== "all" && curCrop && !tc.split(/[\s,;]+/).includes(curCrop)) return;
+
+      const dealers = resolveInStockDealersForProduct(p, curDistLow);
+      const anyExplicitCodes = (Array.isArray(p.aligned_dealer_codes) && p.aligned_dealer_codes.length > 0) || invRows.some(r => r && r.product_id === p.id);
+      if (anyExplicitCodes && dealers.length === 0) return; // All aligned counters are out of stock or in another district
+
+      let score = 0;
+      if (activeDl && dealers.some(d => d.code === activeDl.code)) {
+        score = 100; // Tier 1: Exact attributed ?dl= counter stocks this product!
+      } else {
+        const hay = [
+          p.tehsil_targets,
+          p.village_targets,
+          dealers.map(d => `${d.tehsil} ${d.villages}`).join(" ")
+        ].join(" ").toLowerCase();
+
+        if (hints.length && hints.some(h => h.length >= 3 && hay.includes(h))) {
+          score = 60; // Tier 2: Hyperlocal Tehsil / Village match!
+        } else if (dealers.length > 0 || (curDistLow && String(p.target_districts || "").toLowerCase().includes(curDistLow))) {
+          score = 30; // Tier 3: Active District stock match
+        }
+      }
+
+      if (score > 0) {
+        candidates.push({ prod: p, dealers: dealers, score: score });
+      }
+    });
+
+    candidates.sort((a, b) => b.score - a.score);
+
+    /* If farmer scanned ?dl= counter QR and that counter has Tier-1 stocked product(s), isolate strictly to that counter's stock! */
+    if (candidates.some(c => c.score === 100)) {
+      return candidates.filter(c => c.score === 100).map(c => ({
+        prod: c.prod,
+        dealers: c.dealers.filter(d => activeDl && d.code === activeDl.code)
+      }));
+    }
+    return candidates;
+  }
+
+  function openTrustedSkuProofModal(matchesArr, curDist, startIdx) {
+    if (!Array.isArray(matchesArr) || !matchesArr.length) return;
     let modal = document.getElementById("fpTrustedSkuModalV6518");
     if (!modal) {
       const wrap = document.createElement("div");
       wrap.style.display = "contents";
-      wrap.innerHTML = `<div class="sheet-backdrop" id="fpTrustedSkuModalV6518" onclick="if(event.target===this)this.classList.remove('open')"><div class="sheet" style="max-width:480px"><div id="fpTrustedSkuBody"></div></div></div>`;
+      wrap.innerHTML = `<div class="sheet-backdrop" id="fpTrustedSkuModalV6518" onclick="if(event.target===this)this.classList.remove('open')"><div class="sheet" style="max-width:490px"><div id="fpTrustedSkuBody"></div></div></div>`;
       document.body.appendChild(wrap);
       modal = document.getElementById("fpTrustedSkuModalV6518");
     }
+
+    const idx = Math.max(0, Math.min(matchesArr.length - 1, Number(startIdx || 0)));
+    const entry = matchesArr[idx];
+    const prod = entry.prod;
+    const matchedDealers = entry.dealers || [];
 
     const hi = isHi();
     const rawArea = parseFloat(document.getElementById("area")?.value) || 1;
@@ -29023,26 +29989,38 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
       ? `${+(parseFloat(doseMatch[1]) * acres).toFixed(1)} ${doseMatch[2]} (${rawArea} ${unitLbl})`
       : prod.dose_per_acre;
 
+    const bestPrice = matchedDealers.reduce((acc, d) => (d.offerPrice > 0 && (acc === 0 || d.offerPrice < acc) ? d.offerPrice : acc), Number(prod.indicative_price_inr || 0));
+
+    const switcherHtml = matchesArr.length > 1
+      ? `<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #e2e8f0">
+          ${matchesArr.map((m, mi) => {
+            const locHint = (m.dealers && m.dealers[0] && m.dealers[0].tehsil) ? ` (${m.dealers[0].tehsil})` : "";
+            const on = mi === idx;
+            return `<button type="button" data-sku-tab="${mi}" style="height:30px;padding:0 11px;border-radius:999px;border:1.5px solid ${on ? "#065f46" : "#cbd5e1"};background:${on ? "#065f46" : "#f8fafc"};color:${on ? "#fff" : "#334155"};font-size:.73rem;font-weight:850;white-space:nowrap;cursor:pointer">${mi + 1}. ${esc(m.prod.brand_name + locHint)}</button>`;
+          }).join("")}
+         </div>`
+      : "";
+
     const countersHtml = matchedDealers.map(d => {
-      const ph = String(d.whatsapp || d.phone || "").replace(/\D+/g, "");
-      const shopName = d.shop_name || d.shop || "Partner Counter";
       const msg = hi
-        ? `नमस्ते ${shopName}, मैंने *फ़सल पन्ना* पर प्रमाणित *${prod.brand_name}* (${prod.technical_molecule}) देखा। कृपया उपलब्धता व मूल्य बताएं।`
-        : `Namaste ${shopName}, I checked verified *${prod.brand_name}* (${prod.technical_molecule}) on *Fasal Panna*. Please share stock availability & price.`;
+        ? `नमस्ते ${d.shop}, मैंने *फ़सल पन्ना* पर प्रमाणित *${prod.brand_name}* (${prod.technical_molecule}) देखा। कृपया उपलब्धता व मूल्य बताएं।`
+        : `Namaste ${d.shop}, I checked verified *${prod.brand_name}* (${prod.technical_molecule}) on *Fasal Panna*. Please share stock availability & price.`;
+      const priceBadge = d.offerPrice > 0 ? `<span style="color:#047857;font-weight:900"> • ₹${d.offerPrice}</span>` : "";
       return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:11px;background:#f8fafc;border:1px solid #cbd5e1;margin-top:7px">
         <div style="min-width:0">
-          <strong style="font-size:.82rem;color:#0f172a;display:block">🏪 ${esc(shopName)}</strong>
-          <small style="font-size:.72rem;color:#475569">📍 ${esc(d.tehsil || d.loc || d.district || curDist)}${(d.license_no || d.license) ? ` • Lic: ${esc(d.license_no || d.license)}` : ""}</small>
+          <strong style="font-size:.82rem;color:#0f172a;display:block">🏪 ${esc(d.shop)}${priceBadge}</strong>
+          <small style="font-size:.72rem;color:#475569">📍 ${esc(d.tehsil || d.district || curDist)}${d.license ? ` • Lic: ${esc(d.license)}` : ""} • 🟢 ${hi ? "स्टॉक उपलब्ध" : "In Stock"}</small>
         </div>
-        ${ph ? `<a class="dbtn share" style="height:34px;padding:0 11px;font-size:.74rem;text-decoration:none;flex-shrink:0" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(msg)}" data-dl-lead="${esc(d.dealer_code || d.code || "")}">💬 ${hi ? "स्टॉक पूछें" : "Ask Stock"}</a>` : ""}
+        ${d.phone ? `<a class="dbtn share" style="height:34px;padding:0 11px;font-size:.74rem;text-decoration:none;flex-shrink:0" target="_blank" rel="noopener" href="https://wa.me/${d.phone}?text=${encodeURIComponent(msg)}" data-dl-lead="${esc(d.code)}">💬 ${hi ? "स्टॉक पूछें" : "Ask Stock"}</a>` : ""}
       </div>`;
     }).join("");
 
     document.getElementById("fpTrustedSkuBody").innerHTML = `
       <div class="sheet-hdr">
-        <h3>🛡️ ${hi ? "प्रमाणित उत्पाद एवं लेबल विवरण" : "Verified Partner Stock & Label Proof"}</h3>
+        <h3>🛡️ ${hi ? "प्रमाणित स्थानीय स्टॉक एवं लेबल विवरण" : "Verified Local Stock & Label Proof"}</h3>
         <button class="close-x" onclick="document.getElementById('fpTrustedSkuModalV6518').classList.remove('open')">✕</button>
       </div>
+      ${switcherHtml}
       <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;border-radius:13px;padding:11px 12px;margin-bottom:10px">
         <div style="font-size:.69rem;font-weight:900;color:#047857;text-transform:uppercase">✓ ${esc(prod.reg_authority)} • ${hi ? "एग्रोनॉमी सत्यापित" : "Verified by " + (prod.verified_by || "Fasal Panna Agronomy")}</div>
         <div style="font-size:1.02rem;font-weight:900;color:#064e3b;margin-top:2px">${esc(prod.brand_name)}</div>
@@ -29052,27 +30030,20 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
         <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "पंजीकरण संख्या" : "Registration No."}</small><b>${esc(prod.reg_number)}</b></div>
         <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "निर्माता" : "Manufacturer"}</small><b>${esc(prod.manufacturer_name)}</b></div>
         <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "आपके खेत की खुराक" : "Your Plot Dose"}</small><b style="color:#047857">${esc(scaledNote)}</b></div>
-        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "MRP / काउंटर मूल्य" : "MRP / Counter Ref"}</small><b>${prod.mrp_inr ? `MRP ₹${prod.mrp_inr}` : "—"}${prod.indicative_price_inr ? ` • ~₹${prod.indicative_price_inr}` : ""}${prod.pack_size ? ` (${esc(prod.pack_size)})` : ""}</b></div>
+        <div style="background:#f8fafc;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0"><small style="color:#64748b;display:block">${hi ? "MRP / काउंटर मूल्य" : "MRP / Counter Price"}</small><b>${prod.mrp_inr ? `MRP ₹${prod.mrp_inr}` : "—"}${bestPrice ? ` • ₹${bestPrice}` : ""}${prod.pack_size ? ` (${esc(prod.pack_size)})` : ""}</b></div>
       </div>
       ${prod.pack_photo_url ? `<div style="margin-bottom:10px"><a href="${esc(prod.pack_photo_url)}" target="_blank" rel="noopener"><img src="${esc(prod.pack_photo_url)}" alt="Pack Label" style="width:100%;max-height:190px;object-fit:contain;border-radius:11px;border:1px solid #cbd5e1;background:#f8fafc"></a></div>` : ""}
       ${countersHtml ? `<div style="margin-top:6px"><div style="font-size:.75rem;font-weight:850;color:#334155">${hi ? "उपलब्ध प्रमाणित काउंटर:" : "Stocked at Verified Local Counter(s):"}</div>${countersHtml}</div>` : ""}
     `;
+
+    modal.querySelectorAll("[data-sku-tab]").forEach(b => {
+      b.addEventListener("click", () => openTrustedSkuProofModal(matchesArr, curDist, Number(b.getAttribute("data-sku-tab"))));
+    });
     modal.querySelectorAll("[data-dl-lead]").forEach(a => {
       a.addEventListener("click", () => logLeadQuiet("whatsapp_inquiry", a.getAttribute("data-dl-lead"), prod, curDist));
     });
-    logLeadQuiet("proof_view", matchedDealers[0]?.dealer_code || matchedDealers[0]?.code || "", prod, curDist);
+    logLeadQuiet("proof_view", matchedDealers[0]?.code || "", prod, curDist);
     modal.classList.add("open");
-  }
-
-  function isProductRelevantToFarmer(p, curCrop, curDistLow) {
-    const activeDl = window._fpVerifiedPartnerV6518;
-    const tc = String(p.target_crops || "all").toLowerCase();
-    if (tc !== "all" && curCrop && !tc.split(/[\s,;]+/).includes(curCrop)) return false;
-    const codes = Array.isArray(p.aligned_dealer_codes) ? p.aligned_dealer_codes : [];
-    if (activeDl && codes.includes(activeDl.code)) return true;
-    if (codes.some(c => verDealers.some(d => d.dealer_code === c && String(d.district || "").toLowerCase() === curDistLow))) return true;
-    const td = String(p.target_districts || "").toLowerCase();
-    return Boolean(td && curDistLow && td.includes(curDistLow));
   }
 
   function decorateDoseCardsAndAiCure() {
@@ -29082,57 +30053,64 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
     const curCrop = (typeof cropId !== "undefined" && cropId) ? String(cropId).toLowerCase() : "";
     const hi = isHi();
 
-    /* 1. 40-Crop Dose Cards (.brands-inline) */
+    /* 1. 40-Crop Dose Cards (.brands-inline) — Single Compact Pill even when multiple hyperlocal brands match */
     document.querySelectorAll("#slidesHost .dose-card").forEach(card => {
       const molSpan = card.querySelector(".mol-title span");
       const brandsRow = card.querySelector(".brands-inline");
       if (!molSpan || !brandsRow) return;
       const cardMol = molSpan.textContent || "";
-      const match = verProducts.find(p => matchesMolecule(cardMol, p.technical_molecule) && isProductRelevantToFarmer(p, curCrop, curDistLow));
+      const ranked = rankHyperlocalProductsForCard(cardMol, curCrop, curDistLow);
 
       const prevPill = brandsRow.querySelector(".fp-v6518-trust-pill");
-      if (!match) {
+      if (!ranked.length) {
         if (prevPill) prevPill.remove();
         return;
       }
-      if (prevPill && prevPill.getAttribute("data-sku-id") === match.id) return;
+      const sigIds = ranked.map(r => r.prod.id).join(",");
+      if (prevPill && prevPill.getAttribute("data-sku-ids") === sigIds) return;
       if (prevPill) prevPill.remove();
 
-      const matchedDealers = resolveMatchedDealersForProduct(match, curDistLow);
+      const top = ranked[0].prod;
+      const extraCnt = ranked.length - 1;
       const pill = document.createElement("button");
       pill.type = "button";
       pill.className = "fp-v6518-trust-pill";
-      pill.setAttribute("data-sku-id", match.id);
+      pill.setAttribute("data-sku-ids", sigIds);
+      pill.setAttribute("data-card-mol", cardMol);
       pill.style.cssText = "margin-left:6px;padding:1px 8px;border-radius:999px;border:1px solid #10b981;background:#ecfdf5;color:#065f46;font-size:.72rem;font-weight:850;cursor:pointer;display:inline-flex;align-items:center;gap:4px;vertical-align:middle";
-      pill.textContent = hi
-        ? `🛡️ प्रमाणित उपलब्ध: ${match.brand_name} (${match.reg_authority} ✓)`
-        : `🛡️ Verified Stock: ${match.brand_name} (${match.reg_authority} ✓)`;
-      pill.addEventListener("click", e => {
-        e.stopPropagation();
-        openTrustedSkuProofModal(match, matchedDealers, curDist);
-      });
+      pill.textContent = extraCnt > 0
+        ? (hi ? `🛡️ प्रमाणित उपलब्ध: ${top.brand_name} +${extraCnt} अन्य ✓` : `🛡️ Verified Stock: ${top.brand_name} +${extraCnt} more ✓`)
+        : (hi ? `🛡️ प्रमाणित उपलब्ध: ${top.brand_name} (${top.reg_authority} ✓)` : `🛡️ Verified Stock: ${top.brand_name} (${top.reg_authority} ✓)`);
       brandsRow.appendChild(pill);
     });
 
-    /* 2. AI Cure Prescription Modal (#fpAicRxBox) — subtle bottom proof strip when diagnosis mentions a verified stocked molecule */
+    /* 2. AI Cure Prescription Modal (#fpAicRxBox) */
     const rxBox = document.getElementById("fpAicRxBox");
     const aicModal = document.getElementById("fpAiCureModalV653");
     if (rxBox && aicModal && aicModal.classList.contains("open")) {
-      const rxTxt = rxBox.textContent || "";
-      const rxMatch = verProducts.find(p => {
+      const rxTxt = normMol(rxBox.textContent || "");
+      const rxMatches = [];
+      verProducts.forEach(p => {
         const primaryChem = normMol(p.technical_molecule).split(/\s+/)[0] || "";
-        return primaryChem.length >= 5 && normMol(rxTxt).includes(primaryChem) && isProductRelevantToFarmer(p, "", curDistLow);
+        if (primaryChem.length >= 5 && rxTxt.includes(primaryChem)) {
+          const ranked = rankHyperlocalProductsForCard(p.technical_molecule, "", curDistLow);
+          ranked.forEach(r => {
+            if (!rxMatches.some(x => x.prod.id === r.prod.id)) rxMatches.push(r);
+          });
+        }
       });
       const existingStrip = rxBox.querySelector(".fp-v6518-aic-strip");
-      if (rxMatch && (!existingStrip || existingStrip.getAttribute("data-sku-id") !== rxMatch.id)) {
+      const rxSig = rxMatches.map(x => x.prod.id).join(",");
+      if (rxMatches.length && (!existingStrip || existingStrip.getAttribute("data-sku-ids") !== rxSig)) {
         if (existingStrip) existingStrip.remove();
-        const matchedDealers = resolveMatchedDealersForProduct(rxMatch, curDistLow);
+        const top = rxMatches[0].prod;
+        const extra = rxMatches.length - 1;
         const strip = document.createElement("div");
         strip.className = "fp-v6518-aic-strip";
-        strip.setAttribute("data-sku-id", rxMatch.id);
+        strip.setAttribute("data-sku-ids", rxSig);
         strip.style.cssText = "margin-top:10px;padding:8px 10px;border-radius:10px;background:#ecfdf5;border:1px solid #6ee7b7;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap";
-        strip.innerHTML = `<span style="font-size:.76rem;font-weight:850;color:#065f46">🛡️ ${hi ? "प्रमाणित काउंटर स्टॉक:" : "Verified Counter Stock:"} <b>${esc(rxMatch.brand_name)}</b> (${esc(rxMatch.reg_authority)} ✓)</span><button type="button" style="height:28px;padding:0 10px;border-radius:999px;border:1px solid #059669;background:#059669;color:#fff;font-size:.72rem;font-weight:850;cursor:pointer">${hi ? "लेबल व काउंटर देखें" : "View Label & Counter"}</button>`;
-        strip.querySelector("button")?.addEventListener("click", () => openTrustedSkuProofModal(rxMatch, matchedDealers, curDist));
+        strip.innerHTML = `<span style="font-size:.76rem;font-weight:850;color:#065f46">🛡️ ${hi ? "प्रमाणित काउंटर स्टॉक:" : "Verified Counter Stock:"} <b>${esc(top.brand_name)}</b>${extra > 0 ? ` (+${extra})` : ` (${esc(top.reg_authority)} ✓)`}</span><button type="button" style="height:28px;padding:0 10px;border-radius:999px;border:1px solid #059669;background:#059669;color:#fff;font-size:.72rem;font-weight:850;cursor:pointer">${hi ? "लेबल व काउंटर देखें" : "View Label & Counter"}</button>`;
+        strip.querySelector("button")?.addEventListener("click", () => openTrustedSkuProofModal(rxMatches, curDist, 0));
         rxBox.appendChild(strip);
       }
     }
@@ -29149,29 +30127,42 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
   async function bootVerifiedCatalog() {
     try {
       const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-      if (cached) { verDealers = cached.dealers || []; verProducts = cached.products || []; }
+      if (cached) {
+        verDealers = cached.dealers || [];
+        verProducts = cached.products || [];
+        invRows = cached.inventory || [];
+      }
     } catch (e) {}
 
-    if (typeof window.renderAll === "function" && !window.renderAll._v6518Hooked) {
+    if (typeof window.renderAll === "function" && !window.renderAll._v6519Hooked) {
       const origRender = window.renderAll;
       window.renderAll = function() {
         const out = origRender.apply(this, arguments);
         scheduleDecorate();
         return out;
       };
-      window.renderAll._v6518Hooked = true;
+      window.renderAll._v6519Hooked = true;
     }
 
     if (navigator.onLine) {
       try {
-        const [dRes, pRes] = await Promise.all([
+        const [dRes, pRes, iRes] = await Promise.all([
           sbRestFetch("/rest/v1/fp_dealers?select=*&status=eq.VERIFIED&limit=400"),
-          sbRestFetch("/rest/v1/fp_dealer_products?select=*&status=eq.VERIFIED&limit=500")
+          sbRestFetch("/rest/v1/fp_dealer_products?select=*&status=eq.VERIFIED&limit=500"),
+          sbRestFetch("/rest/v1/fp_dealer_inventory?select=*&limit=1000")
         ]);
         if (dRes.ok && pRes.ok) {
           verDealers = await dRes.json();
           verProducts = await pRes.json();
-          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ dealers: verDealers, products: verProducts, ts: Date.now() })); } catch (e) {}
+          invRows = iRes.ok ? (await iRes.json()) : [];
+          try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify({
+              dealers: verDealers,
+              products: verProducts,
+              inventory: invRows,
+              ts: Date.now()
+            }));
+          } catch (e) {}
         }
       } catch (e) {}
     }
@@ -29184,6 +30175,19 @@ grant execute on function public.fp_rotate_agronomist_passkey(text, text) to ano
       new MutationObserver(scheduleDecorate).observe(slidesHost, { childList: true, subtree: true });
     }
     document.addEventListener("click", ev => {
+      const trustBtn = ev.target && ev.target.closest ? ev.target.closest(".fp-v6518-trust-pill[data-sku-ids]") : null;
+      if (trustBtn) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const curDist = String(document.getElementById("dist")?.value || "").trim();
+        const curCrop = (typeof cropId !== "undefined" && cropId) ? String(cropId).toLowerCase() : "";
+        const cardMol = trustBtn.getAttribute("data-card-mol") || "";
+        const ranked = rankHyperlocalProductsForCard(cardMol, curCrop, curDist.toLowerCase());
+        if (ranked.length) {
+          openTrustedSkuProofModal(ranked, curDist, 0);
+        }
+        return;
+      }
       if (ev.target && ev.target.closest && ev.target.closest(".mtab, .fp-v653-aicure-btn")) {
         setTimeout(scheduleDecorate, 120);
       }

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b2218">
-<title>Fasal Panna Field Desk (v65.18) — Partner Dealers, Trusted Private Labels &amp; Agronomy Review</title>
+<title>Fasal Panna Field Desk (v65.19) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <style>
@@ -34,7 +34,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif; background: var(--bg); color: var(--ink); }
-  body { min-height: 100dvh; line-height: 1.5; -webkit-font-smoothing: antialiased; padding-bottom: 48px; }
+  body { min-height: 100dvh; line-height: 1.5; -webkit-font-smoothing: antialiased; padding-bottom: 54px; }
   body[data-lang="en"] [data-hi] { display: none !important; }
   body[data-lang="hi"] [data-en] { display: none !important; }
 
@@ -44,7 +44,7 @@
     color: #fff; border-bottom: 1px solid rgba(110, 231, 183, 0.22);
   }
   .topbar-in {
-    max-width: 1060px; margin: 0 auto; padding: 11px 15px;
+    max-width: 1120px; margin: 0 auto; padding: 11px 15px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
   .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; color: #fff; }
@@ -73,13 +73,13 @@
   }
   .navtabs::-webkit-scrollbar { display: none; }
   .navtabs-in {
-    max-width: 1060px; margin: 0 auto; padding: 8px 15px;
+    max-width: 1120px; margin: 0 auto; padding: 8px 15px;
     display: flex; gap: 8px; white-space: nowrap;
   }
   .ntab {
-    height: 36px; padding: 0 14px; border-radius: 999px;
+    height: 36px; padding: 0 13px; border-radius: 999px;
     border: 1.5px solid #cbd5e1; background: #f8fafc; color: var(--sub);
-    font-size: .79rem; font-weight: 850; cursor: pointer;
+    font-size: .78rem; font-weight: 850; cursor: pointer;
     display: inline-flex; align-items: center; gap: 6px;
   }
   .ntab.on { background: var(--em-800); border-color: var(--em-800); color: #fff; box-shadow: 0 4px 12px rgba(6, 78, 59, 0.2); }
@@ -88,14 +88,22 @@
     padding: 1px 7px; font-size: .68rem; font-weight: 900;
   }
 
-  .wrap { max-width: 1060px; margin: 0 auto; padding: 18px 15px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 16px 15px; }
   .alert-banner {
     padding: 11px 14px; border-radius: 13px; margin-bottom: 14px;
     font-size: .81rem; font-weight: 750; display: none;
   }
   .alert-banner.warn { display: block; background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn-ink); }
   .alert-banner.err  { display: block; background: var(--err-bg); border: 1px solid var(--err-bd); color: var(--err-ink); }
-  .alert-banner.ok   { display: block; background: var(--em-50); border: 1px solid #86efac; color: var(--em-800); }
+
+  .session-bar {
+    background: #ffffff; border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 13px; margin-bottom: 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .sess-active {
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5); border-color: #6ee7b7;
+  }
 
   .kpi-strip {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -106,7 +114,7 @@
     padding: 11px 13px;
   }
   .kpi small { display: block; font-size: .71rem; color: var(--mut); font-weight: 800; }
-  .kpi strong { display: block; font-size: 1.24rem; color: var(--em-800); font-weight: 900; margin-top: 2px; }
+  .kpi strong { display: block; font-size: 1.22rem; color: var(--em-800); font-weight: 900; margin-top: 2px; }
 
   .pane { display: none; }
   .pane.on { display: block; }
@@ -115,32 +123,32 @@
     background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
     padding: 18px; margin-bottom: 16px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.035);
   }
-  .card h2 { font-size: 1.06rem; font-weight: 900; color: var(--ink); margin-bottom: 4px; display: flex; align-items: center; gap: 7px; }
-  .card p.sub { font-size: .81rem; color: var(--mut); margin-bottom: 14px; }
+  .card h2 { font-size: 1.04rem; font-weight: 900; color: var(--ink); margin-bottom: 4px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .card p.sub { font-size: .8rem; color: var(--mut); margin-bottom: 14px; }
 
-  .fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
   .ffull { grid-column: 1 / -1; }
-  label.flbl { display: block; font-size: .74rem; font-weight: 850; color: var(--sub); margin-bottom: 4px; }
+  label.flbl { display: block; font-size: .73rem; font-weight: 850; color: var(--sub); margin-bottom: 4px; }
   label.flbl b { color: #dc2626; }
   input[type="text"], input[type="tel"], input[type="number"], input[type="password"], input[type="url"], select, textarea {
-    width: 100%; min-height: 39px; border-radius: 10px; border: 1px solid #cbd5e1;
-    background: #fff; padding: 7px 11px; font-size: .84rem; color: var(--ink);
+    width: 100%; min-height: 38px; border-radius: 10px; border: 1px solid #cbd5e1;
+    background: #fff; padding: 7px 11px; font-size: .83rem; color: var(--ink);
     font-family: inherit; outline: none;
   }
-  textarea { min-height: 68px; resize: vertical; }
+  textarea { min-height: 64px; resize: vertical; }
   input:focus, select:focus, textarea:focus { border-color: var(--em-600); box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12); }
 
   .trust-rules {
     background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
     border: 1px solid #86efac; border-radius: 13px; padding: 12px 14px; margin-bottom: 14px;
-    font-size: .79rem; color: var(--em-800);
+    font-size: .78rem; color: var(--em-800);
   }
-  .trust-rules strong { display: block; font-weight: 900; margin-bottom: 4px; }
+  .trust-rules strong { display: block; font-weight: 900; margin-bottom: 3px; }
 
   .chip-box {
     display: flex; flex-wrap: wrap; gap: 6px; padding: 9px;
     border: 1px solid #cbd5e1; border-radius: 11px; background: #f8fafc;
-    max-height: 155px; overflow-y: auto;
+    max-height: 150px; overflow-y: auto;
   }
   .cchip {
     padding: 4px 10px; border-radius: 999px; border: 1px solid #cbd5e1;
@@ -159,28 +167,38 @@
   }
 
   .btn {
-    min-height: 41px; padding: 0 16px; border-radius: 11px; border: 1px solid #cbd5e1;
-    background: #fff; color: var(--ink); font-size: .84rem; font-weight: 850;
-    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 39px; padding: 0 14px; border-radius: 10px; border: 1px solid #cbd5e1;
+    background: #fff; color: var(--ink); font-size: .81rem; font-weight: 850;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   }
   .btn.pri { background: var(--em-600); border-color: var(--em-600); color: #fff; }
   .btn.pri:hover { background: var(--em-700); }
   .btn.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
   .btn.err  { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
-  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.dark { background: #0f172a; border-color: #0f172a; color: #fff; }
+  .btn:disabled { opacity: .52; cursor: not-allowed; }
 
-  .list-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(305px, 1fr)); gap: 13px; }
+  .list-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(315px, 1fr)); gap: 13px; }
   .item-card {
     background: #fff; border: 1px solid var(--line); border-radius: 14px;
     padding: 14px; display: flex; flex-direction: column; gap: 9px;
   }
   .st-pill {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 9px; border-radius: 999px; font-size: .69rem; font-weight: 900;
+    padding: 2px 8px; border-radius: 999px; font-size: .68rem; font-weight: 900;
   }
   .st-pill.VERIFIED { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
   .st-pill.PENDING  { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
   .st-pill.PAUSED, .st-pill.REJECTED { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .st-pill.LOCKED   { background: #e2e8f0; color: #0f172a; border: 1px solid #94a3b8; }
+
+  .diff-box {
+    background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 11px;
+    padding: 9px 11px; font-size: .75rem; color: #78350f;
+  }
+  .diff-box strong { display: block; font-weight: 900; color: #92400e; margin-bottom: 4px; }
+  .diff-row { padding: 2px 0; border-top: 1px dashed rgba(245, 158, 11, 0.35); }
+  .diff-row:first-of-type { border-top: none; }
 
   .qr-stage {
     background: linear-gradient(145deg, var(--em-950), var(--em-800));
@@ -190,6 +208,17 @@
   .qr-box {
     background: #fff; padding: 10px; border-radius: 14px;
     display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  .edit-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, .64); z-index: 170;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .edit-backdrop.open { display: flex; }
+  .edit-modal {
+    background: #fff; width: min(680px, 96vw); max-height: 90dvh; overflow-y: auto;
+    border-radius: 18px; padding: 18px; border: 1px solid var(--line);
+    box-shadow: 0 22px 50px rgba(2, 6, 23, .35);
   }
 
   .toast {
@@ -202,7 +231,7 @@
   .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
   .zoom-backdrop {
-    position: fixed; inset: 0; background: rgba(2, 6, 23, .82); z-index: 180;
+    position: fixed; inset: 0; background: rgba(2, 6, 23, .82); z-index: 185;
     display: none; align-items: center; justify-content: center; padding: 16px;
   }
   .zoom-backdrop.open { display: flex; }
@@ -221,10 +250,10 @@
     <a class="brand" href="./" title="Back to Fasal Panna App">
       <span class="brand-mark">🛡️</span>
       <span class="brand-txt">
-        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk</strong>
-        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क</strong>
-        <small data-en>Partner Dealers • Molecule-Verified Private Labels • Counter QR</small>
-        <small data-hi>पार्टनर डीलर • प्रमाणित प्राइवेट लेबल • काउंटर QR</small>
+        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.19</strong>
+        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.19</strong>
+        <small data-en>Multi-Staff PINs • Hyperlocal Private Labels • Staged Edit &amp; Unedit</small>
+        <small data-hi>मल्टी-स्टाफ PIN • हाइपरलोकल प्राइवेट लेबल • सुरक्षित एडिट/अनएडिट</small>
       </span>
     </a>
     <div class="top-acts">
@@ -243,11 +272,14 @@
     <button type="button" class="ntab" data-tab="sku" onclick="switchFdTab('sku')">
       🧪 <span data-en>2. List Private Label</span><span data-hi>2. प्राइवेट लेबल जोड़ें</span>
     </button>
+    <button type="button" class="ntab" data-tab="edit" onclick="switchFdTab('edit')">
+      ✏️ <span data-en>3. Edit &amp; Counter Stock</span><span data-hi>3. एडिट व काउंटर स्टॉक</span>
+    </button>
     <button type="button" class="ntab" data-tab="qr" onclick="switchFdTab('qr')">
-      📲 <span data-en>3. Counter QR &amp; Links</span><span data-hi>3. काउंटर QR व लिंक</span>
+      📲 <span data-en>4. Counter QR &amp; Links</span><span data-hi>4. काउंटर QR व लिंक</span>
     </button>
     <button type="button" class="ntab" data-tab="review" onclick="switchFdTab('review')">
-      🛡️ <span data-en>4. Agronomist Queue</span><span data-hi>4. एग्रोनॉमिस्ट मंज़ूरी</span>
+      🛡️ <span data-en>5. Agronomist &amp; Team Gate</span><span data-hi>5. एग्रोनॉमिस्ट व टीम मंज़ूरी</span>
       <span class="nbadge" id="fdPendingBadge">0</span>
     </button>
   </div>
@@ -255,6 +287,32 @@
 
 <main class="wrap">
   <div id="fdDbAlert" class="alert-banner"></div>
+
+  <!-- SCOPED MULTI-STAFF / DEALER / AGRONOMIST SESSION BAR -->
+  <div class="session-bar" id="fdSessionBar">
+    <div id="fdSessLoggedOut" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%">
+      <span style="font-size:.78rem;font-weight:900;color:var(--em-800)">🔑 <span data-en>Scoped Edit Sign-In:</span><span data-hi>स्टाफ / डीलर लॉगिन:</span></span>
+      <select id="sessRoleSel" onchange="onSessionRolePick(this.value)" style="width:auto;min-height:34px;font-size:.78rem;padding:4px 9px">
+        <option value="staff">👨‍🌾 Field Staff (Staff ID + PIN)</option>
+        <option value="dealer">🏪 Partner Counter (Dealer Code + PIN)</option>
+        <option value="agronomist">🛡️ Lead Agronomist (Passkey)</option>
+      </select>
+      <input type="text" id="sessCodeInp" placeholder="Staff ID (e.g. stf-arvind)" style="width:185px;min-height:34px;font-size:.78rem">
+      <input type="password" id="sessPinInp" placeholder="4-Digit PIN" style="width:145px;min-height:34px;font-size:.78rem">
+      <button type="button" class="btn pri" style="min-height:34px;font-size:.77rem;padding:0 13px" onclick="verifyAndStartSession()">
+        ✓ <span data-en>Unlock My Scope</span><span data-hi>लॉगिन करें</span>
+      </button>
+      <small style="font-size:.72rem;color:var(--mut);margin-left:auto" data-en>New PENDING drafts in Tabs 1–2 work anytime; PIN unlocks Tab 3 editing &amp; live counter stock.</small>
+      <small style="font-size:.72rem;color:var(--mut);margin-left:auto" data-hi>टैब 1–2 में नए ड्राफ्ट कभी भी भेजें; टैब 3 में स्टॉक/एडिट हेतु PIN से लॉगिन करें।</small>
+    </div>
+    <div id="fdSessLoggedIn" style="display:none;align-items:center;justify-content:space-between;gap:10px;width:100%;flex-wrap:wrap">
+      <div style="font-size:.81rem;font-weight:850;color:var(--em-800)" id="fdSessSummary"></div>
+      <div style="display:flex;gap:7px">
+        <button type="button" class="btn" style="min-height:32px;font-size:.74rem" onclick="switchFdTab('edit')">✏️ <span data-en>Open Edit &amp; Stock</span><span data-hi>एडिट व स्टॉक खोलें</span></button>
+        <button type="button" class="btn err" style="min-height:32px;font-size:.74rem" onclick="clearPortalSession()">✕ <span data-en>Sign Out</span><span data-hi>लॉगआउट</span></button>
+      </div>
+    </div>
+  </div>
 
   <div class="kpi-strip">
     <div class="kpi">
@@ -266,8 +324,12 @@
       <strong id="kpiVerSkus">0</strong>
     </div>
     <div class="kpi">
-      <small data-en>Pending Agronomy Review</small><small data-hi>मंज़ूरी हेतु लंबित (Pending)</small>
+      <small data-en>Pending Drafts &amp; Edits</small><small data-hi>लंबित ड्राफ्ट व एडिट</small>
       <strong id="kpiPendingAll">0</strong>
+    </div>
+    <div class="kpi">
+      <small data-en>Active Hyperlocal Stock Links</small><small data-hi>सक्रिय काउंटर स्टॉक मैपिंग</small>
+      <strong id="kpiActiveInv">0</strong>
     </div>
     <div class="kpi">
       <small data-en>Farmer Counter Inquiries</small><small data-hi>किसान काउंटर पूछताछ (Leads)</small>
@@ -278,15 +340,19 @@
   <!-- TAB 1: ONBOARD DEALER & VILLAGE MAPPING -->
   <section class="pane on" id="pane-dealer">
     <div class="card">
-      <h2>🏪 <span data-en>Dealer &amp; Village Identification</span><span data-hi>डीलर एवं गांव पंजीकरण (Pending Draft)</span></h2>
-      <p class="sub" data-en>Interns &amp; field staff submit partner Krishi Seva Kendras and surrounding high-potential villages. Counters activate on farmer pages once verified in Tab 4.</p>
-      <p class="sub" data-hi>फील्ड स्टाफ व इंटर्न यहाँ कृषि सेवा केंद्र और उससे जुड़े प्रमुख गांवों का विवरण दर्ज करें। टैब 4 में एग्रोनॉमिस्ट सत्यापन के बाद ही काउंटर लाइव होगा।</p>
+      <h2>🏪 <span data-en>Dealer &amp; Hyperlocal Village Identification</span><span data-hi>डीलर एवं हाइपरलोकल गांव पंजीकरण (Pending Draft)</span></h2>
+      <p class="sub" data-en>Ground staff map partner Krishi Seva Kendras, their tehsil/mandi, and surrounding villages. Counters activate on farmer pages once verified in Tab 5.</p>
+      <p class="sub" data-hi>ग्राउंड स्टाफ यहाँ कृषि सेवा केंद्र, तहसील और जुड़े गांवों का विवरण दर्ज करें। टैब 5 में एग्रोनॉमिस्ट सत्यापन के बाद ही काउंटर लाइव होगा।</p>
 
       <form id="formDealer" onsubmit="submitDealerDraft(event)">
         <div class="fgrid">
           <div>
             <label class="flbl"><span data-en>Staff / Intern Name</span><span data-hi>फील्ड स्टाफ / इंटर्न का नाम</span> <b>*</b></label>
             <input type="text" id="dlStaffName" required placeholder="e.g. Arvind Meena / Ankush" oninput="saveStaffName(this.value)">
+          </div>
+          <div>
+            <label class="flbl"><span data-en>Staff ID (Optional / Auto-filled)</span><span data-hi>स्टाफ ID (वैकल्पिक / ऑटो)</span></label>
+            <input type="text" id="dlStaffCode" placeholder="e.g. stf-arvind">
           </div>
           <div>
             <label class="flbl"><span data-en>Krishi Seva Kendra / Shop Name</span><span data-hi>कृषि सेवा केंद्र / दुकान का नाम</span> <b>*</b></label>
@@ -390,8 +456,8 @@
             </datalist>
           </div>
           <div>
-            <label class="flbl"><span data-en>Tehsil / Mandi</span><span data-hi>तहसील / मंडी कस्बा</span> <b>*</b></label>
-            <input type="text" id="dlTehsil" required placeholder="e.g. Lalsot / Chomu" oninput="autoSlugDealerCode()">
+            <label class="flbl"><span data-en>Tehsil / Mandi Town</span><span data-hi>तहसील / मंडी कस्बा</span> <b>*</b></label>
+            <input type="text" id="dlTehsil" required placeholder="e.g. Chomu / Lalsot / Bassi" oninput="autoSlugDealerCode()">
           </div>
           <div>
             <label class="flbl"><span data-en>Unique Dealer Code (?dl=)</span><span data-hi>यूनिक डीलर कोड (?dl= लिंक हेतु)</span> <b>*</b></label>
@@ -401,9 +467,9 @@
             <label class="flbl"><span data-en>Retail License No. (Insecticide / FCO / Seed)</span><span data-hi>कृषि लाइसेंस संख्या (कीटनाशक/खाद/बीज)</span></label>
             <input type="text" id="dlLicense" placeholder="e.g. RJ-JPR-INS-2024-118">
           </div>
-          <div>
-            <label class="flbl"><span data-en>Mapped Villages Covered</span><span data-hi>जुड़े हुए प्रमुख गांव (कॉमा से अलग करें)</span></label>
-            <input type="text" id="dlVillages" placeholder="e.g. Achrol, Samod, Govindgarh">
+          <div class="ffull">
+            <label class="flbl"><span data-en>Mapped Hyperlocal Villages Covered (comma-separated)</span><span data-hi>जुड़े हुए प्रमुख गांव (कॉमा से अलग करें)</span></label>
+            <input type="text" id="dlVillages" placeholder="e.g. Achrol, Samod, Govindgarh, Khejroli">
           </div>
           <div class="ffull" style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px">
             <button type="submit" class="btn pri" id="btnSaveDealer">
@@ -415,15 +481,15 @@
     </div>
   </section>
 
-  <!-- TAB 2: SUBMIT PRIVATE-LABEL / DEALER-ALIGNED SKU -->
+  <!-- TAB 2: SUBMIT HYPERLOCAL PRIVATE-LABEL / DEALER-ALIGNED SKU -->
   <section class="pane" id="pane-sku">
     <div class="card">
-      <h2>🧪 <span data-en>List Trusted Private-Label / Dealer-Aligned Product</span><span data-hi>प्रमाणित प्राइवेट-लेबल / डीलर उत्पाद जोड़ें</span></h2>
+      <h2>🧪 <span data-en>List Hyperlocal Private-Label / Dealer-Aligned Product</span><span data-hi>हाइपरलोकल प्राइवेट-लेबल / डीलर उत्पाद जोड़ें</span></h2>
       <div class="trust-rules">
-        <strong data-en>🛡️ Fasal Panna Farmer-Trust Rules (Enforced Before Going Live):</strong>
-        <strong data-hi>🛡️ फ़सल पन्ना किसान-विश्वास नियम (लाइव होने से पहले अनिवार्य):</strong>
-        <span data-en>1. Exact Technical Molecule &amp; concentration must match the scientific recommendation • 2. Valid CIB&amp;RC / FCO 1985 / Seeds Act registration &amp; pack-label photo required • 3. Shown transparently alongside reference brands at stocked counters—never hiding scientific IPM advice.</span>
-        <span data-hi>1. टेक्निकल मॉलिक्यूल और प्रतिशत वैज्ञानिक खुराक से मेल खाना आवश्यक है • 2. वैध CIB&amp;RC / FCO 1985 पंजीकरण व पैक लेबल फ़ोटो अनिवार्य • 3. यह संदर्भ ब्रांडों के साथ पारदर्शी रूप से दिखेगा।</span>
+        <strong data-en>🛡️ Hyperlocal Farmer-Trust Rules:</strong>
+        <strong data-hi>🛡️ हाइपरलोकल किसान-विश्वास नियम:</strong>
+        <span data-en>1. Exact Technical Molecule parity • 2. Valid CIB&amp;RC / FCO 1985 / Seeds Act registration + pack-label photo • 3. Multiple dealers in the same district can promote their own tehsil/village-specific brands without colliding—farmers scanning `?dl=` see their counter's exact brand &amp; local offer price.</span>
+        <span data-hi>1. सटीक टेक्निकल मॉलिक्यूल मिलान • 2. वैध CIB&amp;RC / FCO 1985 पंजीकरण व लेबल फ़ोटो • 3. एक ही जिले की अलग-अलग तहसीलों के डीलर अपने स्थानीय ब्रांड को बिना टकराव प्रमोट कर सकते हैं।</span>
       </div>
 
       <form id="formSku" onsubmit="submitSkuDraft(event)">
@@ -433,7 +499,7 @@
             <input type="text" id="skStaffName" required placeholder="e.g. Arvind Meena" oninput="saveStaffName(this.value)">
           </div>
           <div>
-            <label class="flbl"><span data-en>Private-Label / Brand Name</span><span data-hi>प्राइवेट-लेबल / ब्रांड का नाम</span> <b>*</b></label>
+            <label class="flbl"><span data-en>Private-Label / Local Brand Name</span><span data-hi>प्राइवेट-लेबल / स्थानीय ब्रांड नाम</span> <b>*</b></label>
             <input type="text" id="skBrand" required placeholder="e.g. FasalShield Azoxy-Tebu SC">
           </div>
           <div>
@@ -588,7 +654,7 @@
             <input type="number" id="skMrp" min="0" step="1" placeholder="e.g. 890">
           </div>
           <div>
-            <label class="flbl"><span data-en>Indicative Farmer Counter Price (₹)</span><span data-hi>अनुमानित किसान काउंटर मूल्य (₹)</span></label>
+            <label class="flbl"><span data-en>Default Counter Offer Price (₹)</span><span data-hi>अनुमानित किसान काउंटर मूल्य (₹)</span></label>
             <input type="number" id="skPrice" min="0" step="1" placeholder="e.g. 720">
           </div>
 
@@ -603,7 +669,15 @@
           </div>
           <div>
             <label class="flbl"><span data-en>Target Districts (auto-filled from dealers or type)</span><span data-hi>लक्षित जिले</span></label>
-            <input type="text" id="skDistricts" placeholder="e.g. Jaipur, Dausa, Alwar">
+            <input type="text" id="skDistricts" placeholder="e.g. Jaipur, Dausa">
+          </div>
+          <div>
+            <label class="flbl"><span data-en>Hyperlocal Tehsil Targets (Optional)</span><span data-hi>हाइपरलोकल तहसील लक्ष्य</span></label>
+            <input type="text" id="skTehsils" placeholder="e.g. Chomu, Bassi, Lalsot">
+          </div>
+          <div>
+            <label class="flbl"><span data-en>Hyperlocal Priority Villages (Optional)</span><span data-hi>हाइपरलोकल प्राथमिकता गांव</span></label>
+            <input type="text" id="skVillages" placeholder="e.g. Achrol, Samod, Govindgarh">
           </div>
 
           <div class="ffull">
@@ -637,12 +711,66 @@
     </div>
   </section>
 
-  <!-- TAB 3: COUNTER QR STANDEE & PERSISTENT 90-DAY ATTRIBUTION LINKS -->
+  <!-- TAB 3: SCOPED STAFF & DEALER EDIT / WITHDRAW / COUNTER INVENTORY -->
+  <section class="pane" id="pane-edit">
+    <div class="card">
+      <h2>🏪 <span data-en>Fast Hyperlocal Counter Stock &amp; Offer Price Updater</span><span data-hi>त्वरित काउंटर स्टॉक एवं स्थानीय मूल्य अपडेट</span></h2>
+      <p class="sub" data-en>Signed-in Partner Dealers (Counter PIN) or Ground Staff (Staff PIN) can toggle live stock availability, set counter-specific offer price (capped at Printed MRP), and tag priority villages without taking a verified SKU offline.</p>
+      <p class="sub" data-hi>लॉगिन किए हुए डीलर या स्टाफ यहाँ बिना उत्पाद ऑफ़लाइन किए अपना लाइव स्टॉक (उपलब्ध/समाप्त), काउंटर ऑफ़र मूल्य (MRP से कम या बराबर) और प्राथमिकता गांव अपडेट कर सकते हैं।</p>
+
+      <div class="fgrid" style="align-items:end">
+        <div>
+          <label class="flbl"><span data-en>Partner Counter</span><span data-hi>पार्टनर काउंटर</span></label>
+          <select id="invDealerSel" onchange="prefillInventoryEditor()"></select>
+        </div>
+        <div>
+          <label class="flbl"><span data-en>Aligned Product / SKU</span><span data-hi>उत्पाद चुनें</span></label>
+          <select id="invProductSel" onchange="prefillInventoryEditor()"></select>
+        </div>
+        <div>
+          <label class="flbl"><span data-en>Stock Status</span><span data-hi>स्टॉक स्थिति</span></label>
+          <select id="invStockSel">
+            <option value="true">🟢 In Stock at Counter</option>
+            <option value="false">🔴 Out of Stock (Hide Temporarily)</option>
+          </select>
+        </div>
+        <div>
+          <label class="flbl"><span data-en>Counter Offer Price (₹, &le; MRP)</span><span data-hi>काउंटर ऑफ़र मूल्य (₹)</span></label>
+          <input type="number" id="invPriceInp" min="0" step="1" placeholder="e.g. 710">
+        </div>
+        <div>
+          <label class="flbl"><span data-en>Counter Priority Villages</span><span data-hi>प्राथमिकता गांव</span></label>
+          <input type="text" id="invVillagesInp" placeholder="e.g. Achrol, Samod">
+        </div>
+        <div>
+          <button type="button" class="btn pri" style="width:100%" onclick="saveCounterInventoryUpdate()">
+            💾 <span data-en>Update Counter Stock Live</span><span data-hi>काउंटर स्टॉक अपडेट करें</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+        <div>
+          <h2>✏️ <span data-en>Edit Listings, Propose Revisions or Withdraw Drafts</span><span data-hi>उत्पाद व डीलर एडिट करें / ड्राफ्ट वापस लें</span></h2>
+          <p class="sub" style="margin-bottom:0" data-en>Editing a PENDING draft updates immediately. Editing a VERIFIED product stages a revision for Tab 5 Agronomy review while keeping the verified card live for farmers.</p>
+          <p class="sub" style="margin-bottom:0" data-hi>PENDING ड्राफ्ट में बदलाव तुरंत सेव होता है। VERIFIED उत्पाद में किया गया बदलाव टैब 5 में मंज़ूरी हेतु जाता है और तब तक पुराना प्रमाणित कार्ड किसानों के लिए सुरक्षित रहता है।</p>
+        </div>
+        <input type="text" id="edSearchInp" placeholder="Search brand, molecule, dealer, tehsil..." oninput="renderScopedEditLists()" style="max-width:270px;min-height:36px">
+      </div>
+      <div id="edProductsGrid" class="list-grid"></div>
+      <h2 style="margin:18px 0 10px">🏪 <span data-en>Counters — Edit Profile / Villages</span><span data-hi>पार्टनर काउंटर प्रोफ़ाइल व गांव एडिट</span></h2>
+      <div id="edDealersGrid" class="list-grid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: COUNTER QR STANDEE & PERSISTENT 90-DAY ATTRIBUTION LINKS -->
   <section class="pane" id="pane-qr">
     <div class="card">
       <h2>📲 <span data-en>Partner Counter QR Standee &amp; 90-Day Attribution Links</span><span data-hi>पार्टनर काउंटर QR स्टैंडी व 90-दिन रेफरल लिंक</span></h2>
-      <p class="sub" data-en>When a farmer scans a verified dealer's QR code, Fasal Panna links their browser to that counter for 90 days—lighting up the counter's Ask WhatsApp button and verified stock badges without altering the clean UI.</p>
-      <p class="sub" data-hi>जब किसान किसी प्रमाणित डीलर का QR स्कैन करता है, तो फ़सल पन्ना 90 दिनों के लिए उस काउंटर को जोड़ देता है और प्रमाणित स्टॉक व WhatsApp पूछताछ बटन दिखाता है।</p>
+      <p class="sub" data-en>When a farmer scans a verified dealer's QR code, Fasal Panna links their browser to that counter for 90 days—prioritising that counter's hyperlocal private-label brands and exact local offer price.</p>
+      <p class="sub" data-hi>जब किसान किसी प्रमाणित डीलर का QR स्कैन करता है, तो फ़सल पन्ना 90 दिनों के लिए उस काउंटर के हाइपरलोकल ब्रांड व स्थानीय ऑफ़र मूल्य को प्राथमिकता देता है।</p>
 
       <div class="fgrid">
         <div>
@@ -713,45 +841,92 @@
     </div>
 
     <div class="card">
-      <h2>📋 <span data-en>All Mapped Partner Counters &amp; Village Reach</span><span data-hi>सभी पंजीकृत काउंटर व जुड़े गांव</span></h2>
+      <h2>📋 <span data-en>All Mapped Partner Counters &amp; Hyperlocal Village Reach</span><span data-hi>सभी पंजीकृत काउंटर व जुड़े गांव</span></h2>
       <div id="qrDealersGrid" class="list-grid" style="margin-top:12px"></div>
     </div>
   </section>
 
-  <!-- TAB 4: AGRONOMIST PASSKEY-GATED APPROVAL QUEUE -->
+  <!-- TAB 5: AGRONOMIST PASSKEY GATE, TEAM/DEALER PIN MANAGER & UNEDIT QUEUE -->
   <section class="pane" id="pane-review">
     <div class="card">
-      <h2>🛡️ <span data-en>Lead Agronomist / Admin Verification Gate</span><span data-hi>मुख्य एग्रोनॉमिस्ट / एडमिन सत्यापन कक्ष</span></h2>
-      <p class="sub" data-en>Database Row-Level Security blocks direct public updates. Enter your Agronomist Passkey to approve, pause, or reject pending dealers and private-label SKUs via PostgreSQL SECURITY DEFINER RPC.</p>
-      <p class="sub" data-hi>डेटाबेस सुरक्षा के तहत बिना एग्रोनॉमिस्ट पासकी के कोई भी उत्पाद या डीलर लाइव नहीं हो सकता। सत्यापन हेतु नीचे पासकी दर्ज करें।</p>
+      <h2>🛡️ <span data-en>Lead Agronomist / Admin Governance &amp; Unedit Gate</span><span data-hi>मुख्य एग्रोनॉमिस्ट सत्यापन, टीम PIN एवं अनएडिट कक्ष</span></h2>
+      <p class="sub" data-en>Enter your Agronomist Passkey to verify drafts, issue Staff &amp; Counter PINs, approve or discard staged edits, revert to prior snapshots ("Unedit"), or lock records.</p>
+      <p class="sub" data-hi>ड्राफ्ट सत्यापित करने, स्टाफ व डीलर PIN बनाने, प्रस्तावित बदलाव स्वीकार/रद्द करने, पुराने स्नैपशॉट पर वापस जाने (Unedit) या रिकॉर्ड लॉक करने हेतु पासकी दर्ज करें।</p>
 
       <div class="fgrid" style="align-items:end">
         <div>
           <label class="flbl"><span data-en>Agronomist / Admin Passkey</span><span data-hi>एग्रोनॉमिस्ट / एडमिन पासकी</span> <b>*</b></label>
-          <input type="password" id="rvPasskey" placeholder="Enter passkey (initial seed: FP-ADMIN-2027)">
+          <input type="password" id="rvPasskey" placeholder="Enter passkey">
         </div>
         <div>
           <label class="flbl"><span data-en>Verifier Name &amp; Title</span><span data-hi>सत्यापनकर्ता का नाम व पद</span></label>
           <input type="text" id="rvVerifier" value="Shubham Agrawal • Agronomy Desk">
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <select id="rvFilter" onchange="renderReviewQueues()" style="flex:1;min-width:150px">
-            <option value="PENDING">⏳ Pending Approval</option>
+          <select id="rvFilter" onchange="renderReviewQueues()" style="flex:1;min-width:170px">
+            <option value="ACTION_NEEDED">⏳ Pending &amp; Proposed Edits</option>
             <option value="VERIFIED">🟢 Verified &amp; Live</option>
+            <option value="LOCKED">🔒 Edit-Locked Records</option>
             <option value="ALL">📚 All Submissions</option>
           </select>
-          <button type="button" class="btn warn" style="min-height:39px;font-size:.77rem" onclick="promptRotatePasskey()">🔑 <span data-en>Rotate Key</span><span data-hi>पासकी बदलें</span></button>
+          <button type="button" class="btn warn" style="min-height:38px;font-size:.76rem" onclick="promptRotatePasskey()">🔑 <span data-en>Rotate Key</span><span data-hi>पासकी बदलें</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEAM ROSTER & COUNTER PIN ISSUER -->
+    <div class="card">
+      <h2>👥 <span data-en>Ground Staff PIN Roster &amp; Dealer Counter PIN Issuer</span><span data-hi>ग्राउंड स्टाफ PIN एवं डीलर काउंटर PIN प्रबंधन</span></h2>
+      <div class="fgrid" style="margin-top:10px;padding-bottom:14px;border-bottom:1px dashed var(--line)">
+        <div>
+          <label class="flbl">Staff ID (e.g. stf-arvind)</label>
+          <input type="text" id="tmStaffCode" placeholder="stf-arvind">
+        </div>
+        <div>
+          <label class="flbl">Staff Full Name</label>
+          <input type="text" id="tmStaffName" placeholder="Arvind Meena">
+        </div>
+        <div>
+          <label class="flbl">Assigned Districts (comma or ALL)</label>
+          <input type="text" id="tmStaffDists" placeholder="Jaipur, Dausa">
+        </div>
+        <div>
+          <label class="flbl">Assigned Tehsils (optional)</label>
+          <input type="text" id="tmStaffTehsils" placeholder="Chomu, Lalsot">
+        </div>
+        <div>
+          <label class="flbl">Staff 4+ Digit PIN</label>
+          <input type="password" id="tmStaffPin" placeholder="Set / Reset PIN">
+        </div>
+        <div style="display:flex;align-items:end">
+          <button type="button" class="btn pri" style="width:100%" onclick="upsertStaffMember()">👨‍🌾 Save Staff PIN</button>
+        </div>
+      </div>
+      <div id="tmStaffRosterBox" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:7px"></div>
+
+      <div class="fgrid" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);align-items:end">
+        <div>
+          <label class="flbl">Select Counter to Issue / Reset PIN</label>
+          <select id="tmDealerSel"></select>
+        </div>
+        <div>
+          <label class="flbl">Counter 4+ Digit PIN</label>
+          <input type="password" id="tmDealerPin" placeholder="e.g. 5521">
+        </div>
+        <div style="display:flex;gap:7px">
+          <button type="button" class="btn pri" style="flex:1" onclick="issueDealerCounterPin(false)">🏪 Set Counter PIN</button>
+          <button type="button" class="btn err" onclick="issueDealerCounterPin(true)">✕ Revoke</button>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <h2>🧪 <span data-en>Private-Label &amp; Aligned Product Queue</span><span data-hi>प्राइवेट-लेबल उत्पाद समीक्षा सूची</span></h2>
+      <h2>🧪 <span data-en>Private-Label Queue — Verify, Approve/Discard Edits, Revert &amp; Lock</span><span data-hi>प्राइवेट-लेबल समीक्षा, एडिट मंज़ूरी व अनएडिट (Revert/Lock)</span></h2>
       <div id="rvProductsList" class="list-grid" style="margin-top:12px"></div>
     </div>
 
     <div class="card">
-      <h2>🏪 <span data-en>Partner Dealer Queue</span><span data-hi>पार्टनर डीलर समीक्षा सूची</span></h2>
+      <h2>🏪 <span data-en>Partner Dealer Queue — Verify, Approve/Discard Edits, Revert &amp; Lock</span><span data-hi>पार्टनर डीलर समीक्षा व अनएडिट कक्ष</span></h2>
       <div id="rvDealersList" class="list-grid" style="margin-top:12px"></div>
     </div>
 
@@ -761,6 +936,11 @@
     </div>
   </section>
 </main>
+
+<!-- INLINE EDIT / PROPOSE REVISION MODAL -->
+<div class="edit-backdrop" id="fdEditModal" onclick="if(event.target===this)closeEditModal()">
+  <div class="edit-modal" id="fdEditModalBody"></div>
+</div>
 
 <div class="zoom-backdrop" id="fdZoomModal" onclick="this.classList.remove('open')">
   <img id="fdZoomImg" src="" alt="Label Zoom">
@@ -945,11 +1125,16 @@ function drawQrToCanvas(canvas, urlText, targetPx = 160, darkColor = "#0f172a"){
 let fdLang = "en";
 let allDealers = [];
 let allProducts = [];
+let allInventory = [];
 let allLeads = [];
+let allStaffPublic = [];
 let selectedCropsSet = new Set(["all"]);
 let selectedDealerCodesSet = new Set();
 let uploadedLabelPhotoUrl = "";
+let modalUploadedPhotoUrl = "";
 let moleculeSet = new Set(SEED_MOLECULES);
+let portalSession = null; // { role, code, secret, name, districts, tehsils }
+let activeEditCtx = null; // { type: 'product'|'dealer', id: '...' }
 
 function esc(s) {
   return String(s == null ? "" : s)
@@ -963,7 +1148,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.remove("show"), 3400);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 3500);
 }
 
 function openZoomImg(src) {
@@ -1009,12 +1194,118 @@ async function sbFetch(path, opts) {
   return res;
 }
 
+/* ---------------- Scoped Session Management ---------------- */
+function onSessionRolePick(role) {
+  const codeInp = document.getElementById("sessCodeInp");
+  const pinInp  = document.getElementById("sessPinInp");
+  if (!codeInp || !pinInp) return;
+  if (role === "agronomist") {
+    codeInp.style.display = "none";
+    pinInp.placeholder = "Agronomist Passkey";
+  } else if (role === "dealer") {
+    codeInp.style.display = "";
+    codeInp.placeholder = "Dealer Code (e.g. shyam-chomu)";
+    pinInp.placeholder = "4-Digit Counter PIN";
+  } else {
+    codeInp.style.display = "";
+    codeInp.placeholder = "Staff ID (e.g. stf-arvind)";
+    pinInp.placeholder = "4-Digit Staff PIN";
+  }
+}
+
+async function verifyAndStartSession() {
+  const role   = document.getElementById("sessRoleSel")?.value || "staff";
+  const code   = role === "agronomist" ? "agronomist" : (document.getElementById("sessCodeInp")?.value || "").trim().toLowerCase();
+  const secret = (document.getElementById("sessPinInp")?.value || "").trim();
+  if ((role !== "agronomist" && !code) || !secret) {
+    showToast("🔑 Enter your ID and PIN / Passkey first");
+    return;
+  }
+  try {
+    const r = await sbFetch("/rest/v1/rpc/fp_verify_portal_session", {
+      method: "POST",
+      body: JSON.stringify({ p_role: role, p_code: code, p_secret: secret })
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.ok) {
+      throw new Error((j && j.error) || "Run supabase-v65.19-hyperlocal-edit.sql in Supabase first");
+    }
+    portalSession = {
+      role: j.role,
+      code: j.code,
+      secret: secret,
+      name: j.name || j.code,
+      districts: j.districts || j.district || "",
+      tehsils: j.tehsils || j.tehsil || ""
+    };
+    try { sessionStorage.setItem("fp_fd_session_v6519", JSON.stringify(portalSession)); } catch (e) {}
+    if (role === "agronomist") {
+      const rvP = document.getElementById("rvPasskey");
+      if (rvP && !rvP.value) rvP.value = secret;
+    }
+    if (role === "staff") {
+      saveStaffName(portalSession.name);
+      const scEl = document.getElementById("dlStaffCode");
+      if (scEl) scEl.value = portalSession.code;
+    }
+    document.getElementById("sessPinInp").value = "";
+    renderSessionBar();
+    renderInventorySelectors();
+    renderScopedEditLists();
+    showToast("🟢 Signed in: " + portalSession.name);
+  } catch (err) {
+    showToast("🛑 " + (err.message || "Sign-in failed"));
+  }
+}
+
+function clearPortalSession() {
+  portalSession = null;
+  try { sessionStorage.removeItem("fp_fd_session_v6519"); } catch (e) {}
+  renderSessionBar();
+  renderInventorySelectors();
+  renderScopedEditLists();
+  showToast("Signed out of scoped edit session");
+}
+
+function renderSessionBar() {
+  const bar = document.getElementById("fdSessionBar");
+  const outBox = document.getElementById("fdSessLoggedOut");
+  const inBox  = document.getElementById("fdSessLoggedIn");
+  const sumEl  = document.getElementById("fdSessSummary");
+  if (!bar || !outBox || !inBox) return;
+
+  if (!portalSession) {
+    bar.classList.remove("sess-active");
+    outBox.style.display = "flex";
+    inBox.style.display  = "none";
+    return;
+  }
+  bar.classList.add("sess-active");
+  outBox.style.display = "none";
+  inBox.style.display  = "flex";
+  const roleTag = portalSession.role === "agronomist"
+    ? "🛡️ Lead Agronomist"
+    : (portalSession.role === "dealer" ? "🏪 Partner Counter" : "👨‍🌾 Ground Staff");
+  const scopeTxt = portalSession.districts ? ` • Scope: ${portalSession.districts}${portalSession.tehsils ? " (" + portalSession.tehsils + ")" : ""}` : "";
+  sumEl.textContent = `🟢 ${roleTag}: ${portalSession.name} [${portalSession.code}]${scopeTxt}`;
+}
+
+function getEffectiveEditorAuth() {
+  if (portalSession && portalSession.secret) return portalSession;
+  const admKey = (document.getElementById("rvPasskey")?.value || "").trim();
+  if (admKey) return { role: "agronomist", code: "agronomist", secret: admKey, name: "Lead Agronomist" };
+  return null;
+}
+
+/* ---------------- Language & Navigation ---------------- */
 function toggleFdLang() {
   fdLang = (fdLang === "en") ? "hi" : "en";
   document.body.setAttribute("data-lang", fdLang);
   document.getElementById("fdLangBtn").textContent = (fdLang === "hi") ? "English" : "हिन्दी";
   renderCropChips();
   renderDealerChips();
+  renderInventorySelectors();
+  renderScopedEditLists();
   renderQrSelectors();
   renderReviewQueues();
 }
@@ -1023,6 +1314,7 @@ function switchFdTab(tabId) {
   document.querySelectorAll(".ntab").forEach(b => b.classList.toggle("on", b.getAttribute("data-tab") === tabId));
   document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + tabId));
   if (tabId === "qr") renderSelectedDealerQr();
+  if (tabId === "edit") { renderInventorySelectors(); renderScopedEditLists(); }
 }
 
 function saveStaffName(val) {
@@ -1130,13 +1422,19 @@ function toggleDealerPick(code) {
   if (selectedDealerCodesSet.has(code)) selectedDealerCodesSet.delete(code);
   else selectedDealerCodesSet.add(code);
   renderDealerChips();
-  const pickedDists = Array.from(new Set(
-    allDealers.filter(d => selectedDealerCodesSet.has(d.dealer_code)).map(d => d.district).filter(Boolean)
-  ));
+  const pickedDealers = allDealers.filter(d => selectedDealerCodesSet.has(d.dealer_code));
+  const pickedDists = Array.from(new Set(pickedDealers.map(d => d.district).filter(Boolean)));
+  const pickedTehs  = Array.from(new Set(pickedDealers.map(d => d.tehsil).filter(Boolean)));
+  const pickedVills = Array.from(new Set(pickedDealers.map(d => d.villages_covered).filter(Boolean)));
   const distInp = document.getElementById("skDistricts");
+  const tehInp  = document.getElementById("skTehsils");
+  const vilInp  = document.getElementById("skVillages");
   if (distInp && pickedDists.length) distInp.value = pickedDists.join(", ");
+  if (tehInp && !tehInp.value && pickedTehs.length) tehInp.value = pickedTehs.join(", ");
+  if (vilInp && !vilInp.value && pickedVills.length) vilInp.value = pickedVills.join(", ");
 }
 
+/* ---------------- HD Label Photo Upload ---------------- */
 async function compressLabelImageToBlob(file) {
   return new Promise((resolve, reject) => {
     const u = URL.createObjectURL(file);
@@ -1212,41 +1510,68 @@ async function handleLabelPhotoPick(ev) {
   }
 }
 
+async function handleModalPhotoPick(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const st = document.getElementById("mdPhotoStatus");
+  if (st) st.textContent = "☁️ Uploading updated label photo...";
+  try {
+    const pack = await compressLabelImageToBlob(f);
+    const url = await uploadLabelBlobToSupabase(pack.blob, pack.ext);
+    modalUploadedPhotoUrl = url;
+    if (st) st.textContent = "✓ Updated label photo uploaded!";
+  } catch (err) {
+    if (st) st.textContent = "⚠️ " + (err.message || "Upload failed");
+  }
+}
+
+/* ---------------- Master Data Sync ---------------- */
 async function refreshAllCatalogData() {
   const alertEl = document.getElementById("fdDbAlert");
   try {
-    const [dRes, pRes, lRes] = await Promise.all([
+    const [dRes, pRes, iRes, lRes, sRes] = await Promise.all([
       sbFetch("/rest/v1/fp_dealers?select=*&order=created_at.desc&limit=400"),
       sbFetch("/rest/v1/fp_dealer_products?select=*&order=created_at.desc&limit=500"),
-      sbFetch("/rest/v1/fp_dealer_leads?select=*&order=created_at.desc&limit=400")
+      sbFetch("/rest/v1/fp_dealer_inventory?select=*&limit=1000"),
+      sbFetch("/rest/v1/fp_dealer_leads?select=*&order=created_at.desc&limit=400"),
+      sbFetch("/rest/v1/rpc/fp_list_field_staff_public", { method: "POST", body: "{}" })
     ]);
 
-    if (dRes.status === 404 || pRes.status === 404) {
+    if (dRes.status === 404 || pRes.status === 404 || iRes.status === 404) {
       alertEl.className = "alert-banner warn";
       alertEl.textContent = fdLang === "hi"
-        ? "⚠️ Supabase में fp_dealers / fp_dealer_products टेबल अभी नहीं मिली। कृपया पहले supabase-v65.18-dealer-catalog.sql को Supabase SQL Editor में Run करें।"
-        : "⚠️ Tables fp_dealers / fp_dealer_products were not found yet. Run supabase-v65.18-dealer-catalog.sql once in your Supabase SQL Editor first.";
-      return;
+        ? "⚠️ Supabase में v65.19 हाइपरलोकल/एडिट टेबल अभी सक्रिय नहीं है। कृपया supabase-v65.19-hyperlocal-edit.sql को Supabase SQL Editor में Run करें।"
+        : "⚠️ Run supabase-v65.19-hyperlocal-edit.sql once in your Supabase SQL Editor to activate multi-staff PINs, hyperlocal inventory & staged Edit/Unedit.";
+    } else {
+      alertEl.className = "alert-banner";
+      alertEl.textContent = "";
     }
-    alertEl.className = "alert-banner";
-    alertEl.textContent = "";
 
-    allDealers  = dRes.ok ? (await dRes.json()) : [];
-    allProducts = pRes.ok ? (await pRes.json()) : [];
-    allLeads    = lRes.ok ? (await lRes.json()) : [];
+    allDealers     = dRes.ok ? (await dRes.json()) : [];
+    allProducts    = pRes.ok ? (await pRes.json()) : [];
+    allInventory   = iRes.ok ? (await iRes.json()) : [];
+    allLeads       = lRes.ok ? (await lRes.json()) : [];
+    allStaffPublic = sRes.ok ? (await sRes.json().catch(() => [])) : [];
 
     const verD = allDealers.filter(d => d.status === "VERIFIED").length;
     const verP = allProducts.filter(p => p.status === "VERIFIED").length;
-    const penAll = allDealers.filter(d => d.status === "PENDING").length + allProducts.filter(p => p.status === "PENDING").length;
+    const penD = allDealers.filter(d => d.status === "PENDING" || d.pending_edit).length;
+    const penP = allProducts.filter(p => p.status === "PENDING" || p.pending_edit).length;
+    const penAll = penD + penP;
+    const activeInvCnt = allInventory.filter(x => x.in_stock !== false).length;
 
     document.getElementById("kpiVerDealers").textContent = String(verD);
     document.getElementById("kpiVerSkus").textContent    = String(verP);
     document.getElementById("kpiPendingAll").textContent = String(penAll);
+    document.getElementById("kpiActiveInv").textContent  = String(activeInvCnt);
     document.getElementById("kpiLeadsAll").textContent   = String(allLeads.length);
     document.getElementById("fdPendingBadge").textContent = String(penAll);
 
     renderDealerChips();
+    renderInventorySelectors();
+    renderScopedEditLists();
     renderQrSelectors();
+    renderTeamRosterAndDealerPinDropdown();
     renderReviewQueues();
   } catch (err) {
     alertEl.className = "alert-banner err";
@@ -1254,6 +1579,7 @@ async function refreshAllCatalogData() {
   }
 }
 
+/* ---------------- Tab 1 & Tab 2: New Draft Submissions ---------------- */
 async function submitDealerDraft(ev) {
   ev.preventDefault();
   const btn = document.getElementById("btnSaveDealer");
@@ -1265,6 +1591,7 @@ async function submitDealerDraft(ev) {
     return;
   }
 
+  const staffCodeVal = (portalSession && portalSession.role === "staff" ? portalSession.code : (document.getElementById("dlStaffCode")?.value || "")).trim().toLowerCase();
   const payload = {
     dealer_code: code,
     shop_name: document.getElementById("dlShopName").value.trim(),
@@ -1276,6 +1603,7 @@ async function submitDealerDraft(ev) {
     villages_covered: document.getElementById("dlVillages").value.trim(),
     license_no: document.getElementById("dlLicense").value.trim(),
     onboarded_by_staff: document.getElementById("dlStaffName").value.trim(),
+    staff_code: staffCodeVal,
     status: "PENDING"
   };
 
@@ -1290,15 +1618,12 @@ async function submitDealerDraft(ev) {
       const errTxt = await r.text().catch(() => "");
       throw new Error(errTxt.includes("duplicate") ? "Dealer Code already exists — pick a unique code" : errTxt.slice(0, 110));
     }
-    showToast("✓ Dealer submitted as PENDING! Approve in Tab 4.");
-    document.getElementById("dlShopName").value = "";
-    document.getElementById("dlOwnerName").value = "";
-    document.getElementById("dlWhatsapp").value = "";
-    document.getElementById("dlTehsil").value = "";
-    document.getElementById("dlCode").value = "";
+    showToast("✓ Counter submitted as PENDING! Approve in Tab 5.");
+    ["dlShopName","dlOwnerName","dlWhatsapp","dlTehsil","dlCode","dlLicense","dlVillages"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
     document.getElementById("dlCode")._manualEdit = false;
-    document.getElementById("dlLicense").value = "";
-    document.getElementById("dlVillages").value = "";
     selectedDealerCodesSet.add(code);
     await refreshAllCatalogData();
   } catch (err) {
@@ -1313,7 +1638,14 @@ async function submitSkuDraft(ev) {
   const btn = document.getElementById("btnSaveSku");
   const cropsVal = selectedCropsSet.has("all") ? "all" : Array.from(selectedCropsSet).join(",");
   const id = "sku_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5);
+  const mrpNum = Number(document.getElementById("skMrp").value || 0);
+  const priceNum = Number(document.getElementById("skPrice").value || 0);
+  if (mrpNum > 0 && priceNum > mrpNum) {
+    showToast("⚠️ Default Counter Offer Price cannot exceed Printed MRP");
+    return;
+  }
 
+  const staffCodeVal = (portalSession && portalSession.role === "staff" ? portalSession.code : "").trim().toLowerCase();
   const payload = {
     id: id,
     brand_name: document.getElementById("skBrand").value.trim(),
@@ -1327,12 +1659,15 @@ async function submitSkuDraft(ev) {
     dose_per_acre: document.getElementById("skDose").value.trim(),
     phi_days: document.getElementById("skPhi").value.trim(),
     pack_size: document.getElementById("skPack").value.trim(),
-    mrp_inr: Number(document.getElementById("skMrp").value || 0),
-    indicative_price_inr: Number(document.getElementById("skPrice").value || 0),
+    mrp_inr: mrpNum,
+    indicative_price_inr: priceNum,
     pack_photo_url: uploadedLabelPhotoUrl,
     aligned_dealer_codes: Array.from(selectedDealerCodesSet),
     target_districts: document.getElementById("skDistricts").value.trim(),
+    tehsil_targets: document.getElementById("skTehsils").value.trim(),
+    village_targets: document.getElementById("skVillages").value.trim(),
     submitted_by_staff: document.getElementById("skStaffName").value.trim(),
+    staff_code: staffCodeVal,
     field_trial_note: document.getElementById("skNote").value.trim(),
     status: "PENDING"
   };
@@ -1348,17 +1683,11 @@ async function submitSkuDraft(ev) {
       const errTxt = await r.text().catch(() => "");
       throw new Error(errTxt.slice(0, 120) || ("HTTP " + r.status));
     }
-    showToast("✓ Private-Label SKU submitted! Approve in Tab 4.");
-    document.getElementById("skBrand").value = "";
-    document.getElementById("skRegNo").value = "";
-    document.getElementById("skDose").value = "";
-    document.getElementById("skPhi").value = "";
-    document.getElementById("skPack").value = "";
-    document.getElementById("skMrp").value = "";
-    document.getElementById("skPrice").value = "";
-    document.getElementById("skDisorder").value = "";
-    document.getElementById("skNote").value = "";
-    document.getElementById("skPhotoInp").value = "";
+    showToast("✓ Hyperlocal Private-Label SKU submitted! Approve in Tab 5.");
+    ["skBrand","skRegNo","skDose","skPhi","skPack","skMrp","skPrice","skDisorder","skTehsils","skVillages","skNote","skPhotoInp"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
     document.getElementById("skPhotoPrev").style.display = "none";
     uploadedLabelPhotoUrl = "";
     await refreshAllCatalogData();
@@ -1369,6 +1698,424 @@ async function submitSkuDraft(ev) {
   }
 }
 
+/* ---------------- Tab 3: Fast Counter Stock & Scoped Edit / Withdraw ---------------- */
+function findInvRecord(dealerCode, prodId) {
+  return allInventory.find(x => x.dealer_code === dealerCode && x.product_id === prodId) || null;
+}
+
+function renderInventorySelectors() {
+  const dSel = document.getElementById("invDealerSel");
+  const pSel = document.getElementById("invProductSel");
+  if (!dSel || !pSel) return;
+
+  let eligibleDealers = allDealers.slice();
+  if (portalSession && portalSession.role === "dealer") {
+    eligibleDealers = allDealers.filter(d => d.dealer_code === portalSession.code);
+  } else if (portalSession && portalSession.role === "staff" && portalSession.districts && portalSession.districts.toLowerCase() !== "all") {
+    const dLow = portalSession.districts.toLowerCase();
+    eligibleDealers = allDealers.filter(d => dLow.includes(String(d.district || "").toLowerCase()));
+  }
+
+  const prevD = dSel.value;
+  dSel.innerHTML = eligibleDealers.length
+    ? eligibleDealers.map(d => `<option value="${esc(d.dealer_code)}">${d.status === "VERIFIED" ? "🟢" : "⏳"} ${esc(d.shop_name)} (${esc(d.tehsil || d.district)})</option>`).join("")
+    : `<option value="">No counters in scope</option>`;
+  if (prevD && eligibleDealers.some(d => d.dealer_code === prevD)) dSel.value = prevD;
+
+  const activeDealerCode = dSel.value;
+  let eligibleProds = allProducts.slice();
+  if (portalSession && portalSession.role === "dealer" && activeDealerCode) {
+    eligibleProds = allProducts.filter(p =>
+      (Array.isArray(p.aligned_dealer_codes) && p.aligned_dealer_codes.includes(activeDealerCode)) ||
+      Boolean(findInvRecord(activeDealerCode, p.id))
+    );
+  }
+  const prevP = pSel.value;
+  pSel.innerHTML = eligibleProds.length
+    ? eligibleProds.map(p => `<option value="${esc(p.id)}">${esc(p.brand_name)} — ${esc(p.technical_molecule)} ${p.mrp_inr ? "(MRP ₹" + p.mrp_inr + ")" : ""}</option>`).join("")
+    : `<option value="">No aligned products</option>`;
+  if (prevP && eligibleProds.some(p => p.id === prevP)) pSel.value = prevP;
+
+  prefillInventoryEditor();
+}
+
+function prefillInventoryEditor() {
+  const dCode = document.getElementById("invDealerSel")?.value || "";
+  const pId   = document.getElementById("invProductSel")?.value || "";
+  const prod  = allProducts.find(p => p.id === pId);
+  const dl    = allDealers.find(d => d.dealer_code === dCode);
+  const inv   = findInvRecord(dCode, pId);
+
+  const stSel = document.getElementById("invStockSel");
+  const prInp = document.getElementById("invPriceInp");
+  const vlInp = document.getElementById("invVillagesInp");
+  if (!stSel || !prInp || !vlInp) return;
+
+  stSel.value = inv ? (inv.in_stock === false ? "false" : "true") : "true";
+  prInp.value = inv && inv.counter_price_inr ? inv.counter_price_inr : (prod && prod.indicative_price_inr ? prod.indicative_price_inr : "");
+  vlInp.value = inv && inv.priority_villages ? inv.priority_villages : (dl && dl.villages_covered ? dl.villages_covered : "");
+}
+
+async function saveCounterInventoryUpdate() {
+  const auth = getEffectiveEditorAuth();
+  if (!auth) {
+    showToast("🔑 Sign in at the top Scoped Edit bar (Staff PIN / Counter PIN / Agronomist) first");
+    document.getElementById("sessCodeInp")?.focus();
+    return;
+  }
+  const dCode = document.getElementById("invDealerSel")?.value || "";
+  const pId   = document.getElementById("invProductSel")?.value || "";
+  if (!dCode || !pId) { showToast("⚠️ Select both a Counter and a Product"); return; }
+
+  const prod = allProducts.find(p => p.id === pId);
+  const priceVal = Number(document.getElementById("invPriceInp")?.value || 0);
+  if (prod && prod.mrp_inr > 0 && priceVal > prod.mrp_inr) {
+    showToast(`🛑 Counter price (₹${priceVal}) cannot exceed printed MRP (₹${prod.mrp_inr})`);
+    return;
+  }
+
+  try {
+    const r = await sbFetch("/rest/v1/rpc/fp_submit_scoped_edit", {
+      method: "POST",
+      body: JSON.stringify({
+        p_actor_role: auth.role,
+        p_actor_code: auth.code,
+        p_actor_secret: auth.secret,
+        p_target_type: "inventory",
+        p_target_id: pId,
+        p_action: "update_inventory",
+        p_changes: {
+          dealer_code: dCode,
+          in_stock: document.getElementById("invStockSel")?.value === "true",
+          counter_price_inr: priceVal,
+          priority_villages: (document.getElementById("invVillagesInp")?.value || "").trim()
+        }
+      })
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+    showToast("✓ Live counter stock & local offer price updated!");
+    await refreshAllCatalogData();
+  } catch (err) {
+    showToast("🛑 " + (err.message || "Could not update stock"));
+  }
+}
+
+function renderScopedEditLists() {
+  const q = (document.getElementById("edSearchInp")?.value || "").trim().toLowerCase();
+  const pGrid = document.getElementById("edProductsGrid");
+  const dGrid = document.getElementById("edDealersGrid");
+  if (!pGrid || !dGrid) return;
+
+  let pList = allProducts.filter(p => {
+    if (portalSession && portalSession.role === "dealer") {
+      if (!(Array.isArray(p.aligned_dealer_codes) && p.aligned_dealer_codes.includes(portalSession.code)) && !findInvRecord(portalSession.code, p.id)) return false;
+    }
+    if (!q) return true;
+    return [p.brand_name, p.technical_molecule, p.target_districts, p.tehsil_targets, p.village_targets, p.submitted_by_staff].join(" ").toLowerCase().includes(q);
+  });
+
+  let dList = allDealers.filter(d => {
+    if (portalSession && portalSession.role === "dealer" && d.dealer_code !== portalSession.code) return false;
+    if (!q) return true;
+    return [d.shop_name, d.dealer_code, d.district, d.tehsil, d.villages_covered, d.onboarded_by_staff].join(" ").toLowerCase().includes(q);
+  });
+
+  pGrid.innerHTML = pList.map(p => {
+    const invRows = allInventory.filter(x => x.product_id === p.id);
+    const invSummary = invRows.map(x => `${x.dealer_code}: ${x.in_stock === false ? "🔴 Out" : "🟢 ₹" + (x.counter_price_inr || p.indicative_price_inr || "—")}`).join(" • ");
+    const locked = Boolean(p.is_edit_locked);
+    const canEditCore = !portalSession || portalSession.role !== "dealer";
+    return `
+      <div class="item-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap">
+          <div>
+            <strong style="font-size:.94rem">${esc(p.brand_name)}</strong>
+            <div style="font-size:.75rem;color:var(--em-800);font-weight:800">${esc(p.technical_molecule)}</div>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            ${locked ? `<span class="st-pill LOCKED">🔒 LOCKED</span>` : ""}
+            ${p.pending_edit ? `<span class="st-pill PENDING">📝 EDIT STAGED</span>` : ""}
+            <span class="st-pill ${esc(p.status)}">${esc(p.status)}</span>
+          </div>
+        </div>
+        <div style="font-size:.76rem;color:var(--sub)">
+          <b>${esc(p.reg_authority)}:</b> ${esc(p.reg_number)} • <b>MRP:</b> ₹${p.mrp_inr || "—"} • <b>Base Price:</b> ₹${p.indicative_price_inr || "—"}<br>
+          📍 <b>Scope:</b> ${esc([p.target_districts, p.tehsil_targets, p.village_targets].filter(Boolean).join(" | ") || "All aligned counters")}
+          ${invSummary ? `<br>🏪 <b>Live Stock:</b> ${esc(invSummary)}` : ""}
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          ${canEditCore ? `<button type="button" class="btn" style="flex:1;min-height:34px;font-size:.76rem" ${locked && (!portalSession || portalSession.role !== "agronomist") ? "disabled" : ""} onclick="openEditModal('product','${esc(p.id)}')">✏️ ${p.status === "PENDING" ? "Edit Draft" : "Propose / Edit"}</button>` : ""}
+          ${p.status === "PENDING" && canEditCore ? `<button type="button" class="btn err" style="min-height:34px;font-size:.75rem" onclick="withdrawPendingDraft('product','${esc(p.id)}')">🗑️ Withdraw</button>` : ""}
+        </div>
+      </div>`;
+  }).join("") || `<div style="font-size:.81rem;color:var(--mut)">No matching products found.</div>`;
+
+  dGrid.innerHTML = dList.map(d => {
+    const locked = Boolean(d.is_edit_locked);
+    return `
+      <div class="item-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap">
+          <div>
+            <strong style="font-size:.93rem">${esc(d.shop_name)}</strong>
+            <div style="font-size:.74rem;color:var(--mut)"><code>?dl=${esc(d.dealer_code)}</code> • 📍 ${esc([d.tehsil, d.district].filter(Boolean).join(", "))}</div>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            ${d.has_counter_pin ? `<span class="st-pill VERIFIED">🔑 PIN Active</span>` : ""}
+            ${locked ? `<span class="st-pill LOCKED">🔒 LOCKED</span>` : ""}
+            ${d.pending_edit ? `<span class="st-pill PENDING">📝 EDIT STAGED</span>` : ""}
+            <span class="st-pill ${esc(d.status)}">${esc(d.status)}</span>
+          </div>
+        </div>
+        <div style="font-size:.76rem;color:var(--sub)">🏘️ <b>Villages:</b> ${esc(d.villages_covered || "—")}</div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <button type="button" class="btn" style="flex:1;min-height:34px;font-size:.76rem" ${locked && (!portalSession || portalSession.role !== "agronomist") ? "disabled" : ""} onclick="openEditModal('dealer','${esc(d.dealer_code)}')">✏️ ${d.status === "PENDING" ? "Edit Draft" : "Edit Villages / Info"}</button>
+          ${d.status === "PENDING" && (!portalSession || portalSession.role !== "dealer") ? `<button type="button" class="btn err" style="min-height:34px;font-size:.75rem" onclick="withdrawPendingDraft('dealer','${esc(d.dealer_code)}')">🗑️ Withdraw</button>` : ""}
+        </div>
+      </div>`;
+  }).join("") || `<div style="font-size:.81rem;color:var(--mut)">No matching counters found.</div>`;
+}
+
+function openEditModal(type, id) {
+  const auth = getEffectiveEditorAuth();
+  if (!auth) {
+    showToast("🔑 Sign in at the top Scoped Edit bar (or enter Agronomist Passkey in Tab 5) first");
+    document.getElementById("sessCodeInp")?.focus();
+    return;
+  }
+  activeEditCtx = { type, id };
+  modalUploadedPhotoUrl = "";
+  const modal = document.getElementById("fdEditModal");
+  const body  = document.getElementById("fdEditModalBody");
+
+  if (type === "product") {
+    const p = allProducts.find(x => x.id === id);
+    if (!p) return;
+    const base = Object.assign({}, p, p.pending_edit || {});
+    const codesStr = Array.isArray(base.aligned_dealer_codes) ? base.aligned_dealer_codes.join(", ") : "";
+    const isDirectAgro = auth.role === "agronomist" && p.status === "VERIFIED";
+
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="font-size:1.02rem;font-weight:900">✏️ ${p.status === "PENDING" ? "Edit Pending Product Draft" : (isDirectAgro ? "Direct Agronomist Edit (Auto-Snapshots Prior State)" : "Propose Staged Revision (Live Card Stays Safe)")}</h3>
+        <button type="button" class="btn" style="min-height:30px;padding:0 10px" onclick="closeEditModal()">✕</button>
+      </div>
+      <div class="fgrid">
+        <div><label class="flbl">Brand Name</label><input type="text" id="mdBrand" value="${esc(base.brand_name || "")}"></div>
+        <div><label class="flbl">Technical Molecule</label><input type="text" id="mdMol" list="fdMoleculeList" value="${esc(base.technical_molecule || "")}"></div>
+        <div><label class="flbl">Reg. Authority</label><input type="text" id="mdRegAuth" value="${esc(base.reg_authority || "CIB&RC")}"></div>
+        <div><label class="flbl">Registration No.</label><input type="text" id="mdRegNo" value="${esc(base.reg_number || "")}"></div>
+        <div><label class="flbl">Manufacturer</label><input type="text" id="mdMfg" value="${esc(base.manufacturer_name || "")}"></div>
+        <div><label class="flbl">Dose Per Acre</label><input type="text" id="mdDose" value="${esc(base.dose_per_acre || "")}"></div>
+        <div><label class="flbl">PHI</label><input type="text" id="mdPhi" value="${esc(base.phi_days || "")}"></div>
+        <div><label class="flbl">Pack Sizes</label><input type="text" id="mdPack" value="${esc(base.pack_size || "")}"></div>
+        <div><label class="flbl">Printed MRP (₹)</label><input type="number" id="mdMrp" value="${esc(base.mrp_inr || 0)}"></div>
+        <div><label class="flbl">Base Counter Price (₹)</label><input type="number" id="mdPrice" value="${esc(base.indicative_price_inr || 0)}"></div>
+        <div><label class="flbl">Target Crops (comma or all)</label><input type="text" id="mdCrops" value="${esc(base.target_crops || "all")}"></div>
+        <div><label class="flbl">Aligned Dealer Codes</label><input type="text" id="mdDealers" value="${esc(codesStr)}"></div>
+        <div><label class="flbl">Target Districts</label><input type="text" id="mdDists" value="${esc(base.target_districts || "")}"></div>
+        <div><label class="flbl">Hyperlocal Tehsils</label><input type="text" id="mdTehsils" value="${esc(base.tehsil_targets || "")}"></div>
+        <div class="ffull"><label class="flbl">Hyperlocal Priority Villages</label><input type="text" id="mdVillages" value="${esc(base.village_targets || "")}"></div>
+        <div class="ffull">
+          <label class="flbl">Replace Pack-Label Photo (Optional)</label>
+          <input type="file" accept="image/*" onchange="handleModalPhotoPick(event)">
+          <div id="mdPhotoStatus" style="font-size:.73rem;color:var(--em-700);margin-top:3px">${base.pack_photo_url ? "Current photo linked ✓" : "No photo linked yet"}</div>
+        </div>
+        <div class="ffull"><label class="flbl">Field Note</label><textarea id="mdNote">${esc(base.field_trial_note || "")}</textarea></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+        <button type="button" class="btn" onclick="closeEditModal()">Cancel</button>
+        <button type="button" class="btn pri" onclick="saveModalEdit()">💾 ${p.status === "PENDING" ? "Save Draft" : (isDirectAgro ? "Save Live & Snapshot" : "Submit Staged Revision")}</button>
+      </div>`;
+  } else {
+    const d = allDealers.find(x => x.dealer_code === id);
+    if (!d) return;
+    const base = Object.assign({}, d, d.pending_edit || {});
+    const isDirectAgro = auth.role === "agronomist" && d.status === "VERIFIED";
+
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="font-size:1.02rem;font-weight:900">🏪 Edit Counter (${esc(d.dealer_code)})</h3>
+        <button type="button" class="btn" style="min-height:30px;padding:0 10px" onclick="closeEditModal()">✕</button>
+      </div>
+      <div class="fgrid">
+        <div><label class="flbl">Shop Name</label><input type="text" id="mdShop" value="${esc(base.shop_name || "")}"></div>
+        <div><label class="flbl">Owner Name</label><input type="text" id="mdOwner" value="${esc(base.owner_name || "")}"></div>
+        <div><label class="flbl">WhatsApp</label><input type="tel" id="mdWa" value="${esc(base.whatsapp || "")}"></div>
+        <div><label class="flbl">District</label><input type="text" id="mdDist" value="${esc(base.district || "")}"></div>
+        <div><label class="flbl">Tehsil / Mandi</label><input type="text" id="mdTeh" value="${esc(base.tehsil || "")}"></div>
+        <div><label class="flbl">License No.</label><input type="text" id="mdLic" value="${esc(base.license_no || "")}"></div>
+        <div class="ffull"><label class="flbl">Covered Villages</label><input type="text" id="mdVills" value="${esc(base.villages_covered || "")}"></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+        <button type="button" class="btn" onclick="closeEditModal()">Cancel</button>
+        <button type="button" class="btn pri" onclick="saveModalEdit()">💾 ${d.status === "PENDING" ? "Save Draft" : (isDirectAgro ? "Save Live & Snapshot" : "Submit Staged Edit")}</button>
+      </div>`;
+  }
+  modal.classList.add("open");
+}
+
+function closeEditModal() {
+  document.getElementById("fdEditModal")?.classList.remove("open");
+  activeEditCtx = null;
+}
+
+async function saveModalEdit() {
+  const auth = getEffectiveEditorAuth();
+  if (!auth || !activeEditCtx) return;
+
+  if (activeEditCtx.type === "product") {
+    const p = allProducts.find(x => x.id === activeEditCtx.id);
+    if (!p) return;
+    const rawCodes = (document.getElementById("mdDealers")?.value || "").trim();
+    const codesArr = rawCodes ? rawCodes.split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean) : [];
+    const mrpVal = Number(document.getElementById("mdMrp")?.value || 0);
+    const prVal  = Number(document.getElementById("mdPrice")?.value || 0);
+    if (mrpVal > 0 && prVal > mrpVal) { showToast("🛑 Counter price cannot exceed Printed MRP"); return; }
+
+    const changes = {
+      brand_name: document.getElementById("mdBrand").value.trim(),
+      technical_molecule: document.getElementById("mdMol").value.trim(),
+      reg_authority: document.getElementById("mdRegAuth").value.trim(),
+      reg_number: document.getElementById("mdRegNo").value.trim(),
+      manufacturer_name: document.getElementById("mdMfg").value.trim(),
+      dose_per_acre: document.getElementById("mdDose").value.trim(),
+      phi_days: document.getElementById("mdPhi").value.trim(),
+      pack_size: document.getElementById("mdPack").value.trim(),
+      mrp_inr: mrpVal,
+      indicative_price_inr: prVal,
+      target_crops: document.getElementById("mdCrops").value.trim() || "all",
+      aligned_dealer_codes: codesArr,
+      target_districts: document.getElementById("mdDists").value.trim(),
+      tehsil_targets: document.getElementById("mdTehsils").value.trim(),
+      village_targets: document.getElementById("mdVillages").value.trim(),
+      pack_photo_url: modalUploadedPhotoUrl || p.pack_photo_url || "",
+      field_trial_note: document.getElementById("mdNote").value.trim()
+    };
+
+    try {
+      if (auth.role === "agronomist" && p.status === "VERIFIED") {
+        const r = await sbFetch("/rest/v1/rpc/fp_agronomist_govern_record", {
+          method: "POST",
+          body: JSON.stringify({
+            p_admin_passkey: auth.secret,
+            p_target_type: "product",
+            p_target_id: p.id,
+            p_op: "direct_edit",
+            p_verifier: (document.getElementById("rvVerifier")?.value || "Lead Agronomist").trim(),
+            p_payload: changes
+          })
+        });
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+        showToast("✓ Direct edit saved (previous state snapshotted for Unedit rollback)!");
+      } else {
+        const r = await sbFetch("/rest/v1/rpc/fp_submit_scoped_edit", {
+          method: "POST",
+          body: JSON.stringify({
+            p_actor_role: auth.role,
+            p_actor_code: auth.code,
+            p_actor_secret: auth.secret,
+            p_target_type: "product",
+            p_target_id: p.id,
+            p_action: p.status === "PENDING" ? "update_draft" : "propose_edit",
+            p_changes: changes
+          })
+        });
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+        showToast(j.mode === "pending_draft_updated" ? "✓ Pending draft updated!" : "📝 Revision staged for Tab 5 Agronomy approval!");
+      }
+      closeEditModal();
+      await refreshAllCatalogData();
+    } catch (err) {
+      showToast("🛑 " + (err.message || "Save failed"));
+    }
+  } else {
+    const d = allDealers.find(x => x.dealer_code === activeEditCtx.id);
+    if (!d) return;
+    const digits = String(document.getElementById("mdWa").value || "").replace(/\D+/g, "");
+    const changes = {
+      shop_name: document.getElementById("mdShop").value.trim(),
+      owner_name: document.getElementById("mdOwner").value.trim(),
+      whatsapp: digits.length === 10 ? ("91" + digits) : digits,
+      district: document.getElementById("mdDist").value.trim(),
+      tehsil: document.getElementById("mdTeh").value.trim(),
+      license_no: document.getElementById("mdLic").value.trim(),
+      villages_covered: document.getElementById("mdVills").value.trim()
+    };
+
+    try {
+      if (auth.role === "agronomist" && d.status === "VERIFIED") {
+        const r = await sbFetch("/rest/v1/rpc/fp_agronomist_govern_record", {
+          method: "POST",
+          body: JSON.stringify({
+            p_admin_passkey: auth.secret,
+            p_target_type: "dealer",
+            p_target_id: d.dealer_code,
+            p_op: "direct_edit",
+            p_verifier: (document.getElementById("rvVerifier")?.value || "Lead Agronomist").trim(),
+            p_payload: changes
+          })
+        });
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+        showToast("✓ Counter updated & prior snapshot stored!");
+      } else {
+        const r = await sbFetch("/rest/v1/rpc/fp_submit_scoped_edit", {
+          method: "POST",
+          body: JSON.stringify({
+            p_actor_role: auth.role,
+            p_actor_code: auth.code,
+            p_actor_secret: auth.secret,
+            p_target_type: "dealer",
+            p_target_id: d.dealer_code,
+            p_action: d.status === "PENDING" ? "update_draft" : "propose_edit",
+            p_changes: changes
+          })
+        });
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+        showToast(j.mode === "pending_draft_updated" ? "✓ Counter draft updated!" : "📝 Counter edit staged for Tab 5 review!");
+      }
+      closeEditModal();
+      await refreshAllCatalogData();
+    } catch (err) {
+      showToast("🛑 " + (err.message || "Update failed"));
+    }
+  }
+}
+
+async function withdrawPendingDraft(type, id) {
+  const auth = getEffectiveEditorAuth();
+  if (!auth) {
+    showToast("🔑 Sign in with Staff PIN or Agronomist Passkey first");
+    return;
+  }
+  if (!confirm("Withdraw and delete this unapproved PENDING draft?")) return;
+  try {
+    const r = await sbFetch("/rest/v1/rpc/fp_submit_scoped_edit", {
+      method: "POST",
+      body: JSON.stringify({
+        p_actor_role: auth.role,
+        p_actor_code: auth.code,
+        p_actor_secret: auth.secret,
+        p_target_type: type,
+        p_target_id: id,
+        p_action: "withdraw_draft",
+        p_changes: {}
+      })
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+    showToast("🗑️ Unapproved draft withdrawn cleanly");
+    await refreshAllCatalogData();
+  } catch (err) {
+    showToast("🛑 " + (err.message || "Could not withdraw draft"));
+  }
+}
+
+/* ---------------- Tab 4: QR Standee & Links ---------------- */
 function buildDealerAttributionUrl(dl, cropId) {
   const base = window.location.origin + window.location.pathname.replace(/\/field-desk(?:\.html)?\/?$/i, "/");
   const cleanBase = base.endsWith("/") ? base : (base + "/");
@@ -1429,8 +2176,8 @@ function renderSelectedDealerQr() {
   stage.style.display = "flex";
   const url = buildDealerAttributionUrl(dl, crop);
   document.getElementById("qrStatusTag").textContent = dl.status === "VERIFIED"
-    ? "🟢 VERIFIED LIVE COUNTER • 90-DAY FARMER ATTRIBUTION ACTIVE"
-    : "⏳ PENDING VERIFICATION — APPROVE IN TAB 4 BEFORE PRINTING QR";
+    ? "🟢 VERIFIED LIVE COUNTER • 90-DAY HYPERLOCAL ATTRIBUTION ACTIVE"
+    : "⏳ PENDING VERIFICATION — APPROVE IN TAB 5 BEFORE PRINTING QR";
   document.getElementById("qrShopTitle").textContent = "🏪 " + dl.shop_name;
   document.getElementById("qrShopMeta").textContent = [
     dl.tehsil ? (dl.tehsil + ", " + dl.district) : dl.district,
@@ -1453,7 +2200,7 @@ function shareDealerLinkWhatsApp() {
   const dl = allDealers.find(x => x.dealer_code === code);
   const url = document.getElementById("qrUrlBox")?.textContent || "";
   if (!dl || !url) return;
-  const msg = "Namaste *" + dl.shop_name + "* ji,\n\nYour verified *Fasal Panna (फ़सल पन्ना)* Digital Crop Advisory, Mandi Bhav & Spray Dose link for farmers in *" + (dl.tehsil || dl.district) + "* is ready:\n🔗 " + url + "\n\nFarmers scanning your counter QR see your counter WhatsApp button and verified stock for 90 days.";
+  const msg = "Namaste *" + dl.shop_name + "* ji,\n\nYour verified *Fasal Panna (फ़सल पन्ना)* Digital Crop Advisory, Mandi Bhav & Spray Dose link for farmers in *" + (dl.tehsil || dl.district) + "* is ready:\n🔗 " + url + "\n\nFarmers scanning your counter QR see your counter WhatsApp button and verified local stock for 90 days.";
   window.open("https://wa.me/" + dl.whatsapp + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
 }
 
@@ -1517,7 +2264,7 @@ function downloadPrintableStandeePng() {
   cx.fillRect(130, 1170, 820, 56);
   cx.fillStyle = "#065f46";
   cx.font = "800 23px system-ui, sans-serif";
-  cx.fillText("🛡️ CIB&RC / FCO Verified Agronomy & Local Stock Availability", 540, 1206);
+  cx.fillText("🛡️ CIB&RC / FCO Verified Agronomy & Hyperlocal Stock Availability", 540, 1206);
 
   const a = document.createElement("a");
   a.download = "FasalPanna-Standee-" + dl.dealer_code + ".png";
@@ -1526,69 +2273,231 @@ function downloadPrintableStandeePng() {
   showToast("🖨️ Counter Standee PNG Downloaded!");
 }
 
+/* ---------------- Tab 5: Agronomist Team PINs, Diff Review & 3-Mode Unedit ---------------- */
+function getAdminPasskeyOrWarn() {
+  const key = (document.getElementById("rvPasskey")?.value || (portalSession && portalSession.role === "agronomist" ? portalSession.secret : "")).trim();
+  if (!key) {
+    showToast("🔑 Enter Agronomist Passkey at the top of Tab 5 first");
+    document.getElementById("rvPasskey")?.focus();
+  }
+  return key;
+}
+
+function renderTeamRosterAndDealerPinDropdown() {
+  const box = document.getElementById("tmStaffRosterBox");
+  const dSel = document.getElementById("tmDealerSel");
+  if (box) {
+    box.innerHTML = Array.isArray(allStaffPublic) && allStaffPublic.length
+      ? allStaffPublic.map(s => `
+          <span class="cchip ${s.active ? "on" : ""}" title="Tap to toggle active/inactive" onclick="toggleStaffActive('${esc(s.staff_code)}')">
+            ${s.active ? "🟢" : "⏸"} ${esc(s.full_name)} (<code>${esc(s.staff_code)}</code>${s.assigned_districts ? " • " + esc(s.assigned_districts) : ""})
+          </span>`).join("")
+      : `<span style="font-size:.76rem;color:var(--mut)">No ground staff PINs issued yet — create your first staff ID above.</span>`;
+  }
+  if (dSel) {
+    const prev = dSel.value;
+    dSel.innerHTML = allDealers.length
+      ? allDealers.map(d => `<option value="${esc(d.dealer_code)}">${d.has_counter_pin ? "🔑" : "🏪"} ${esc(d.shop_name)} (?dl=${esc(d.dealer_code)})</option>`).join("")
+      : `<option value="">No dealers yet</option>`;
+    if (prev && allDealers.some(d => d.dealer_code === prev)) dSel.value = prev;
+  }
+}
+
+async function upsertStaffMember() {
+  const key = getAdminPasskeyOrWarn();
+  if (!key) return;
+  const payload = {
+    staff_code: document.getElementById("tmStaffCode").value.trim().toLowerCase(),
+    full_name: document.getElementById("tmStaffName").value.trim(),
+    assigned_districts: document.getElementById("tmStaffDists").value.trim(),
+    assigned_tehsils: document.getElementById("tmStaffTehsils").value.trim(),
+    pin_code: document.getElementById("tmStaffPin").value.trim(),
+    active: true
+  };
+  try {
+    const r = await sbFetch("/rest/v1/rpc/fp_manage_staff_and_pins", {
+      method: "POST",
+      body: JSON.stringify({ p_admin_passkey: key, p_op: "upsert_staff", p_payload: payload })
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+    showToast("👨‍🌾 Staff PIN saved for " + j.staff_code);
+    document.getElementById("tmStaffPin").value = "";
+    await refreshAllCatalogData();
+  } catch (err) {
+    showToast("🛑 " + (err.message || "Could not save staff"));
+  }
+}
+
+async function toggleStaffActive(staffCode) {
+  const key = getAdminPasskeyOrWarn();
+  if (!key) return;
+  try {
+    const r = await sbFetch("/rest/v1/rpc/fp_manage_staff_and_pins", {
+      method: "POST",
+      body: JSON.stringify({ p_admin_passkey: key, p_op: "toggle_staff", p_payload: { staff_code: staffCode } })
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+    showToast("✓ Toggled staff status: " + staffCode);
+    await refreshAllCatalogData();
+  } catch (err) {
+    showToast("🛑 " + (err.message || "Could not toggle staff"));
+  }
+}
+
+async function issueDealerCounterPin(isRevoke) {
+  const key = getAdminPasskeyOrWarn();
+  if (!key) return;
+  const dCode = document.getElementById("tmDealerSel")?.value || "";
+  const pin   = document.getElementById("tmDealerPin")?.value || "";
+  if (!dCode) return;
+  try {
+    const r = await sbFetch("/rest/v1/rpc/fp_manage_staff_and_pins", {
+      method: "POST",
+      body: JSON.stringify({
+        p_admin_passkey: key,
+        p_op: isRevoke ? "revoke_dealer_pin" : "set_dealer_pin",
+        p_payload: { dealer_code: dCode, pin_code: pin }
+      })
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+    document.getElementById("tmDealerPin").value = "";
+    showToast(isRevoke ? "✕ Counter PIN revoked" : ("🔑 Counter PIN active for " + dCode));
+    await refreshAllCatalogData();
+  } catch (err) {
+    showToast("🛑 " + (err.message || "Counter PIN operation failed"));
+  }
+}
+
+function buildDiffHtml(liveObj, pendingObj, fieldsMap) {
+  if (!pendingObj || typeof pendingObj !== "object") return "";
+  const rows = [];
+  Object.keys(fieldsMap).forEach(k => {
+    if (pendingObj[k] === undefined || pendingObj[k] === null) return;
+    const oldVal = Array.isArray(liveObj[k]) ? liveObj[k].join(", ") : String(liveObj[k] ?? "");
+    const newVal = Array.isArray(pendingObj[k]) ? pendingObj[k].join(", ") : String(pendingObj[k] ?? "");
+    if (oldVal.trim() !== newVal.trim()) {
+      rows.push(`<div class="diff-row"><b>${esc(fieldsMap[k])}:</b> <span style="text-decoration:line-through;opacity:.75">${esc(oldVal || "—")}</span> → <b style="color:#065f46">${esc(newVal || "—")}</b></div>`);
+    }
+  });
+  if (!rows.length) {
+    rows.push(`<div class="diff-row">Minor metadata update submitted</div>`);
+  }
+  return `<div class="diff-box"><strong>📝 Proposed Revision by ${esc(liveObj.pending_edit_by || "Field Staff")} (Live Card Untouched):</strong>${rows.join("")}</div>`;
+}
+
 function renderReviewQueues() {
-  const filt = document.getElementById("rvFilter")?.value || "PENDING";
+  const filt = document.getElementById("rvFilter")?.value || "ACTION_NEEDED";
   const pHost = document.getElementById("rvProductsList");
   const dHost = document.getElementById("rvDealersList");
   const lHost = document.getElementById("rvLeadsList");
   if (!pHost || !dHost) return;
 
-  const pList = allProducts.filter(p => filt === "ALL" || p.status === filt);
-  const dList = allDealers.filter(d => filt === "ALL" || d.status === filt);
+  const matchFilt = item => {
+    if (filt === "ALL") return true;
+    if (filt === "LOCKED") return Boolean(item.is_edit_locked);
+    if (filt === "ACTION_NEEDED") return item.status === "PENDING" || Boolean(item.pending_edit);
+    return item.status === filt;
+  };
+
+  const pFields = {
+    brand_name: "Brand", technical_molecule: "Molecule", reg_authority: "Authority",
+    reg_number: "Reg No.", manufacturer_name: "Mfg", dose_per_acre: "Dose",
+    phi_days: "PHI", pack_size: "Pack", mrp_inr: "MRP ₹", indicative_price_inr: "Counter ₹",
+    target_crops: "Crops", aligned_dealer_codes: "Dealers", target_districts: "Districts",
+    tehsil_targets: "Tehsils", village_targets: "Villages"
+  };
+  const dFields = {
+    shop_name: "Shop", owner_name: "Owner", whatsapp: "WhatsApp",
+    district: "District", tehsil: "Tehsil", villages_covered: "Villages", license_no: "License"
+  };
+
+  const pList = allProducts.filter(matchFilt);
+  const dList = allDealers.filter(matchFilt);
 
   pHost.innerHTML = pList.map(p => {
     const codesStr = Array.isArray(p.aligned_dealer_codes) ? p.aligned_dealer_codes.join(", ") : "";
+    const diffHtml = p.pending_edit ? buildDiffHtml(p, p.pending_edit, pFields) : "";
+    const hasSnap  = Boolean(p.last_verified_snapshot);
     return `
       <div class="item-card">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
           <div>
-            <strong style="font-size:.96rem">${esc(p.brand_name)}</strong>
-            <div style="font-size:.76rem;color:var(--em-800);font-weight:800">${esc(p.technical_molecule)}</div>
+            <strong style="font-size:.95rem">${esc(p.brand_name)}</strong>
+            <div style="font-size:.75rem;color:var(--em-800);font-weight:800">${esc(p.technical_molecule)}</div>
           </div>
-          <span class="st-pill ${esc(p.status)}">${esc(p.status)}</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            ${p.is_edit_locked ? `<span class="st-pill LOCKED">🔒 LOCKED</span>` : ""}
+            <span class="st-pill ${esc(p.status)}">${esc(p.status)}</span>
+          </div>
         </div>
-        <div style="font-size:.77rem;color:var(--sub)">
+        <div style="font-size:.76rem;color:var(--sub)">
           <b>${esc(p.reg_authority)}:</b> ${esc(p.reg_number)} • <b>Mfg:</b> ${esc(p.manufacturer_name)}<br>
           <b>Dose:</b> ${esc(p.dose_per_acre)} ${p.phi_days ? `• <b>PHI:</b> ${esc(p.phi_days)}` : ""} • <b>Crops:</b> ${esc(p.target_crops)}<br>
-          ${p.mrp_inr ? `<b>MRP:</b> ₹${p.mrp_inr} ` : ""}${p.indicative_price_inr ? `• <b>Counter Price:</b> ₹${p.indicative_price_inr} ` : ""}${p.pack_size ? `(${esc(p.pack_size)})` : ""}<br>
-          <b>Staff:</b> ${esc(p.submitted_by_staff || "—")} ${p.target_districts ? `• <b>Districts:</b> ${esc(p.target_districts)}` : ""}
+          ${p.mrp_inr ? `<b>MRP:</b> ₹${p.mrp_inr} ` : ""}${p.indicative_price_inr ? `• <b>Counter:</b> ₹${p.indicative_price_inr} ` : ""}${p.pack_size ? `(${esc(p.pack_size)})` : ""}<br>
+          📍 <b>Hyperlocal:</b> ${esc([p.target_districts, p.tehsil_targets, p.village_targets].filter(Boolean).join(" | ") || "Aligned Counters")} • <b>Staff:</b> ${esc(p.submitted_by_staff || p.staff_code || "—")}
         </div>
-        ${p.field_trial_note ? `<div style="font-size:.75rem;background:#f8fafc;padding:7px 9px;border-radius:8px;border:1px solid #e2e8f0">📝 ${esc(p.field_trial_note)}</div>` : ""}
-        ${p.pack_photo_url ? `<div><img src="${esc(p.pack_photo_url)}" alt="Label" style="height:64px;border-radius:8px;border:1px solid #86efac;cursor:zoom-in" onclick="openZoomImg('${esc(p.pack_photo_url)}')"> <small style="color:var(--em-700);font-weight:800">Tap photo to inspect label</small></div>` : `<div style="font-size:.74rem;color:#b45309;font-weight:750">⚠️ No pack-label photo attached</div>`}
+        ${p.pack_photo_url ? `<div><img src="${esc(p.pack_photo_url)}" alt="Label" style="height:62px;border-radius:8px;border:1px solid #86efac;cursor:zoom-in" onclick="openZoomImg('${esc(p.pack_photo_url)}')"> <small style="color:var(--em-700);font-weight:800">Tap label to zoom</small></div>` : `<div style="font-size:.73rem;color:#b45309;font-weight:750">⚠️ No pack-label photo attached</div>`}
+        ${diffHtml}
+        ${p.pending_edit ? `
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button type="button" class="btn pri" style="flex:1;min-height:34px;font-size:.76rem" onclick="governRecord('product','${esc(p.id)}','approve_edit')">✓ Approve Staged Edit</button>
+            <button type="button" class="btn warn" style="min-height:34px;font-size:.76rem" onclick="governRecord('product','${esc(p.id)}','discard_edit')">↩️ Discard Edit (Unedit)</button>
+          </div>` : ""}
         <div>
           <label class="flbl">Aligned Dealer Codes (comma-separated)</label>
-          <input type="text" id="rvDlCodes_${esc(p.id)}" value="${esc(codesStr)}" placeholder="e.g. shyam-chomu, kisan-lalsot" style="min-height:33px;font-size:.78rem">
+          <input type="text" id="rvDlCodes_${esc(p.id)}" value="${esc(codesStr)}" placeholder="e.g. shyam-chomu, kisan-lalsot" style="min-height:32px;font-size:.77rem">
         </div>
-        <div>
-          <input type="text" id="rvPNote_${esc(p.id)}" value="${esc(p.reviewer_note || "")}" placeholder="Agronomist verification note..." style="min-height:33px;font-size:.78rem">
-        </div>
-        <div style="display:flex;gap:7px;flex-wrap:wrap">
-          <button type="button" class="btn pri" style="flex:1;min-height:35px;font-size:.77rem" onclick="reviewProduct('${esc(p.id)}','VERIFIED')">✓ Verify &amp; Publish</button>
-          <button type="button" class="btn err" style="min-height:35px;font-size:.77rem" onclick="reviewProduct('${esc(p.id)}','REJECTED')">✕ Reject</button>
+        <input type="text" id="rvPNote_${esc(p.id)}" value="${esc(p.reviewer_note || "")}" placeholder="Agronomist verification note..." style="min-height:32px;font-size:.77rem">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${p.status !== "VERIFIED" ? `<button type="button" class="btn pri" style="flex:1;min-height:34px;font-size:.75rem" onclick="reviewProduct('${esc(p.id)}','VERIFIED')">✓ Verify &amp; Publish</button>` : ""}
+          <button type="button" class="btn" style="min-height:34px;font-size:.75rem" onclick="openEditModal('product','${esc(p.id)}')">✏️ Direct Edit</button>
+          ${hasSnap ? `<button type="button" class="btn warn" style="min-height:34px;font-size:.75rem" title="Roll back to previous verified snapshot" onclick="governRecord('product','${esc(p.id)}','revert_snapshot')">⏪ Revert</button>` : ""}
+          <button type="button" class="btn dark" style="min-height:34px;font-size:.75rem" onclick="governRecord('product','${esc(p.id)}','toggle_lock')">${p.is_edit_locked ? "🔓 Unlock" : "🔒 Lock"}</button>
+          <button type="button" class="btn err" style="min-height:34px;font-size:.75rem" onclick="reviewProduct('${esc(p.id)}','REJECTED')">✕ Unpublish</button>
         </div>
       </div>`;
-  }).join("") || `<div style="font-size:.82rem;color:var(--mut)">No products in '${esc(filt)}' state.</div>`;
+  }).join("") || `<div style="font-size:.82rem;color:var(--mut)">No products in '${esc(filt)}' view.</div>`;
 
-  dHost.innerHTML = dList.map(d => `
-    <div class="item-card">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <div>
-          <strong style="font-size:.94rem">${esc(d.shop_name)}</strong>
-          <div style="font-size:.75rem;color:var(--mut)"><code>?dl=${esc(d.dealer_code)}</code> • +${esc(d.whatsapp)}</div>
+  dHost.innerHTML = dList.map(d => {
+    const diffHtml = d.pending_edit ? buildDiffHtml(d, d.pending_edit, dFields) : "";
+    const hasSnap  = Boolean(d.last_verified_snapshot);
+    return `
+      <div class="item-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+          <div>
+            <strong style="font-size:.94rem">${esc(d.shop_name)}</strong>
+            <div style="font-size:.75rem;color:var(--mut)"><code>?dl=${esc(d.dealer_code)}</code> • +${esc(d.whatsapp)}</div>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            ${d.has_counter_pin ? `<span class="st-pill VERIFIED">🔑 PIN</span>` : ""}
+            ${d.is_edit_locked ? `<span class="st-pill LOCKED">🔒 LOCKED</span>` : ""}
+            <span class="st-pill ${esc(d.status)}">${esc(d.status)}</span>
+          </div>
         </div>
-        <span class="st-pill ${esc(d.status)}">${esc(d.status)}</span>
-      </div>
-      <div style="font-size:.77rem;color:var(--sub)">
-        📍 ${esc([d.tehsil, d.district, d.state_code].filter(Boolean).join(", "))}<br>
-        ${d.license_no ? `<b>License:</b> ${esc(d.license_no)} • ` : ""}<b>Staff:</b> ${esc(d.onboarded_by_staff || "—")}<br>
-        ${d.villages_covered ? `<b>Villages:</b> ${esc(d.villages_covered)}` : ""}
-      </div>
-      <input type="text" id="rvDNote_${esc(d.dealer_code)}" value="${esc(d.reviewer_note || "")}" placeholder="Verification note..." style="min-height:33px;font-size:.78rem">
-      <div style="display:flex;gap:7px;flex-wrap:wrap">
-        <button type="button" class="btn pri" style="flex:1;min-height:35px;font-size:.77rem" onclick="reviewDealer('${esc(d.dealer_code)}','VERIFIED')">✓ Verify Counter</button>
-        <button type="button" class="btn warn" style="min-height:35px;font-size:.77rem" onclick="reviewDealer('${esc(d.dealer_code)}','PAUSED')">⏸ Pause</button>
-      </div>
-    </div>`).join("") || `<div style="font-size:.82rem;color:var(--mut)">No dealers in '${esc(filt)}' state.</div>`;
+        <div style="font-size:.76rem;color:var(--sub)">
+          📍 ${esc([d.tehsil, d.district, d.state_code].filter(Boolean).join(", "))}<br>
+          ${d.license_no ? `<b>License:</b> ${esc(d.license_no)} • ` : ""}<b>Staff:</b> ${esc(d.onboarded_by_staff || d.staff_code || "—")}<br>
+          ${d.villages_covered ? `<b>Villages:</b> ${esc(d.villages_covered)}` : ""}
+        </div>
+        ${diffHtml}
+        ${d.pending_edit ? `
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button type="button" class="btn pri" style="flex:1;min-height:34px;font-size:.76rem" onclick="governRecord('dealer','${esc(d.dealer_code)}','approve_edit')">✓ Approve Edit</button>
+            <button type="button" class="btn warn" style="min-height:34px;font-size:.76rem" onclick="governRecord('dealer','${esc(d.dealer_code)}','discard_edit')">↩️ Discard Edit</button>
+          </div>` : ""}
+        <input type="text" id="rvDNote_${esc(d.dealer_code)}" value="${esc(d.reviewer_note || "")}" placeholder="Verification note..." style="min-height:32px;font-size:.77rem">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${d.status !== "VERIFIED" ? `<button type="button" class="btn pri" style="flex:1;min-height:34px;font-size:.75rem" onclick="reviewDealer('${esc(d.dealer_code)}','VERIFIED')">✓ Verify Counter</button>` : ""}
+          <button type="button" class="btn" style="min-height:34px;font-size:.75rem" onclick="openEditModal('dealer','${esc(d.dealer_code)}')">✏️ Edit</button>
+          ${hasSnap ? `<button type="button" class="btn warn" style="min-height:34px;font-size:.75rem" onclick="governRecord('dealer','${esc(d.dealer_code)}','revert_snapshot')">⏪ Revert</button>` : ""}
+          <button type="button" class="btn dark" style="min-height:34px;font-size:.75rem" onclick="governRecord('dealer','${esc(d.dealer_code)}','toggle_lock')">${d.is_edit_locked ? "🔓 Unlock" : "🔒 Lock"}</button>
+          <button type="button" class="btn warn" style="min-height:34px;font-size:.75rem" onclick="reviewDealer('${esc(d.dealer_code)}','PAUSED')">⏸ Pause</button>
+        </div>
+      </div>`;
+  }).join("") || `<div style="font-size:.82rem;color:var(--mut)">No dealers in '${esc(filt)}' view.</div>`;
 
   if (lHost) {
     lHost.innerHTML = allLeads.slice(0, 25).map(l =>
@@ -1597,9 +2506,41 @@ function renderReviewQueues() {
   }
 }
 
+async function governRecord(targetType, targetId, op) {
+  const key = getAdminPasskeyOrWarn();
+  if (!key) return;
+  if (op === "revert_snapshot" && !confirm("Roll back this live record to its previous verified snapshot?")) return;
+  const verifier = (document.getElementById("rvVerifier")?.value || "Lead Agronomist").trim();
+  try {
+    const r = await sbFetch("/rest/v1/rpc/fp_agronomist_govern_record", {
+      method: "POST",
+      body: JSON.stringify({
+        p_admin_passkey: key,
+        p_target_type: targetType,
+        p_target_id: targetId,
+        p_op: op,
+        p_verifier: verifier,
+        p_payload: {}
+      })
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+    const msgMap = {
+      approve_edit: "✓ Proposed edit approved & snapshotted!",
+      discard_edit: "↩️ Proposed edit discarded — live record untouched",
+      revert_snapshot: "⏪ Reverted to previous verified snapshot!",
+      toggle_lock: j.is_edit_locked ? "🔒 Record locked from staff/dealer edits" : "🔓 Record unlocked for scoped edits"
+    };
+    showToast(msgMap[op] || "✓ Governance action applied");
+    await refreshAllCatalogData();
+  } catch (err) {
+    showToast("🛑 " + (err.message || "Governance operation failed"));
+  }
+}
+
 async function reviewDealer(dealerCode, newStatus) {
-  const key = (document.getElementById("rvPasskey")?.value || "").trim();
-  if (!key) { showToast("🔑 Enter Agronomist Passkey at top of Tab 4 first"); document.getElementById("rvPasskey")?.focus(); return; }
+  const key = getAdminPasskeyOrWarn();
+  if (!key) return;
   const verifier = (document.getElementById("rvVerifier")?.value || "Lead Agronomist").trim();
   const note = (document.getElementById("rvDNote_" + dealerCode)?.value || "").trim();
   try {
@@ -1623,8 +2564,8 @@ async function reviewDealer(dealerCode, newStatus) {
 }
 
 async function reviewProduct(prodId, newStatus) {
-  const key = (document.getElementById("rvPasskey")?.value || "").trim();
-  if (!key) { showToast("🔑 Enter Agronomist Passkey at top of Tab 4 first"); document.getElementById("rvPasskey")?.focus(); return; }
+  const key = getAdminPasskeyOrWarn();
+  if (!key) return;
   const verifier = (document.getElementById("rvVerifier")?.value || "Lead Agronomist").trim();
   const note = (document.getElementById("rvPNote_" + prodId)?.value || "").trim();
   const rawCodes = (document.getElementById("rvDlCodes_" + prodId)?.value || "").trim();
@@ -1669,12 +2610,25 @@ async function promptRotatePasskey() {
   }
 }
 
-(function bootFieldDesk() {
+(function bootFieldDeskV6519() {
   document.getElementById("dlCode")?.addEventListener("input", function() { this._manualEdit = Boolean(this.value.trim()); });
   try {
     const savedStaff = localStorage.getItem("fp_field_staff_name_v6518") || "";
     if (savedStaff) saveStaffName(savedStaff);
+    const savedSess = JSON.parse(sessionStorage.getItem("fp_fd_session_v6519") || "null");
+    if (savedSess && savedSess.role && savedSess.secret) {
+      portalSession = savedSess;
+      if (savedSess.role === "staff") {
+        saveStaffName(savedSess.name);
+        const scEl = document.getElementById("dlStaffCode");
+        if (scEl) scEl.value = savedSess.code;
+      } else if (savedSess.role === "agronomist") {
+        const rvP = document.getElementById("rvPasskey");
+        if (rvP) rvP.value = savedSess.secret;
+      }
+    }
   } catch (e) {}
+  renderSessionBar();
   renderCropChips();
   refreshAllCatalogData();
 })();

@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.18: Incremental upgrade — Field & Agronomy Desk (field-desk.html), 90-day ?dl= dealer attribution, molecule-verified Private-Label Proof Sheet & Supabase lead tracking (Locked UI Safe) */
+/* FASAL PANNA v65.19: Incremental upgrade — Multi-Staff PIN roster, Dealer Counter Self-Service PINs, Hyperlocal 3-Tier Private-Label Waterfall & Staged Edit/Unedit Governance (Locked UI Safe) */

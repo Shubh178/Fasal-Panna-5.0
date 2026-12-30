@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.21: Incremental upgrade — 2-Column 'PRODUCT PACKSHOT' Split Showcase with Interactive Pack-Size Pills + 1-Click Studio Packshot Generator & Uploader on Field Desk (Zero extra SQL, Locked UI Safe) */
+/* FASAL PANNA v65.22: Incremental upgrade — Smart Premix & Disorder-Aware Agronomy Matcher (surfaces 2-way/3-way premixes like Tag Fli on matching pest/crop cards + multi-active AI Cure matching + 1-tap Live Card Preview on Field Desk, Zero extra SQL, Locked UI Safe) */

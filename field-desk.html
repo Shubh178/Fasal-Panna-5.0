@@ -1370,7 +1370,7 @@ async function submitSkuDraft(ev) {
 }
 
 function buildDealerAttributionUrl(dl, cropId) {
-  const base = window.location.origin + window.location.pathname.replace(/\/field-desk(\.html)?$/i, "/");
+  const base = window.location.origin + window.location.pathname.replace(/\/field-desk(?:\.html)?\/?$/i, "/");
   const cleanBase = base.endsWith("/") ? base : (base + "/");
   const st = (dl && dl.state_code) || "RJ";
   const c = cropId || "mustard";

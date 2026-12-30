@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0b2218">
+<title>Fasal Panna Blog — Why We Built It, What It Offers &amp; Who Benefits | फ़सल पन्ना</title>
+<meta name="description" content="Discover why Fasal Panna (fasalpanna.in) was built, what its 40-crop IPM guide, AI Cure, live APMC Mandi rates, 7-day spray weather, 60w agri news &amp; farmer community offer, and how farmers, agri-dealers, students &amp; FPOs benefit.">
+<link rel="canonical" href="https://fasalpanna.in/blog">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+
+<!-- Open Graph / WhatsApp / LinkedIn / Facebook -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Fasal Panna (फ़सल पन्ना)">
+<meta property="og:url" content="https://fasalpanna.in/blog">
+<meta property="og:title" content="Why Fasal Panna Exists — Offerings, Audience &amp; Real Field Benefits">
+<meta property="og:description" content="One verified digital crop page in every farmer's pocket: 40-crop Bigha/Acre doses, Fasal Doctor AI Cure, live Mandi vs MSP, 7-day spray weather &amp; peer agronomy network.">
+<meta property="og:image" content="https://fasalpanna.in/og-banner.png?v=61.0">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Why Fasal Panna Exists — Offerings, Audience &amp; Real Field Benefits">
+<meta name="twitter:description" content="Why we built Fasal Panna, what it offers, who it serves, and the concrete field benefits for Indian agriculture.">
+<meta name="twitter:image" content="https://fasalpanna.in/og-banner.png?v=61.0">
+
+<!-- Structured Data for Search Engines -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Blog",
+  "name": "Fasal Panna Journal & Product Story",
+  "url": "https://fasalpanna.in/blog",
+  "description": "Why Fasal Panna was built, what it offers, who it serves, and concrete field benefits across Indian agriculture.",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Fasal Panna",
+    "url": "https://fasalpanna.in/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://fasalpanna.in/icon-512.png"
+    }
+  }
+}
+</script>
+
+<style>
+  :root {
+    --bg: #f6f9f7;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --sub: #334155;
+    --mut: #64748b;
+    --line: #dbe5df;
+    --em-950: #071d14;
+    --em-900: #0b2218;
+    --em-800: #064e3b;
+    --em-700: #047857;
+    --em-600: #059669;
+    --em-100: #d1fae5;
+    --em-50: #ecfdf5;
+    --gold-bg: #fffbeb;
+    --gold-bd: #fde68a;
+    --gold-ink: #92400e;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif; background: var(--bg); color: var(--ink); }
+  body { line-height: 1.62; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+
+  /* Bilingual visibility toggle */
+  body[data-lang="en"] [data-hi] { display: none !important; }
+  body[data-lang="hi"] [data-en] { display: none !important; }
+
+  /* Sticky Editorial Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11, 34, 24, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(110, 231, 183, 0.18);
+    color: #fff;
+  }
+  .topbar-in {
+    max-width: 1080px; margin: 0 auto; padding: 11px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-logo {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, #10b981, #047857);
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.32); flex-shrink: 0;
+  }
+  .brand-logo svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+  .brand-txt strong { display: block; font-size: .96rem; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; }
+  .brand-txt span { display: block; font-size: .7rem; color: #a7f3d0; font-weight: 600; }
+
+  .top-acts { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .lang-btn {
+    height: 34px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid rgba(167, 243, 208, 0.38);
+    background: rgba(255, 255, 255, 0.1); color: #ecfdf5;
+    font-size: .76rem; font-weight: 800; cursor: pointer;
+  }
+  .lang-btn:hover { background: rgba(255, 255, 255, 0.18); }
+  .launch-btn {
+    height: 36px; padding: 0 14px; border-radius: 999px;
+    background: linear-gradient(135deg, #fde047, #facc15);
+    color: #052e16; font-size: .78rem; font-weight: 900;
+    display: inline-flex; align-items: center; gap: 5px;
+    box-shadow: 0 4px 14px rgba(250, 204, 21, 0.28);
+  }
+  .launch-btn:hover { filter: brightness(1.03); transform: translateY(-1px); }
+
+  /* Quick Jump Nav */
+  .subnav {
+    background: #ffffff; border-bottom: 1px solid var(--line);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .subnav::-webkit-scrollbar { display: none; }
+  .subnav-in {
+    max-width: 1080px; margin: 0 auto; padding: 8px 16px;
+    display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .snav-chip {
+    padding: 5px 12px; border-radius: 999px; font-size: .76rem; font-weight: 800;
+    color: var(--sub); background: #f1f5f9; border: 1px solid #e2e8f0;
+  }
+  .snav-chip:hover { background: var(--em-50); color: var(--em-800); border-color: #6ee7b7; }
+
+  /* Hero Manifesto Banner */
+  .hero {
+    background: radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.24), transparent 48%),
+                linear-gradient(145deg, var(--em-950) 0%, var(--em-900) 52%, var(--em-800) 100%);
+    color: #fff; padding: 44px 16px 40px;
+  }
+  .hero-in { max-width: 1080px; margin: 0 auto; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px;
+    background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(110, 231, 183, 0.35);
+    color: #a7f3d0; font-size: .74rem; font-weight: 800; margin-bottom: 14px;
+  }
+  .hero h1 {
+    font-size: clamp(1.62rem, 4vw, 2.55rem);
+    line-height: 1.2; font-weight: 900; letter-spacing: -.02em;
+    max-width: 850px; margin-bottom: 14px;
+  }
+  .hero p.lead {
+    font-size: clamp(.95rem, 1.8vw, 1.1rem);
+    color: #d1fae5; max-width: 790px; line-height: 1.62; margin-bottom: 22px;
+  }
+  .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
+  .btn-pri {
+    padding: 11px 18px; border-radius: 12px;
+    background: #10b981; color: #042f2e; font-weight: 900; font-size: .86rem;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn-sec {
+    padding: 11px 16px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #fff; font-weight: 800; font-size: .84rem;
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  }
+  .hero-stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .hstat {
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 13px; padding: 11px 13px;
+  }
+  .hstat strong { display: block; font-size: 1.18rem; font-weight: 900; color: #fde047; line-height: 1.2; }
+  .hstat span { font-size: .75rem; color: #cbd5e1; font-weight: 600; }
+
+  /* Main Container */
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 16px 64px; }
+  .sec { margin-bottom: 42px; scroll-margin-top: 105px; }
+  .sec-tag {
+    display: inline-block; font-size: .72rem; font-weight: 900; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--em-700); background: var(--em-50);
+    border: 1px solid #a7f3d0; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;
+  }
+  .sec h2 { font-size: clamp(1.28rem, 2.7vw, 1.75rem); font-weight: 900; color: var(--ink); line-height: 1.26; margin-bottom: 8px; }
+  .sec-intro { font-size: .95rem; color: var(--sub); max-width: 780px; margin-bottom: 18px; }
+
+  /* Why We Built It: Problem -> Solution Split */
+  .why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .pcard {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+  }
+  .pcard.prob { border-top: 4px solid #f59e0b; }
+  .pcard.sol { border-top: 4px solid var(--em-600); background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 48%); }
+  .pcard h3 { font-size: 1.05rem; font-weight: 900; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .plist { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: .89rem; color: var(--sub); }
+  .plist li { display: flex; align-items: flex-start; gap: 9px; }
+  .plist li i { font-style: normal; flex-shrink: 0; margin-top: 1px; }
+
+  /* What It Offers: 6 Pillars Grid */
+  .offer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(305px, 1fr)); gap: 15px; }
+  .ocard {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+    gap: 12px; transition: transform .15s ease, border-color .15s ease;
+  }
+  .ocard:hover { transform: translateY(-2px); border-color: #6ee7b7; box-shadow: 0 10px 24px rgba(5, 150, 105, 0.08); }
+  .oico {
+    width: 40px; height: 40px; border-radius: 11px; background: var(--em-50);
+    border: 1px solid #a7f3d0; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; margin-bottom: 8px;
+  }
+  .ocard h3 { font-size: 1rem; font-weight: 900; color: var(--ink); margin-bottom: 6px; }
+  .ocard p { font-size: .86rem; color: var(--sub); }
+  .olink {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: .79rem; font-weight: 850; color: var(--em-700);
+    padding-top: 8px; border-top: 1px dashed #e2e8f0;
+  }
+  .olink:hover { color: var(--em-900); }
+
+  /* Who It Serves & Concrete Benefits */
+  .who-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 18px; }
+  .wcard {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+  }
+  .wbadge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: .73rem; font-weight: 850; padding: 3px 10px; border-radius: 999px;
+    background: var(--gold-bg); color: var(--gold-ink); border: 1px solid var(--gold-bd);
+    margin-bottom: 10px;
+  }
+  .wcard h3 { font-size: .99rem; font-weight: 900; margin-bottom: 8px; color: var(--ink); }
+  .wlist { list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: .84rem; color: var(--sub); }
+  .wlist li::before { content: "✓ "; color: var(--em-600); font-weight: 900; }
+
+  /* Summary Benefit Table */
+  .tbl-wrap {
+    overflow-x: auto; background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+  }
+  table { width: 100%; border-collapse: collapse; min-width: 620px; text-align: left; font-size: .85rem; }
+  th { background: #f1f5f9; color: var(--ink); font-weight: 900; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  td { padding: 12px 14px; border-bottom: 1px solid #eef2f6; color: var(--sub); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td strong { color: var(--ink); }
+
+  /* Featured Editorial Blog Posts */
+  .posts-stack { display: flex; flex-direction: column; gap: 18px; }
+  article.bpost {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+  }
+  .bmeta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    font-size: .74rem; color: var(--mut); font-weight: 700; margin-bottom: 8px;
+  }
+  .bchip {
+    background: var(--em-50); color: var(--em-800); border: 1px solid #a7f3d0;
+    padding: 2px 9px; border-radius: 999px; font-weight: 850;
+  }
+  article.bpost h3 { font-size: clamp(1.08rem, 2.2vw, 1.32rem); font-weight: 900; color: var(--ink); margin-bottom: 10px; line-height: 1.32; }
+  .bprose { font-size: .91rem; color: var(--sub); display: flex; flex-direction: column; gap: 10px; }
+  .bprose p strong { color: var(--ink); }
+  .bfoot {
+    margin-top: 15px; padding-top: 12px; border-top: 1px solid #eef2f6;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .wa-btn {
+    padding: 7px 13px; border-radius: 999px; border: 1px solid #86efac;
+    background: #f0fdf4; color: #166534; font-size: .77rem; font-weight: 850; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .wa-btn:hover { background: #dcfce7; }
+
+  /* Bottom CTA Banner */
+  .cta-box {
+    background: linear-gradient(135deg, var(--em-900), var(--em-800));
+    color: #fff; border-radius: 20px; padding: 28px 22px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
+  }
+  .cta-box h3 { font-size: 1.25rem; font-weight: 900; margin-bottom: 5px; }
+  .cta-box p { font-size: .88rem; color: #a7f3d0; max-width: 600px; }
+
+  footer {
+    text-align: center; padding: 24px 16px 36px; color: var(--mut); font-size: .78rem;
+    border-top: 1px solid var(--line); background: #fff;
+  }
+  footer a { color: var(--em-700); font-weight: 800; margin: 0 6px; }
+
+  @media (max-width: 520px) {
+    .hero { padding: 30px 14px 28px; }
+    .pcard, .ocard, .wcard, article.bpost { padding: 16px; }
+    .brand-txt span { display: none; }
+  }
+</style>
+</head>
+<body data-lang="en">
+
+<!-- Sticky Top Bar -->
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="./" title="Open Fasal Panna Live App">
+      <span class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.4 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 4.8-6.3C9.5 13.8 12 12 14 9"/></svg>
+      </span>
+      <span class="brand-txt">
+        <strong data-en>Fasal Panna • Blog &amp; Story</strong>
+        <strong data-hi>फ़सल पन्ना • ब्लॉग व उद्देश्य</strong>
+        <span data-en>Why It Exists • What It Offers • Who Benefits</span>
+        <span data-hi>क्यों बना • क्या सुविधाएं हैं • किसे क्या लाभ</span>
+      </span>
+    </a>
+    <div class="top-acts">
+      <button type="button" class="lang-btn" id="blogLangBtn" onclick="toggleBlogLang()">हिन्दी में पढ़ें</button>
+      <a class="launch-btn" href="./">
+        <span data-en>Open App →</span>
+        <span data-hi>ऐप खोलें →</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- Section Jump Bar -->
+<nav class="subnav" aria-label="Blog Sections">
+  <div class="subnav-in">
+    <a class="snav-chip" href="#why"><span data-en>1. Why Fasal Panna</span><span data-hi>1. फ़सल पन्ना क्यों बना</span></a>
+    <a class="snav-chip" href="#offerings"><span data-en>2. What It Offers</span><span data-hi>2. प्रमुख सुविधाएं</span></a>
+    <a class="snav-chip" href="#audience"><span data-en>3. Who It Serves &amp; Benefits</span><span data-hi>3. किसके लिए व क्या लाभ</span></a>
+    <a class="snav-chip" href="#articles"><span data-en>4. Founding Articles</span><span data-hi>4. विस्तृत लेख</span></a>
+  </div>
+</nav>
+
+<!-- Upfront Hero Manifesto -->
+<section class="hero">
+  <div class="hero-in">
+    <div class="eyebrow">
+      <span>🌾</span>
+      <span data-en>PRODUCT MANIFESTO &amp; FIELD JOURNAL • FASALPANNA.IN</span>
+      <span data-hi>फ़सल पन्ना विज़न व किसान डायरी • FASALPANNA.IN</span>
+    </div>
+
+    <h1 data-en>Why We Built Fasal Panna: One Verified Digital Crop Page in Every Farmer’s Pocket.</h1>
+    <h1 data-hi>हमने फ़सल पन्ना क्यों बनाया: हर किसान की जेब में वैज्ञानिक खेती, मंडी भाव और AI निदान का एक भरोसेमंद पन्ना।</h1>
+
+    <p class="lead" data-en>
+      Across India, crucial farm decisions—identifying a sudden leaf blight, calculating spray dose per local Bigha, checking wind and rain before spraying, or comparing local Mandi rates against MSP—are scattered across noisy group chats and guesswork. Fasal Panna brings visual agronomy, 1-tap AI crop diagnosis, live weather/Mandi intelligence, 60-word agri news, and peer community onto one fast, vernacular web platform.
+    </p>
+    <p class="lead" data-hi>
+      खेती में सही समय पर रोग-कीट की पहचान, अपने स्थानीय बीघा/एकड़ व स्प्रे टंकी के हिसाब से सटीक दवा खुराक, छिड़काव से पहले हवा-बारिश की जानकारी और नज़दीकी मंडी भाव व MSP की तुलना — ये सभी निर्णय अक्सर अधूरी जानकारी या अंदाज़े पर लेने पड़ते हैं। फ़सल पन्ना इन सभी ज़रूरतों को एक तेज़, सरल और बहुभाषी प्लेटफ़ॉर्म पर एक साथ लाता है।
+    </p>
+
+    <div class="hero-ctas">
+      <a class="btn-pri" href="./">
+        <span data-en>🚀 Launch Live Fasal Panna App</span>
+        <span data-hi>🚀 लाइव फ़सल पन्ना ऐप खोलें</span>
+      </a>
+      <button type="button" class="btn-sec" onclick="shareBlogWhatsApp()">
+        <span data-en>📲 Share Story on WhatsApp</span>
+        <span data-hi>📲 WhatsApp पर साझा करें</span>
+      </button>
+    </div>
+
+    <div class="hero-stats">
+      <div class="hstat">
+        <strong>40 Crops</strong>
+        <span data-en>Visual IPM, Seed, Fertilizer &amp; Bigha/Acre Doses</span>
+        <span data-hi>बीज दर, खाद बोरी, रोग पहचान व बीघा/एकड़ खुराक</span>
+      </div>
+      <div class="hstat">
+        <strong>🩺 AI Cure</strong>
+        <span data-en>1-Tap Photo Diagnosis &amp; 27-Language Rx Slip</span>
+        <span data-hi>फ़ोटो से रोग/खरपतवार पहचान व 27 भाषाओं में सलाह</span>
+      </div>
+      <div class="hstat">
+        <strong>Live Pulse</strong>
+        <span data-en>Regional APMC Mandi vs MSP &amp; 7-Day Spray Window</span>
+        <span data-hi>क्षेत्रीय मंडी भाव (MSP तुलना) व 7-दिन स्प्रे मौसम</span>
+      </div>
+      <div class="hstat">
+        <strong>22+ Languages</strong>
+        <span data-en>Offline-Ready PWA • Zero Mandatory App Store Friction</span>
+        <span data-hi>22+ भारतीय भाषाएं • कम नेटवर्क में भी तेज़</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+
+  <!-- SECTION 1: WHY FASAL PANNA IS BUILT -->
+  <section class="sec" id="why">
+    <span class="sec-tag" data-en>1 • Why Fasal Panna Is Built</span>
+    <span class="sec-tag" data-hi>1 • फ़सल पन्ना क्यों बनाया गया</span>
+    <h2 data-en>Solving the Last-Mile Agronomy &amp; Market Information Gap</h2>
+    <h2 data-hi>खेत की असली समस्या और सही कृषि जानकारी के बीच की दूरी खत्म करना</h2>
+    <p class="sec-intro" data-en>
+      "Fasal" means Crop, and "Panna" means Page. We built Fasal Panna so a grower standing in a field plot never has to juggle five disconnected apps or rely on unverified forwards when crop health and input money are on the line.
+    </p>
+    <p class="sec-intro" data-hi>
+      'फ़सल' यानी आपकी खेती और 'पन्ना' यानी एक स्पष्ट, भरोसेमंद पृष्ठ। हमारा उद्देश्य यह है कि खेत में खड़े किसान, कृषि छात्र या डीलर को सही निर्णय लेने के लिए अलग-अलग जगह भटकना न पड़े।
+    </p>
+
+    <div class="why-grid">
+      <div class="pcard prob">
+        <h3><span>⚠️</span><span data-en>The Field Reality Today</span><span data-hi>आज खेत में आने वाली मुख्य चुनौतियां</span></h3>
+        <ul class="plist">
+          <li>
+            <i>•</i>
+            <span data-en><strong>Misdiagnosed Symptoms &amp; Wrong Sprays:</strong> Similar-looking fungal blights, sucking pests, nutrient deficiencies, and root-parasitic weeds (like Margoja/Orobanche) frequently trigger costly wrong chemical sprays.</span>
+            <span data-hi><strong>गलत पहचान और महंगे स्प्रे का नुकसान:</strong> झुलसा रोग, रसचूसक कीट, पोषक तत्वों की कमी या मरगोजा (ओरोबैंकी) जैसे परजीवी खरपतवार एक जैसे दिखने पर गलत दवा पर हज़ारों रुपये खर्च हो जाते हैं।</span>
+          </li>
+          <li>
+            <i>•</i>
+            <span data-en><strong>Acre-to-Bigha &amp; Tank Conversion Errors:</strong> Labels print doses per hectare or acre, while farmers measure land in regional Bighas and mix in 15L, 16L, or tractor tanks—leading to under-dosing or crop burn.</span>
+            <span data-hi><strong>बीघा, एकड़ और टंकी माप का उलझाव:</strong> दवा के पर्चों पर खुराक हेक्टेयर/एकड़ में होती है, जबकि खेत का हिसाब स्थानीय बीघा और 15L/16L/200L टंकी से चलता है।</span>
+          </li>
+          <li>
+            <i>•</i>
+            <span data-en><strong>Wasted Sprays Before Rain or High Wind:</strong> Spraying hours before unforecasted rain or high wind washes away expensive inputs.</span>
+            <span data-hi><strong>बारिश या तेज़ हवा से स्प्रे धुलना:</strong> छिड़काव के अनुकूल मौसम खिड़की (Spray Window) पता न होने से महंगी दवा बेअसर हो जाती है।</span>
+          </li>
+          <li>
+            <i>•</i>
+            <span data-en><strong>Scattered Chats &amp; Clickbait Videos:</strong> Real crop queries get buried in unstructured messaging groups without searchable archives or verified agronomists.</span>
+            <span data-hi><strong>बिखरे हुए ग्रुप और अधूरी सलाह:</strong> ज़रूरी सवाल व्हाट्सऐप ग्रुप के शोर में खो जाते हैं और सही समय पर विशेषज्ञ का जवाब नहीं मिल पाता।</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="pcard sol">
+        <h3><span>🌱</span><span data-en>How Fasal Panna Changes This</span><span data-hi>फ़सल पन्ना इसका समाधान कैसे करता है</span></h3>
+        <ul class="plist">
+          <li>
+            <i>✓</i>
+            <span data-en><strong>Visual 1:1 Symptom-to-Molecule Matching:</strong> Crisp HD symptom cards + 1-tap <strong>🩺 AI Cure</strong> on real field photos deliver grounded diagnosis and practical management.</span>
+            <span data-hi><strong>असली HD लक्षण फ़ोटो व 🩺 AI इलाज:</strong> खेत की फ़ोटो से रोग, कीट व खरपतवार की तुरंत पहचान और प्रमाणित नियंत्रण उपाय।</span>
+          </li>
+          <li>
+            <i>✓</i>
+            <span data-en><strong>Automatic District, Bigha/Acre &amp; Pump Scaling:</strong> Set your State, District, land unit, and spray pump once—every seed, fertilizer, and spray dose adjusts automatically.</span>
+            <span data-hi><strong>जिला, बीघा/एकड़ व स्प्रे पंप के अनुसार ऑटो-खुराक:</strong> एक बार अपना जिला और खेत माप चुनें — बीज, खाद बोरी और प्रति टंकी दवा अपने-आप सेट हो जाती है।</span>
+          </li>
+          <li>
+            <i>✓</i>
+            <span data-en><strong>Integrated Spray Weather + APMC Mandi Pulse:</strong> Live 7-day spray safety (`Spray OK`) sits right alongside regional Mandi rates and MSP benchmarks.</span>
+            <span data-hi><strong>लाइव मंडी भाव (MSP तुलना) व 7-दिन स्प्रे मौसम:</strong> फसल बेचने और स्प्रे करने — दोनों फैसलों के लिए ताज़ा क्षेत्रीय डेटा एक ही पट्टी पर।</span>
+          </li>
+          <li>
+            <i>✓</i>
+            <span data-en><strong>Purpose-Built Agri Community &amp; 60w Wire:</strong> Full-HD field photos, educational Reels, peer DMs, and 60-word policy/market briefs built strictly for agriculture.</span>
+            <span data-hi><strong>समर्पित किसान-विशेषज्ञ चौपाल व 60-शब्द खबरें:</strong> बिना किसी फालतू शोर के केवल खेती, रील्स, सवाल-जवाब और 60 शब्दों में कृषि समाचार।</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: WHAT FASAL PANNA IS OFFERING -->
+  <section class="sec" id="offerings">
+    <span class="sec-tag" data-en>2 • What Fasal Panna Offers</span>
+    <span class="sec-tag" data-hi>2 • फ़सल पन्ना पर क्या-क्या उपलब्ध है</span>
+    <h2 data-en>Six Integrated Tools in One Zero-Clutter Workspace</h2>
+    <h2 data-hi>एक ही प्लेटफ़ॉर्म पर 6 उपयोगी कृषि सेवाएं</h2>
+    <p class="sec-intro" data-en>
+      Every module on Fasal Panna connects to your selected district, crop, and land unit—and opens instantly in any mobile or desktop browser without heavy downloads.
+    </p>
+    <p class="sec-intro" data-hi>
+      फ़सल पन्ना का हर फ़ीचर आपके चुने हुए जिले, फ़सल और भूमि इकाई से जुड़ा है और मोबाइल या कंप्यूटर ब्राउज़र में तुरंत खुलता है।
+    </p>
+
+    <div class="offer-grid">
+      <div class="ocard">
+        <div>
+          <div class="oico">🌾</div>
+          <h3 data-en>1. 40-Crop Visual IPM &amp; Auto-Dose Guide</h3>
+          <h3 data-hi>1. 40-फ़सल वैज्ञानिक गाइड व ऑटो-खुराक कैलकुलेटर</h3>
+          <p data-en>Covers cereals, oilseeds, pulses, vegetables, spices, and cash crops with hybrid benchmarks, basal/top-dress fertilizer bag counts, HD pest/disease cards, active molecules, and the stage-wise <strong>Meri Fasal</strong> crop calendar.</p>
+          <p data-hi>अनाज, तिलहन, दलहन, सब्ज़ी व मसाला फसलों के लिए उन्नत किस्में, बुवाई बीज दर, खाद शेड्यूल, रोग-कीट नियंत्रण और बुवाई की तारीख पर आधारित <strong>मेरी फ़सल</strong> कैलेंडर।</p>
+        </div>
+        <a class="olink" href="./#tab=crop"><span data-en>Explore 40-Crop Guide →</span><span data-hi>40-फ़सल गाइड खोलें →</span></a>
+      </div>
+
+      <div class="ocard">
+        <div>
+          <div class="oico">🩺</div>
+          <h3 data-en>2. Fasal Doctor (AI Cure) &amp; Symptom Triage</h3>
+          <h3 data-hi>2. फ़सल डॉक्टर (🩺 AI इलाज) व HD लक्षण मिलान</h3>
+          <p data-en>Tap <strong>🩺 AI Cure</strong> on any crop photo in the feed to inspect diseases, insect pests, parasitic weeds, and deficiencies—complete with a 27-language prescription reader, voice audio playback, and 1-tap WhatsApp slip sharing.</p>
+          <p data-hi>चौपाल पर किसी भी फ़सल फ़ोटो के नीचे <strong>🩺 AI इलाज</strong> दबाएं — रोग, कीट, खरपतवार व पोषक कमी की पहचान, 27 भाषाओं में अनुवाद, ऑडियो सुनने और WhatsApp शेयर की सुविधा।</p>
+        </div>
+        <a class="olink" href="./#tab=community"><span data-en>Try AI Cure on Community →</span><span data-hi>चौपाल पर AI इलाज देखें →</span></a>
+      </div>
+
+      <div class="ocard">
+        <div>
+          <div class="oico">📊</div>
+          <h3 data-en>3. Live APMC Mandi Bhav &amp; 7-Day Spray Weather</h3>
+          <h3 data-hi>3. लाइव मंडी भाव (MSP तुलना) व 7-दिन स्प्रे मौसम</h3>
+          <p data-en>Track regional APMC market rates alongside official MSP benchmarks and check real-time temperature, wind speed, rain probability, and safe spray windows before mixing a tank.</p>
+          <p data-hi>अपनी नज़दीकी मंडी के ताज़ा भाव व MSP अंतर देखें और टंकी मिलाने से पहले अगले 7 दिनों की बारिश, हवा और सुरक्षित स्प्रे समय जांचें।</p>
+        </div>
+        <a class="olink" href="./#tab=crop"><span data-en>Check Mandi &amp; Spray Pulse →</span><span data-hi>मंडी भाव व मौसम देखें →</span></a>
+      </div>
+
+      <div class="ocard">
+        <div>
+          <div class="oico">⚡</div>
+          <h3 data-en>4. 60-Word Agri-Business &amp; Policy News Wire</h3>
+          <h3 data-hi>4. 60-शब्द कृषि समाचार व सरकारी योजना वायर</h3>
+          <p data-en>Stay updated in under a minute with crisp 60-word briefs on MSP announcements, input subsidies, weather advisories, export-import shifts, and Indian agritech developments.</p>
+          <p data-hi>MSP घोषणा, खाद-बीज सब्सिडी, मौसम चेतावनी, निर्यात नीति और कृषि व्यापार की ताज़ा खबरें — बिना समय गंवाए मात्र 60 शब्दों में।</p>
+        </div>
+        <a class="olink" href="./#tab=news"><span data-en>Read 60w Agri News →</span><span data-hi>60-शब्द कृषि खबरें पढ़ें →</span></a>
+      </div>
+
+      <div class="ocard">
+        <div>
+          <div class="oico">👥</div>
+          <h3 data-en>5. Peer Community, Full-HD Reels &amp; Direct Inbox</h3>
+          <h3 data-hi>5. किसान चौपाल, फुल-HD रील्स व सीधा चैट इनबॉक्स</h3>
+          <p data-en>Share full-resolution field photos and short 9:16 farming Reels, run live farmer polls, get Q&amp;A answers from peers and agronomists, and connect 1-on-1 via Direct Messages.</p>
+          <p data-hi>फुल-HD खेत फ़ोटो और शॉर्ट कृषि रील्स साझा करें, सवाल पूछें, पोल चलाएं और देश भर के किसानों व कृषि विशेषज्ञों से सीधा 1-on-1 संवाद करें।</p>
+        </div>
+        <a class="olink" href="./#tab=community"><span data-en>Open Farmer Community →</span><span data-hi>किसान चौपाल खोलें →</span></a>
+      </div>
+
+      <div class="ocard">
+        <div>
+          <div class="oico">🧭</div>
+          <h3 data-en>6. Fasal Saathi AI Guide &amp; 22+ Indian Languages</h3>
+          <h3 data-hi>6. फ़सल सारथी AI सहायक व 22+ भारतीय भाषाएं</h3>
+          <p data-en>First-time visitors get a 6-stop spotlight tour and voice-enabled navigation via <strong>Fasal Saathi</strong>, with live switching across Hindi, English, Marathi, Gujarati, Punjabi, Telugu, Tamil, Kannada, Bengali, and more.</p>
+          <p data-hi>नए उपयोगकर्ताओं के लिए <strong>फ़सल सारथी</strong> का 6-स्टेप लाइव स्क्रीन टूर, बोलकर नेविगेशन और हिन्दी, अंग्रेज़ी, राजस्थानी, मराठी, गुजराती, पंजाबी सहित 22+ भाषाएं।</p>
+        </div>
+        <a class="olink" href="./"><span data-en>Open App with Fasal Saathi →</span><span data-hi>फ़सल सारथी के साथ ऐप खोलें →</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: TO WHOM & CONCRETE BENEFITS -->
+  <section class="sec" id="audience">
+    <span class="sec-tag" data-en>3 • Who It Is Built For &amp; What They Gain</span>
+    <span class="sec-tag" data-hi>3 • यह किसके लिए है और उन्हें क्या लाभ मिलता है</span>
+    <h2 data-en>Clear, Measurable Value for Every Role in Indian Agriculture</h2>
+    <h2 data-hi>कृषि से जुड़े हर वर्ग के लिए सीधा और व्यावहारिक लाभ</h2>
+    <p class="sec-intro" data-en>
+      Fasal Panna connects the four pillars of field agriculture so practical knowledge flows smoothly from lab and market yard to the farm gate.
+    </p>
+    <p class="sec-intro" data-hi>
+      फ़सल पन्ना किसान, कृषि छात्र/विशेषज्ञ, कृषि सेवा केंद्र और FPO को एक साझा नेटवर्क पर जोड़ता है।
+    </p>
+
+    <div class="who-grid">
+      <div class="wcard">
+        <span class="wbadge">👨‍🌾 <span data-en>Farmers &amp; Growers</span><span data-hi>किसान व उत्पादक</span></span>
+        <h3 data-en>Protect Input Spend &amp; Harvest Margins</h3>
+        <h3 data-hi>लागत बचाएं, सही समय पर स्प्रे व बिक्री करें</h3>
+        <ul class="wlist">
+          <li data-en>Identify pests, blights &amp; parasitic weeds early from real field photos before yield loss spreads.</li>
+          <li data-hi>फ़सल में रोग, कीट या मरगोजा जैसे खरपतवार की शुरुआती अवस्था में ही सही पहचान।</li>
+          <li data-en>Get exact per-Bigha / per-Acre &amp; per-tank doses to avoid chemical wastage and leaf burn.</li>
+          <li data-hi>अपने बीघा/एकड़ व स्प्रे टंकी के अनुसार सटीक मात्रा — फालतू खर्च और फ़सल जलने से बचाव।</li>
+          <li data-en>Avoid rain/wind spray washouts with the 7-day spray window and benchmark Mandi prices vs MSP.</li>
+          <li data-hi>7-दिन स्प्रे मौसम से दवा धुलने से बचाव और मंडी भाव व MSP तुलना से बेहतर बिक्री निर्णय।</li>
+        </ul>
+      </div>
+
+      <div class="wcard">
+        <span class="wbadge">🏪 <span data-en>Krishi Seva Kendras &amp; Dealers</span><span data-hi>कृषि सेवा केंद्र व डीलर</span></span>
+        <h3 data-en>Build Farmer Trust with Digital Advisory</h3>
+        <h3 data-hi>किसानों का भरोसा और डिजिटल पहचान बढ़ाएं</h3>
+        <ul class="wlist">
+          <li data-en>Generate co-branded crop advisory links with your counter name &amp; WhatsApp CTA in seconds.</li>
+          <li data-hi>अपनी दुकान के नाम व WhatsApp बटन के साथ को-ब्रांडेड फ़सल सलाह लिंक किसानों को भेजें।</li>
+          <li data-en>Cross-check active molecules, IRAC/FRAC modes, and safe tank-mix rules at the counter.</li>
+          <li data-hi>काउंटर पर टेक्निकल मॉलिक्यूल, सही खुराक और सुरक्षित टैंक-मिक्स तुरंत जांचें।</li>
+          <li data-en>Stay ahead of local pest outbreaks in your district to stock the right seasonal inputs.</li>
+          <li data-hi>अपने जिले में चल रहे रोग-कीट रुझान देखकर सही समय पर ज़रूरी कृषि इनपुट उपलब्ध रखें।</li>
+        </ul>
+      </div>
+
+      <div class="wcard">
+        <span class="wbadge">🎓 <span data-en>Agri Students &amp; Agronomists</span><span data-hi>कृषि छात्र, वैज्ञानिक व सलाहकार</span></span>
+        <h3 data-en>Turn Agronomy Knowledge into Field Impact</h3>
+        <h3 data-hi>अपने कृषि ज्ञान से देश भर के किसानों की मदद करें</h3>
+        <ul class="wlist">
+          <li data-en>Claim a verified `@handle` profile showcasing your BSc/MSc Ag, KVK, or field advisor credentials.</li>
+          <li data-hi>अपनी प्रमाणित `@handle` प्रोफ़ाइल बनाएं और कृषि विशेषज्ञ के रूप में पहचान स्थापित करें।</li>
+          <li data-en>Learn from real, geo-tagged crop pathology photos uploaded across diverse agro-climatic zones.</li>
+          <li data-hi>अलग-अलग राज्यों व जिलों से आने वाली असली खेत फ़ोटो और लाइव केस स्टडीज़ का अध्ययन करें।</li>
+          <li data-en>Publish crisp educational infographics &amp; field Reels that reach practicing farmers directly.</li>
+          <li data-hi>ज्ञानवर्धक पोस्टर, लेख और शॉर्ट फील्ड रील्स के माध्यम से सीधे किसानों तक पहुंचें।</li>
+        </ul>
+      </div>
+
+      <div class="wcard">
+        <span class="wbadge">🤝 <span data-en>FPOs &amp; Ecosystem Partners</span><span data-hi>FPO, सहकारी समूह व संस्थान</span></span>
+        <h3 data-en>Scale Last-Mile Vernacular Advisory</h3>
+        <h3 data-hi>हर सदस्य किसान तक मातृभाषा में सलाह पहुंचाएं</h3>
+        <ul class="wlist">
+          <li data-en>Equip member farmers with a zero-cost, offline-capable crop &amp; Mandi companion in 22+ languages.</li>
+          <li data-hi>FPO सदस्यों को 22+ भाषाओं में काम करने वाला निःशुल्क व ऑफ़लाइन-सक्षम डिजिटल टूल दें।</li>
+          <li data-en>Standardize package-of-practices across clusters to improve produce quality and uniformity.</li>
+          <li data-hi>पूरे क्लस्टर में वैज्ञानिक खाद-दवा मानक अपनाकर उपज की गुणवत्ता बेहतर बनाएं।</li>
+          <li data-en>Share 1-tap WhatsApp crop cards &amp; QR standees at collection centres and village meetings.</li>
+          <li data-hi>संग्रहण केंद्रों और किसान बैठकों में QR कोड व WhatsApp कार्ड से तुरंत जानकारी साझा करें।</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Quick Stakeholder Outcome Matrix -->
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th><span data-en>User Group</span><span data-hi>उपयोगकर्ता वर्ग</span></th>
+            <th><span data-en>Primary Daily Workflow on Fasal Panna</span><span data-hi>फ़सल पन्ना पर मुख्य उपयोग</span></th>
+            <th><span data-en>Direct Benefit Unlocked</span><span data-hi>सीधा व्यावहारिक लाभ</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong data-en>Crop &amp; Vegetable Farmers</strong><strong data-hi>फ़सल व सब्ज़ी उत्पादक किसान</strong></td>
+            <td><span data-en>Check Bigha dose, 7-day spray window, Mandi rate &amp; tap 🩺 AI Cure on field photos</span><span data-hi>बीघा खुराक, 7-दिन स्प्रे मौसम, मंडी भाव और फ़ोटो पर 🩺 AI इलाज</span></td>
+            <td><span data-en>Reduced chemical waste, timely disease control &amp; stronger Mandi price awareness</span><span data-hi>दवा खर्च में बचत, समय पर रोग नियंत्रण और बेहतर मंडी भाव जानकारी</span></td>
+          </tr>
+          <tr>
+            <td><strong data-en>Krishi Seva Kendras / Dealers</strong><strong data-hi>कृषि सेवा केंद्र / इनपुट डीलर</strong></td>
+            <td><span data-en>Share co-branded crop cards &amp; verify molecule doses for walk-in growers</span><span data-hi>को-ब्रांडेड सलाह लिंक साझा करना व मॉलिक्यूल खुराक देखना</span></td>
+            <td><span data-en>Higher farmer retention, transparent advisory &amp; repeat counter visits</span><span data-hi>किसानों का स्थायी विश्वास और डिजिटल सलाहकार के रूप में पहचान</span></td>
+          </tr>
+          <tr>
+            <td><strong data-en>Agri Students &amp; Agronomists</strong><strong data-hi>कृषि छात्र (BSc/MSc Ag) व विशेषज्ञ</strong></td>
+            <td><span data-en>Solve farmer Q&amp;As, publish visual disease series &amp; field Reels</span><span data-hi>किसानों के सवाल हल करना, रोग पहचान सीरीज़ व रील्स साझा करना</span></td>
+            <td><span data-en>Live field portfolio, community following &amp; real-world pathology exposure</span><span data-hi>प्रैक्टिकल फील्ड पोर्टफोलियो और किसान समुदाय में विश्वसनीय नेटवर्क</span></td>
+          </tr>
+          <tr>
+            <td><strong data-en>FPOs &amp; Rural Institutions</strong><strong data-hi>FPO व ग्रामीण कृषि संस्थान</strong></td>
+            <td><span data-en>Distribute QR crop guides, 60w policy alerts &amp; regional weather advisories</span><span data-hi>QR फ़सल गाइड, 60w सरकारी योजना अपडेट व मौसम अलर्ट वितरण</span></td>
+            <td><span data-en>Consistent crop quality across member plots without heavy app onboarding</span><span data-hi>बिना जटिल ऐप इंस्टॉलेशन के हर किसान तक समान वैज्ञानिक मार्गदर्शन</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 4: FEATURED FOUNDING BLOG ARTICLES -->
+  <section class="sec" id="articles">
+    <span class="sec-tag" data-en>4 • Featured Blog Articles</span>
+    <span class="sec-tag" data-hi>4 • प्रमुख ब्लॉग लेख</span>
+    <h2 data-en>Deep Dives into How Fasal Panna Works in the Field</h2>
+    <h2 data-hi>फ़सल पन्ना खेत और किसान के लिए कैसे काम करता है — विस्तृत लेख</h2>
+
+    <div class="posts-stack">
+
+      <!-- Article 1 -->
+      <article class="bpost" id="post-why-built">
+        <div class="bmeta">
+          <span class="bchip" data-en>Founding Note</span>
+          <span class="bchip" data-hi>संस्थापक विचार</span>
+          <span>• <span data-en>3 min read</span><span data-hi>3 मिनट पठन</span></span>
+          <span>• Fasal Panna Editorial</span>
+        </div>
+        <h3 data-en>Why Agritech Must Respect Both Agronomy Precision and Rural Mobile Reality</h3>
+        <h3 data-hi>कृषि तकनीक ऐसी होनी चाहिए जो वैज्ञानिक सटीकता और गांव के मोबाइल नेटवर्क — दोनों का सम्मान करे</h3>
+        <div class="bprose">
+          <p data-en>
+            Many farming apps fail in the field for one of two reasons: either they demand heavy registrations, large app-store downloads, and constant high-speed data before showing a single useful number, or they offer generic textbook paragraphs without telling the farmer <strong>how many grams or millilitres go into a 15-litre knapsack pump for 1 local Bigha</strong>.
+          </p>
+          <p data-hi>
+            अक्सर खेती से जुड़े ऐप्स मैदान में दो कारणों से पीछे रह जाते हैं — या तो वे भारी डाउनलोड और लंबे लॉगिन मांगते हैं, या फिर किताबी जानकारी देते हैं जिसमें यह स्पष्ट नहीं होता कि <strong>1 स्थानीय बीघा और 15-लीटर पंप टंकी में वास्तव में कितनी ग्राम या मिलीलीटर दवा डालनी है</strong>।
+          </p>
+          <p data-en>
+            Fasal Panna was engineered utility-first. The moment you open <strong>fasalpanna.in</strong>, live regional Mandi rates, 7-day spray weather, 60-word agri news, 40-crop visual guides, and real field discussions are immediately accessible—while progressive caching keeps saved crop pages and viewed HD field photos fast even when network bars drop at the edge of a village plot.
+          </p>
+          <p data-hi>
+            फ़सल पन्ना को 'यूटिलिटी-फ़र्स्ट' सोच के साथ बनाया गया है। <strong>fasalpanna.in</strong> खोलते ही बिना किसी रुकावट के मंडी भाव, 7-दिन स्प्रे मौसम, 40-फ़सल गाइड, 60-शब्द खबरें और किसान चौपाल सीधे सामने आते हैं — और खेत के कमज़ोर नेटवर्क में भी सेव किए गए पन्ने तुरंत खुलते हैं।
+          </p>
+        </div>
+        <div class="bfoot">
+          <a class="olink" style="border:none;padding:0" href="./#tab=crop"><span data-en>Open Utility-First Crop Deck →</span><span data-hi>फ़सल गाइड अभी देखें →</span></a>
+          <button type="button" class="wa-btn" onclick="shareArticleWhatsApp('Why Agritech Must Respect Agronomy Precision', 'post-why-built')">📲 <span data-en>Share Article</span><span data-hi>लेख शेयर करें</span></button>
+        </div>
+      </article>
+
+      <!-- Article 2 -->
+      <article class="bpost" id="post-input-economics">
+        <div class="bmeta">
+          <span class="bchip" data-en>Field Economics</span>
+          <span class="bchip" data-hi>खेती की बचत</span>
+          <span>• <span data-en>3 min read</span><span data-hi>3 मिनट पठन</span></span>
+          <span>• Crop Protection Desk</span>
+        </div>
+        <h3 data-en>Three Preventable Mistakes That Drain Farm Margins—And How Visual Triage + Spray Windows Stop Them</h3>
+        <h3 data-hi>खेती का मुनाफ़ा घटाने वाली 3 आम गलतियां — और विज़ुअल पहचान व स्प्रे मौसम से उनका समाधान</h3>
+        <div class="bprose">
+          <p data-en>
+            Across Rabi and Kharif seasons—whether managing White Rot or Neck Rot in garlic, Orobanche (Margoja) in mustard, yellow rust in wheat, or fruit borer in tomato and brinjal—three avoidable errors account for a large share of lost input spend: <strong>spraying a fungicide on an insect/physiological symptom</strong>, <strong>mixing the wrong tank concentration</strong>, and <strong>spraying right before wind drift or rainfall</strong>.
+          </p>
+          <p data-hi>
+            रबी और खरीफ दोनों सीज़न में — चाहे लहसुन में सफेद सड़न हो, सरसों में मरगोजा (ओरोबैंकी), गेहूं में पीला रतुआ या टमाटर-बैंगन में फल छेदक — तीन गलतियां सबसे ज़्यादा नुकसान करती हैं: <strong>लक्षण पहचान में चूक</strong>, <strong>गलत टंकी खुराक</strong>, और <strong>बारिश या तेज़ हवा से ठीक पहले छिड़काव</strong>।
+          </p>
+          <p data-en>
+            Combining Fasal Panna’s HD symptom cards and <strong>🩺 AI Cure</strong> photo check with your saved Bigha/pump setup and 7-day spray window turns each spray decision into a quick 20-second verification checklist before money leaves your pocket.
+          </p>
+          <p data-hi>
+            फ़सल पन्ना के HD लक्षण कार्ड, चौपाल फ़ोटो पर <strong>🩺 AI इलाज</strong>, बीघा/पंप कैलकुलेटर और 7-दिन स्प्रे विंडो मिलकर छिड़काव से पहले मात्र 20 सेकंड में पूरी जांच संभव बनाते हैं।
+          </p>
+        </div>
+        <div class="bfoot">
+          <a class="olink" style="border:none;padding:0" href="./#tab=community"><span data-en>See Live Field Diagnosis Posts →</span><span data-hi>लाइव खेत निदान पोस्ट देखें →</span></a>
+          <button type="button" class="wa-btn" onclick="shareArticleWhatsApp('How Visual Triage & Spray Windows Protect Farm Margins', 'post-input-economics')">📲 <span data-en>Share Article</span><span data-hi>लेख शेयर करें</span></button>
+        </div>
+      </article>
+
+      <!-- Article 3 -->
+      <article class="bpost" id="post-community-network">
+        <div class="bmeta">
+          <span class="bchip" data-en>Community &amp; Ecosystem</span>
+          <span class="bchip" data-hi>किसान चौपाल नेटवर्क</span>
+          <span>• <span data-en>2 min read</span><span data-hi>2 मिनट पठन</span></span>
+          <span>• Vad Sambad Network</span>
+        </div>
+        <h3 data-en>Why Farmers and Agronomists Deserve a Dedicated Full-HD Field Network</h3>
+        <h3 data-hi>किसानों और कृषि विशेषज्ञों के लिए एक समर्पित फुल-HD नेटवर्क क्यों ज़रूरी था</h3>
+        <div class="bprose">
+          <p data-en>
+            Compression ruins agronomy: when a messaging app crushes a leaf lesion photo or an educational disease chart into a blurry thumbnail, subtle spore rings, mite webbing, and dose tables become unreadable. Fasal Panna’s community preserves crisp Full-HD crop imagery and field Reels while pairing human peer replies with instant 27-language translation and 1-on-1 Direct Messaging.
+          </p>
+          <p data-hi>
+            सामान्य मैसेजिंग ऐप्स में फ़ोटो कंप्रेस होकर धुंधली हो जाती है, जिससे पत्ती के बारीक धब्बे या शैक्षणिक चार्ट के अक्षर साफ़ नहीं दिखते। फ़सल पन्ना की चौपाल फुल-HD फ़ोटो और फील्ड रील्स की स्पष्टता बनाए रखती है, साथ ही 1-टैप अनुवाद और सीधे विशेषज्ञ संवाद की सुविधा देती है।
+          </p>
+        </div>
+        <div class="bfoot">
+          <a class="olink" style="border:none;padding:0" href="./#tab=community"><span data-en>Join the Fasal Panna Community →</span><span data-hi>फ़सल पन्ना चौपाल से जुड़ें →</span></a>
+          <button type="button" class="wa-btn" onclick="shareArticleWhatsApp('Why Farmers Deserve a Dedicated Full-HD Field Network', 'post-community-network')">📲 <span data-en>Share Article</span><span data-hi>लेख शेयर करें</span></button>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- Bottom Launch CTA -->
+  <section class="cta-box">
+    <div>
+      <h3 data-en>Ready to Experience Fasal Panna Live?</h3>
+      <h3 data-hi>फ़सल पन्ना को लाइव इस्तेमाल करने के लिए तैयार हैं?</h3>
+      <p data-en>Open the platform right now—no mandatory sign-up wall, zero UI clutter, and instant access to 40 crops, AI Cure, live Mandi rates, 60w news, and the farmer community.</p>
+      <p data-hi>बिना किसी अनिवार्य लॉगिन रुकावट के अभी खोलें — 40 फ़सल गाइड, AI इलाज, लाइव मंडी भाव, 60w खबरें और किसान चौपाल।</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="launch-btn" style="height:42px;padding:0 18px;font-size:.86rem" href="./">
+        <span data-en>🌾 Open Fasal Panna →</span>
+        <span data-hi>🌾 फ़सल पन्ना खोलें →</span>
+      </a>
+      <a class="btn-sec" style="height:42px" href="./#tab=community">
+        <span data-en>👥 Visit Community Feed</span>
+        <span data-hi>👥 किसान चौपाल देखें</span>
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div>
+    <strong>Fasal Panna (फ़सल पन्ना)</strong> — Smart Farming, 60w Agri News &amp; Community •
+    <a href="./">Live App</a> •
+    <a href="./#tab=crop">40-Crop Guide</a> •
+    <a href="./#tab=news">60w News</a> •
+    <a href="./privacy-policy.html">Privacy &amp; Terms</a>
+  </div>
+  <div style="margin-top:6px">© Fasal Panna • Built for Indian Farmers, Agronomists, Agri Students &amp; Krishi Seva Kendras</div>
+</footer>
+
+<script>
+  (function initFasalPannaBlog() {
+    function applyLang(code) {
+      var isHi = (code === "hi");
+      document.body.setAttribute("data-lang", isHi ? "hi" : "en");
+      document.documentElement.setAttribute("lang", isHi ? "hi" : "en");
+      var btn = document.getElementById("blogLangBtn");
+      if (btn) btn.textContent = isHi ? "Read in English" : "हिन्दी में पढ़ें";
+    }
+
+    var params = new URLSearchParams(window.location.search || "");
+    var qLang = (params.get("lang") || "").toLowerCase();
+    var saved = "";
+    try { saved = (localStorage.getItem("fp_indic_lang_v34") || localStorage.getItem("fp_lang") || "").toLowerCase(); } catch (e) {}
+    var startHi = qLang === "hi" || (!qLang && saved.indexOf("hi") === 0);
+    applyLang(startHi ? "hi" : "en");
+
+    window.toggleBlogLang = function() {
+      var cur = document.body.getAttribute("data-lang") === "hi" ? "en" : "hi";
+      applyLang(cur);
+    };
+
+    window.shareBlogWhatsApp = function() {
+      var isHi = document.body.getAttribute("data-lang") === "hi";
+      var msg = isHi
+        ? "🌾 *फ़सल पन्ना (Fasal Panna) क्यों बनाया गया और इससे किसानों, कृषि छात्रों व डीलरों को क्या लाभ है?* पूरा ब्लॉग यहाँ पढ़ें:\nhttps://fasalpanna.in/blog?lang=hi"
+        : "🌾 *Why Fasal Panna Was Built — What It Offers & Who Benefits:* Read the full product story & field journal:\nhttps://fasalpanna.in/blog";
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    };
+
+    window.shareArticleWhatsApp = function(title, anchorId) {
+      var isHi = document.body.getAttribute("data-lang") === "hi";
+      var url = "https://fasalpanna.in/blog" + (isHi ? "?lang=hi" : "") + "#" + anchorId;
+      var msg = "📖 *" + title + "* — Fasal Panna Blog:\n" + url;
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    };
+  })();
+</script>
+</body>
+</html>

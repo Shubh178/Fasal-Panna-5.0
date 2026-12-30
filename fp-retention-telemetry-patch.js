@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.28: Rapid 5-Second Walk-In Counter Pad (Sticky Crop/Village, Direct Bigha/Acre Toggle, 1-Click Save & WhatsApp Dose) + First-Party Farmer QR Self-Opt-In on fasalpanna.in (DPDP Aligned) */
+/* FASAL PANNA v65.29: Cleaned & Deduplicated 48 HP/J&K Retailer Lead Database + Universal Google Contacts CSV Cleaner & B2B Counter Outreach Pipeline on Field Desk (Zero extra SQL, Locked UI Safe) */

@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_28")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_28", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_29")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_29", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9177,7 +9177,7 @@
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
   const SUPABASE_BUCKET_SQL = `-- ============================================================================
--- FASAL PANNA v65.28 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
+-- FASAL PANNA v65.29 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
 -- FULL-HD (200 MB) PHOTO / VIDEO CLOUD MIGRATION
 -- Run once in: Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- Safe & idempotent: can be re-run anytime without losing existing data.
@@ -9547,7 +9547,7 @@ begin
   begin alter publication supabase_realtime add table public.fp_post_views; exception when duplicate_object then null; end;
 end $$;
 -- ============================================================================
--- 6. FASAL PANNA v65.28 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
+-- 6. FASAL PANNA v65.29 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
 --    - Interns / Field Staff can ONLY insert 'PENDING' drafts
 --    - Public SELECT on fp_admin_secrets is blocked by RLS
 --    - Only SECURITY DEFINER RPCs with valid Admin/Agronomist Passkey can
@@ -9811,7 +9811,7 @@ $$;
 grant execute on function public.fp_rotate_agronomist_passkey(text, text) to anon, authenticated, public;
 
 -- ============================================================================
--- 7. FASAL PANNA v65.28 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
+-- 7. FASAL PANNA v65.29 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
 --    HYPERLOCAL INVENTORY WATERFALL & STAGED EDIT / UNEDIT GOVERNANCE
 -- ============================================================================
 
@@ -10674,7 +10674,7 @@ grant execute on function public.fp_submit_scoped_edit(text, text, text, text, t
 grant execute on function public.fp_agronomist_govern_record(text, text, text, text, text, jsonb) to anon, authenticated, public;
 
 -- ============================================================================
--- 8. FASAL PANNA v65.28 — COUNTER-CONSENTED FARMER CRM, FOLLOW-UP TRACKER &
+-- 8. FASAL PANNA v65.29 — COUNTER-CONSENTED FARMER CRM, FOLLOW-UP TRACKER &
 --    PERSONALIZED ONLINE CROP / PRODUCT SUGGESTION ENGINE
 --    - Farmer PII (Name, Mobile, Village, Crop, Acre) is protected by RLS
 --      with ZERO public SELECT policy (unreadable by anonymous scrapers)
@@ -11116,7 +11116,7 @@ grant execute on function public.fp_list_scoped_farmers(text, text, text, text) 
 grant execute on function public.fp_manage_scoped_farmer(text, text, text, text, jsonb) to anon, authenticated, public;
 
 -- ============================================================================
--- 9. FASAL PANNA v65.28 — RAPID WALK-IN COUNTER ENTRY & FIRST-PARTY FARMER
+-- 9. FASAL PANNA v65.29 — RAPID WALK-IN COUNTER ENTRY & FIRST-PARTY FARMER
 --    QR SELF-OPT-IN ENGINE (DPDP ACT SECTION 5/6 & WHATSAPP OPT-IN ALIGNED)
 --    - Auto-defaults counter authorization on verified dealers (removes extra
 --      Tab 4 confirmation friction while keeping counter-level staff toggle)
@@ -12228,7 +12228,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.28 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.29 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -18468,9 +18468,9 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
   });
 
   window.fpDiagnostics = {
-    version: "v65.28",
+    version: "v65.29",
     getReport: () => ({
-      version: "v65.28",
+      version: "v65.29",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -18521,7 +18521,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.28",
+      version: "v65.29",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -25572,7 +25572,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.28 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.29 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -25938,7 +25938,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.28 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.29 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -26766,7 +26766,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
 
 
 /* =======================================================================
-   FASAL PANNA v65.28 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.29 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -28006,7 +28006,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.28 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.29 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -28682,7 +28682,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.28 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.29 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -29025,7 +29025,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.28 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.29 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -29687,7 +29687,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.28 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.29 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -29785,7 +29785,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.28 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   FASAL PANNA v65.29 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
    - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
      progress indicator and silent cloud sync (never forces mid-scroll redraw)
    - Sentinel-based background reconciliation as user scrolls downward
@@ -29940,7 +29940,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.28 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
+   FASAL PANNA v65.29 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
    REAL-TIME FEED, CURSOR PAGINATION & ATOMIC WRITE ENGINE (LOCKED UI SAFE)
    - Replaces monolithic `live_posts_v656.json` overwrites & Google Apps Script
      30-execution bottlenecks with atomic `public.fp_posts` SQL reads/writes
@@ -30592,7 +30592,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.28 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
+   FASAL PANNA v65.29 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
    - Adds discreet 1-tap "📖 Blog & Story" link strictly inside closed
      #upperQuickDrawer popover (only visible when user taps top-right menu)
    - Zero layout, height, or visual changes to any main app screen element
@@ -30634,7 +30634,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
 })();
 
 /* =======================================================================
-   FASAL PANNA v65.28 — SMART PREMIX & DISORDER-AWARE AGRONOMY MATCHER,
+   FASAL PANNA v65.29 — SMART PREMIX & DISORDER-AWARE AGRONOMY MATCHER,
    2-COLUMN PACKSHOT SHOWCASE & DEALER-FIRST PROOF ENGINE (LOCKED UI SAFE)
    - Matches single-active SKUs AND 2-way / 3-way premixes (e.g. Tropical Agro
      Tag Fli: Pyriproxyfen 8% + Dinotefuran 5% + Diafenthiuron 18% SC) safely:
@@ -30649,7 +30649,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
    ======================================================================= */
 (function initFasalPannaV6522HyperlocalDealerCatalogEngine() {
   const ATTR_KEY   = "fp_attributed_dealer_v6518";
-  const CACHE_KEY  = "fp_verified_catalog_cache_v6528";
+  const CACHE_KEY  = "fp_verified_catalog_cache_v6529";
   const TTL_90D_MS = 90 * 86400 * 1000;
   const DIRECT_DL_RE = /\s*\[\[DEALER:([^\]|]*)\|([^\]|]*)\|?([^\]]*)\]\]\s*$/i;
 

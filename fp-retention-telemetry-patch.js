@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.19: Incremental upgrade — Multi-Staff PIN roster, Dealer Counter Self-Service PINs, Hyperlocal 3-Tier Private-Label Waterfall & Staged Edit/Unedit Governance (Locked UI Safe) */
+/* FASAL PANNA v65.20: Incremental upgrade — Dealer Name & Mobile No. First Proof Sheet (replaces internal 'Verified by' text) + Direct Dealer Contact fields in Field Desk (Zero extra SQL needed, Locked UI Safe) */

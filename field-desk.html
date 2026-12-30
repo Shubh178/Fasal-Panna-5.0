@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b2218">
-<title>Fasal Panna Field Desk (v65.19) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
+<title>Fasal Panna Field Desk (v65.20) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <style>
@@ -250,8 +250,8 @@
     <a class="brand" href="./" title="Back to Fasal Panna App">
       <span class="brand-mark">🛡️</span>
       <span class="brand-txt">
-        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.19</strong>
-        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.19</strong>
+        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.20</strong>
+        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.20</strong>
         <small data-en>Multi-Staff PINs • Hyperlocal Private Labels • Staged Edit &amp; Unedit</small>
         <small data-hi>मल्टी-स्टाफ PIN • हाइपरलोकल प्राइवेट लेबल • सुरक्षित एडिट/अनएडिट</small>
       </span>
@@ -680,8 +680,17 @@
             <input type="text" id="skVillages" placeholder="e.g. Achrol, Samod, Govindgarh">
           </div>
 
+          <div>
+            <label class="flbl"><span data-en>🏪 Dealer / Counter Name (Shown on Farmer Proof Card)</span><span data-hi>🏪 डीलर / दुकान का नाम (किसान कार्ड पर दिखेगा)</span></label>
+            <input type="text" id="skDirectDealerName" placeholder="e.g. Shree Shyam Krishi Kendra, Dausa">
+          </div>
+          <div>
+            <label class="flbl"><span data-en>📞 Dealer Mobile / WhatsApp No. (Shown on Farmer Proof Card)</span><span data-hi>📞 डीलर मोबाइल / WhatsApp नंबर (किसान कार्ड पर दिखेगा)</span></label>
+            <input type="tel" id="skDirectDealerPhone" maxlength="14" placeholder="e.g. 9829012345">
+          </div>
+
           <div class="ffull">
-            <label class="flbl"><span data-en>Align with Stocking Partner Dealers (Select counters holding physical stock)</span><span data-hi>स्टॉक रखने वाले पार्टनर डीलर चुनें</span></label>
+            <label class="flbl"><span data-en>Align with Onboarded Partner Dealers (Optional — or enter Dealer Name &amp; Mobile above)</span><span data-hi>पंजीकृत पार्टनर डीलर चुनें (वैकल्पिक — या ऊपर सीधा डीलर नाम व नंबर लिखें)</span></label>
             <div class="chip-box" id="skDealersChips"><span style="font-size:.77rem;color:var(--mut)">Loading partner dealers...</span></div>
           </div>
 
@@ -1142,6 +1151,42 @@ function esc(s) {
     .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+const DIRECT_DL_TAG_RE = /\s*\[\[DEALER:([^\]|]*)\|([^\]|]*)\|?([^\]]*)\]\]\s*$/i;
+
+function parseDirectDealerMeta(rawNote) {
+  const raw = String(rawNote == null ? "" : rawNote);
+  const m = raw.match(DIRECT_DL_TAG_RE);
+  if (!m) return { cleanNote: raw.trim(), dealerName: "", dealerPhone: "", dealerLoc: "" };
+  const cleanNote = raw.replace(DIRECT_DL_TAG_RE, "").trim();
+  const rawDigits = String(m[2] || "").replace(/\D+/g, "");
+  const phone10 = rawDigits.length === 12 && rawDigits.startsWith("91") ? rawDigits.slice(2) : rawDigits;
+  return {
+    cleanNote: cleanNote,
+    dealerName: String(m[1] || "").trim(),
+    dealerPhone: phone10,
+    dealerLoc: String(m[3] || "").trim()
+  };
+}
+
+function packNoteWithDirectDealer(cleanNote, dealerName, dealerPhone, dealerLoc) {
+  const base = String(cleanNote == null ? "" : cleanNote).replace(DIRECT_DL_TAG_RE, "").trim();
+  const dName = String(dealerName || "").replace(/[|\[\]]+/g, " ").trim();
+  const digits = String(dealerPhone || "").replace(/\D+/g, "");
+  const dPhone = digits.length === 10 ? ("91" + digits) : digits;
+  const dLoc = String(dealerLoc || "").replace(/[|\[\]]+/g, " ").trim();
+  if (!dName && !dPhone) return base;
+  const tag = `[[DEALER:${dName}|${dPhone}|${dLoc}]]`;
+  return base ? `${base}\n${tag}` : tag;
+}
+
+function formatDispMobile(rawPhone) {
+  const d = String(rawPhone || "").replace(/\D+/g, "");
+  if (!d) return "";
+  const ten = (d.length === 12 && d.startsWith("91")) ? d.slice(2) : d;
+  if (ten.length === 10) return `+91 ${ten.slice(0, 5)} ${ten.slice(5)}`;
+  return "+" + d;
+}
+
 function showToast(msg) {
   const el = document.getElementById("fdToast");
   if (!el) return;
@@ -1228,7 +1273,7 @@ async function verifyAndStartSession() {
     });
     const j = await r.json().catch(() => null);
     if (!r.ok || !j || !j.ok) {
-      throw new Error((j && j.error) || "Run supabase-v65.19-hyperlocal-edit.sql in Supabase first");
+      throw new Error((j && j.error) || "Run supabase-v65.20-hyperlocal-edit.sql in Supabase first");
     }
     portalSession = {
       role: j.role,
@@ -1432,6 +1477,16 @@ function toggleDealerPick(code) {
   if (distInp && pickedDists.length) distInp.value = pickedDists.join(", ");
   if (tehInp && !tehInp.value && pickedTehs.length) tehInp.value = pickedTehs.join(", ");
   if (vilInp && !vilInp.value && pickedVills.length) vilInp.value = pickedVills.join(", ");
+  const dNameInp  = document.getElementById("skDirectDealerName");
+  const dPhoneInp = document.getElementById("skDirectDealerPhone");
+  if (pickedDealers.length > 0) {
+    const firstDl = pickedDealers[0];
+    if (dNameInp && !dNameInp.value.trim()) dNameInp.value = firstDl.shop_name || "";
+    if (dPhoneInp && !dPhoneInp.value.trim()) {
+      const dg = String(firstDl.whatsapp || "").replace(/\D+/g, "");
+      dPhoneInp.value = (dg.length === 12 && dg.startsWith("91")) ? dg.slice(2) : dg;
+    }
+  }
 }
 
 /* ---------------- HD Label Photo Upload ---------------- */
@@ -1540,8 +1595,8 @@ async function refreshAllCatalogData() {
     if (dRes.status === 404 || pRes.status === 404 || iRes.status === 404) {
       alertEl.className = "alert-banner warn";
       alertEl.textContent = fdLang === "hi"
-        ? "⚠️ Supabase में v65.19 हाइपरलोकल/एडिट टेबल अभी सक्रिय नहीं है। कृपया supabase-v65.19-hyperlocal-edit.sql को Supabase SQL Editor में Run करें।"
-        : "⚠️ Run supabase-v65.19-hyperlocal-edit.sql once in your Supabase SQL Editor to activate multi-staff PINs, hyperlocal inventory & staged Edit/Unedit.";
+        ? "⚠️ Supabase में v65.20 हाइपरलोकल/एडिट टेबल अभी सक्रिय नहीं है। कृपया supabase-v65.20-hyperlocal-edit.sql को Supabase SQL Editor में Run करें।"
+        : "⚠️ Run supabase-v65.20-hyperlocal-edit.sql once in your Supabase SQL Editor to activate multi-staff PINs, hyperlocal inventory & staged Edit/Unedit.";
     } else {
       alertEl.className = "alert-banner";
       alertEl.textContent = "";
@@ -1668,7 +1723,12 @@ async function submitSkuDraft(ev) {
     village_targets: document.getElementById("skVillages").value.trim(),
     submitted_by_staff: document.getElementById("skStaffName").value.trim(),
     staff_code: staffCodeVal,
-    field_trial_note: document.getElementById("skNote").value.trim(),
+    field_trial_note: packNoteWithDirectDealer(
+      document.getElementById("skNote").value.trim(),
+      document.getElementById("skDirectDealerName")?.value || "",
+      document.getElementById("skDirectDealerPhone")?.value || "",
+      [document.getElementById("skTehsils")?.value || "", document.getElementById("skDistricts")?.value || ""].filter(Boolean).join(", ")
+    ),
     status: "PENDING"
   };
 
@@ -1684,7 +1744,7 @@ async function submitSkuDraft(ev) {
       throw new Error(errTxt.slice(0, 120) || ("HTTP " + r.status));
     }
     showToast("✓ Hyperlocal Private-Label SKU submitted! Approve in Tab 5.");
-    ["skBrand","skRegNo","skDose","skPhi","skPack","skMrp","skPrice","skDisorder","skTehsils","skVillages","skNote","skPhotoInp"].forEach(id => {
+    ["skBrand","skRegNo","skDose","skPhi","skPack","skMrp","skPrice","skDisorder","skTehsils","skVillages","skDirectDealerName","skDirectDealerPhone","skNote","skPhotoInp"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = "";
     });
@@ -1842,6 +1902,7 @@ function renderScopedEditLists() {
         <div style="font-size:.76rem;color:var(--sub)">
           <b>${esc(p.reg_authority)}:</b> ${esc(p.reg_number)} • <b>MRP:</b> ₹${p.mrp_inr || "—"} • <b>Base Price:</b> ₹${p.indicative_price_inr || "—"}<br>
           📍 <b>Scope:</b> ${esc([p.target_districts, p.tehsil_targets, p.village_targets].filter(Boolean).join(" | ") || "All aligned counters")}
+          ${(() => { const dm = parseDirectDealerMeta(p.field_trial_note); return (dm.dealerName || dm.dealerPhone) ? `<br>🏪 <b>Farmer Card Dealer:</b> ${esc(dm.dealerName || "Counter")} ${dm.dealerPhone ? "• 📞 " + esc(formatDispMobile(dm.dealerPhone)) : ""}` : ""; })()}
           ${invSummary ? `<br>🏪 <b>Live Stock:</b> ${esc(invSummary)}` : ""}
         </div>
         <div style="display:flex;gap:7px;flex-wrap:wrap">
@@ -1892,6 +1953,7 @@ function openEditModal(type, id) {
     const p = allProducts.find(x => x.id === id);
     if (!p) return;
     const base = Object.assign({}, p, p.pending_edit || {});
+    const dmMeta = parseDirectDealerMeta(base.field_trial_note);
     const codesStr = Array.isArray(base.aligned_dealer_codes) ? base.aligned_dealer_codes.join(", ") : "";
     const isDirectAgro = auth.role === "agronomist" && p.status === "VERIFIED";
 
@@ -1901,6 +1963,8 @@ function openEditModal(type, id) {
         <button type="button" class="btn" style="min-height:30px;padding:0 10px" onclick="closeEditModal()">✕</button>
       </div>
       <div class="fgrid">
+        <div><label class="flbl">🏪 Dealer / Counter Name (Shown to Farmer)</label><input type="text" id="mdDirectShop" placeholder="e.g. Shree Shyam Krishi Kendra" value="${esc(dmMeta.dealerName)}"></div>
+        <div><label class="flbl">📞 Dealer Mobile No. (Shown to Farmer)</label><input type="tel" id="mdDirectPhone" maxlength="14" placeholder="e.g. 9829012345" value="${esc(dmMeta.dealerPhone)}"></div>
         <div><label class="flbl">Brand Name</label><input type="text" id="mdBrand" value="${esc(base.brand_name || "")}"></div>
         <div><label class="flbl">Technical Molecule</label><input type="text" id="mdMol" list="fdMoleculeList" value="${esc(base.technical_molecule || "")}"></div>
         <div><label class="flbl">Reg. Authority</label><input type="text" id="mdRegAuth" value="${esc(base.reg_authority || "CIB&RC")}"></div>
@@ -1921,7 +1985,7 @@ function openEditModal(type, id) {
           <input type="file" accept="image/*" onchange="handleModalPhotoPick(event)">
           <div id="mdPhotoStatus" style="font-size:.73rem;color:var(--em-700);margin-top:3px">${base.pack_photo_url ? "Current photo linked ✓" : "No photo linked yet"}</div>
         </div>
-        <div class="ffull"><label class="flbl">Field Note</label><textarea id="mdNote">${esc(base.field_trial_note || "")}</textarea></div>
+        <div class="ffull"><label class="flbl">Field Note (Internal)</label><textarea id="mdNote">${esc(dmMeta.cleanNote)}</textarea></div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
         <button type="button" class="btn" onclick="closeEditModal()">Cancel</button>
@@ -1990,7 +2054,12 @@ async function saveModalEdit() {
       tehsil_targets: document.getElementById("mdTehsils").value.trim(),
       village_targets: document.getElementById("mdVillages").value.trim(),
       pack_photo_url: modalUploadedPhotoUrl || p.pack_photo_url || "",
-      field_trial_note: document.getElementById("mdNote").value.trim()
+      field_trial_note: packNoteWithDirectDealer(
+        document.getElementById("mdNote").value.trim(),
+        document.getElementById("mdDirectShop")?.value || "",
+        document.getElementById("mdDirectPhone")?.value || "",
+        [document.getElementById("mdTehsils")?.value || "", document.getElementById("mdDists")?.value || ""].filter(Boolean).join(", ")
+      )
     };
 
     try {
@@ -2438,6 +2507,7 @@ function renderReviewQueues() {
           <b>Dose:</b> ${esc(p.dose_per_acre)} ${p.phi_days ? `• <b>PHI:</b> ${esc(p.phi_days)}` : ""} • <b>Crops:</b> ${esc(p.target_crops)}<br>
           ${p.mrp_inr ? `<b>MRP:</b> ₹${p.mrp_inr} ` : ""}${p.indicative_price_inr ? `• <b>Counter:</b> ₹${p.indicative_price_inr} ` : ""}${p.pack_size ? `(${esc(p.pack_size)})` : ""}<br>
           📍 <b>Hyperlocal:</b> ${esc([p.target_districts, p.tehsil_targets, p.village_targets].filter(Boolean).join(" | ") || "Aligned Counters")} • <b>Staff:</b> ${esc(p.submitted_by_staff || p.staff_code || "—")}
+          ${(() => { const dm = parseDirectDealerMeta(p.field_trial_note); return (dm.dealerName || dm.dealerPhone) ? `<br>🏪 <b>Farmer Card Dealer:</b> <span style="color:var(--em-800);font-weight:850">${esc(dm.dealerName || "Counter")} ${dm.dealerPhone ? "• 📞 " + esc(formatDispMobile(dm.dealerPhone)) : ""}</span>` : ""; })()}
         </div>
         ${p.pack_photo_url ? `<div><img src="${esc(p.pack_photo_url)}" alt="Label" style="height:62px;border-radius:8px;border:1px solid #86efac;cursor:zoom-in" onclick="openZoomImg('${esc(p.pack_photo_url)}')"> <small style="color:var(--em-700);font-weight:800">Tap label to zoom</small></div>` : `<div style="font-size:.73rem;color:#b45309;font-weight:750">⚠️ No pack-label photo attached</div>`}
         ${diffHtml}

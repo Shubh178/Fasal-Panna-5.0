@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b2218">
-<title>Fasal Panna Field Desk (v65.33) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
+<title>Fasal Panna Field Desk (v65.34) — Multi-Staff, Hyperlocal Private Labels &amp; Edit/Unedit Governance</title>
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <style>
@@ -238,7 +238,7 @@
   .zoom-backdrop img { max-width: 96vw; max-height: 88dvh; border-radius: 12px; background: #fff; }
 
 
-  /* v65.33 Private Portal Login Gate, Role-Scoped Tabs & Call/WhatsApp Outreach UI */
+  /* v65.34 Private Portal Login Gate, Role-Scoped Tabs & Call/WhatsApp Outreach UI */
   body:not(.fd-authed) .navtabs,
   body:not(.fd-authed) main.wrap,
   body:not(.fd-authed) #fdTopSyncBtn,
@@ -295,8 +295,8 @@
     <a class="brand" href="./" title="Back to Fasal Panna App">
       <span class="brand-mark">🛡️</span>
       <span class="brand-txt">
-        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.33</strong>
-        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.33</strong>
+        <strong data-en>Fasal Panna • Field &amp; Agronomy Desk v65.34</strong>
+        <strong data-hi>फ़सल पन्ना • फील्ड व एग्रोनॉमी डेस्क v65.34</strong>
         <small data-en>Multi-Staff PINs • Consented Farmer CRM &amp; Online Suggest • Private Labels</small>
         <small data-hi>मल्टी-स्टाफ PIN • सहमति-आधारित किसान CRM व ऑनलाइन सलाह • प्राइवेट लेबल</small>
       </span>
@@ -345,8 +345,8 @@
     </form>
 
     <div style="margin-top:13px;padding-top:11px;border-top:1px dashed var(--line);font-size:.72rem;color:var(--mut);line-height:1.45">
-      🛡️ <span data-en>All 2,176 network counters, 1,276 direct retailers, and 3,01,426 farmer numbers are AES-256-GCM encrypted and unlocked strictly for your authenticated territory.</span>
-      <span data-hi>सभी 2,176 काउंटर, 1,276 रिटेलर व 3,01,426 किसान नंबर AES-256-GCM से सुरक्षित हैं और केवल आपके आवंटित जिले अनुसार खुलते हैं।</span>
+      🛡️ <span data-en>All 2,176 network counters, 22,312 direct retailers, and 3,01,426 farmer numbers are AES-256-GCM encrypted and unlocked strictly for your authenticated territory.</span>
+      <span data-hi>सभी 2,176 काउंटर, 22,312 रिटेलर व 3,01,426 किसान नंबर AES-256-GCM से सुरक्षित हैं और केवल आपके आवंटित जिले अनुसार खुलते हैं।</span>
     </div>
   </section>
 </div>
@@ -584,7 +584,7 @@
       </form>
     </div>
 
-    <!-- MASTER 2,176 DEALER-LINKED FARMER & PEER COUNTER NETWORK EXPLORER (v65.33) -->
+    <!-- MASTER 2,176 DEALER-LINKED FARMER & PEER COUNTER NETWORK EXPLORER (v65.34) -->
     <div class="card" id="fdMasterNetworkCard" style="border-color:#6ee7b7;background:linear-gradient(180deg,#ffffff 0%,#f8fcfa 100%)">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
         <div>
@@ -649,12 +649,14 @@
         </select>
         <select id="dnSortSel" onchange="resetNetworkPageAndRender()" style="min-height:36px">
           <option value="FARMERS_DESC">👨‍🌾 Sort: Most Linked Farmers</option>
-          <option value="PHONE_FIRST">📞 Sort: Verified Phone Attached First</option>
+          <option value="LIC_DESC">🪪 Sort: Most Licenses &amp; GST First</option>
+          <option value="GPS_FIRST">📍 Sort: Exact GPS Pin First</option>
+          <option value="PHONE_FIRST">📞 Sort: Verified Phone First</option>
           <option value="VILLAGES_DESC">🏘️ Sort: Most Villages Mapped</option>
           <option value="PEERS_DESC">🔗 Sort: Most Peer Overlaps</option>
           <option value="NAME_ASC">🔤 Sort: Shop Name (A–Z)</option>
         </select>
-        <input type="text" id="dnSearchInp" placeholder="Search shop, PIN, village, block..." oninput="resetNetworkPageAndRender()" style="min-height:36px">
+        <input type="text" id="dnSearchInp" placeholder="Search shop, owner, mobile, license, GST, PIN..." oninput="resetNetworkPageAndRender()" style="min-height:36px">
       </div>
 
       <div id="dnDealersGrid" class="list-grid"></div>
@@ -669,7 +671,7 @@
     <div class="card" id="fdRetailerLeadsCard">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
         <div>
-          <h2>📇 <span data-en>Direct Contactable Agri Retailers &amp; Distributors (1,276 Verified Numbers • Call &amp; WhatsApp Ready)</span><span data-hi>सीधे संपर्क योग्य कृषि रिटेलर एवं डिस्ट्रीब्यूटर (1,276 मोबाइल नंबर • कॉल व WhatsApp तैयार)</span></h2>
+          <h2>📇 <span data-en>Direct Contactable Agri Retailers &amp; Distributors (22,312 Verified Numbers • Call, WhatsApp, GPS &amp; License Ready)</span><span data-hi>सीधे संपर्क योग्य कृषि रिटेलर एवं डिस्ट्रीब्यूटर (22,312 मोबाइल नंबर • कॉल, WhatsApp, GPS व लाइसेंस युक्त)</span></h2>
           <p class="sub" style="margin-bottom:0" data-en>Cleaned &amp; deduplicated (100% DeHaat-free) across Rajasthan (Dausa, Jaipur, Alwar, Kotputli-Behror, Khairthal-Tijara, Sikar, Tonk), Punjab (Bathinda, Mansa), Himachal &amp; J&amp;K—scoped to your assigned district with 1-tap Call, WhatsApp Pitch &amp; live team outreach tracking.</p>
           <p class="sub" style="margin-bottom:0" data-hi>राजस्थान (दौसा, जयपुर, अलवर, बहरोड़, खैरथल), पंजाब, हिमाचल व जम्मू-कश्मीर के 653 साफ़ रिटेलर व डिस्ट्रीब्यूटर — आपके आवंटित जिले अनुसार 1-टैप कॉल, WhatsApp पिच व लाइव स्टेटस ट्रैकिंग सहित।</p>
         </div>
@@ -689,28 +691,49 @@
 
       <div id="rlStatsBar" style="background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:1px solid #86efac;border-radius:12px;padding:9px 12px;margin-bottom:12px;font-size:.78rem;font-weight:850;color:var(--em-800);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px"></div>
 
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:13px">
-        <input type="text" id="rlSearchInp" placeholder="Search shop, mobile, town (Sarkaghat, Phinter...)" oninput="renderRetailerLeadsWorkbench()" style="flex:1;min-width:210px;min-height:36px">
-        <select id="rlTierFilter" onchange="renderRetailerLeadsWorkbench()" style="width:auto;min-height:36px">
-          <option value="ALL">🎯 All Tiers (Sorted A → C)</option>
-          <option value="TIER_A">🟢 Tier A: Town &amp; District Known</option>
-          <option value="TIER_B">🟡 Tier B: Named Seed / Agri Stores</option>
-          <option value="TIER_C">⚪ Tier C: Owner Name / Generic</option>
-        </select>
-        <select id="rlStateFilter" onchange="renderRetailerLeadsWorkbench()" style="width:auto;min-height:36px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin-bottom:13px">
+        <select id="rlStateFilter" onchange="onDirectRetailerStateChange()" style="min-height:36px">
           <option value="ALL">🗺️ All Scoped States</option>
           <option value="RJ">🏜️ Rajasthan (RJ)</option>
+          <option value="BR">🌾 Bihar (BR)</option>
+          <option value="UP">🌾 Uttar Pradesh (UP)</option>
+          <option value="MH">🌾 Maharashtra (MH)</option>
+          <option value="MP">🌾 Madhya Pradesh (MP)</option>
+          <option value="WB">🌾 West Bengal (WB)</option>
+          <option value="GJ">🌾 Gujarat (GJ)</option>
+          <option value="JH">🌾 Jharkhand (JH)</option>
+          <option value="CG">🌾 Chhattisgarh (CG)</option>
+          <option value="HR">🌾 Haryana (HR)</option>
+          <option value="OD">🌾 Odisha (OD)</option>
           <option value="PB">🌾 Punjab (PB)</option>
           <option value="HP">🏔️ Himachal Pradesh (HP)</option>
           <option value="JK">🏔️ Jammu &amp; Kashmir (JK)</option>
+          <option value="AS">🌿 Assam (AS)</option>
+          <option value="DL">🏙️ Delhi (DL)</option>
         </select>
-        <select id="rlStageFilter" onchange="renderRetailerLeadsWorkbench()" style="width:auto;min-height:36px">
+        <select id="rlDistFilter" onchange="renderRetailerLeadsWorkbench()" style="min-height:36px">
+          <option value="">📍 All Scoped Districts</option>
+        </select>
+        <select id="rlCredFilter" onchange="renderRetailerLeadsWorkbench()" style="min-height:36px">
+          <option value="ALL">🪪 All Counters (GPS / Lic)</option>
+          <option value="GPS_AND_LIC">🌟 Verified GPS + License</option>
+          <option value="HAS_LIC">🪪 Has Seed/Pest/Fert/GST Lic</option>
+          <option value="HAS_GPS">📍 Has Exact Lat/Long GPS</option>
+        </select>
+        <select id="rlStageFilter" onchange="renderRetailerLeadsWorkbench()" style="min-height:36px">
           <option value="ALL">📊 All Outreach Stages</option>
           <option value="NEW">🆕 Uncontacted</option>
-          <option value="PITCHED">💬 WhatsApp Pitched</option>
-          <option value="INTERESTED">📞 Interested / Follow-Up</option>
+          <option value="PITCHED">💬/📞 Contacted</option>
+          <option value="INTERESTED">⭐ Interested / Follow-Up</option>
           <option value="IN_DB">☁️ In Supabase (Pending / Live)</option>
         </select>
+        <select id="rlTierFilter" onchange="renderRetailerLeadsWorkbench()" style="min-height:36px">
+          <option value="ALL">🎯 All Tiers</option>
+          <option value="TIER_A">🟢 Tier A: Geo Verified</option>
+          <option value="TIER_B">🟡 Tier B: Named Stores</option>
+          <option value="TIER_C">⚪ Tier C: Generic</option>
+        </select>
+        <input type="text" id="rlSearchInp" placeholder="Search shop, owner, mobile, license, PIN..." oninput="renderRetailerLeadsWorkbench()" style="min-height:36px">
       </div>
 
       <div id="rlLeadsGrid" class="list-grid"></div>
@@ -1027,8 +1050,8 @@
   <section class="pane" id="pane-farmers">
     <div id="crmSqlBanner" class="alert-banner warn" style="display:none">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-        <span>⚡ <span data-en>Run <b>supabase-v65.33-rapid-crm-qr-optin.sql</b> once in Supabase SQL Editor to activate Rapid Counter CRM &amp; Farmer QR Self-Opt-In.</span><span data-hi>त्वरित काउंटर एंट्री और किसान QR सेल्फ-ऑप्ट-इन सक्रिय करने हेतु <b>supabase-v65.33-rapid-crm-qr-optin.sql</b> को Supabase SQL Editor में Run करें।</span></span>
-        <button type="button" class="btn dark" style="min-height:33px;font-size:.75rem" onclick="copyFarmerCrmSqlPatch()">📋 <span data-en>Copy v65.33 SQL Patch</span><span data-hi>SQL कॉपी करें</span></button>
+        <span>⚡ <span data-en>Run <b>supabase-v65.34-rapid-crm-qr-optin.sql</b> once in Supabase SQL Editor to activate Rapid Counter CRM &amp; Farmer QR Self-Opt-In.</span><span data-hi>त्वरित काउंटर एंट्री और किसान QR सेल्फ-ऑप्ट-इन सक्रिय करने हेतु <b>supabase-v65.34-rapid-crm-qr-optin.sql</b> को Supabase SQL Editor में Run करें।</span></span>
+        <button type="button" class="btn dark" style="min-height:33px;font-size:.75rem" onclick="copyFarmerCrmSqlPatch()">📋 <span data-en>Copy v65.34 SQL Patch</span><span data-hi>SQL कॉपी करें</span></button>
       </div>
     </div>
 
@@ -1570,7 +1593,7 @@
   </section>
 </main>
 
-<!-- DEALER-LINKED FARMER ROSTER, PEER GRAPH & COUNTER CRM SYNC MODAL (v65.33) -->
+<!-- DEALER-LINKED FARMER ROSTER, PEER GRAPH & COUNTER CRM SYNC MODAL (v65.34) -->
 <div class="edit-backdrop" id="fdNetworkFarmersModal" onclick="if(event.target===this)closeNetworkFarmersModal()">
   <div class="edit-modal" style="width:min(880px,96vw)">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
@@ -2043,7 +2066,7 @@ async function sbFetch(path, opts) {
   return res;
 }
 
-/* ---------------- Private Portal Login, Territory Scope & Outreach Helpers (v65.33) ---------------- */
+/* ---------------- Private Portal Login, Territory Scope & Outreach Helpers (v65.34) ---------------- */
 let activeLoginRolePick = "agronomist";
 let outreachLogsList = [];
 let outreachLogsMap  = {}; // target_key -> { target_key, target_kind, target_label, target_mobile, state_code, district, tehsil_village, stage, note, updated_by_code, updated_by_name, touch_count, updated_at }
@@ -3040,7 +3063,7 @@ async function bootMasterDealerFarmerNetwork() {
     } else {
       /* Fallback if v65.30 fp-dealer-network-index.json is still present */
       const r30 = await fetch("./fp-dealer-network-index.json");
-      if (!r30.ok) throw new Error("Upload fp-portal-directory-vault.json from v65.33 zip");
+      if (!r30.ok) throw new Error("Upload fp-portal-directory-vault.json from v65.34 zip");
       const j30 = await r30.json();
       dirData = { summary: j30.summary, network_dealers: j30.dealers || [], retailer_leads: [], direct_farmers: [] };
     }
@@ -3091,6 +3114,7 @@ async function bootMasterDealerFarmerNetwork() {
     }
 
     initDirectFarmersDropdowns();
+    initDirectRetailerDropdowns();
     updateTopTabBadges();
     resetNetworkPageAndRender();
     renderRetailerLeadsWorkbench();
@@ -3285,6 +3309,21 @@ function loadMoreNetworkDealers() {
   renderMasterDealerNetworkGrid(true);
 }
 
+function countNetworkDealerCreds(d) {
+  if (!d) return 0;
+  return (d.sl ? 1 : 0) + (d.pl ? 1 : 0) + (d.fl ? 1 : 0) + (d.gs ? 1 : 0);
+}
+
+function formatNetworkDealerLicenseSummary(d) {
+  if (!d) return "";
+  const parts = [];
+  if (d.pl) parts.push("Pest: " + d.pl);
+  if (d.sl) parts.push("Seed: " + d.sl);
+  if (d.fl) parts.push("Fert: " + d.fl);
+  if (d.gs) parts.push("GST: " + d.gs);
+  return parts.join(" | ");
+}
+
 function renderMasterDealerNetworkGrid(keepFilterSlice) {
   const grid = document.getElementById("dnDealersGrid");
   const banner = document.getElementById("dnStatsBanner");
@@ -3313,13 +3352,17 @@ function renderMasterDealerNetworkGrid(keepFilterSlice) {
       if (blkVal && d.t !== blkVal) return false;
       if (q) {
         const mob = resolveNetworkCounterMobile(d);
-        const hay = `${d.s} ${d.c} ${d.d} ${d.t} ${d.p} ${d.n} ${mob} ${(d.v || []).join(" ")}`.toLowerCase();
+        const hay = `${d.s} ${d.o || ""} ${d.c} ${d.d} ${d.t} ${d.p} ${d.n} ${mob} ${d.gs || ""} ${d.sl || ""} ${d.pl || ""} ${d.fl || ""} ${(d.v || []).join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
 
-    if (sortVal === "PHONE_FIRST") {
+    if (sortVal === "LIC_DESC") {
+      dnFilteredList.sort((a, b) => (countNetworkDealerCreds(b) - countNetworkDealerCreds(a)) || (b.fc - a.fc));
+    } else if (sortVal === "GPS_FIRST") {
+      dnFilteredList.sort((a, b) => (Boolean(b.la && b.lo) - Boolean(a.la && a.lo)) || (b.fc - a.fc));
+    } else if (sortVal === "PHONE_FIRST") {
       dnFilteredList.sort((a, b) => (Boolean(resolveNetworkCounterMobile(b)) - Boolean(resolveNetworkCounterMobile(a))) || (b.fc - a.fc));
     } else if (sortVal === "VILLAGES_DESC") {
       dnFilteredList.sort((a, b) => (b.vc - a.vc) || (b.fc - a.fc));
@@ -3334,11 +3377,13 @@ function renderMasterDealerNetworkGrid(keepFilterSlice) {
 
   const totFarmersSlice = dnFilteredList.reduce((acc, d) => acc + (Number(d.fc) || 0), 0);
   const withPhoneSlice  = dnFilteredList.filter(d => Boolean(resolveNetworkCounterMobile(d))).length;
+  const withGpsSlice    = dnFilteredList.filter(d => Boolean(d.la && d.lo)).length;
+  const withLicSlice    = dnFilteredList.filter(d => countNetworkDealerCreds(d) > 0).length;
   const onboardedInSlice = dnFilteredList.filter(d => Boolean(findMatchingLiveDealerForNetwork(d))).length;
 
   banner.innerHTML = `
-    <span>🏪 <b>${dnFilteredList.length.toLocaleString("en-IN")} Scoped Counter(s)</b> • 👨‍🌾 <b>${totFarmersSlice.toLocaleString("en-IN")} Contactable Linked Farmers</b></span>
-    <span>📞 <b>${withPhoneSlice}</b> Counter Phones Attached • ☁️ <b>${onboardedInSlice}</b> Onboarded in Supabase</span>
+    <span>🏪 <b>${dnFilteredList.length.toLocaleString("en-IN")} Scoped Counter(s)</b> • 👨‍🌾 <b>${totFarmersSlice.toLocaleString("en-IN")} Linked Farmers</b></span>
+    <span>📞 <b>${withPhoneSlice.toLocaleString("en-IN")}</b> Phones • 📍 <b>${withGpsSlice.toLocaleString("en-IN")}</b> GPS Pins • 🪪 <b>${withLicSlice.toLocaleString("en-IN")}</b> Licensed • ☁️ <b>${onboardedInSlice}</b> Live DB</span>
   `;
 
   if (!dnFilteredList.length) {
@@ -3357,7 +3402,16 @@ function renderMasterDealerNetworkGrid(keepFilterSlice) {
     const curStage = (logRow && logRow.stage) || "NEW";
     const vPreview = Array.isArray(d.v) && d.v.length ? d.v.slice(0, 5).join(", ") + (d.vc > 5 ? ` +${d.vc - 5} more` : "") : "—";
     const peersArr = Array.isArray(d.pr) ? d.pr.filter(pr => masterNetworkByCode.has(pr[0])) : [];
-    const mapsQuery = encodeURIComponent([d.s, d.t, d.d, d.st, d.p].filter(Boolean).join(" "));
+    const hasExactGps = Boolean(d.la && d.lo);
+    const gpsPinUrl = hasExactGps
+      ? `https://www.google.com/maps?q=${encodeURIComponent(d.la + "," + d.lo)}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.s, d.t, d.d, d.st, d.p].filter(Boolean).join(" "))}`;
+
+    const licBadges = [];
+    if (d.sl) licBadges.push(`<span title="Seed License${d.se ? " (Exp: " + esc(d.se) + ")" : ""}" style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:1px 6px;border-radius:6px;font-size:.68rem;font-weight:850">🌱 Seed: ${esc(d.sl)}</span>`);
+    if (d.pl) licBadges.push(`<span title="Pesticide License${d.pe ? " (Exp: " + esc(d.pe) + ")" : ""}" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;padding:1px 6px;border-radius:6px;font-size:.68rem;font-weight:850">🧪 Pest: ${esc(d.pl)}</span>`);
+    if (d.fl) licBadges.push(`<span title="Fertilizer License${d.fe ? " (Exp: " + esc(d.fe) + ")" : ""}" style="background:#fefce8;border:1px solid #fde68a;color:#854d0e;padding:1px 6px;border-radius:6px;font-size:.68rem;font-weight:850">🌾 Fert: ${esc(d.fl)}</span>`);
+    if (d.gs) licBadges.push(`<span title="GSTIN" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;padding:1px 6px;border-radius:6px;font-size:.68rem;font-weight:850">🧾 GST: ${esc(d.gs)}</span>`);
 
     const peersHtml = peersArr.length
       ? `<div style="font-size:.72rem;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px;align-items:center">
@@ -3372,21 +3426,22 @@ function renderMasterDealerNetworkGrid(keepFilterSlice) {
 
     const dealerContactHtml = counterMob
       ? `<div class="outreach-bar" style="background:#f0fdf4;border-color:#86efac">
-           <a class="btn call" style="min-height:31px;font-size:.73rem;padding:0 9px" href="tel:+91${esc(counterMob)}" onclick="callNetworkCounterDealer('${esc(d.c)}')">📞 Call ${esc(counterMob)}</a>
-           <button type="button" class="btn wa" style="min-height:31px;font-size:.73rem;padding:0 9px" onclick="whatsappNetworkCounterDealer('${esc(d.c)}')">💬 WhatsApp Dealer</button>
-           <select onchange="setNetworkCounterOutreachStage('${esc(d.c)}',this.value)" style="width:auto;min-height:30px;font-size:.72rem;font-weight:800;padding:2px 6px;margin-left:auto">
+           <a class="btn call" style="min-height:31px;font-size:.72rem;padding:0 8px" href="tel:+91${esc(counterMob)}" onclick="callNetworkCounterDealer('${esc(d.c)}')">📞 ${esc(counterMob)}</a>
+           <button type="button" class="btn wa" style="min-height:31px;font-size:.72rem;padding:0 8px" onclick="whatsappNetworkCounterDealer('${esc(d.c)}')">💬 WhatsApp</button>
+           <a class="btn" style="min-height:31px;font-size:.71rem;padding:0 8px;text-decoration:none;border-color:#93c5fd;color:#1e3a8a" href="${gpsPinUrl}" target="_blank" rel="noopener" title="${hasExactGps ? `Exact GPS: ${d.la}, ${d.lo}` : "Open in Google Maps"}">📍 ${hasExactGps ? "GPS Pin ↗" : "Map ↗"}</a>
+           <select onchange="setNetworkCounterOutreachStage('${esc(d.c)}',this.value)" style="width:auto;min-height:30px;font-size:.71rem;font-weight:800;padding:2px 5px;margin-left:auto">
              <option value="NEW"${curStage === "NEW" ? " selected" : ""}>🆕 New</option>
              <option value="CALLED"${curStage === "CALLED" ? " selected" : ""}>📞 Called</option>
              <option value="WA_SENT"${curStage === "WA_SENT" ? " selected" : ""}>💬 WA Sent</option>
              <option value="INTERESTED"${curStage === "INTERESTED" ? " selected" : ""}>⭐ Interested</option>
              <option value="NOT_INTERESTED"${curStage === "NOT_INTERESTED" ? " selected" : ""}>🚫 Not Int.</option>
            </select>
-           <button type="button" class="btn" style="min-height:30px;padding:0 7px;font-size:.7rem" title="Edit Counter Phone" onclick="promptEditNetworkCounterMobile('${esc(d.c)}')">✏️</button>
+           <button type="button" class="btn" style="min-height:30px;padding:0 6px;font-size:.69rem" title="Edit Counter Phone" onclick="promptEditNetworkCounterMobile('${esc(d.c)}')">✏️</button>
          </div>`
       : `<div class="outreach-bar">
            <input type="tel" id="dnMobInp_${esc(d.c)}" maxlength="14" inputmode="numeric" placeholder="📱 Attach 10-digit Shop No." onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineNetworkCounterMobile('${esc(d.c)}');}" style="flex:1;min-width:135px;min-height:31px;font-size:.74rem;padding:4px 8px">
            <button type="button" class="btn pri" style="min-height:31px;font-size:.72rem;padding:0 9px" onclick="saveInlineNetworkCounterMobile('${esc(d.c)}')">💾 Save Call/WA</button>
-           <a class="btn" style="min-height:31px;font-size:.72rem;padding:0 8px;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${mapsQuery}" target="_blank" rel="noopener" title="Lookup shop phone number on Google Maps">🗺️ Maps No.</a>
+           <a class="btn" style="min-height:31px;font-size:.72rem;padding:0 8px;text-decoration:none" href="${gpsPinUrl}" target="_blank" rel="noopener">📍 GPS</a>
          </div>`;
 
     return `
@@ -3394,7 +3449,8 @@ function renderMasterDealerNetworkGrid(keepFilterSlice) {
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap">
           <div>
             <strong style="font-size:.94rem;color:var(--ink)">🏪 ${esc(d.s)}</strong>
-            <div style="font-size:.75rem;font-weight:850;color:var(--em-800)">📍 ${esc([d.t, d.d, d.st].filter(Boolean).join(", "))}${d.p ? ` • PIN ${esc(d.p)}` : ""}</div>
+            ${d.o ? `<div style="font-size:.75rem;font-weight:850;color:#0f172a">👤 ${esc(d.o)}</div>` : ""}
+            <div style="font-size:.74rem;font-weight:800;color:var(--em-800)">📍 ${esc([d.t, d.d, d.st].filter(Boolean).join(", "))}${d.p ? ` • PIN ${esc(d.p)}` : ""}${hasExactGps ? ` • <span style="color:#1d4ed8">🌐 ${d.la}, ${d.lo}</span>` : ""}</div>
           </div>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             <span class="st-pill VERIFIED">👨‍🌾 ${d.fc.toLocaleString("en-IN")}</span>
@@ -3405,6 +3461,7 @@ function renderMasterDealerNetworkGrid(keepFilterSlice) {
         <div style="font-size:.74rem;color:var(--sub);background:#f8fafc;padding:7px 9px;border-radius:9px;border:1px solid #e2e8f0">
           <code>?dl=${esc(dbMatch ? dbMatch.dealer_code : d.c)}</code> • 🏢 Hub: <b>${esc(d.n || d.d)}</b> • 🏘️ <b>${d.vc} Village(s)</b>${d.fm > 0 ? ` • 👩 ${d.fm} Female` : ""}<br>
           <span style="color:var(--mut)">Villages: ${esc(vPreview)}</span>${d.ps ? `<br><span style="color:var(--em-800);font-weight:800">📦 Stocked: ${esc(d.ps)}</span>` : ""}
+          ${licBadges.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">${licBadges.join("")}</div>` : ""}
         </div>
 
         ${dealerContactHtml}
@@ -3452,16 +3509,18 @@ async function prefillOnboardingFromNetworkDealer(dealerCode) {
   const d = masterNetworkByCode.get(dealerCode);
   if (!d) return;
   const knownMob = resolveNetworkCounterMobile(d);
+  const licSummary = formatNetworkDealerLicenseSummary(d);
   const stSel = document.getElementById("dlState");
   if (stSel) {
     stSel.value = d.st || "RJ";
     await onDealerStateChange(stSel.value);
   }
   document.getElementById("dlShopName").value = d.s || "";
-  document.getElementById("dlOwnerName").value = "";
+  document.getElementById("dlOwnerName").value = d.o || "";
   document.getElementById("dlWhatsapp").value = knownMob || "";
   document.getElementById("dlDistrict").value = d.d || "";
   document.getElementById("dlTehsil").value = d.t || "";
+  document.getElementById("dlLicense").value = licSummary;
   document.getElementById("dlVillages").value = Array.isArray(d.v) ? d.v.join(", ") : "";
   const codeEl = document.getElementById("dlCode");
   if (codeEl) {
@@ -3469,27 +3528,29 @@ async function prefillOnboardingFromNetworkDealer(dealerCode) {
     codeEl._manualEdit = true;
   }
   document.getElementById("formDealer")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  setTimeout(() => document.getElementById(knownMob ? "dlOwnerName" : "dlWhatsapp")?.focus(), 260);
-  showToast(`⚡ Pre-filled ${d.s} (${d.vc} villages)${knownMob ? " + mobile " + knownMob : " — enter 10-digit WhatsApp & submit"}!`);
+  setTimeout(() => document.getElementById(knownMob ? "btnSaveDealer" : "dlWhatsapp")?.focus(), 260);
+  showToast(`⚡ Pre-filled ${d.s}${d.o ? " (" + d.o + ")" : ""}${knownMob ? " • +91 " + knownMob : ""}${licSummary ? " • License ✓" : ""}!`);
 }
 
 function exportFilteredNetworkDealersCsv() {
   if (!canSessionExportCsv()) return;
   if (!dnFilteredList.length) { showToast("⚠️ No counters in current filter"); return; }
-  const hdr = ["Dealer Code","Clean Shop Name","Counter Mobile","Outreach Stage","State","Hub Node","District","Block / Tehsil","PIN Code","Linked Farmers","Villages Count","Top Mapped Villages","DB Status"];
+  const hdr = ["Dealer Code","Clean Shop Name","Proprietor Name","Counter Mobile","Outreach Stage","State","Hub Node","District","Block / Tehsil","PIN Code","Latitude","Longitude","Google Maps Pin","GST Number","Seed License","Pesticide License","Fertilizer License","Linked Farmers","Villages Count","Top Mapped Villages","DB Status"];
   const csvEsc = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
   const rows = dnFilteredList.map(d => {
     const dbm = findMatchingLiveDealerForNetwork(d);
     const mob = resolveNetworkCounterMobile(d);
     const stg = getOutreachLogEntry("net_dl:" + d.c)?.stage || "NEW";
+    const gpin = (d.la && d.lo) ? `https://www.google.com/maps?q=${d.la},${d.lo}` : "";
     return [
-      d.c, d.s, mob, stg, d.st, d.n || "", d.d || "", d.t || "", d.p || "",
+      d.c, d.s, d.o || "", mob, stg, d.st, d.n || "", d.d || "", d.t || "", d.p || "",
+      d.la || "", d.lo || "", gpin, d.gs || "", d.sl || "", d.pl || "", d.fl || "",
       d.fc, d.vc || 0, (d.v || []).join(", "), dbm ? dbm.status : "NETWORK_LEAD"
     ].map(csvEsc).join(",");
   });
   const blob = new Blob(["\uFEFF" + [hdr.map(csvEsc).join(",")].concat(rows).join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
-  a.download = `FasalPanna-Scoped-Counters.csv`;
+  a.download = `FasalPanna-Scoped-Counters-GPS-License.csv`;
   a.href = URL.createObjectURL(blob);
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -4285,7 +4346,8 @@ async function prefillDealerFormFromLead(mobile10) {
   document.getElementById("dlOwnerName").value = lead.owner || "";
   document.getElementById("dlWhatsapp").value = lead.mobile;
   document.getElementById("dlDistrict").value = lead.district || "";
-  document.getElementById("dlTehsil").value = lead.tehsil || "";
+  document.getElementById("dlTehsil").value = lead.tehsil || lead.district || "";
+  document.getElementById("dlLicense").value = lead.lic || "";
   const codeEl = document.getElementById("dlCode");
   if (codeEl) {
     codeEl.value = lead.code;
@@ -4296,16 +4358,22 @@ async function prefillDealerFormFromLead(mobile10) {
     const focusTarget = !lead.district ? document.getElementById("dlDistrict") : (!lead.tehsil ? document.getElementById("dlTehsil") : document.getElementById("dlVillages"));
     focusTarget?.focus();
   }, 260);
-  showToast(`⚡ Pre-filled ${lead.shop} (+91 ${lead.mobile}) — confirm District/Tehsil & save!`);
+  showToast(`⚡ Pre-filled ${lead.shop} (+91 ${lead.mobile})${lead.lic ? " + License ✓" : ""} — confirm villages & save!`);
 }
 
 async function stageTierARetailersToSupabase() {
   const auth = getEffectiveEditorAuth();
   if (!auth) return;
   const all = getMergedRetailerLeadsList();
-  const tierA = all.filter(l => l.district && !findMatchingDealerInDb(l)).slice(0, 25);
+  const stateF = document.getElementById("rlStateFilter")?.value || "ALL";
+  const distF  = document.getElementById("rlDistFilter")?.value || "";
+  const tierA = all.filter(l => {
+    if (stateF !== "ALL" && l.state !== stateF) return false;
+    if (distF && l.district !== distF) return false;
+    return Boolean(l.district && !findMatchingDealerInDb(l));
+  }).slice(0, 25);
   if (!tierA.length) {
-    showToast("✓ All district-identified retailers in current scope are already staged in Supabase!");
+    showToast("✓ Filtered district retailers are already staged in Supabase!");
     return;
   }
   const btn = document.getElementById("btnStageTierACloud");
@@ -4327,10 +4395,10 @@ async function stageTierARetailersToSupabase() {
             whatsapp: "91" + l.mobile,
             state_code: l.state || "RJ",
             district: l.district,
-            tehsil: l.tehsil || "",
+            tehsil: l.tehsil || l.district || "",
             villages_covered: "",
-            license_no: "",
-            onboarded_by_staff: auth.name + " (Retailer DB)",
+            license_no: (l.lic || "").slice(0, 160),
+            onboarded_by_staff: auth.name + " (Partner DB)",
             farmer_crm_consent: false
           }
         })
@@ -4338,7 +4406,7 @@ async function stageTierARetailersToSupabase() {
       const j = await r.json().catch(() => null);
       if (r.ok && j && j.ok) okCnt++;
     }
-    showToast(`☁️ Staged ${okCnt} counter(s) to Supabase as PENDING!`);
+    showToast(`☁️ Staged ${okCnt} licensed/geo-verified counter(s) to Supabase as PENDING!`);
     await refreshAllCatalogData();
   } finally {
     if (btn) btn.disabled = false;
@@ -4394,18 +4462,31 @@ async function handleRetailerContactsCsvUpload(ev) {
   if (lines.length < 2) { showToast("⚠️ CSV file is empty"); return; }
 
   const hdr = parseCsvRowSafe(lines[0]).map(h => h.toLowerCase());
-  const iFirst = hdr.findIndex(h => h.includes("clean shop name") || h.includes("first name") || h === "name" || h.includes("shop"));
-  const iOwner = hdr.findIndex(h => h.includes("owner"));
-  const iSt    = hdr.findIndex(h => h === "state_code" || h === "state");
-  const iDist  = hdr.findIndex(h => h === "district");
-  const iTeh   = hdr.findIndex(h => h.includes("tehsil"));
+  const iFirst = hdr.findIndex(h => h.includes("partner_name") || h.includes("clean shop name") || h.includes("clean_shop_name") || h.includes("first name") || h === "name" || h.includes("shop"));
+  const iOwner = hdr.findIndex(h => h.includes("proprietor") || h.includes("owner"));
+  const iSt    = hdr.findIndex(h => h === "state_code" || h === "state_name" || h === "state");
+  const iDist  = hdr.findIndex(h => h === "district" || h === "district_name");
+  const iTeh   = hdr.findIndex(h => h.includes("tehsil") || h === "street");
+  const iPin   = hdr.findIndex(h => h.includes("pin"));
+  const iLat   = hdr.findIndex(h => h === "latitude" || h === "lat");
+  const iLon   = hdr.findIndex(h => h === "longitude" || h === "lon");
+  const iGst   = hdr.findIndex(h => h.includes("gst"));
+  const iSeed  = hdr.findIndex(h => h.includes("seed_license"));
+  const iPest  = hdr.findIndex(h => h.includes("pesticide_license"));
+  const iFert  = hdr.findIndex(h => h.includes("fertilizer_license"));
   const iLbl   = hdr.findIndex(h => h.includes("labels") || h.includes("group"));
-  const phoneCols = hdr.map((h, idx) => (h.includes("phone") && h.includes("value")) || h === "mobile" || h === "whatsapp" || h === "phone" ? idx : -1).filter(idx => idx >= 0);
+  const phoneCols = hdr.map((h, idx) => (h.includes("phone") && h.includes("value")) || h === "primary_number" || h.includes("mobile") || h === "whatsapp" || h === "phone" ? idx : -1).filter(idx => idx >= 0);
 
   if (iFirst < 0 || !phoneCols.length) {
     showToast("⚠️ Could not find Shop Name and Mobile columns in CSV");
     return;
   }
+
+  const ST_NAME_MAP = {
+    "bihar":"BR","uttar pradesh":"UP","madhya pradesh":"MP","rajasthan":"RJ","maharashtra":"MH",
+    "west bengal":"WB","gujarat":"GJ","jharkhand":"JH","chhattisgarh":"CG","haryana":"HR",
+    "orissa":"OD","odisha":"OD","assam":"AS","delhi":"DL","punjab":"PB","himachal pradesh":"HP"
+  };
 
   const existingMobs = new Set(getMergedRetailerLeadsList().map(x => x.mobile));
   let added = 0, dupSkipped = 0;
@@ -4422,10 +4503,21 @@ async function handleRetailerContactsCsvUpload(ev) {
     if (existingMobs.has(dg)) { dupSkipped++; continue; }
     const rawName = cols[iFirst] || "";
     const parsed = cleanRawRetailerNameAndGeo(rawName, dg, iLbl >= 0 ? cols[iLbl] : "");
-    const stVal = (iSt >= 0 && cols[iSt]) ? cols[iSt] : parsed.state;
-    const dstVal = (iDist >= 0 && cols[iDist]) ? cols[iDist] : parsed.district;
-    const tehVal = (iTeh >= 0 && cols[iTeh]) ? cols[iTeh] : parsed.tehsil;
+    let stRaw = (iSt >= 0 && cols[iSt]) ? cols[iSt].trim() : parsed.state;
+    const stVal = ST_NAME_MAP[stRaw.toLowerCase()] || stRaw.toUpperCase();
+    const dstVal = (iDist >= 0 && cols[iDist]) ? cols[iDist].trim() : parsed.district;
+    const tehVal = (iTeh >= 0 && cols[iTeh]) ? cols[iTeh].split(",")[0].trim() : parsed.tehsil;
     if (!staffMatchesRecordTerritory(stVal, dstVal)) continue;
+
+    const latV = iLat >= 0 ? parseFloat(cols[iLat]) : NaN;
+    const lonV = iLon >= 0 ? parseFloat(cols[iLon]) : NaN;
+    const hasGps = Number.isFinite(latV) && Number.isFinite(lonV) && latV >= 6 && latV <= 37.6 && lonV >= 68 && lonV <= 97.6;
+
+    const licParts = [];
+    if (iPest >= 0 && cols[iPest]) licParts.push("Pest: " + cols[iPest]);
+    if (iSeed >= 0 && cols[iSeed]) licParts.push("Seed: " + cols[iSeed]);
+    if (iFert >= 0 && cols[iFert]) licParts.push("Fert: " + cols[iFert]);
+    if (iGst >= 0 && cols[iGst])   licParts.push("GST: " + cols[iGst]);
 
     existingMobs.add(dg);
     customImportedRetailerLeads.push({
@@ -4438,35 +4530,79 @@ async function handleRetailerContactsCsvUpload(ev) {
       state: stVal,
       district: dstVal,
       tehsil: tehVal,
-      note: dstVal ? `${tehVal ? tehVal + ", " : ""}${dstVal}, ${stVal}` : `${stVal} — confirm District/Tehsil`
+      pincode: iPin >= 0 ? (cols[iPin] || "") : "",
+      lat: hasGps ? +latV.toFixed(5) : undefined,
+      lon: hasGps ? +lonV.toFixed(5) : undefined,
+      lic: licParts.join(" | ")
     });
     added++;
   }
 
   ev.target.value = "";
   saveRetailerLeadsLocalState();
+  initDirectRetailerDropdowns();
   updateTopTabBadges();
   renderRetailerLeadsWorkbench();
-  showToast(`🧹 Added ${added} new DeHaat-free territory retailers (${dupSkipped} duplicates skipped)!`);
+  showToast(`🧹 Added ${added} territory dealers with GPS/License (${dupSkipped} duplicates skipped)!`);
+}
+
+let lastRlFilteredCache = [];
+
+function initDirectRetailerDropdowns() {
+  const stSel = document.getElementById("rlStateFilter");
+  if (!stSel || !portalSession) return;
+  const all = getMergedRetailerLeadsList();
+  if (portalSession.role === "agronomist") {
+    stSel.value = "RJ";
+  } else {
+    const uniqSt = Array.from(new Set(all.map(x => x.state).filter(Boolean)));
+    stSel.value = uniqSt.length === 1 ? uniqSt[0] : "ALL";
+  }
+  populateDirectRetailerDistricts(true);
+}
+
+function populateDirectRetailerDistricts(setDefaultDausa) {
+  const stVal = document.getElementById("rlStateFilter")?.value || "ALL";
+  const dSel  = document.getElementById("rlDistFilter");
+  if (!dSel) return;
+  const all = getMergedRetailerLeadsList();
+  const bySt = stVal === "ALL" ? all : all.filter(l => l.state === stVal);
+  const dists = Array.from(new Set(bySt.map(l => l.district).filter(Boolean))).sort();
+  const prev = dSel.value;
+  dSel.innerHTML = `<option value="">📍 All Scoped Districts (${dists.length})</option>` + dists.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+  if (setDefaultDausa && portalSession && portalSession.role === "agronomist" && dists.includes("Dausa")) {
+    dSel.value = "Dausa";
+  } else if (dists.length === 1) {
+    dSel.value = dists[0];
+  } else if (prev && dists.includes(prev)) {
+    dSel.value = prev;
+  }
+}
+
+function onDirectRetailerStateChange() {
+  populateDirectRetailerDistricts(false);
+  renderRetailerLeadsWorkbench();
 }
 
 function exportCleanedRetailerLeadsCsv() {
   if (!canSessionExportCsv()) return;
-  const all = getMergedRetailerLeadsList();
-  const hdr = ["Priority Tier","Suggested ?dl= Code","Clean Shop Name","Owner","Mobile 10-Digit","WhatsApp","State","District","Tehsil","Outreach Stage","DB Status","Note"];
+  const src = lastRlFilteredCache.length ? lastRlFilteredCache : getMergedRetailerLeadsList();
+  const hdr = ["Priority Tier","Suggested ?dl= Code","Clean Shop Name","Proprietor Name","Mobile 10-Digit","WhatsApp","State","District","Tehsil / Locality","PIN Code","Latitude","Longitude","Google Maps Pin","Licenses & GST","Outreach Stage","DB Status"];
   const csvEsc = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-  const rows = all.map(l => {
+  const rows = src.map(l => {
     const dbMatch = findMatchingDealerInDb(l);
     const stg = dbMatch ? `DB_${dbMatch.status}` : getRetailerEffectiveStage(l.mobile);
+    const gpin = (l.lat && l.lon) ? `https://www.google.com/maps?q=${l.lat},${l.lon}` : "";
     return [
-      l.tier, l.code, l.shop, l.owner || "", l.mobile, l.whatsapp,
-      l.state, l.district || "", l.tehsil || "", stg,
-      dbMatch ? dbMatch.status : "DIRECT_LEAD", l.note || ""
+      l.tier, l.code, l.shop, l.owner || "", l.mobile, l.whatsapp || ("91" + l.mobile),
+      l.state, l.district || "", l.tehsil || "", l.pincode || "",
+      l.lat || "", l.lon || "", gpin, l.lic || "", stg,
+      dbMatch ? dbMatch.status : "DIRECT_LEAD"
     ].map(csvEsc).join(",");
   });
   const blob = new Blob(["\uFEFF" + [hdr.map(csvEsc).join(",")].concat(rows).join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
-  a.download = "FasalPanna-Scoped-Retailer-Leads.csv";
+  a.download = "FasalPanna-Scoped-Retailer-GPS-License.csv";
   a.href = URL.createObjectURL(blob);
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -4494,22 +4630,23 @@ function renderRetailerLeadsWorkbench(keepLimit) {
   const all = getMergedRetailerLeadsList();
   updateTopTabBadges();
 
-  const cntTouched = all.filter(x => getRetailerEffectiveStage(x.mobile) !== "NEW").length;
-  const cntInDb = all.filter(x => Boolean(findMatchingDealerInDb(x))).length;
-
-  statsBar.innerHTML = `
-    <span>📞💬 <b>${all.length.toLocaleString("en-IN")} Direct Contactable Retailers &amp; Distributors</b> in Your Scope (100% DeHaat-Free)</span>
-    <span>📞/💬 Contacted: <b>${cntTouched}</b> • ☁️ Onboarded in DB: <b>${cntInDb}</b></span>
-  `;
-
   const q = (document.getElementById("rlSearchInp")?.value || "").trim().toLowerCase();
   const tierF  = document.getElementById("rlTierFilter")?.value || "ALL";
   const stateF = document.getElementById("rlStateFilter")?.value || "ALL";
+  const distF  = document.getElementById("rlDistFilter")?.value || "";
+  const credF  = document.getElementById("rlCredFilter")?.value || "ALL";
   const stageF = document.getElementById("rlStageFilter")?.value || "ALL";
 
   const filtered = all.filter(l => {
     if (tierF !== "ALL" && l.tier !== tierF) return false;
     if (stateF !== "ALL" && l.state !== stateF) return false;
+    if (distF && l.district !== distF) return false;
+    const hasGps = Boolean(l.lat && l.lon);
+    const hasLic = Boolean(l.lic);
+    if (credF === "GPS_AND_LIC" && (!hasGps || !hasLic)) return false;
+    if (credF === "HAS_LIC" && !hasLic) return false;
+    if (credF === "HAS_GPS" && !hasGps) return false;
+
     const dbMatch = findMatchingDealerInDb(l);
     const effStg = getRetailerEffectiveStage(l.mobile);
     if (stageF === "IN_DB" && !dbMatch) return false;
@@ -4517,11 +4654,22 @@ function renderRetailerLeadsWorkbench(keepLimit) {
     if (stageF === "PITCHED" && effStg !== "WA_SENT" && effStg !== "CALLED") return false;
     if (stageF === "INTERESTED" && effStg !== "INTERESTED") return false;
     if (q) {
-      const hay = [l.shop, l.owner, l.mobile, l.code, l.state, l.district, l.tehsil, l.note].join(" ").toLowerCase();
+      const hay = [l.shop, l.owner, l.mobile, l.code, l.state, l.district, l.tehsil, l.pincode, l.lic, l.note].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
+
+  lastRlFilteredCache = filtered;
+  const fGpsCnt = filtered.filter(x => Boolean(x.lat && x.lon)).length;
+  const fLicCnt = filtered.filter(x => Boolean(x.lic)).length;
+  const cntTouched = filtered.filter(x => getRetailerEffectiveStage(x.mobile) !== "NEW").length;
+  const cntInDb = filtered.filter(x => Boolean(findMatchingDealerInDb(x))).length;
+
+  statsBar.innerHTML = `
+    <span>📞💬 <b>${filtered.length.toLocaleString("en-IN")} Counter(s)</b> in Filter (Scoped Total: ${all.length.toLocaleString("en-IN")})</span>
+    <span>📍 <b>${fGpsCnt.toLocaleString("en-IN")}</b> GPS Pins • 🪪 <b>${fLicCnt.toLocaleString("en-IN")}</b> Licensed • 📞/💬 <b>${cntTouched}</b> Contacted • ☁️ <b>${cntInDb}</b> in DB</span>
+  `;
 
   if (!filtered.length) {
     grid.innerHTML = `<div style="font-size:.82rem;color:var(--mut);padding:8px 2px">No direct retailers match this filter in your assigned territory.</div>`;
@@ -4534,8 +4682,10 @@ function renderRetailerLeadsWorkbench(keepLimit) {
   grid.innerHTML = slice.map(l => {
     const dbMatch = findMatchingDealerInDb(l);
     const effStg = getRetailerEffectiveStage(l.mobile);
-    const locTxt = [l.tehsil, l.district, l.state].filter(Boolean).join(", ");
+    const locTxt = [l.tehsil, l.district, l.state].filter(Boolean).join(", ") + (l.pincode ? ` • PIN ${l.pincode}` : "");
     const dispPhone = formatDispMobile(l.mobile);
+    const hasGps = Boolean(l.lat && l.lon);
+    const gpsUrl = hasGps ? `https://www.google.com/maps?q=${encodeURIComponent(l.lat + "," + l.lon)}` : "";
 
     return `
       <div class="item-card" style="border-color:${dbMatch ? "#6ee7b7" : "var(--line)"};background:${dbMatch ? "#f0fdf4" : "#ffffff"}">
@@ -4543,7 +4693,7 @@ function renderRetailerLeadsWorkbench(keepLimit) {
           <div>
             <strong style="font-size:.94rem;color:var(--ink)">🏪 ${esc(l.shop)}</strong>
             <div style="font-size:.76rem;font-weight:850;color:var(--em-800)">📞 ${esc(dispPhone)}${l.owner ? ` • 👤 ${esc(l.owner)}` : ""}</div>
-            <div style="font-size:.73rem;color:var(--mut)">📍 ${esc(locTxt)}</div>
+            <div style="font-size:.73rem;color:var(--mut)">📍 ${esc(locTxt)}${hasGps ? ` • <span style="color:#1d4ed8;font-weight:800">🌐 ${l.lat}, ${l.lon}</span>` : ""}</div>
           </div>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             <span class="st-pill ${l.partner_type === "Distributor" ? "PENDING" : "VERIFIED"}">${esc(l.partner_type || "Retailer")}</span>
@@ -4551,8 +4701,10 @@ function renderRetailerLeadsWorkbench(keepLimit) {
           </div>
         </div>
 
+        ${l.lic ? `<div style="font-size:.71rem;color:#065f46;background:#f0fdf4;border:1px solid #bbf7d0;padding:5px 8px;border-radius:8px;font-weight:800;word-break:break-word">🪪 ${esc(l.lic)}</div>` : ""}
+
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px;border-top:1px dashed #e2e8f0">
-          <select onchange="setRetailerLeadStage('${esc(l.mobile)}', this.value)" style="width:auto;min-height:32px;font-size:.73rem;font-weight:800;padding:3px 7px">
+          <select onchange="setRetailerLeadStage('${esc(l.mobile)}', this.value)" style="width:auto;min-height:32px;font-size:.72rem;font-weight:800;padding:3px 6px">
             <option value="NEW"${effStg === "NEW" ? " selected" : ""}>🆕 Uncontacted</option>
             <option value="CALLED"${effStg === "CALLED" ? " selected" : ""}>📞 Called</option>
             <option value="WA_SENT"${effStg === "WA_SENT" ? " selected" : ""}>💬 WA Pitched</option>
@@ -4560,16 +4712,17 @@ function renderRetailerLeadsWorkbench(keepLimit) {
             <option value="NOT_INTERESTED"${effStg === "NOT_INTERESTED" ? " selected" : ""}>🚫 Not Int.</option>
           </select>
           <div style="display:flex;gap:5px;flex-wrap:wrap">
-            <a class="btn call" style="min-height:32px;font-size:.73rem;padding:0 9px" href="tel:+91${esc(l.mobile)}" onclick="logRetailerCallClick('${esc(l.mobile)}')">📞 Call</a>
-            <button type="button" class="btn wa" style="min-height:32px;font-size:.73rem;padding:0 10px" onclick="pitchRetailerLeadOnWhatsApp('${esc(l.mobile)}')">💬 WhatsApp</button>
+            <a class="btn call" style="min-height:32px;font-size:.72rem;padding:0 8px" href="tel:+91${esc(l.mobile)}" onclick="logRetailerCallClick('${esc(l.mobile)}')">📞 Call</a>
+            <button type="button" class="btn wa" style="min-height:32px;font-size:.72rem;padding:0 9px" onclick="pitchRetailerLeadOnWhatsApp('${esc(l.mobile)}')">💬 WA</button>
+            ${hasGps ? `<a class="btn" style="min-height:32px;font-size:.72rem;padding:0 8px;text-decoration:none;border-color:#93c5fd;color:#1e3a8a" href="${gpsUrl}" target="_blank" rel="noopener" title="Exact Shop GPS: ${l.lat}, ${l.lon}">📍 GPS ↗</a>` : ""}
             ${dbMatch
-              ? `<button type="button" class="btn" style="min-height:32px;font-size:.73rem;padding:0 9px;border-color:#059669;color:#065f46" onclick="switchFdTab('qr');document.getElementById('qrDealerSel').value='${esc(dbMatch.dealer_code)}';renderSelectedDealerQr()">📲 QR</button>`
-              : `<button type="button" class="btn" style="min-height:32px;font-size:.73rem;padding:0 9px;border-color:#059669;color:#065f46" onclick="prefillDealerFormFromLead('${esc(l.mobile)}')">⚡ Onboard</button>`
+              ? `<button type="button" class="btn" style="min-height:32px;font-size:.72rem;padding:0 8px;border-color:#059669;color:#065f46" onclick="switchFdTab('qr');document.getElementById('qrDealerSel').value='${esc(dbMatch.dealer_code)}';renderSelectedDealerQr()">📲 QR</button>`
+              : `<button type="button" class="btn" style="min-height:32px;font-size:.72rem;padding:0 8px;border-color:#059669;color:#065f46" onclick="prefillDealerFormFromLead('${esc(l.mobile)}')">⚡ Onboard</button>`
             }
           </div>
         </div>
       </div>`;
-  }).join("") + (rem > 0 ? `<div style="grid-column:1/-1;display:flex;justify-content:center;margin-top:6px"><button type="button" class="btn" onclick="loadMoreDirectRetailerLeads()">↓ Show More Direct Retailers (${rem} remaining)</button></div>` : "");
+  }).join("") + (rem > 0 ? `<div style="grid-column:1/-1;display:flex;justify-content:center;margin-top:6px"><button type="button" class="btn" onclick="loadMoreDirectRetailerLeads()">↓ Show More Direct Counters (${rem.toLocaleString("en-IN")} remaining)</button></div>` : "");
 }
 
 /* ---------------- Tab 1 & Tab 2: Authenticated Scoped Draft Submissions ---------------- */
@@ -5169,9 +5322,9 @@ function focusTopSessionSignIn() {
 async function copyFarmerCrmSqlPatch() {
   try {
     await navigator.clipboard.writeText(FARMER_CRM_SQL_PATCH);
-    showToast("📋 v65.33 Rapid CRM + QR Opt-In SQL copied! Run in Supabase SQL Editor.");
+    showToast("📋 v65.34 Rapid CRM + QR Opt-In SQL copied! Run in Supabase SQL Editor.");
   } catch (e) {
-    prompt("Copy v65.33 Rapid CRM + QR Opt-In SQL:", FARMER_CRM_SQL_PATCH);
+    prompt("Copy v65.34 Rapid CRM + QR Opt-In SQL:", FARMER_CRM_SQL_PATCH);
   }
 }
 
@@ -5354,7 +5507,7 @@ async function saveDealerCrmConsentToggle(consentBool) {
       })
     });
     const j = await r.json().catch(() => null);
-    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || "Run supabase-v65.33-rapid-crm-qr-optin.sql first");
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || "Run supabase-v65.34-rapid-crm-qr-optin.sql first");
     showToast("✓ Counter staff-assist setting updated");
     await refreshAllCatalogData();
   } catch (err) {
@@ -5557,7 +5710,7 @@ async function submitConsentedFarmerForm(ev, andLaunchWhatsApp) {
     const j = await r.json().catch(() => null);
     if (!r.ok || !j || !j.ok) {
       if (waPopup && !waPopup.closed) waPopup.close();
-      throw new Error((j && j.error) || "Run supabase-v65.33-rapid-crm-qr-optin.sql in Supabase first");
+      throw new Error((j && j.error) || "Run supabase-v65.34-rapid-crm-qr-optin.sql in Supabase first");
     }
 
     if (andLaunchWhatsApp) {

@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.16: Incremental upgrade — Enables 🩺 AI Cure on all crop photo cards (including captionless 'Crop Photo Update' & parasitic weeds like Orobanche), CORS-safe HD Blob capture & Postgres reply persistence (Locked UI Safe) */
+/* FASAL PANNA v65.17: Incremental upgrade — Standalone bilingual upfront Product Blog (blog.html -> /blog) + discreet closed-drawer links in #upperQuickDrawer, Fasal Saathi & #setupSheet (Locked UI Safe) */

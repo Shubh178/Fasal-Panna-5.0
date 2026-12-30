@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_16")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_16", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_17")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_17", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9177,7 +9177,7 @@
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
   const SUPABASE_BUCKET_SQL = `-- ============================================================================
--- FASAL PANNA v65.16 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
+-- FASAL PANNA v65.17 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
 -- FULL-HD (200 MB) PHOTO / VIDEO CLOUD MIGRATION
 -- Run once in: Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- Safe & idempotent: can be re-run anytime without losing existing data.
@@ -10168,7 +10168,7 @@ end $$;`;
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.16 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.17 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -16408,9 +16408,9 @@ end $$;`;
   });
 
   window.fpDiagnostics = {
-    version: "v65.16",
+    version: "v65.17",
     getReport: () => ({
-      version: "v65.16",
+      version: "v65.17",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -16461,7 +16461,7 @@ end $$;`;
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.16",
+      version: "v65.17",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -23512,7 +23512,7 @@ end $$;`;
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.16 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.17 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -23878,7 +23878,7 @@ end $$;`;
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.16 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.17 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -24706,7 +24706,7 @@ end $$;`;
 
 
 /* =======================================================================
-   FASAL PANNA v65.16 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.17 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -25278,6 +25278,9 @@ end $$;`;
         else if (typeof window.toggleLang === "function") window.toggleLang();
       } else if (act === "setup") {
         if (typeof window.openSheet === "function") window.openSheet("setupSheet");
+      } else if (act === "blog") {
+        const blogUrl = isHi() ? "./blog.html?lang=hi" : "./blog.html";
+        window.open(blogUrl, "_blank", "noopener");
       }
     }
 
@@ -25288,6 +25291,15 @@ end $$;`;
       const mandiTxt = document.getElementById("mandiTickerTxt")?.textContent?.trim() || "Live APMC Rate";
       const wxTxt = document.getElementById("wxStripTxt")?.textContent?.trim() || "Spray Weather";
 
+      if (/blog|story|about|why fasal|benefit|purpose|who is it for|ब्लॉग|क्यों बना|फायदा|लाभ|उद्देश्य|किसके लिए/.test(q)) {
+        return {
+          txt: hi
+            ? "📖 फ़सल पन्ना क्यों बनाया गया, इसमें क्या-क्या सुविधाएं हैं और किसानों, डीलरों व कृषि छात्रों को क्या लाभ मिलता है — पूरा ब्लॉग यहाँ पढ़ें:"
+            : "📖 Read why Fasal Panna was built, all 6 core offerings, who it serves, and the concrete field benefits on our upfront Blog:",
+          ctaLbl: hi ? "📖 फ़सल पन्ना ब्लॉग पढ़ें →" : "📖 Read Fasal Panna Blog →",
+          ctaAct: "blog"
+        };
+      }
       if (/tour|guide|how to use|टूर|गाइड|कैसे चलाएं/.test(q)) {
         return {
           txt: hi
@@ -25715,6 +25727,10 @@ end $$;`;
                     <span>✨ ${hi ? "6-स्टेप स्क्रीन गाइड टूर चलाएं" : "Launch 6-Stop Interactive Screen Tour"}</span>
                     <span>→</span>
                   </button>
+                  <button type="button" class="tour-cta" data-snav="blog" style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border-color:#fcd34d;color:#78350f;margin-top:-4px">
+                    <span>📖 ${hi ? "फ़सल पन्ना क्यों बना? ब्लॉग व लाभ पढ़ें" : "Why Fasal Panna? Story, Offerings & Benefits"}</span>
+                    <span>↗</span>
+                  </button>
                   <div class="rchips">
                     <button type="button" class="rchip ${activeRole === "farmer" ? "on" : ""}" data-srole="farmer">👨‍🌾 ${hi ? "किसान यात्रा" : "Farmer"}</button>
                     <button type="button" class="rchip ${activeRole === "expert" ? "on" : ""}" data-srole="expert">🔬 ${hi ? "विशेषज्ञ / विक्रेता" : "Expert / Dealer"}</button>
@@ -25930,7 +25946,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.16 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.17 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -26606,7 +26622,7 @@ end $$;`;
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.16 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.17 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -26949,7 +26965,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.16 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.17 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -27611,7 +27627,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.16 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.17 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -27709,7 +27725,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.16 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   FASAL PANNA v65.17 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
    - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
      progress indicator and silent cloud sync (never forces mid-scroll redraw)
    - Sentinel-based background reconciliation as user scrolls downward
@@ -27864,7 +27880,7 @@ end $$;`;
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.16 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
+   FASAL PANNA v65.17 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
    REAL-TIME FEED, CURSOR PAGINATION & ATOMIC WRITE ENGINE (LOCKED UI SAFE)
    - Replaces monolithic `live_posts_v656.json` overwrites & Google Apps Script
      30-execution bottlenecks with atomic `public.fp_posts` SQL reads/writes
@@ -28514,4 +28530,45 @@ end $$;`;
   } else {
     setTimeout(bootPgEngine, 60);
   }
+})();
+/* =======================================================================
+   FASAL PANNA v65.17 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
+   - Adds discreet 1-tap "📖 Blog & Story" link strictly inside closed
+     #upperQuickDrawer popover (only visible when user taps top-right menu)
+   - Zero layout, height, or visual changes to any main app screen element
+   ======================================================================= */
+(function initFasalPannaV6517ZeroImpactBlogEntry() {
+  function syncDrawerBlogBtn() {
+    const uqdFoot = document.querySelector("#upperQuickDrawer .uqd-foot");
+    if (!uqdFoot) return;
+    const hi = (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function")
+      ? window.fpIndicLang.getMeta().base === "hi"
+      : (typeof lang !== "undefined" && lang === "hi");
+
+    let btn = document.getElementById("uqdBlogStoryBtn");
+    if (!btn) {
+      btn = document.createElement("a");
+      btn.id = "uqdBlogStoryBtn";
+      btn.className = "uqd-fbtn";
+      btn.target = "_blank";
+      btn.rel = "noopener";
+      btn.style.cssText = "grid-column:1 / -1;margin-top:4px;background:#ecfdf5;border-color:#6ee7b7;color:#065f46;font-weight:850;text-decoration:none;justify-content:center";
+      btn.addEventListener("click", () => {
+        if (typeof window.closeUpperQuickDrawer === "function") window.closeUpperQuickDrawer();
+      });
+      uqdFoot.appendChild(btn);
+    }
+    const wantHref = hi ? "./blog.html?lang=hi" : "./blog.html";
+    const wantTxt  = hi ? "📖 फ़सल पन्ना क्यों बना? ब्लॉग व लाभ पढ़ें ↗" : "📖 Why Fasal Panna? Read Blog & Benefits ↗";
+    if (btn.getAttribute("href") !== wantHref) btn.setAttribute("href", wantHref);
+    if (btn.textContent !== wantTxt) btn.textContent = wantTxt;
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(syncDrawerBlogBtn, 450));
+  } else {
+    setTimeout(syncDrawerBlogBtn, 450);
+  }
+  document.getElementById("topIdentityBtn")?.addEventListener("click", () => setTimeout(syncDrawerBlogBtn, 30));
+  document.getElementById("langBtn")?.addEventListener("click", () => setTimeout(syncDrawerBlogBtn, 80));
 })();

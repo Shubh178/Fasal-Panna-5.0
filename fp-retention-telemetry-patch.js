@@ -1,1 +1,1 @@
-/* FASAL PANNA v65.30: 2,176 Dealer-Linked Farmer & Peer Counter Network (2,92,450 Cleaned Links in AES-256-GCM + Gzip Shards) + 48 HP/J&K Retailer Pipeline on Field Desk (Zero Farmer App Overhead, Locked UI Safe) */
+/* FASAL PANNA v65.31: Private Login-Gated Field Desk (Main ID + District-Scoped Staff Portal & Farmer/Dealer Outreach Vaults, Zero Public Exposure) */

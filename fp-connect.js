@@ -2277,8 +2277,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) { hadController = true; return; }
       try {
-        if (!sessionStorage.getItem("fp_sw_reloaded_v65_24")) {
-          sessionStorage.setItem("fp_sw_reloaded_v65_24", "1");
+        if (!sessionStorage.getItem("fp_sw_reloaded_v65_25")) {
+          sessionStorage.setItem("fp_sw_reloaded_v65_25", "1");
           window.location.reload();
         }
       } catch (e) {}
@@ -9177,7 +9177,7 @@
   const CHUNK_RE         = /^\[\[FP_MCHK:(\{[\s\S]*?\})\]\]$/;
 
   const SUPABASE_BUCKET_SQL = `-- ============================================================================
--- FASAL PANNA v65.24 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
+-- FASAL PANNA v65.25 — 10,000+ USER REAL-TIME POSTGRES FEED & UNRESTRICTED
 -- FULL-HD (200 MB) PHOTO / VIDEO CLOUD MIGRATION
 -- Run once in: Supabase Dashboard -> SQL Editor -> New Query -> Run
 -- Safe & idempotent: can be re-run anytime without losing existing data.
@@ -9547,7 +9547,7 @@ begin
   begin alter publication supabase_realtime add table public.fp_post_views; exception when duplicate_object then null; end;
 end $$;
 -- ============================================================================
--- 6. FASAL PANNA v65.24 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
+-- 6. FASAL PANNA v65.25 — TRUSTED PRIVATE-LABEL & DEALER ALIGNMENT GOVERNANCE
 --    - Interns / Field Staff can ONLY insert 'PENDING' drafts
 --    - Public SELECT on fp_admin_secrets is blocked by RLS
 --    - Only SECURITY DEFINER RPCs with valid Admin/Agronomist Passkey can
@@ -9811,7 +9811,7 @@ $$;
 grant execute on function public.fp_rotate_agronomist_passkey(text, text) to anon, authenticated, public;
 
 -- ============================================================================
--- 7. FASAL PANNA v65.24 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
+-- 7. FASAL PANNA v65.25 — MULTI-STAFF PIN ACCESS, DEALER COUNTER SELF-SERVICE,
 --    HYPERLOCAL INVENTORY WATERFALL & STAGED EDIT / UNEDIT GOVERNANCE
 -- ============================================================================
 
@@ -11294,7 +11294,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
             window._fpPendingSheetCdnPhoto = "";
           }
 
-          /* v65.24 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
+          /* v65.25 Universal Multi-User Photo Firewall: Never allow blob: or >32.5k Base64 strings to truncate at 38k/34k in VS_Posts */
           const rawM = String(bodyObj.mediaUrl || "");
           if (rawM && (rawM.startsWith("data:image/") || rawM.startsWith("blob:"))) {
             let upgradedToCdn = false;
@@ -17534,9 +17534,9 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   });
 
   window.fpDiagnostics = {
-    version: "v65.24",
+    version: "v65.25",
     getReport: () => ({
-      version: "v65.24",
+      version: "v65.25",
       online: navigator.onLine,
       realtimeConnected: Boolean(window._fpV47RealtimeConnected),
       sharedWebSocketOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
@@ -17587,7 +17587,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     const diag = (window.fpDiagnostics && window.fpDiagnostics.getReport) ? window.fpDiagnostics.getReport() : {};
     return {
       clientId: CLIENT_SESSION_ID,
-      version: "v65.24",
+      version: "v65.25",
       platform: detectClientPlatform(),
       vertical: vert,
       district: String(dist).slice(0, 40),
@@ -24638,7 +24638,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   else setTimeout(bootV651ReplyClean, 240);
 })();
 /* =======================================================================
-   FASAL PANNA v65.24 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
+   FASAL PANNA v65.25 — CINEMA-CLEAN REELS PLAYER: TOP-PILL VIEWER PROOF,
    BORDERLESS 1-LINE AUTHOR BAR, COLLAPSIBLE REACTION TRAY & CLEAR-VIEW MODE
    ======================================================================= */
 (function initFasalPannaV652CleanReelsCinema() {
@@ -25004,7 +25004,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   else setTimeout(bootV652ReelsCinema, 260);
 })();
 /* =======================================================================
-   FASAL PANNA v65.24 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
+   FASAL PANNA v65.25 — NATIVE BUILT-IN "🩺 AI CURE" (FASAL DOCTOR v73.6)
    - Persistent compact "🩺 AI Cure" pill in post footer (Photos & Q&A only;
      strictly skips Video Reels)
    - Strict anti-spam cap: MAX_AI_REPLIES_PER_POST = 2 per thread
@@ -25832,7 +25832,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
 
 
 /* =======================================================================
-   FASAL PANNA v65.24 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
+   FASAL PANNA v65.25 — NATIVE SHADOW-DOM "🧭 FASAL SAATHI" AI NAVIGATION
    & CROSS-DEVICE 6-STOP INTERACTIVE SCREEN SPOTLIGHT TOUR (MOBILE & DESKTOP)
    - Viewport-aware visible-element resolver (never picks 0x0 hidden nodes)
    - Automatic vertical & sub-view sync across all 6 stops (Forward, Back & Dots)
@@ -27072,7 +27072,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.24 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
+   FASAL PANNA v65.25 — CROSS-USER LIVE FEED RECONCILER, TRANSPARENT SESSION
    TOKEN AUTO-HEAL / RETRY & SUPABASE PUBLIC FEED MIRROR (ZERO UI CHANGE)
    - Auto-heals missing/stale `accountToken` & transparently replays rejected
      `vs_post_create` / `vs_post_edit` / `vs_comment_create` writes
@@ -27748,7 +27748,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }, 20000);
 })();
 /* =======================================================================
-   FASAL PANNA v65.24 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
+   FASAL PANNA v65.25 — COMMUNITY REELS PLAYBACK, SINGLE-DECODER LIFECYCLE,
    SCROLL-SNAP LOCK & POST-REELS SYNC FLUSH (ZERO UI / LAYOUT CHANGE)
    - Enforces 1 active hardware video decoder at a time across 10+ Reels
    - Sets smart neighbor preload (`auto` active, `metadata` ±1, `none` far)
@@ -28091,7 +28091,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.24 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
+   FASAL PANNA v65.25 — INLINE FEED REEL VISIBILITY, 4:5 CINEMA FRAMING,
    BADGE DE-CONFLICT & SINGLE-DECODER FEED AUTOPLAY (LOCKED UI SAFE)
    - Eliminates pale grey sidebars on vertical Reels in Feed via crisp 4:5
      forest-slate cinema frame (`#07140f`, `object-fit: cover` + focalX/Y)
@@ -28753,7 +28753,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.24 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
+   FASAL PANNA v65.25 — FEED SMOOTHNESS & ZERO-JANK SCROLL ENGINE
    - Adds `content-visibility: auto` + `contain-intrinsic-size` on off-screen
      feed cards (top 3 cards stay eager for instant first paint)
    - Forces `decoding="async"` on `.vs-post-img` images for smoother flings
@@ -28851,7 +28851,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.24 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
+   FASAL PANNA v65.25 — TOP-TO-DOWN (LATEST-TO-OLDEST) FEED REFRESH ENGINE
    - Pull-to-refresh at top of feed (#vadSambadStage / window) with subtle
      progress indicator and silent cloud sync (never forces mid-scroll redraw)
    - Sentinel-based background reconciliation as user scrolls downward
@@ -29006,7 +29006,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.24 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
+   FASAL PANNA v65.25 — 10,000+ USER NATIVE SUPABASE POSTGRES (`fp_posts`)
    REAL-TIME FEED, CURSOR PAGINATION & ATOMIC WRITE ENGINE (LOCKED UI SAFE)
    - Replaces monolithic `live_posts_v656.json` overwrites & Google Apps Script
      30-execution bottlenecks with atomic `public.fp_posts` SQL reads/writes
@@ -29658,7 +29658,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
   }
 })();
 /* =======================================================================
-   FASAL PANNA v65.24 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
+   FASAL PANNA v65.25 — ZERO-UI-IMPACT UPFRONT BLOG & STORY ENTRY
    - Adds discreet 1-tap "📖 Blog & Story" link strictly inside closed
      #upperQuickDrawer popover (only visible when user taps top-right menu)
    - Zero layout, height, or visual changes to any main app screen element
@@ -29700,7 +29700,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
 })();
 
 /* =======================================================================
-   FASAL PANNA v65.24 — SMART PREMIX & DISORDER-AWARE AGRONOMY MATCHER,
+   FASAL PANNA v65.25 — SMART PREMIX & DISORDER-AWARE AGRONOMY MATCHER,
    2-COLUMN PACKSHOT SHOWCASE & DEALER-FIRST PROOF ENGINE (LOCKED UI SAFE)
    - Matches single-active SKUs AND 2-way / 3-way premixes (e.g. Tropical Agro
      Tag Fli: Pyriproxyfen 8% + Dinotefuran 5% + Diafenthiuron 18% SC) safely:
@@ -29715,7 +29715,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
    ======================================================================= */
 (function initFasalPannaV6522HyperlocalDealerCatalogEngine() {
   const ATTR_KEY   = "fp_attributed_dealer_v6518";
-  const CACHE_KEY  = "fp_verified_catalog_cache_v6524";
+  const CACHE_KEY  = "fp_verified_catalog_cache_v6525";
   const TTL_90D_MS = 90 * 86400 * 1000;
   const DIRECT_DL_RE = /\s*\[\[DEALER:([^\]|]*)\|([^\]|]*)\|?([^\]]*)\]\]\s*$/i;
 
@@ -30094,8 +30094,40 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     return lbl;
   }
 
-  function getFarmerLocalityHints() {
+  const TEHSIL_PREF_KEY = "fp_selected_tehsil_v6525";
+
+  function stableIdHash(str) {
+    let h = 2166136261;
+    const s = String(str || "");
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function getSelectedTehsilForDistrict(curDistLow) {
+    if (!curDistLow) return "";
+    try {
+      const obj = JSON.parse(localStorage.getItem(TEHSIL_PREF_KEY) || "null");
+      if (obj && obj.dist && districtMatches(obj.dist, curDistLow) && obj.tehsil) {
+        return String(obj.tehsil).trim();
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function setSelectedTehsilForDistrict(curDist, tehsilVal) {
+    try {
+      if (!tehsilVal) localStorage.removeItem(TEHSIL_PREF_KEY);
+      else localStorage.setItem(TEHSIL_PREF_KEY, JSON.stringify({ dist: String(curDist || "").toLowerCase(), tehsil: String(tehsilVal).trim() }));
+    } catch (e) {}
+  }
+
+  function getFarmerLocalityHints(curDistLow) {
     const rawParts = [];
+    const selTeh = getSelectedTehsilForDistrict(curDistLow || getActiveDistrictName().toLowerCase());
+    if (selTeh) rawParts.push(selTeh);
     try { if (typeof geoState !== "undefined" && geoState && geoState.locality) rawParts.push(geoState.locality); } catch (e) {}
     try {
       const me = window.fpVadSambad?.getProfile ? window.fpVadSambad.getProfile() : null;
@@ -30222,10 +30254,31 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     if (activeDl && activeDl.code) {
       pushCounter(activeDl, activeDl.code, true);
     }
+    /* Pass 1: Strictly dealers in farmer's active district/tehsil (prevents cross-district dealer leakage!) */
     verDealers.forEach(d => {
-      if (!curDistLow || districtMatches(d.district, curDistLow) || districtMatches(d.tehsil, curDistLow) || prodCoversCurDist) {
+      if (!curDistLow || districtMatches(d.district, curDistLow) || districtMatches(d.tehsil, curDistLow)) {
         pushCounter(d, d.dealer_code, true);
       }
+    });
+    /* Pass 2: Border-tehsil fallback ONLY if product explicitly covers curDistLow and Pass 1 found 0 counters */
+    if (!out.length && prodCoversCurDist) {
+      verDealers.forEach(d => {
+        if (!prod.tehsil_targets || districtMatches(prod.tehsil_targets, String(d.tehsil || "").toLowerCase())) {
+          pushCounter(d, d.dealer_code, true);
+        }
+      });
+    }
+    const locHints = getFarmerLocalityHints(curDistLow);
+    out.sort((a, b) => {
+      const aPin = (activeDl && a.code === activeDl.code) ? 1 : 0;
+      const bPin = (activeDl && b.code === activeDl.code) ? 1 : 0;
+      if (aPin !== bPin) return bPin - aPin;
+      const aLoc = locHints.some(h => `${a.tehsil} ${a.villages}`.toLowerCase().includes(h)) ? 1 : 0;
+      const bLoc = locHints.some(h => `${b.tehsil} ${b.villages}`.toLowerCase().includes(h)) ? 1 : 0;
+      if (aLoc !== bLoc) return bLoc - aLoc;
+      const ap = a.offerPrice > 0 ? a.offerPrice : 999999;
+      const bp = b.offerPrice > 0 ? b.offerPrice : 999999;
+      return ap - bp;
     });
     return out;
   }
@@ -30235,7 +30288,9 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
       ? { cardMolTxt: cardInput, allSlideMolsTxt: cardInput, slideKind: "unknown", disorderKey: "", disorderHay: "", isRootSoilCard: false, isPureMiteCard: false }
       : cardInput;
     const activeDl = window._fpVerifiedPartnerV6518;
-    const hints = getFarmerLocalityHints();
+    const selTehLow = getSelectedTehsilForDistrict(curDistLow).toLowerCase();
+    const hints = getFarmerLocalityHints(curDistLow);
+    const daySeed = Math.floor(Date.now() / 86400000);
     const candidates = [];
 
     verProducts.forEach(p => {
@@ -30283,7 +30338,9 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
           directDealer ? `${directDealer.tehsil} ${directDealer.villages}` : ""
         ].join(" ").toLowerCase();
 
-        if (hints.length && hints.some(h => h.length >= 3 && hay.includes(h))) {
+        if (selTehLow && selTehLow.length >= 3 && hay.includes(selTehLow)) {
+          geoScore = 68;
+        } else if (hints.length && hints.some(h => h.length >= 3 && hay.includes(h))) {
           geoScore = 60;
         } else if (alignedDealers.length > 0 || matchesDist) {
           geoScore = 30;
@@ -30329,17 +30386,25 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
             offerPrice: Number(p.indicative_price_inr || 0)
           });
         }
+        const hasPhotoQual = /^https?:\/\//i.test(String(p.pack_photo_url || "").trim()) ? 2 : 0;
+        const hasPhoneQual = displayDealers.some(d => Boolean(d.phone)) ? 1 : 0;
         candidates.push({
           prod: p,
           dealers: displayDealers,
           geoScore: geoScore,
           totalScore: geoScore + agMatch.bonus,
+          qualityTie: hasPhotoQual + hasPhoneQual,
+          fairRotateTie: (stableIdHash(p.id) + daySeed) % 97,
           isExact: agMatch.isExact
         });
       }
     });
 
-    candidates.sort((a, b) => b.totalScore - a.totalScore);
+    candidates.sort((a, b) =>
+      (b.totalScore - a.totalScore) ||
+      (b.qualityTie - a.qualityTie) ||
+      (b.fairRotateTie - a.fairRotateTie)
+    );
 
     if (candidates.some(c => c.geoScore === 100)) {
       return candidates.filter(c => c.geoScore === 100).map(c => {
@@ -30459,12 +30524,17 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     const packSummaryClean = packOpts.length ? packOpts.map(o => o.label).join(", ") : String(prod.pack_size || "");
 
     const switcherHtml = matchesArr.length > 1
-      ? `<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid #e2e8f0">
-          ${matchesArr.map((m, mi) => {
-            const locHint = (m.dealers && m.dealers[0] && (m.dealers[0].shop || m.dealers[0].tehsil)) ? ` (${m.dealers[0].shop || m.dealers[0].tehsil})` : "";
-            const on = mi === idx;
-            return `<button type="button" data-sku-tab="${mi}" style="height:30px;padding:0 11px;border-radius:999px;border:1.5px solid ${on ? "#065f46" : "#cbd5e1"};background:${on ? "#065f46" : "#f8fafc"};color:${on ? "#fff" : "#334155"};font-size:.73rem;font-weight:850;white-space:nowrap;cursor:pointer">${mi + 1}. ${esc(m.prod.brand_name + locHint)}</button>`;
-          }).join("")}
+      ? `<div style="margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid #e2e8f0">
+           <div style="font-size:.69rem;font-weight:850;color:#475569;margin-bottom:5px">📍 ${hi ? `${esc(curDist || "क्षेत्र")} में ${matchesArr.length} प्रमाणित स्थानीय ब्रांड उपलब्ध — तुलना हेतु टैप करें:` : `${matchesArr.length} Verified Local Brands in ${esc(curDist || "Area")} — tap to compare counters:`}</div>
+           <div style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none">
+             ${matchesArr.map((m, mi) => {
+               const d0 = m.dealers && m.dealers[0];
+               const tehOrShop = d0 ? (d0.tehsil ? `${d0.tehsil} • ${d0.shop}` : d0.shop) : "";
+               const prTag = (d0 && d0.offerPrice > 0) ? ` • ₹${d0.offerPrice}` : (m.prod.indicative_price_inr ? ` • ₹${m.prod.indicative_price_inr}` : "");
+               const on = mi === idx;
+               return `<button type="button" data-sku-tab="${mi}" style="height:31px;padding:0 12px;border-radius:999px;border:1.5px solid ${on ? "#065f46" : "#cbd5e1"};background:${on ? "#065f46" : "#f8fafc"};color:${on ? "#fff" : "#334155"};font-size:.73rem;font-weight:850;white-space:nowrap;cursor:pointer">${mi + 1}. ${esc(m.prod.brand_name)}${tehOrShop ? ` (${esc(tehOrShop)})` : ""}${esc(prTag)}</button>`;
+             }).join("")}
+           </div>
          </div>`
       : "";
 
@@ -30566,8 +30636,397 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     modal.classList.add("open");
   }
 
+  function collectVerifiedDistrictCounters(curDist, curDistLow) {
+    const map = new Map();
+    const activeDl = window._fpVerifiedPartnerV6518;
+    const selTehLow = getSelectedTehsilForDistrict(curDistLow).toLowerCase();
+    const hints = getFarmerLocalityHints(curDistLow);
+
+    const upsertCounter = (key, obj) => {
+      if (!map.has(key)) {
+        map.set(key, Object.assign({ stockedProducts: [] }, obj));
+      } else {
+        const cur = map.get(key);
+        if (!cur.phone && obj.phone) { cur.phone = obj.phone; cur.tel = obj.tel; cur.phoneDisp = obj.phoneDisp; }
+        if (!cur.tehsil && obj.tehsil) cur.tehsil = obj.tehsil;
+        if (!cur.villages && obj.villages) cur.villages = obj.villages;
+        if (!cur.license && obj.license) cur.license = obj.license;
+        if (obj.isFromTable) { cur.isFromTable = true; cur.code = obj.code; }
+      }
+      return map.get(key);
+    };
+
+    /* 1. Verified counters from fp_dealers in active district (plus pinned counter if active) */
+    verDealers.forEach(d => {
+      const inDist = !curDistLow || districtMatches(d.district, curDistLow) || districtMatches(d.tehsil, curDistLow);
+      const isPinned = Boolean(activeDl && activeDl.code === d.dealer_code);
+      if (!inDist && !isPinned) return;
+      const pm = formatPhoneMeta(d.whatsapp);
+      const key = d.dealer_code || (String(d.shop_name || "").toLowerCase() + "|" + pm.wa.slice(-10));
+      upsertCounter(key, {
+        code: d.dealer_code,
+        shop: d.shop_name || "Verified Agri Counter",
+        phone: pm.wa,
+        tel: pm.tel,
+        phoneDisp: pm.disp,
+        tehsil: d.tehsil || "",
+        district: d.district || curDist,
+        villages: d.villages_covered || "",
+        license: d.license_no || "",
+        isFromTable: true
+      });
+    });
+
+    /* 2. Attach stocked verified products + merge direct-dealer contacts targeting active district */
+    verProducts.forEach(p => {
+      const alignedCodes = new Set(Array.isArray(p.aligned_dealer_codes) ? p.aligned_dealer_codes : []);
+      invRows.forEach(r => { if (r && r.product_id === p.id && r.in_stock !== false) alignedCodes.add(r.dealer_code); });
+
+      alignedCodes.forEach(code => {
+        const inv = getInvEntry(code, p.id);
+        if (inv && inv.in_stock === false) return;
+        const cEntry = map.get(code);
+        if (cEntry && !cEntry.stockedProducts.some(sp => sp.prod.id === p.id)) {
+          const pr = (inv && Number(inv.counter_price_inr) > 0) ? Number(inv.counter_price_inr) : Number(p.indicative_price_inr || 0);
+          cEntry.stockedProducts.push({ prod: p, offerPrice: pr });
+        }
+      });
+
+      const directDl = parseDirectDealerFromProduct(p);
+      if (directDl) {
+        const matchesDist = !curDistLow || districtMatches(p.target_districts, curDistLow) || districtMatches(p.tehsil_targets, curDistLow);
+        if (matchesDist) {
+          let targetEntry = null;
+          for (const val of map.values()) {
+            if ((directDl.phone && val.phone && directDl.phone.slice(-10) === val.phone.slice(-10)) ||
+                val.shop.toLowerCase() === directDl.shop.toLowerCase()) {
+              targetEntry = val;
+              break;
+            }
+          }
+          if (!targetEntry) {
+            const dKey = "direct|" + directDl.shop.toLowerCase() + "|" + (directDl.phone || "").slice(-10);
+            targetEntry = upsertCounter(dKey, {
+              code: directDl.code !== "direct_sku_dealer" ? directDl.code : "",
+              shop: directDl.shop,
+              phone: directDl.phone,
+              tel: directDl.tel,
+              phoneDisp: directDl.phoneDisp,
+              tehsil: directDl.tehsil || "",
+              district: directDl.district || curDist,
+              villages: directDl.villages || "",
+              license: directDl.license || "",
+              isFromTable: false
+            });
+          }
+          if (targetEntry && !targetEntry.stockedProducts.some(sp => sp.prod.id === p.id)) {
+            targetEntry.stockedProducts.push({ prod: p, offerPrice: directDl.offerPrice });
+          }
+        }
+      }
+    });
+
+    const list = Array.from(map.values());
+    list.sort((a, b) => {
+      const aPin = (activeDl && a.code && a.code === activeDl.code) ? 1 : 0;
+      const bPin = (activeDl && b.code && b.code === activeDl.code) ? 1 : 0;
+      if (aPin !== bPin) return bPin - aPin;
+      const aTeh = (selTehLow && `${a.tehsil} ${a.villages}`.toLowerCase().includes(selTehLow)) ? 1 : 0;
+      const bTeh = (selTehLow && `${b.tehsil} ${b.villages}`.toLowerCase().includes(selTehLow)) ? 1 : 0;
+      if (aTeh !== bTeh) return bTeh - aTeh;
+      const aHint = hints.some(h => `${a.tehsil} ${a.villages}`.toLowerCase().includes(h)) ? 1 : 0;
+      const bHint = hints.some(h => `${b.tehsil} ${b.villages}`.toLowerCase().includes(h)) ? 1 : 0;
+      if (aHint !== bHint) return bHint - aHint;
+      return b.stockedProducts.length - a.stockedProducts.length;
+    });
+    return list;
+  }
+
+  function applyPinnedCounterChoice(counterObj) {
+    if (!counterObj) {
+      window._fpVerifiedPartnerV6518 = null;
+      try { localStorage.removeItem(ATTR_KEY); } catch (e) {}
+      if (typeof window.clearUrlPartner === "function") window.clearUrlPartner();
+      else if (typeof renderAll === "function") renderAll();
+      scheduleDecorate();
+      return;
+    }
+    const saved = {
+      code: counterObj.code || ("pin_" + stableIdHash(counterObj.shop + counterObj.phone)),
+      shop: counterObj.shop,
+      phone: counterObj.phone || "",
+      loc: counterObj.tehsil || counterObj.district || "",
+      tehsil: counterObj.tehsil || "",
+      district: counterObj.district || "",
+      villages: counterObj.villages || "",
+      license: counterObj.license || "",
+      ts: Date.now()
+    };
+    window._fpVerifiedPartnerV6518 = saved;
+    try { localStorage.setItem(ATTR_KEY, JSON.stringify(saved)); } catch (e) {}
+    if (typeof urlPartner !== "undefined") {
+      urlPartner = { shop: saved.shop, phone: saved.phone, loc: saved.loc, fromUrl: true };
+    }
+    if (typeof renderAll === "function") renderAll();
+    scheduleDecorate();
+  }
+
+  function openDistrictCountersDirectoryModal(curDist, focusCodeOrShop) {
+    const curDistLow = String(curDist || "").toLowerCase();
+    const allCounters = collectVerifiedDistrictCounters(curDist, curDistLow);
+    if (!allCounters.length) return;
+
+    let modal = document.getElementById("fpDistrictCountersModalV6525");
+    if (!modal) {
+      const wrap = document.createElement("div");
+      wrap.style.display = "contents";
+      wrap.innerHTML = `<div class="sheet-backdrop" id="fpDistrictCountersModalV6525" onclick="if(event.target===this)this.classList.remove('open')"><div class="sheet" style="max-width:560px"><div id="fpDistrictCountersBody"></div></div></div>`;
+      document.body.appendChild(wrap);
+      modal = document.getElementById("fpDistrictCountersModalV6525");
+    }
+
+    const hi = isHi();
+    const selTeh = getSelectedTehsilForDistrict(curDistLow);
+    const activeDl = window._fpVerifiedPartnerV6518;
+    const tehsils = Array.from(new Set(allCounters.map(c => String(c.tehsil || "").split(",")[0].trim()).filter(Boolean)));
+    const filtered = selTeh
+      ? allCounters.filter(c => `${c.tehsil} ${c.villages}`.toLowerCase().includes(selTeh.toLowerCase()))
+      : allCounters;
+    const shownList = filtered.length ? filtered : allCounters;
+
+    if (focusCodeOrShop) {
+      shownList.sort((a, b) => {
+        const aHit = (a.code === focusCodeOrShop || a.shop === focusCodeOrShop) ? 1 : 0;
+        const bHit = (b.code === focusCodeOrShop || b.shop === focusCodeOrShop) ? 1 : 0;
+        return bHit - aHit;
+      });
+    }
+
+    const tehsilBarHtml = tehsils.length > 1
+      ? `<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:9px;margin-bottom:10px;border-bottom:1px solid #e2e8f0;scrollbar-width:none">
+           <button type="button" data-teh-pick="" style="height:29px;padding:0 11px;border-radius:999px;border:1.5px solid ${!selTeh ? "#065f46" : "#cbd5e1"};background:${!selTeh ? "#065f46" : "#f8fafc"};color:${!selTeh ? "#fff" : "#334155"};font-size:.73rem;font-weight:850;white-space:nowrap;cursor:pointer">${hi ? `सभी तहसील (${allCounters.length})` : `All Tehsils (${allCounters.length})`}</button>
+           ${tehsils.map(t => {
+             const on = selTeh.toLowerCase() === t.toLowerCase();
+             return `<button type="button" data-teh-pick="${esc(t)}" style="height:29px;padding:0 11px;border-radius:999px;border:1.5px solid ${on ? "#065f46" : "#cbd5e1"};background:${on ? "#065f46" : "#f8fafc"};color:${on ? "#fff" : "#334155"};font-size:.73rem;font-weight:850;white-space:nowrap;cursor:pointer">📍 ${esc(t)}</button>`;
+           }).join("")}
+         </div>`
+      : "";
+
+    const cardsHtml = shownList.map((c, ci) => {
+      const isPinned = Boolean(activeDl && ((c.code && activeDl.code === c.code) || (c.phone && activeDl.phone && c.phone.slice(-10) === activeDl.phone.slice(-10))));
+      const waMsg = hi
+        ? `नमस्ते ${c.shop}, मैंने *फ़सल पन्ना* (${curDist}) पर आपका प्रमाणित कृषि काउंटर देखा। कृपया उपलब्ध खाद/बीज/दवा की जानकारी दें।`
+        : `Namaste ${c.shop}, I found your verified agri counter (${curDist}) on *Fasal Panna*. Please share input stock availability.`;
+      const skusHtml = c.stockedProducts.length
+        ? `<div style="margin-top:8px;padding-top:7px;border-top:1px dashed #cbd5e1">
+             <div style="font-size:.69rem;font-weight:850;color:#475569;margin-bottom:5px">🧪 ${hi ? "इस काउंटर पर प्रमाणित स्टॉक (विवरण हेतु टैप करें):" : "Verified Stock at This Counter (tap for packshot & dose):"}</div>
+             <div style="display:flex;flex-wrap:wrap;gap:5px">
+               ${c.stockedProducts.map((sp, si) => `<button type="button" data-open-csku="${ci}:${si}" style="padding:3px 9px;border-radius:999px;border:1px solid #10b981;background:#ecfdf5;color:#065f46;font-size:.72rem;font-weight:850;cursor:pointer">🛡️ ${esc(sp.prod.brand_name)}${sp.offerPrice > 0 ? ` • ₹${sp.offerPrice}` : ""}</button>`).join("")}
+             </div>
+           </div>`
+        : "";
+
+      return `<div style="padding:11px 12px;border-radius:13px;background:${isPinned ? "#f0fdf4" : "#f8fafc"};border:1.5px solid ${isPinned ? "#10b981" : "#cbd5e1"};margin-bottom:9px">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div style="min-width:0;flex:1">
+            <strong style="font-size:.88rem;color:#0f172a;display:block">🏪 ${esc(c.shop)} ${isPinned ? `<span style="font-size:.66rem;background:#059669;color:#fff;padding:1px 7px;border-radius:999px;vertical-align:middle">${hi ? "✓ मेरा काउंटर" : "✓ My Counter"}</span>` : ""}</strong>
+            ${c.phoneDisp ? `<div style="font-size:.79rem;font-weight:850;color:#065f46;margin-top:1px">📞 ${esc(c.phoneDisp)}</div>` : ""}
+            <small style="font-size:.72rem;color:#475569;display:block;margin-top:1px">📍 ${esc([c.tehsil, c.district].filter(Boolean).join(", "))}${c.villages ? ` • 🏘️ ${esc(c.villages)}` : ""}${c.license ? ` • Lic: ${esc(c.license)}` : ""}</small>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0">
+            <button type="button" data-pin-idx="${ci}" style="height:32px;padding:0 10px;border-radius:9px;border:1px solid ${isPinned ? "#fca5a5" : "#10b981"};background:${isPinned ? "#fef2f2" : "#ffffff"};color:${isPinned ? "#991b1b" : "#065f46"};font-size:.72rem;font-weight:850;cursor:pointer">${isPinned ? (hi ? "✕ हटाएं" : "✕ Unpin") : (hi ? "📌 चुनें" : "📌 Pin")}</button>
+            ${c.tel ? `<a class="dbtn" style="height:32px;padding:0 9px;font-size:.73rem;text-decoration:none;background:#fff;border:1px solid #cbd5e1;color:#0f172a" href="tel:${esc(c.tel)}" data-dir-call="${esc(c.code || c.shop)}">📞 ${hi ? "कॉल" : "Call"}</a>` : ""}
+            ${c.phone ? `<a class="dbtn share" style="height:32px;padding:0 10px;font-size:.73rem;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${c.phone}?text=${encodeURIComponent(waMsg)}" data-dir-wa="${esc(c.code || c.shop)}">💬 WhatsApp</a>` : ""}
+          </div>
+        </div>
+        ${skusHtml}
+      </div>`;
+    }).join("");
+
+    document.getElementById("fpDistrictCountersBody").innerHTML = `
+      <div class="sheet-hdr">
+        <h3>🏪 ${hi ? `${esc(curDist || "स्थानीय")} के प्रमाणित कृषि काउंटर` : `Verified Agri Counters in ${esc(curDist || "Your Area")}`}</h3>
+        <button class="close-x" onclick="document.getElementById('fpDistrictCountersModalV6525').classList.remove('open')">✕</button>
+      </div>
+      ${tehsilBarHtml}
+      <div style="max-height:66vh;overflow-y:auto;padding-right:2px">${cardsHtml}</div>
+    `;
+
+    modal.querySelectorAll("[data-teh-pick]").forEach(b => {
+      b.addEventListener("click", () => {
+        setSelectedTehsilForDistrict(curDist, b.getAttribute("data-teh-pick") || "");
+        scheduleDecorate();
+        openDistrictCountersDirectoryModal(curDist, "");
+      });
+    });
+    modal.querySelectorAll("[data-pin-idx]").forEach(b => {
+      b.addEventListener("click", () => {
+        const picked = shownList[Number(b.getAttribute("data-pin-idx"))];
+        const already = Boolean(activeDl && picked && ((picked.code && activeDl.code === picked.code) || (picked.phone && activeDl.phone && picked.phone.slice(-10) === activeDl.phone.slice(-10))));
+        applyPinnedCounterChoice(already ? null : picked);
+        openDistrictCountersDirectoryModal(curDist, "");
+      });
+    });
+    modal.querySelectorAll("[data-open-csku]").forEach(b => {
+      b.addEventListener("click", () => {
+        const [cIdx, sIdx] = String(b.getAttribute("data-open-csku") || "0:0").split(":").map(Number);
+        const cObj = shownList[cIdx];
+        const spObj = cObj && cObj.stockedProducts[sIdx];
+        if (spObj) {
+          modal.classList.remove("open");
+          openTrustedSkuProofModal([{ prod: spObj.prod, dealers: [Object.assign({}, cObj, { offerPrice: spObj.offerPrice })], isExact: true }], curDist, 0);
+        }
+      });
+    });
+    modal.querySelectorAll("[data-dir-call]").forEach(a => {
+      a.addEventListener("click", () => logLeadQuiet("directory_call", a.getAttribute("data-dir-call"), null, curDist));
+    });
+    modal.querySelectorAll("[data-dir-wa]").forEach(a => {
+      a.addEventListener("click", () => logLeadQuiet("directory_whatsapp", a.getAttribute("data-dir-wa"), null, curDist));
+    });
+    modal.classList.add("open");
+  }
+
+  function decorateOrganicLocalCounters(curDist, curDistLow, hi) {
+    const counters = collectVerifiedDistrictCounters(curDist, curDistLow);
+    const activeDl = window._fpVerifiedPartnerV6518;
+    const hasExplicitUrlPartner = Boolean(activeDl || (typeof urlPartner !== "undefined" && urlPartner && urlPartner.shop && urlPartner.fromUrl));
+
+    /* A. Center-Column & Mobile Top Counter Strip (#partnerBar) */
+    const pBar = document.getElementById("partnerBar");
+    const pTxt = document.getElementById("partnerText");
+    const pCta = document.getElementById("partnerCta");
+    const pClr = document.getElementById("partnerClearBtn");
+    if (pBar && pTxt && pCta) {
+      let stockBtn = document.getElementById("fpPartnerStockBtnV6525");
+      if (!stockBtn) {
+        stockBtn = document.createElement("button");
+        stockBtn.type = "button";
+        stockBtn.id = "fpPartnerStockBtnV6525";
+        stockBtn.className = "p-cta";
+        stockBtn.style.cssText = "background:rgba(255,255,255,.16);color:#ecfdf5;border:1px solid rgba(167,243,208,.42);cursor:pointer";
+        pCta.parentElement?.insertBefore(stockBtn, pCta);
+        stockBtn.addEventListener("click", () => openDistrictCountersDirectoryModal(getActiveDistrictName(), ""));
+      }
+
+      if (hasExplicitUrlPartner) {
+        stockBtn.style.display = counters.length ? "inline-flex" : "none";
+        stockBtn.textContent = hi ? "📦 स्टॉक व नंबर" : "📦 Stock & Info";
+      } else if (counters.length === 1) {
+        const c0 = counters[0];
+        pBar.classList.add("show");
+        pTxt.textContent = `🏪 ${c0.shop}${c0.tehsil ? ` (${c0.tehsil})` : (curDist ? ` (${curDist})` : "")}`;
+        if (pClr) pClr.style.display = "none";
+        stockBtn.style.display = "inline-flex";
+        stockBtn.textContent = hi ? "📦 उपलब्ध उत्पाद" : "📦 View Stock";
+        if (c0.phone) {
+          const curTitle = document.querySelector("#slidesHost .slide.active .headline")?.textContent || (hi ? "फसल सलाह" : "crop care");
+          const msg = hi
+            ? `नमस्ते ${c0.shop}, मैंने *फ़सल पन्ना* पर *${curTitle}* देखा। कृपया दवा/खाद उपलब्धता बताएं।`
+            : `Namaste ${c0.shop}, I checked *${curTitle}* on *Fasal Panna*. Please share input availability.`;
+          pCta.href = `https://wa.me/${c0.phone}?text=${encodeURIComponent(msg)}`;
+          pCta.style.display = "inline-flex";
+          pCta.textContent = hi ? "💬 काउंटर पूछें" : "💬 Ask Counter";
+        } else {
+          pCta.style.display = "none";
+        }
+      } else if (counters.length > 1) {
+        const selTeh = getSelectedTehsilForDistrict(curDistLow);
+        const tehNames = Array.from(new Set(counters.map(c => String(c.tehsil || "").split(",")[0].trim()).filter(Boolean))).slice(0, 3).join(", ");
+        pBar.classList.add("show");
+        pTxt.textContent = selTeh
+          ? (hi ? `🏪 ${counters[0].shop} (${selTeh}) +${counters.length - 1} अन्य काउंटर` : `🏪 ${counters[0].shop} (${selTeh}) +${counters.length - 1} more`)
+          : (hi ? `🏪 ${curDist} में ${counters.length} प्रमाणित कृषि काउंटर${tehNames ? ` (${tehNames})` : ""}` : `🏪 ${counters.length} Verified Counters in ${curDist}${tehNames ? ` (${tehNames})` : ""}`);
+        if (pClr) pClr.style.display = "none";
+        stockBtn.style.display = "inline-flex";
+        stockBtn.textContent = hi ? "🏪 काउंटर व स्टॉक देखें" : "🏪 View Counters & Stock";
+        pCta.style.display = "none";
+      } else {
+        stockBtn.style.display = "none";
+      }
+    }
+
+    /* B. Desktop Right-Sidebar Organic Local Counters Widget (#fpdLocalCountersWidget) */
+    const rightRail = document.getElementById("fpDeskRightRail");
+    if (!rightRail) return;
+    let widget = document.getElementById("fpdLocalCountersWidget");
+    if (!counters.length) {
+      if (widget) widget.style.display = "none";
+      return;
+    }
+    if (!widget) {
+      widget = document.createElement("section");
+      widget.id = "fpdLocalCountersWidget";
+      widget.className = "fpd-widget";
+      const pulseW = rightRail.querySelector(".pulse-widget");
+      if (pulseW && pulseW.nextSibling) rightRail.insertBefore(widget, pulseW.nextSibling);
+      else rightRail.appendChild(widget);
+    }
+    widget.style.display = "";
+
+    const selTeh = getSelectedTehsilForDistrict(curDistLow);
+    const tehsils = Array.from(new Set(counters.map(c => String(c.tehsil || "").split(",")[0].trim()).filter(Boolean)));
+    const visCounters = (selTeh
+      ? counters.filter(c => `${c.tehsil} ${c.villages}`.toLowerCase().includes(selTeh.toLowerCase()))
+      : counters
+    ).slice(0, 3);
+
+    const wSig = `${hi ? "hi" : "en"}|${curDist}|${selTeh}|${activeDl ? activeDl.code : ""}|` + counters.map(c => `${c.shop}:${c.stockedProducts.length}`).join(",");
+    if (widget.getAttribute("data-w-sig") === wSig) return;
+    widget.setAttribute("data-w-sig", wSig);
+
+    const tehChipsHtml = tehsils.length > 1
+      ? `<div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none">
+           <button type="button" data-rr-teh="" style="height:23px;padding:0 8px;border-radius:999px;border:1px solid ${!selTeh ? "#059669" : "#cbd5e1"};background:${!selTeh ? "#ecfdf5" : "#fff"};color:${!selTeh ? "#065f46" : "#475569"};font-size:.67rem;font-weight:850;white-space:nowrap;cursor:pointer">${hi ? "सभी" : "All"}</button>
+           ${tehsils.map(t => {
+             const on = selTeh.toLowerCase() === t.toLowerCase();
+             return `<button type="button" data-rr-teh="${esc(t)}" style="height:23px;padding:0 8px;border-radius:999px;border:1px solid ${on ? "#059669" : "#cbd5e1"};background:${on ? "#ecfdf5" : "#fff"};color:${on ? "#065f46" : "#475569"};font-size:.67rem;font-weight:850;white-space:nowrap;cursor:pointer">${esc(t)}</button>`;
+           }).join("")}
+         </div>`
+      : "";
+
+    widget.innerHTML = `
+      <div class="fpd-whdr">
+        <strong>🏪 ${hi ? `स्थानीय काउंटर (${esc(curDist)})` : `Local Counters (${esc(curDist)})`}</strong>
+        <button type="button" class="fpd-wlink" id="fpdOpenAllCountersBtn">${hi ? `सभी (${counters.length}) →` : `All (${counters.length}) →`}</button>
+      </div>
+      ${tehChipsHtml}
+      <div style="display:flex;flex-direction:column;gap:7px">
+        ${visCounters.map((c, idx) => {
+          const isPinned = Boolean(activeDl && ((c.code && activeDl.code === c.code) || (c.phone && activeDl.phone && c.phone.slice(-10) === activeDl.phone.slice(-10))));
+          const waMsg = hi
+            ? `नमस्ते ${c.shop}, मैंने *फ़सल पन्ना* पर आपका काउंटर देखा। कृपया उपलब्ध उत्पाद व मूल्य बताएं।`
+            : `Namaste ${c.shop}, I found your counter on *Fasal Panna*. Please share stock availability.`;
+          return `<div style="padding:8px 9px;border-radius:11px;background:${isPinned ? "#f0fdf4" : "#f8fafc"};border:1px solid ${isPinned ? "#6ee7b7" : "#e2e8f0"}">
+            <div style="font-size:.77rem;font-weight:850;color:#0f172a;line-height:1.25;display:flex;align-items:center;justify-content:space-between;gap:4px">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.shop)}</span>
+              ${isPinned ? `<span style="font-size:.61rem;background:#059669;color:#fff;padding:1px 6px;border-radius:99px;flex-shrink:0">✓</span>` : ""}
+            </div>
+            <div style="font-size:.69rem;color:#475569;margin-top:2px">📍 ${esc(c.tehsil || c.district)}${c.stockedProducts.length ? ` • <b style="color:#047857">🧪 ${c.stockedProducts.length} ${hi ? "उत्पाद" : (c.stockedProducts.length === 1 ? "Product" : "Products")}</b>` : ""}</div>
+            <div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap">
+              <button type="button" data-rr-open="${esc(c.code || c.shop)}" style="height:25px;padding:0 8px;border-radius:7px;border:1px solid #10b981;background:#ecfdf5;color:#065f46;font-size:.68rem;font-weight:850;cursor:pointer">📦 ${hi ? "स्टॉक" : "Stock"}</button>
+              ${c.tel ? `<a href="tel:${esc(c.tel)}" style="height:25px;padding:0 8px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:.68rem;font-weight:850;text-decoration:none;display:inline-flex;align-items:center">📞 ${hi ? "कॉल" : "Call"}</a>` : ""}
+              ${c.phone ? `<a href="https://wa.me/${c.phone}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" style="height:25px;padding:0 8px;border-radius:7px;border:1px solid #059669;background:#059669;color:#fff;font-size:.68rem;font-weight:850;text-decoration:none;display:inline-flex;align-items:center">💬 WhatsApp</a>` : ""}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+
+    widget.querySelector("#fpdOpenAllCountersBtn")?.addEventListener("click", () => openDistrictCountersDirectoryModal(curDist, ""));
+    widget.querySelectorAll("[data-rr-teh]").forEach(b => {
+      b.addEventListener("click", () => {
+        setSelectedTehsilForDistrict(curDist, b.getAttribute("data-rr-teh") || "");
+        scheduleDecorate();
+      });
+    });
+    widget.querySelectorAll("[data-rr-open]").forEach(b => {
+      b.addEventListener("click", () => openDistrictCountersDirectoryModal(curDist, b.getAttribute("data-rr-open") || ""));
+    });
+  }
+
   function decorateDoseCardsAndAiCure() {
-    if (!verProducts.length) return;
+    if (!verProducts.length && !verDealers.length) return;
     const curDist = getActiveDistrictName();
     const curDistLow = curDist.toLowerCase();
     const curCrop = (typeof cropId !== "undefined" && cropId) ? String(cropId).toLowerCase() : "";
@@ -30599,12 +31058,16 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
       pill.setAttribute("data-sku-ids", sigIds);
       pill.setAttribute("data-card-mol", cardCtx.cardMolTxt);
       pill.style.cssText = "margin-left:6px;padding:1px 8px;border-radius:999px;border:1px solid #10b981;background:#ecfdf5;color:#065f46;font-size:.72rem;font-weight:850;cursor:pointer;display:inline-flex;align-items:center;gap:4px;vertical-align:middle";
-      const dlShort = topDl && topDl.shop ? ` • 🏪 ${topDl.shop}` : ` (${top.reg_authority} ✓)`;
+      const tehBadge = (extraCnt > 0 && topDl && topDl.tehsil) ? ` (${topDl.tehsil})` : "";
+      const dlShort = topDl && topDl.shop ? ` • 🏪 ${topDl.shop}${tehBadge}` : ` (${top.reg_authority} ✓)`;
       pill.textContent = extraCnt > 0
-        ? (hi ? `🛡️ उपलब्ध: ${top.brand_name}${dlShort} +${extraCnt}` : `🛡️ Available: ${top.brand_name}${dlShort} +${extraCnt}`)
+        ? (hi ? `🛡️ उपलब्ध: ${top.brand_name}${dlShort} +${extraCnt} अन्य` : `🛡️ Available: ${top.brand_name}${dlShort} +${extraCnt} more`)
         : (hi ? `🛡️ उपलब्ध: ${top.brand_name}${dlShort}` : `🛡️ Available: ${top.brand_name}${dlShort}`);
       brandsRow.appendChild(pill);
     });
+
+    /* 1B. Organic Local Counter Discovery (Mobile/Center #partnerBar + Desktop Right-Rail Widget) */
+    decorateOrganicLocalCounters(curDist, curDistLow, hi);
 
     /* 2. AI Cure Prescription Modal (#fpAicRxBox) — checks ALL specific active stems in multi-active premixes */
     const rxBox = document.getElementById("fpAicRxBox");
@@ -30694,6 +31157,7 @@ grant execute on function public.fp_agronomist_govern_record(text, text, text, t
     syncDealerAttribution();
     scheduleDecorate();
 
+    document.getElementById("dist")?.addEventListener("change", () => setTimeout(scheduleDecorate, 60));
     const slidesHost = document.getElementById("slidesHost");
     if (slidesHost && typeof MutationObserver !== "undefined") {
       new MutationObserver(scheduleDecorate).observe(slidesHost, { childList: true, subtree: true });

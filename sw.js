@@ -1,4 +1,4 @@
-const SHELL_CACHE    = "fasal-panna-shell-v65.34";
+const SHELL_CACHE    = "fasal-panna-shell-v65.34.1";
 const DATA_CACHE     = "fasal-panna-data-v65.34";
 const HD_MEDIA_CACHE = "fasal-panna-hd-media-v1";
 
@@ -100,7 +100,7 @@ self.addEventListener("fetch", event => {
     url.hostname.includes("dzcdn.net") ||
     req.destination === "audio" ||
     req.destination === "video" ||
-    /\/(admin|field-desk)(?:\.html)?\/?$/i.test(url.pathname) ||
+    /\/(admin|field-desk)(?:\.html|\/|$)/i.test(url.pathname) ||
     url.pathname.endsWith(".apk") ||
     url.pathname.includes("/.well-known/")
   ) {

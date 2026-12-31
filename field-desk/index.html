@@ -1436,7 +1436,7 @@ function buildQrMatrix(text){
       supabaseUrl: 'https://vtsbvpebwbacgrrybewz.supabase.co',
       supabaseAnonKey: 'sb_publishable_m3xss_BNMrxvNK8DhVpQsQ_nRCjCgtI',
       storageBucket: 'fasal-media',
-      vaultPaths: ['../', './'],
+      vaultPaths: ['./', '../'],
       version: '65.34'
     }, window.FP_FIELD_DESK_CONFIG || {});
 
@@ -5147,11 +5147,20 @@ function buildQrMatrix(text){
       }
     });
 
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http') && /\/field-desk\//.test(location.pathname)) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
       });
     }
+    // Guard against Chrome password manager autofilling 'fasal-media' storage bucket into Main Admin Login ID
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const mInp = document.getElementById('inpMainId');
+        if (mInp && mInp.value.trim().toLowerCase() === 'fasal-media') {
+          mInp.value = 'fp-admin';
+        }
+      }, 250);
+    });
 
     initStaticDropdowns();
     renderWorkspaceShell();

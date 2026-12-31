@@ -1,4 +1,4 @@
-const SHELL_CACHE    = "fasal-panna-shell-v65.34.1";
+const SHELL_CACHE    = "fasal-panna-shell-v65.34.2";
 const DATA_CACHE     = "fasal-panna-data-v65.34";
 const HD_MEDIA_CACHE = "fasal-panna-hd-media-v1";
 
@@ -19,7 +19,7 @@ const CORE_SHELL = [
   "./fp-core.js?v=65.34",
   "./fp-reels.js?v=65.34",
   "./fp-community.js?v=65.34",
-  "./fp-connect.js?v=65.34"
+  "./fp-connect.js?v=65.34.1"
 ];
 
 self.addEventListener("install", event => {

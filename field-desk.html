@@ -627,127 +627,217 @@
           </div>
         </section>
 
-        <!-- TAB 2: LIST PRIVATE LABEL (`fp_dealer_products`) -->
+        <!-- TAB 2: LIST PRIVATE LABEL (`fp_dealer_products` + `fp_dealer_inventory`) -->
         <section id="panelTab2" class="hidden">
           <div class="sim-grid-stack grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div class="lg:col-span-4 lg:sticky lg:top-28 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+            <!-- Left 4 Cols: Dealer-First Private-Label Form -->
+            <div class="lg:col-span-4 lg:sticky lg:top-24 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
               <div class="flex items-center justify-between mb-3">
                 <h2 id="skuFormTitle" class="text-base font-extrabold text-slate-900">🧪 Submit Private-Label SKU</h2>
-                <button type="button" onclick="resetSkuForm()" class="text-xs font-bold text-emerald-700 hover:underline">+ New</button>
+                <button type="button" onclick="resetSkuForm()" class="text-xs font-bold text-emerald-700 hover:underline">+ New SKU</button>
               </div>
               <datalist id="moleculeDatalist"></datalist>
+
               <form id="formSku" onsubmit="saveSku(event)" class="space-y-3">
                 <input type="hidden" id="skuEditId" value="" />
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Brand / Product Name <span class="text-rose-600">*</span></label>
-                  <input id="skuName" type="text" required placeholder="e.g. FasalShield Duo SC"
-                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+
+                <!-- STEP 1: ONBOARDED DEALER(S) SELECTOR -->
+                <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-300 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="text-xs font-extrabold text-emerald-950">
+                      🏪 1. Onboarded Partner Dealer(s) <span class="text-rose-600">*</span>
+                    </label>
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                      <button type="button" onclick="selectAllVerifiedDealersForSku()" class="text-emerald-800 hover:underline">All Verified</button>
+                      <span class="text-slate-300">|</span>
+                      <button type="button" onclick="clearDealersForSku()" class="text-slate-500 hover:underline">Clear</button>
+                    </div>
+                  </div>
+
+                  <select id="skuPrimaryDealerSel" onchange="onSkuPrimaryDealerChange(this.value)"
+                    class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-600 focus:outline-none"></select>
+
+                  <div id="skuDealerChipsBox" class="flex flex-wrap gap-1.5 max-h-[112px] overflow-y-auto pr-0.5"></div>
+
+                  <div id="skuDealerSyncSummary" class="text-[11px] font-semibold text-emerald-900 bg-white/85 px-2.5 py-1.5 rounded-lg border border-emerald-200/80 leading-snug">
+                    Select an onboarded counter above to auto-map district, tehsil, villages &amp; counter stock.
+                  </div>
+                  <input id="skuAlignedDealers" type="hidden" value="" />
                 </div>
+
+                <!-- STEP 2: BRAND, MANUFACTURER & MOLECULE -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Brand / Product Name <span class="text-rose-600">*</span></label>
+                    <input id="skuName" type="text" required placeholder="e.g. FasalShield Duo SC"
+                      class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Manufacturer / Marketer</label>
+                    <input id="skuMfg" type="text" placeholder="e.g. Partner Formulations"
+                      class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                  </div>
+                </div>
+
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">Technical Molecule (111 CIB&amp;RC/FCO List) <span class="text-rose-600">*</span></label>
                   <input id="skuTech" type="text" list="moleculeDatalist" required placeholder="e.g. Azoxystrobin 11% + Tebuconazole 18.3% SC"
-                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                    class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
                 </div>
+
                 <div class="grid grid-cols-2 gap-2.5">
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Category</label>
-                    <select id="skuCat" class="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 bg-white">
+                    <select id="skuCat" onchange="syncSkuRegAuthority(this.value)" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
                       <option value="crop_protection">Crop Protection</option>
                       <option value="fungicide">Fungicide</option>
                       <option value="insecticide">Insecticide</option>
                       <option value="herbicide">Herbicide</option>
-                      <option value="crop_nutrition">Micronutrient / PGR</option>
-                      <option value="seeds">Hybrid Seeds</option>
+                      <option value="fco_fertiliser">FCO Fertiliser / PGR</option>
+                      <option value="hybrid_seed">Hybrid / Certified Seed</option>
+                      <option value="bio_organic">Bio / Organic Input</option>
                     </select>
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Pack Size <span class="text-rose-600">*</span></label>
-                    <input id="skuPack" type="text" required placeholder="e.g. 250 ml"
-                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Reg. Authority</label>
+                    <select id="skuRegAuth" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+                      <option value="CIB&RC">CIB&amp;RC Registered</option>
+                      <option value="FCO 1985">FCO 1985 Grade</option>
+                      <option value="Seeds Act">Seeds Act Labelled</option>
+                      <option value="Organic/NPOP">NPOP / Bio-Input</option>
+                    </select>
                   </div>
                 </div>
+
                 <div class="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Target Crops</label>
-                    <input id="skuCrops" type="text" required placeholder="mustard, wheat, garlic, tomato"
-                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Pack Size(s) <span class="text-rose-600">*</span></label>
+                    <input id="skuPack" type="text" required placeholder="500 ml (or 250ml@₹380, 500ml@₹705)"
+                      class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Dose / Acre <span class="text-rose-600">*</span></label>
-                    <input id="skuDoseText" type="text" required placeholder="e.g. 250 ml"
-                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                    <input id="skuDoseText" type="text" required placeholder="e.g. 250 ml / Acre"
+                      class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
                   </div>
                 </div>
+
                 <div class="grid grid-cols-3 gap-2.5">
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Offer ₹ <span class="text-rose-600">*</span></label>
-                    <input id="skuTransfer" type="number" required min="1" placeholder="410"
-                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 tabular-nums" />
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Counter Offer ₹ <span class="text-rose-600">*</span></label>
+                    <input id="skuTransfer" type="number" required min="1" placeholder="410" oninput="updateSkuMarginBadge()"
+                      class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl border border-slate-300 tabular-nums font-bold text-emerald-900" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Printed MRP ₹ <span class="text-rose-600">*</span></label>
-                    <input id="skuMrp" type="number" required min="1" placeholder="540"
-                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 tabular-nums" />
+                    <input id="skuMrp" type="number" required min="1" placeholder="540" oninput="updateSkuMarginBadge()"
+                      class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl border border-slate-300 tabular-nums" />
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">PHI (Days)</label>
-                    <input id="skuPhi" type="text" placeholder="14"
-                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                    <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                      <span>PHI (Days)</span>
+                      <span id="skuMarginBadge" class="text-[10px] font-extrabold text-emerald-700"></span>
+                    </label>
+                    <input id="skuPhi" type="text" placeholder="14d"
+                      class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs" />
                   </div>
                 </div>
+
+                <!-- TARGET CROPS CHIPS + INPUT -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Target Crops (Tap chips or type)</label>
+                  <div id="skuCropQuickChips" class="flex flex-wrap gap-1 mb-1.5"></div>
+                  <input id="skuCrops" type="text" required value="all" placeholder="all (or mustard, wheat, paddy, tomato)" oninput="syncCropChipsFromInput()"
+                    class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+                </div>
+
                 <div class="grid grid-cols-2 gap-2.5">
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">CIB&amp;RC / FCO Reg No.</label>
-                    <input id="skuRegNo" type="text" placeholder="Reg. Number"
-                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                    <input id="skuRegNo" type="text" placeholder="CIR-142589 / FCO"
+                      class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Target Districts</label>
-                    <input id="skuDistricts" type="text" placeholder="e.g. Dausa, Jaipur"
-                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                    <input id="skuDistricts" type="text" placeholder="Auto-filled from dealer"
+                      class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
                   </div>
                 </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Aligned Counter Codes (comma-separated ?dl=)</label>
-                  <input id="skuAlignedDealers" type="text" placeholder="e.g. shyam-chomu, rawat-dausa"
-                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" />
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Tehsil Targets</label>
+                    <input id="skuTehsils" type="text" placeholder="e.g. Didwana, Lalsot"
+                      class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Priority Villages</label>
+                    <input id="skuVillages" type="text" placeholder="Auto-filled from dealer"
+                      class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+                  </div>
                 </div>
+
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Target Disorder / Field Trial Note</label>
-                  <input id="skuSafety" type="text" placeholder="e.g. Purple Blotch, White Rust & Early Blight"
-                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Target Pest / Disease / Symptom Hint</label>
+                  <input id="skuSafety" type="text" placeholder="e.g. Whitefly, Jassid, Purple Blotch, White Rust"
+                    class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
                 </div>
+
+                <!-- PACKSHOT STUDIO (UPLOAD + 1-CLICK STUDIO GENERATOR + PREVIEW) -->
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Packshot (`fasal-media` Upload or URL)</label>
-                  <div class="flex gap-2">
-                    <input id="skuPhotoUrl" type="url" placeholder="https://..."
-                      class="flex-1 min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
-                    <label class="cursor-pointer px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-bold shrink-0 flex items-center">
-                      📷 Upload
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Packshot (`fasal-media` Upload, 1-Click Studio, or URL)</label>
+                  <div class="flex items-center gap-2">
+                    <img id="skuPhotoPreviewImg" src="" alt="" class="hidden w-10 h-12 rounded-lg object-contain border border-slate-200 bg-slate-50 shrink-0 p-0.5" />
+                    <input id="skuPhotoUrl" type="url" placeholder="https://..." oninput="refreshSkuPhotoPreview()"
+                      class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs" />
+                    <label class="cursor-pointer px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-bold shrink-0">
+                      📷
                       <input type="file" accept="image/*" class="hidden" onchange="handleSkuPhotoUpload(event)" />
                     </label>
+                    <button type="button" onclick="generateSkuStudioPackshot()" title="Auto-Generate Clean Bottle/Pouch Packshot"
+                      class="px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">
+                      ✨ Studio
+                    </button>
                   </div>
                 </div>
+
+                <label id="skuAutoVerifyWrap" class="hidden items-center gap-2 pt-1 text-xs font-bold text-emerald-900 cursor-pointer">
+                  <input id="skuAutoVerifyChk" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+                  <span>Auto-Verify &amp; Mark In-Stock for Selected Dealer(s)</span>
+                </label>
+
                 <button id="btnSaveSku" type="submit"
                   class="w-full min-h-[44px] rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-sm shadow-sm transition">
-                  ☁️ Save SKU to Supabase
+                  ☁️ Save SKU &amp; Link Dealer Stock
                 </button>
               </form>
             </div>
 
+            <!-- Right 8 Cols: Dealer-Filtered Private-Label Catalog -->
             <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-              <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 class="text-base font-extrabold text-slate-900">Live Supabase Private-Label &amp; Partner Agronomy Catalog</h3>
-                  <p class="text-xs text-slate-500">Synced with <code class="bg-slate-100 px-1 rounded">fp_dealer_products</code>. Includes Main Admin Verify, Pause, Approve Edit &amp; Snapshot Unedit Rollback.</p>
+              <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div>
+                    <h3 class="text-base font-extrabold text-slate-900">Live Supabase Private-Label &amp; Partner Dealer Catalog</h3>
+                    <p class="text-xs text-slate-500">Filter by Onboarded Partner Counter, link existing SKUs in 1 click, or preview live farmer proof cards.</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <input id="skuCatalogSearch" type="text" oninput="renderSkus()" placeholder="Search SKU, molecule, crop, dealer..."
+                      class="min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-48 sm:w-56" />
+                  </div>
                 </div>
+
+                <!-- Onboarded Dealer Filter Pills -->
+                <div id="skuCatalogDealerPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
               </div>
+
               <div class="desktop-only-view hidden lg:block overflow-x-auto">
                 <table class="fp-table w-full text-left border-collapse">
                   <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-500">
                       <th class="px-4">SKU &amp; Molecule</th>
-                      <th class="px-3">Target Crops &amp; Scope</th>
+                      <th class="px-3">Onboarded Dealer(s) &amp; Stock</th>
+                      <th class="px-3">Crops &amp; Scope</th>
                       <th class="px-3 text-right">Dose / Ac</th>
                       <th class="px-3 text-right">Offer / MRP</th>
                       <th class="px-3">Status</th>
@@ -2645,7 +2735,8 @@ function buildQrMatrix(text){
             <div class="inline-flex items-center gap-1.5">
               <button type="button" onclick="openLinkedFarmersModal('${escapeHtml(d.code)}')" title="Inspect Dealer-Linked / Catchment Farmers" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-xs font-extrabold text-emerald-900">🧑‍🌾</button>
               ${d.isCloud
-                ? `<button type="button" onclick="jumpToStock('${escapeHtml(d.code)}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">✏️ Stock</button>
+                ? `<button type="button" onclick="jumpToListSkuForDealer('${escapeHtml(d.code)}')" title="List Private-Label SKU for this dealer" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-900">🧪 +SKU</button>
+                   <button type="button" onclick="jumpToStock('${escapeHtml(d.code)}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">✏️ Stock</button>
                    <button type="button" onclick="jumpToQr('${escapeHtml(d.code)}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">📱 QR</button>`
                 : `<button type="button" onclick="prefillOnboardFromVault('${escapeHtml(d.code)}')" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-xs font-bold text-emerald-900">+ Onboard</button>`}
               ${d.mobile ? `<a href="tel:${escapeHtml(d.mobile)}" onclick="logCounterOutreach('${escapeHtml(d.code)}','CALLED')" class="px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">📞</a>` : ''}
@@ -3210,7 +3301,10 @@ function buildQrMatrix(text){
             <div class="text-xs font-extrabold text-slate-700 mb-1.5">Live Cloud SKU Inventory (\`fp_dealer_inventory\`)</div>
             <div class="rounded-xl border border-slate-200 px-3 py-1">${invRows}</div>
           </div>
-          <div class="grid grid-cols-2 gap-2.5 pt-2">
+          <button type="button" onclick="closeInspector(); jumpToListSkuForDealer('${escapeHtml(d.code)}')" class="w-full min-h-[42px] rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 font-extrabold text-xs text-emerald-950">
+            🧪 + List Private-Label SKU for ${escapeHtml(d.shopName)}
+          </button>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
             <button type="button" onclick="closeInspector(); jumpToStock('${escapeHtml(d.code)}')" class="min-h-[42px] rounded-xl border border-slate-300 font-bold text-xs text-slate-800 hover:bg-slate-50">✏️ Edit Counter Stock</button>
             <button type="button" onclick="closeInspector(); jumpToQr('${escapeHtml(d.code)}')" class="min-h-[42px] rounded-xl bg-[#059669] hover:bg-[#047857] font-bold text-xs text-white">📱 Open QR Standee</button>
           </div>` : `
@@ -3231,75 +3325,508 @@ function buildQrMatrix(text){
     function jumpToQr(code) { uiPrefs.selectedQrCode = code; switchTab(5); }
 
     // =========================================================================
-    // 11. TAB 2: PRIVATE-LABEL SKU CATALOG & STORAGE (`fp_dealer_products`)
+    // 11. TAB 2: DEALER-FIRST PRIVATE-LABEL SKU CATALOG (`fp_dealer_products`)
     // =========================================================================
+    const DIRECT_DL_NOTE_RE = /\s*\[\[DEALER:([^\]|]*)\|([^\]|]*)\|?([^\]]*)\]\]\s*$/i;
+    const SKU_QUICK_CROPS = ['all', 'wheat', 'mustard', 'paddy', 'maize', 'bajra', 'gram', 'soybean', 'cotton', 'tomato', 'brinjal', 'garlic', 'onion', 'chilli', 'potato'];
+
+    let skuSelectedDealersSet = new Set();
+    let skuCatalogDealerFilter = 'ALL'; // 'ALL' | '__UNASSIGNED__' | dealer_code
+    let skuRenderInitializedOnce = false;
+
+    function parseDirectDealerTag(rawNote) {
+      const raw = String(rawNote || '');
+      const m = raw.match(DIRECT_DL_NOTE_RE);
+      if (!m) return { cleanNote: raw.trim(), shop: '', phone: '', loc: '' };
+      return {
+        cleanNote: raw.replace(DIRECT_DL_NOTE_RE, '').trim(),
+        shop: String(m[1] || '').trim(),
+        phone: normalizePhone10(m[2]),
+        loc: String(m[3] || '').trim()
+      };
+    }
+
+    function packDirectDealerTag(cleanNote, dealerObj) {
+      const base = String(cleanNote || '').replace(DIRECT_DL_NOTE_RE, '').trim();
+      if (!dealerObj) return base;
+      const shop = String(dealerObj.shop_name || '').replace(/[|\[\]]+/g, ' ').trim();
+      const mob10 = normalizePhone10(dealerObj.whatsapp);
+      const phone = mob10 ? ('91' + mob10) : '';
+      const loc = [dealerObj.tehsil, dealerObj.district].filter(Boolean).join(', ').replace(/[|\[\]]+/g, ' ').trim();
+      if (!shop && !phone) return base;
+      const tag = `[[DEALER:${shop}|${phone}|${loc}]]`;
+      return base ? `${base}\n${tag}` : tag;
+    }
+
+    function getProductLinkedDealerCodes(p) {
+      const set = new Set();
+      (Array.isArray(p.aligned_dealer_codes) ? p.aligned_dealer_codes : []).forEach(c => {
+        if (c) set.add(String(c).trim().toLowerCase());
+      });
+      cloudInventory.forEach(iv => {
+        if (iv && iv.product_id === p.id && iv.dealer_code) set.add(String(iv.dealer_code).trim().toLowerCase());
+      });
+      const tag = parseDirectDealerTag(p.field_trial_note);
+      if (tag.shop || tag.phone) {
+        const hit = cloudDealers.find(d =>
+          (tag.phone && normalizePhone10(d.whatsapp) === tag.phone) ||
+          (tag.shop && String(d.shop_name || '').trim().toLowerCase() === tag.shop.toLowerCase())
+        );
+        if (hit) set.add(hit.dealer_code);
+      }
+      return Array.from(set).filter(code => cloudDealers.some(d => d.dealer_code === code));
+    }
+
+    function syncSkuRegAuthority(cat) {
+      const sel = document.getElementById('skuRegAuth');
+      if (!sel) return;
+      if (cat === 'fco_fertiliser') sel.value = 'FCO 1985';
+      else if (cat === 'hybrid_seed') sel.value = 'Seeds Act';
+      else if (cat === 'bio_organic') sel.value = 'Organic/NPOP';
+      else sel.value = 'CIB&RC';
+    }
+
+    function updateSkuMarginBadge() {
+      const offer = Number(document.getElementById('skuTransfer')?.value || 0);
+      const mrp = Number(document.getElementById('skuMrp')?.value || 0);
+      const el = document.getElementById('skuMarginBadge');
+      if (!el) return;
+      if (mrp > 0 && offer > 0 && offer <= mrp) {
+        el.textContent = `${Math.round(((mrp - offer) / mrp) * 100)}% off`;
+        el.className = 'text-[10px] font-extrabold text-emerald-700';
+      } else if (mrp > 0 && offer > mrp) {
+        el.textContent = '> MRP!';
+        el.className = 'text-[10px] font-extrabold text-rose-600';
+      } else {
+        el.textContent = '';
+      }
+    }
+
+    function refreshSkuPhotoPreview() {
+      const url = (document.getElementById('skuPhotoUrl')?.value || '').trim();
+      const img = document.getElementById('skuPhotoPreviewImg');
+      if (!img) return;
+      if (/^https?:\/\//i.test(url)) {
+        img.src = url;
+        img.classList.remove('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+      }
+    }
+
+    function autofillGeoFromSelectedSkuDealers(overwriteExisting) {
+      const picked = cloudDealers.filter(d => skuSelectedDealersSet.has(d.dealer_code));
+      if (!picked.length) return;
+      const dists = Array.from(new Set(picked.map(d => d.district).filter(Boolean)));
+      const tehs = Array.from(new Set(picked.map(d => d.tehsil).filter(Boolean)));
+      const vils = Array.from(new Set(picked.flatMap(d => String(d.villages_covered || '').split(',').map(v => v.trim()).filter(Boolean))));
+
+      const dInp = document.getElementById('skuDistricts');
+      const tInp = document.getElementById('skuTehsils');
+      const vInp = document.getElementById('skuVillages');
+      if (dInp && (overwriteExisting || !dInp.value.trim()) && dists.length) dInp.value = dists.join(', ');
+      if (tInp && (overwriteExisting || !tInp.value.trim()) && tehs.length) tInp.value = tehs.join(', ');
+      if (vInp && (overwriteExisting || !vInp.value.trim()) && vils.length) vInp.value = vils.slice(0, 12).join(', ');
+    }
+
+    function renderSkuDealerSelectorUI() {
+      const sel = document.getElementById('skuPrimaryDealerSel');
+      const chipsBox = document.getElementById('skuDealerChipsBox');
+      const summaryEl = document.getElementById('skuDealerSyncSummary');
+      const autoWrap = document.getElementById('skuAutoVerifyWrap');
+      if (!sel || !chipsBox || !summaryEl) return;
+
+      const isMain = portalSession && portalSession.role === 'agronomist';
+      if (autoWrap) {
+        autoWrap.classList.toggle('hidden', !isMain);
+        autoWrap.classList.toggle('inline-flex', Boolean(isMain));
+      }
+
+      if (!cloudDealers.length) {
+        sel.innerHTML = `<option value="">⚠️ No onboarded dealer in territory — onboard in Tab 1 first</option>`;
+        chipsBox.innerHTML = `<button type="button" onclick="switchTab(1)" class="px-3 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold">+ Onboard Partner Counter in Tab 1 →</button>`;
+        summaryEl.textContent = 'Onboard at least one partner counter in Tab 1 to link Private-Label SKUs.';
+        return;
+      }
+
+      const isEditing = Boolean(document.getElementById('skuEditId')?.value);
+      if (!skuSelectedDealersSet.size && !isEditing && !skuRenderInitializedOnce) {
+        const defDl = cloudDealers.find(d => d.status === 'VERIFIED') || cloudDealers[0];
+        if (defDl) {
+          skuSelectedDealersSet.add(defDl.dealer_code);
+          skuRenderInitializedOnce = true;
+          autofillGeoFromSelectedSkuDealers(false);
+        }
+      }
+
+      const sortedDealers = cloudDealers.slice().sort((a, b) => (a.status === 'VERIFIED' ? 0 : 1) - (b.status === 'VERIFIED' ? 0 : 1));
+      const selectedArr = Array.from(skuSelectedDealersSet).filter(c => cloudDealers.some(d => d.dealer_code === c));
+
+      sel.innerHTML =
+        `<option value="">— Pick Primary Onboarded Dealer —</option>` +
+        sortedDealers.map(d => {
+          const icon = d.status === 'VERIFIED' ? '🟢' : '⏳';
+          const loc = [d.tehsil, d.district].filter(Boolean).join(', ');
+          return `<option value="${escapeHtml(d.dealer_code)}">${icon} ${escapeHtml(d.shop_name)} — ${escapeHtml(loc)} (?dl=${escapeHtml(d.dealer_code)})</option>`;
+        }).join('') +
+        (sortedDealers.length > 1 ? `<option value="__MULTI__">🌐 Multiple Onboarded Dealers (${selectedArr.length} selected)</option>` : '');
+
+      if (selectedArr.length === 1) sel.value = selectedArr[0];
+      else if (selectedArr.length > 1) sel.value = '__MULTI__';
+      else sel.value = '';
+
+      chipsBox.innerHTML = sortedDealers.map(d => {
+        const on = skuSelectedDealersSet.has(d.dealer_code);
+        const icon = d.status === 'VERIFIED' ? '✓' : '⏳';
+        return `<button type="button" onclick="toggleSkuDealerChip('${escapeHtml(d.dealer_code)}')"
+          class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${on ? 'bg-[#065f46] text-white border-[#065f46] shadow-sm' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-300'}">
+          ${on ? '✓' : icon} ${escapeHtml(d.shop_name)} <span class="opacity-75">(${escapeHtml(d.tehsil || d.district)})</span>
+        </button>`;
+      }).join('');
+
+      document.getElementById('skuAlignedDealers').value = selectedArr.join(', ');
+
+      if (selectedArr.length) {
+        const pickedObjs = sortedDealers.filter(d => skuSelectedDealersSet.has(d.dealer_code));
+        const names = pickedObjs.map(d => `${d.shop_name} (?dl=${d.dealer_code})`).join(', ');
+        summaryEl.innerHTML = `✅ <strong>Listing for ${pickedObjs.length} Counter${pickedObjs.length > 1 ? 's' : ''}:</strong> ${escapeHtml(names)}`;
+      } else {
+        summaryEl.innerHTML = `⚠️ <strong>No dealer selected:</strong> Pick an onboarded counter above so farmers see live shop stock &amp; WhatsApp ordering.`;
+      }
+    }
+
+    function onSkuPrimaryDealerChange(val) {
+      if (!val) {
+        skuSelectedDealersSet.clear();
+      } else if (val === '__MULTI__') {
+        if (!skuSelectedDealersSet.size) selectAllVerifiedDealersForSku();
+        return;
+      } else {
+        skuSelectedDealersSet = new Set([val]);
+      }
+      autofillGeoFromSelectedSkuDealers(true);
+      renderSkuDealerSelectorUI();
+    }
+
+    function toggleSkuDealerChip(code) {
+      if (skuSelectedDealersSet.has(code)) skuSelectedDealersSet.delete(code);
+      else skuSelectedDealersSet.add(code);
+      autofillGeoFromSelectedSkuDealers(true);
+      renderSkuDealerSelectorUI();
+    }
+
+    function selectAllVerifiedDealersForSku() {
+      const ver = cloudDealers.filter(d => d.status === 'VERIFIED');
+      const target = ver.length ? ver : cloudDealers;
+      skuSelectedDealersSet = new Set(target.map(d => d.dealer_code));
+      autofillGeoFromSelectedSkuDealers(true);
+      renderSkuDealerSelectorUI();
+    }
+
+    function clearDealersForSku() {
+      skuSelectedDealersSet.clear();
+      renderSkuDealerSelectorUI();
+    }
+
+    function jumpToListSkuForDealer(dealerCode) {
+      skuCatalogDealerFilter = dealerCode || 'ALL';
+      switchTab(2);
+      resetSkuForm(dealerCode);
+      renderSkus();
+      setTimeout(() => document.getElementById('skuName')?.focus(), 80);
+    }
+
+    function getParsedSkuCropsSet() {
+      const raw = (document.getElementById('skuCrops')?.value || 'all').trim().toLowerCase();
+      if (!raw || raw === 'all') return new Set(['all']);
+      return new Set(raw.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean));
+    }
+
+    function renderSkuCropQuickChips() {
+      const box = document.getElementById('skuCropQuickChips');
+      if (!box) return;
+      const activeSet = getParsedSkuCropsSet();
+      box.innerHTML = SKU_QUICK_CROPS.map(cid => {
+        const on = activeSet.has(cid);
+        const cObj = CROP_CATALOG.find(c => c.id === cid);
+        const lbl = cid === 'all' ? '🌾 All Crops' : `${cObj ? cObj.icon : ''} ${cObj ? cObj.name.en.split(' (')[0] : cid}`;
+        return `<button type="button" onclick="toggleSkuQuickCrop('${cid}')"
+          class="px-2 py-0.5 rounded-full text-[11px] font-bold border transition ${on ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
+          ${escapeHtml(lbl)}
+        </button>`;
+      }).join('');
+    }
+
+    function toggleSkuQuickCrop(cid) {
+      const inp = document.getElementById('skuCrops');
+      if (!inp) return;
+      if (cid === 'all') {
+        inp.value = 'all';
+      } else {
+        const cur = getParsedSkuCropsSet();
+        cur.delete('all');
+        if (cur.has(cid)) cur.delete(cid);
+        else cur.add(cid);
+        inp.value = cur.size ? Array.from(cur).join(', ') : 'all';
+      }
+      renderSkuCropQuickChips();
+    }
+
+    function syncCropChipsFromInput() {
+      renderSkuCropQuickChips();
+    }
+
+    async function uploadBlobToFasalMedia(blob, ext) {
+      const objPath = `product_labels/lbl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
+      const cfg = window.FP_FIELD_DESK_CONFIG;
+      const base = cfg.supabaseUrl.replace(/\/+$/, '');
+      const bkt = encodeURIComponent(cfg.storageBucket || 'fasal-media');
+      const putUrl = `${base}/storage/v1/object/${bkt}/${objPath}`;
+      const pubUrl = `${base}/storage/v1/object/public/${bkt}/${objPath}`;
+
+      const tryUpload = async (forceBearer) => {
+        const hdrs = {
+          'apikey': cfg.supabaseAnonKey,
+          'x-upsert': 'true',
+          'Cache-Control': 'max-age=31536000',
+          'Content-Type': blob.type || 'image/png'
+        };
+        if (String(cfg.supabaseAnonKey).startsWith('eyJ') || forceBearer) {
+          hdrs['Authorization'] = 'Bearer ' + cfg.supabaseAnonKey;
+        }
+        return fetch(putUrl, { method: 'POST', headers: hdrs, body: blob });
+      };
+
+      let res = await tryUpload(false);
+      if (!res.ok && !String(cfg.supabaseAnonKey).startsWith('eyJ')) res = await tryUpload(true);
+      if (!res.ok) throw new Error('Storage HTTP ' + res.status);
+      return pubUrl;
+    }
+
     async function handleSkuPhotoUpload(ev) {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
       showToast('📷 Uploading packshot to Supabase Storage (fasal-media)...');
       try {
         const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-        const objPath = `product_labels/lbl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
-        const cfg = window.FP_FIELD_DESK_CONFIG;
-        const base = cfg.supabaseUrl.replace(/\/+$/, '');
-        const bkt = encodeURIComponent(cfg.storageBucket || 'fasal-media');
-        const putUrl = `${base}/storage/v1/object/${bkt}/${objPath}`;
-        const pubUrl = `${base}/storage/v1/object/public/${bkt}/${objPath}`;
-
-        const tryUpload = async (forceBearer) => {
-          const hdrs = {
-            'apikey': cfg.supabaseAnonKey,
-            'x-upsert': 'true',
-            'Cache-Control': 'max-age=31536000',
-            'Content-Type': file.type || 'image/jpeg'
-          };
-          if (String(cfg.supabaseAnonKey).startsWith('eyJ') || forceBearer) {
-            hdrs['Authorization'] = 'Bearer ' + cfg.supabaseAnonKey;
-          }
-          return fetch(putUrl, { method: 'POST', headers: hdrs, body: file });
-        };
-
-        let res = await tryUpload(false);
-        if (!res.ok && !String(cfg.supabaseAnonKey).startsWith('eyJ')) res = await tryUpload(true);
-        if (!res.ok) throw new Error('Storage HTTP ' + res.status);
+        const pubUrl = await uploadBlobToFasalMedia(file, ext);
         document.getElementById('skuPhotoUrl').value = pubUrl;
+        refreshSkuPhotoPreview();
         showToast('✓ Packshot uploaded to fasal-media!');
       } catch (err) {
         showToast('⚠️ Direct upload failed — paste a public image URL instead');
       }
     }
 
+    function drawRoundedBox(cx, x, y, w, h, r) {
+      cx.beginPath();
+      cx.moveTo(x + r, y);
+      cx.arcTo(x + w, y, x + w, y + h, r);
+      cx.arcTo(x + w, y + h, x, y + h, r);
+      cx.arcTo(x, y + h, x, y, r);
+      cx.arcTo(x, y, x + w, y, r);
+      cx.closePath();
+    }
+
+    async function generateSkuStudioPackshot() {
+      const brand = (document.getElementById('skuName')?.value || '').trim() || 'FasalShield';
+      const mol = (document.getElementById('skuTech')?.value || '').trim() || 'Verified Formulation';
+      const pack = (document.getElementById('skuPack')?.value || '').trim() || '500 ml';
+      const auth = (document.getElementById('skuRegAuth')?.value || 'CIB&RC').trim();
+      const cat = document.getElementById('skuCat')?.value || 'crop_protection';
+      const firstCode = Array.from(skuSelectedDealersSet)[0] || '';
+      const dlObj = cloudDealers.find(d => d.dealer_code === firstCode);
+
+      showToast('✨ Generating clean studio packshot & uploading...');
+      try {
+        const cv = document.createElement('canvas');
+        cv.width = 720; cv.height = 900;
+        const cx = cv.getContext('2d');
+        cx.fillStyle = '#f8fbf9'; cx.fillRect(0, 0, 720, 900);
+        cx.fillStyle = '#dce6e0'; cx.beginPath(); cx.ellipse(360, 820, 175, 24, 0, 0, Math.PI * 2); cx.fill();
+
+        const isPouch = cat === 'fco_fertiliser' || cat === 'hybrid_seed' || /\b(wp|wg|wdg|sg|sp|gr|kg|g)\b/i.test(mol + ' ' + pack);
+        if (isPouch) {
+          cx.fillStyle = '#ffffff'; cx.strokeStyle = '#cbd5e1'; cx.lineWidth = 4;
+          drawRoundedBox(cx, 180, 140, 360, 665, 28); cx.fill(); cx.stroke();
+          cx.fillStyle = '#064e3b';
+          drawRoundedBox(cx, 180, 140, 360, 68, 22); cx.fill();
+        } else {
+          cx.fillStyle = '#065f46';
+          drawRoundedBox(cx, 295, 115, 130, 58, 12); cx.fill();
+          cx.fillStyle = '#ffffff'; cx.strokeStyle = '#cbd5e1'; cx.lineWidth = 4;
+          drawRoundedBox(cx, 205, 185, 310, 620, 44); cx.fill(); cx.stroke();
+        }
+
+        cx.fillStyle = '#ecfdf5'; cx.strokeStyle = '#10b981'; cx.lineWidth = 3;
+        drawRoundedBox(cx, 225, 260, 270, 450, 20); cx.fill(); cx.stroke();
+
+        cx.fillStyle = '#065f46'; cx.font = 'bold 20px Inter, sans-serif'; cx.textAlign = 'center';
+        cx.fillText(`✓ ${auth} VERIFIED`, 360, 305);
+
+        cx.fillStyle = '#07261b'; cx.font = '800 34px Inter, sans-serif';
+        cx.fillText(brand.slice(0, 18), 360, 375);
+
+        cx.fillStyle = '#334155'; cx.font = '600 20px Inter, sans-serif';
+        cx.fillText(mol.slice(0, 28), 360, 420);
+        if (mol.length > 28) cx.fillText(mol.slice(28, 56), 360, 448);
+
+        cx.fillStyle = '#059669';
+        drawRoundedBox(cx, 265, 495, 190, 46, 23); cx.fill();
+        cx.fillStyle = '#ffffff'; cx.font = 'bold 22px Inter, sans-serif';
+        cx.fillText(pack.split(',')[0].slice(0, 16), 360, 526);
+
+        if (dlObj) {
+          cx.fillStyle = '#064e3b'; cx.font = 'bold 18px Inter, sans-serif';
+          cx.fillText(`🏪 ${String(dlObj.shop_name || '').slice(0, 24)}`, 360, 655);
+          cx.fillStyle = '#475569'; cx.font = '600 16px Inter, sans-serif';
+          cx.fillText([dlObj.tehsil, dlObj.district].filter(Boolean).join(', '), 360, 682);
+        }
+
+        const blob = await new Promise(res => cv.toBlob(res, 'image/png', 0.92));
+        const pubUrl = await uploadBlobToFasalMedia(blob, 'png');
+        document.getElementById('skuPhotoUrl').value = pubUrl;
+        refreshSkuPhotoPreview();
+        showToast('✨ Studio packshot generated & uploaded!');
+      } catch (err) {
+        showToast('🛑 Could not generate packshot: ' + (err.message || 'Error'));
+      }
+    }
+
+    function setSkuCatalogDealerFilter(val) {
+      skuCatalogDealerFilter = val;
+      renderSkus();
+    }
+
     function renderSkus() {
+      renderSkuDealerSelectorUI();
+      renderSkuCropQuickChips();
+
       const tbody = document.getElementById('skuTableBody');
       const cards = document.getElementById('skuMobileCards');
+      const pillsHost = document.getElementById('skuCatalogDealerPills');
       const isMain = portalSession && portalSession.role === 'agronomist';
 
-      if (!cloudProducts.length) {
-        const empty = `<div class="p-8 text-center text-xs text-slate-500">No Private-Label SKUs in this territory scope yet. Submit one using the form on the left.</div>`;
-        tbody.innerHTML = `<tr><td colspan="6">${empty}</td></tr>`;
+      const countsByDealer = {};
+      cloudDealers.forEach(d => { countsByDealer[d.dealer_code] = 0; });
+      let unassignedCnt = 0;
+
+      cloudProducts.forEach(p => {
+        const codes = getProductLinkedDealerCodes(p);
+        if (!codes.length) unassignedCnt++;
+        codes.forEach(c => { if (countsByDealer[c] !== undefined) countsByDealer[c]++; });
+      });
+
+      if (pillsHost) {
+        const allAct = skuCatalogDealerFilter === 'ALL';
+        let pillsHtml = `<button type="button" onclick="setSkuCatalogDealerFilter('ALL')"
+          class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${allAct ? 'bg-[#065f46] text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+          All SKUs (${cloudProducts.length})
+        </button>`;
+
+        cloudDealers.forEach(d => {
+          const act = skuCatalogDealerFilter === d.dealer_code;
+          const cnt = countsByDealer[d.dealer_code] || 0;
+          pillsHtml += `<button type="button" onclick="setSkuCatalogDealerFilter('${escapeHtml(d.dealer_code)}')"
+            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${act ? 'bg-[#065f46] text-white shadow-sm' : 'bg-emerald-50/70 hover:bg-emerald-100 text-emerald-950 border border-emerald-200'}">
+            🏪 ${escapeHtml(d.shop_name)} (${cnt})
+          </button>`;
+        });
+
+        if (unassignedCnt > 0) {
+          const uAct = skuCatalogDealerFilter === '__UNASSIGNED__';
+          pillsHtml += `<button type="button" onclick="setSkuCatalogDealerFilter('__UNASSIGNED__')"
+            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${uAct ? 'bg-amber-600 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300'}">
+            ⚠️ Unassigned (${unassignedCnt})
+          </button>`;
+        }
+
+        if (skuCatalogDealerFilter !== 'ALL' && skuCatalogDealerFilter !== '__UNASSIGNED__') {
+          const activeDl = cloudDealers.find(d => d.dealer_code === skuCatalogDealerFilter);
+          if (activeDl) {
+            pillsHtml += `<button type="button" onclick="jumpToListSkuForDealer('${escapeHtml(activeDl.dealer_code)}')"
+              class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#059669] hover:bg-[#047857] text-white shadow-sm">
+              + List SKU for ${escapeHtml(activeDl.shop_name)}
+            </button>`;
+          }
+        }
+        pillsHost.innerHTML = pillsHtml;
+      }
+
+      const q = (document.getElementById('skuCatalogSearch')?.value || '').trim().toLowerCase();
+      const filtered = cloudProducts.filter(p => {
+        const linkedCodes = getProductLinkedDealerCodes(p);
+        if (skuCatalogDealerFilter === '__UNASSIGNED__' && linkedCodes.length > 0) return false;
+        if (skuCatalogDealerFilter !== 'ALL' && skuCatalogDealerFilter !== '__UNASSIGNED__' && !linkedCodes.includes(skuCatalogDealerFilter)) return false;
+        if (q) {
+          const dlNames = linkedCodes.map(c => cloudDealers.find(d => d.dealer_code === c)?.shop_name || c).join(' ');
+          const hay = `${p.brand_name} ${p.technical_molecule} ${p.target_crops} ${p.target_districts} ${p.disorder_hint} ${dlNames}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        const empty = `<div class="p-8 text-center text-xs text-slate-500">No Private-Label SKUs match the selected dealer filter. Select an onboarded dealer on the left to list a product.</div>`;
+        tbody.innerHTML = `<tr><td colspan="7">${empty}</td></tr>`;
         cards.innerHTML = empty;
         return;
       }
 
-      tbody.innerHTML = cloudProducts.map(p => {
+      tbody.innerHTML = filtered.map(p => {
         const offer = Number(p.indicative_price_inr || p.mrp_inr || 0);
         const mrp = Number(p.mrp_inr || offer || 0);
         const stCls = p.status === 'VERIFIED' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200';
         const hasPenEdit = Boolean(p.pending_edit);
-        const hasSnap = Boolean(p.prev_snapshot);
+        const hasSnap = Boolean(p.last_verified_snapshot || p.prev_snapshot);
+
+        const linkedCodes = getProductLinkedDealerCodes(p);
+        const unlinkedDealers = cloudDealers.filter(d => !linkedCodes.includes(d.dealer_code));
+
+        const dealerBadgesHtml = linkedCodes.map(code => {
+          const dObj = cloudDealers.find(d => d.dealer_code === code);
+          const iv = cloudInventory.find(x => x.dealer_code === code && x.product_id === p.id);
+          const inStock = !iv || iv.in_stock !== false;
+          const dPrice = (iv && Number(iv.counter_price_inr) > 0) ? iv.counter_price_inr : offer;
+          return `<button type="button" onclick="jumpToStock('${escapeHtml(code)}')" title="Manage counter stock in Tab 3"
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border ${inStock ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-800 border-rose-200'}">
+            <span>${inStock ? '🟢' : '🔴'}</span>
+            <span class="truncate max-w-[140px]">${escapeHtml(dObj ? dObj.shop_name : code)}</span>
+            ${dPrice ? `<span class="font-extrabold">• ₹${dPrice}</span>` : ''}
+          </button>`;
+        }).join('');
+
+        const quickAssignHtml = unlinkedDealers.length
+          ? `<select onchange="if(this.value){quickLinkSkuToDealer('${escapeHtml(p.id)}', this.value); this.value='';}"
+               class="mt-1 block max-w-[175px] px-2 py-1 rounded-lg border border-dashed border-emerald-400 bg-white text-[11px] font-bold text-emerald-900 cursor-pointer">
+               <option value="">${linkedCodes.length ? '+ Add Dealer' : '⚠️ + Link Onboarded Dealer'}</option>
+               ${unlinkedDealers.map(d => `<option value="${escapeHtml(d.dealer_code)}">🏪 ${escapeHtml(d.shop_name)} (${escapeHtml(d.tehsil || d.district)})</option>`).join('')}
+             </select>`
+          : '';
+
+        const primaryCode = linkedCodes[0] || (cloudDealers[0] && cloudDealers[0].dealer_code) || '';
+        const primaryDlObj = cloudDealers.find(d => d.dealer_code === primaryCode);
+        const firstCrop = String(p.target_crops || 'mustard').split(/[\s,;]+/).find(c => c && c !== 'all') || 'mustard';
+        const previewUrl = `${BASE_DOMAIN}/${primaryCode ? '?dl=' + encodeURIComponent(primaryCode) + '&' : '?'}sku=${encodeURIComponent(p.id)}#tab=crop&state=${encodeURIComponent((primaryDlObj && primaryDlObj.state_code) || 'RJ')}&crop=${encodeURIComponent(firstCrop)}`;
+
         return `<tr class="hover:bg-slate-50/80">
           <td class="px-4">
             <div class="flex items-center gap-2.5">
-              ${p.pack_photo_url ? `<img src="${escapeHtml(p.pack_photo_url)}" alt="" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0" />` : ''}
+              ${p.pack_photo_url ? `<img src="${escapeHtml(p.pack_photo_url)}" alt="" class="w-9 h-10 rounded-lg object-contain border border-slate-200 bg-slate-50 shrink-0" />` : ''}
               <div>
                 <div class="font-extrabold text-slate-900">${escapeHtml(p.brand_name)} <span class="text-xs font-semibold text-slate-400">(${escapeHtml(p.pack_size || '')})</span></div>
                 <div class="text-xs text-slate-500">${escapeHtml(p.technical_molecule || '')}</div>
               </div>
             </div>
           </td>
+          <td class="px-3">
+            <div class="flex flex-wrap gap-1">${dealerBadgesHtml || '<span class="text-[11px] font-bold text-amber-700">Unassigned</span>'}</div>
+            ${quickAssignHtml}
+          </td>
           <td class="px-3 text-xs">
             <div class="font-bold text-slate-700">${escapeHtml(p.target_crops || 'all')}</div>
-            <div class="text-slate-400">${escapeHtml(p.target_districts || 'All Scoped')}</div>
+            <div class="text-slate-400">${escapeHtml([p.tehsil_targets, p.target_districts].filter(Boolean).join(' • ') || 'All Scoped')}</div>
           </td>
           <td class="px-3 text-right tabular-nums font-bold text-slate-800 text-xs">${escapeHtml(p.dose_per_acre || '—')}</td>
           <td class="px-3 text-right tabular-nums text-xs">
@@ -3311,40 +3838,100 @@ function buildQrMatrix(text){
             ${hasPenEdit ? `<div class="text-[10px] font-extrabold text-amber-700 mt-0.5">📝 Edit Proposed</div>` : ''}
           </td>
           <td class="px-4 text-right whitespace-nowrap space-x-1">
+            ${p.status === 'VERIFIED' ? `<a href="${escapeHtml(previewUrl)}" target="_blank" rel="noopener" title="Preview 2-Column Packshot & Dealer Proof Card on fasalpanna.in" class="inline-block px-2 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs font-bold">↗</a>` : ''}
             <button type="button" onclick="editSku('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">Edit</button>
             ${isMain && p.status !== 'VERIFIED' ? `<button type="button" onclick="reviewSkuStatus('${escapeHtml(p.id)}','VERIFIED')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">✓ Verify</button>` : ''}
-            ${isMain && p.status === 'VERIFIED' ? `<button type="button" onclick="reviewSkuStatus('${escapeHtml(p.id)}','PAUSED')" class="px-2.5 py-1 rounded-lg border border-amber-300 text-amber-800 text-xs font-bold">Pause</button>` : ''}
+            ${isMain && p.status === 'VERIFIED' ? `<button type="button" onclick="reviewSkuStatus('${escapeHtml(p.id)}','PENDING')" title="Move back to Pending / Unpublish" class="px-2.5 py-1 rounded-lg border border-amber-300 text-amber-800 text-xs font-bold">Pause</button>` : ''}
             ${isMain && hasPenEdit ? `<button type="button" onclick="governRecordOp('product','${escapeHtml(p.id)}','approve_edit')" class="px-2 py-1 rounded-lg bg-sky-600 text-white text-xs font-bold">✓ Edit</button>` : ''}
-            ${isMain && hasSnap ? `<button type="button" onclick="governRecordOp('product','${escapeHtml(p.id)}','revert_snapshot')" title="Rollback to prior snapshot" class="px-2 py-1 rounded-lg border border-slate-300 text-slate-600 text-xs font-bold">⏪</button>` : ''}
+            ${isMain && hasSnap ? `<button type="button" onclick="governRecordOp('product','${escapeHtml(p.id)}','revert_snapshot')" title="Rollback to prior verified snapshot" class="px-2 py-1 rounded-lg border border-slate-300 text-slate-600 text-xs font-bold">⏪</button>` : ''}
             ${p.status === 'PENDING' ? `<button type="button" onclick="withdrawDraft('product','${escapeHtml(p.id)}')" class="px-2 py-1 rounded-lg border border-rose-200 text-rose-700 text-xs font-bold">✕</button>` : ''}
           </td>
         </tr>`;
       }).join('');
 
-      cards.innerHTML = cloudProducts.map(p => `<div class="p-4 space-y-2">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <div class="font-extrabold text-slate-900">${escapeHtml(p.brand_name)} (${escapeHtml(p.pack_size || '')})</div>
-            <div class="text-xs text-slate-500">${escapeHtml(p.technical_molecule || '')}</div>
+      cards.innerHTML = filtered.map(p => {
+        const linkedCodes = getProductLinkedDealerCodes(p);
+        const unlinkedDealers = cloudDealers.filter(d => !linkedCodes.includes(d.dealer_code));
+        const dlPills = linkedCodes.map(c => {
+          const dObj = cloudDealers.find(d => d.dealer_code === c);
+          return `<span class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-bold">🏪 ${escapeHtml(dObj ? dObj.shop_name : c)}</span>`;
+        }).join(' ') || `<span class="text-[11px] font-bold text-amber-700">⚠️ No Dealer Linked</span>`;
+
+        const mobileAssign = unlinkedDealers.length
+          ? `<select onchange="if(this.value){quickLinkSkuToDealer('${escapeHtml(p.id)}', this.value); this.value='';}"
+               class="px-2.5 py-1 rounded-lg border border-dashed border-emerald-400 bg-white text-xs font-bold text-emerald-900">
+               <option value="">${linkedCodes.length ? '+ Add Dealer' : '+ Link Dealer'}</option>
+               ${unlinkedDealers.map(d => `<option value="${escapeHtml(d.dealer_code)}">🏪 ${escapeHtml(d.shop_name)}</option>`).join('')}
+             </select>`
+          : '';
+
+        return `<div class="p-4 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-slate-900">${escapeHtml(p.brand_name)} (${escapeHtml(p.pack_size || '')})</div>
+              <div class="text-xs text-slate-500">${escapeHtml(p.technical_molecule || '')}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.status === 'VERIFIED' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}">${escapeHtml(p.status)}</span>
           </div>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.status === 'VERIFIED' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}">${escapeHtml(p.status)}</span>
-        </div>
-        <div class="text-xs text-slate-600">Crops: <strong>${escapeHtml(p.target_crops || 'all')}</strong> • Dose: <strong>${escapeHtml(p.dose_per_acre || '—')}</strong> • Offer ₹${p.indicative_price_inr || p.mrp_inr} (MRP ₹${p.mrp_inr})</div>
-        <div class="flex flex-wrap gap-1.5 pt-1">
-          <button type="button" onclick="editSku('${escapeHtml(p.id)}')" class="px-3 py-1 rounded-lg border border-slate-300 text-xs font-bold">Edit</button>
-          ${isMain && p.status !== 'VERIFIED' ? `<button type="button" onclick="reviewSkuStatus('${escapeHtml(p.id)}','VERIFIED')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">✓ Verify</button>` : ''}
-        </div>
-      </div>`).join('');
+          <div class="flex flex-wrap items-center gap-1.5">${dlPills} ${mobileAssign}</div>
+          <div class="text-xs text-slate-600">Crops: <strong>${escapeHtml(p.target_crops || 'all')}</strong> • Dose: <strong>${escapeHtml(p.dose_per_acre || '—')}</strong> • Offer ₹${p.indicative_price_inr || p.mrp_inr} (MRP ₹${p.mrp_inr})</div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button type="button" onclick="editSku('${escapeHtml(p.id)}')" class="px-3 py-1 rounded-lg border border-slate-300 text-xs font-bold">Edit</button>
+            ${isMain && p.status !== 'VERIFIED' ? `<button type="button" onclick="reviewSkuStatus('${escapeHtml(p.id)}','VERIFIED')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">✓ Verify</button>` : ''}
+            ${isMain && p.status === 'VERIFIED' ? `<button type="button" onclick="reviewSkuStatus('${escapeHtml(p.id)}','PENDING')" class="px-3 py-1 rounded-lg border border-amber-300 text-amber-800 text-xs font-bold">Pause</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function quickLinkSkuToDealer(prodId, dealerCode) {
+      if (!portalSession || !prodId || !dealerCode) return;
+      const p = cloudProducts.find(x => x.id === prodId);
+      const dl = cloudDealers.find(d => d.dealer_code === dealerCode);
+      if (!p || !dl) return;
+
+      try {
+        const r = await sbFetch('/rest/v1/rpc/fp_submit_scoped_edit', {
+          method: 'POST',
+          body: JSON.stringify({
+            p_actor_role: portalSession.role,
+            p_actor_code: portalSession.code,
+            p_actor_secret: portalSession.secret,
+            p_target_type: 'inventory',
+            p_target_id: prodId,
+            p_action: 'update_inventory',
+            p_changes: {
+              dealer_code: dealerCode,
+              in_stock: true,
+              counter_price_inr: Number(p.indicative_price_inr || p.mrp_inr || 0),
+              priority_villages: dl.villages_covered || ''
+            }
+          })
+        });
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'Could not link dealer');
+        showToast(`🏪 Linked ${p.brand_name} → ${dl.shop_name} (In Stock)!`);
+        await syncAllCloudAndVaultData();
+      } catch (err) {
+        showToast('🛑 ' + (err.message || 'Quick-link failed'));
+      }
     }
 
     function editSku(id) {
       const p = cloudProducts.find(x => x.id === id);
       if (!p) return;
-      document.getElementById('skuFormTitle').textContent = '✏️ Edit SKU (' + p.id + ')';
+      document.getElementById('skuFormTitle').textContent = '✏️ Edit SKU (' + p.brand_name + ')';
       document.getElementById('skuEditId').value = p.id;
+
+      const linkedCodes = getProductLinkedDealerCodes(p);
+      skuSelectedDealersSet = new Set(linkedCodes);
+
+      const parsedNote = parseDirectDealerTag(p.field_trial_note);
       document.getElementById('skuName').value = p.brand_name || '';
+      document.getElementById('skuMfg').value = p.manufacturer_name || '';
       document.getElementById('skuTech').value = p.technical_molecule || '';
       document.getElementById('skuCat').value = p.category || 'crop_protection';
+      document.getElementById('skuRegAuth').value = p.reg_authority || 'CIB&RC';
       document.getElementById('skuPack').value = p.pack_size || '';
       document.getElementById('skuCrops').value = p.target_crops || 'all';
       document.getElementById('skuDoseText').value = p.dose_per_acre || '';
@@ -3353,16 +3940,58 @@ function buildQrMatrix(text){
       document.getElementById('skuPhi').value = p.phi_days || '';
       document.getElementById('skuRegNo').value = p.reg_number || '';
       document.getElementById('skuDistricts').value = p.target_districts || '';
-      document.getElementById('skuAlignedDealers').value = (p.aligned_dealer_codes || []).join(', ');
-      document.getElementById('skuSafety').value = p.disorder_hint || p.field_trial_note || '';
+      document.getElementById('skuTehsils').value = p.tehsil_targets || '';
+      document.getElementById('skuVillages').value = p.village_targets || '';
+      document.getElementById('skuSafety').value = p.disorder_hint || parsedNote.cleanNote || '';
       document.getElementById('skuPhotoUrl').value = p.pack_photo_url || '';
+
+      renderSkuDealerSelectorUI();
+      renderSkuCropQuickChips();
+      updateSkuMarginBadge();
+      refreshSkuPhotoPreview();
       document.getElementById('formSku').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function resetSkuForm() {
+    function resetSkuForm(preselectDealerCode) {
       document.getElementById('skuFormTitle').textContent = '🧪 Submit Private-Label SKU';
       document.getElementById('skuEditId').value = '';
       document.getElementById('formSku').reset();
+      document.getElementById('skuCrops').value = 'all';
+
+      const targetCode = preselectDealerCode
+        || (skuCatalogDealerFilter !== 'ALL' && skuCatalogDealerFilter !== '__UNASSIGNED__' ? skuCatalogDealerFilter : '')
+        || ((cloudDealers.find(d => d.status === 'VERIFIED') || cloudDealers[0])?.dealer_code || '');
+
+      skuSelectedDealersSet = targetCode ? new Set([targetCode]) : new Set();
+      autofillGeoFromSelectedSkuDealers(true);
+      renderSkuDealerSelectorUI();
+      renderSkuCropQuickChips();
+      updateSkuMarginBadge();
+      refreshSkuPhotoPreview();
+    }
+
+    async function syncInventoryForAlignedDealers(prodId, alignedCodes, offerVal, priorityVillages) {
+      if (!portalSession || !prodId || !alignedCodes.length) return;
+      for (const dCode of alignedCodes) {
+        if (!cloudDealers.some(d => d.dealer_code === dCode)) continue;
+        await sbFetch('/rest/v1/rpc/fp_submit_scoped_edit', {
+          method: 'POST',
+          body: JSON.stringify({
+            p_actor_role: portalSession.role,
+            p_actor_code: portalSession.code,
+            p_actor_secret: portalSession.secret,
+            p_target_type: 'inventory',
+            p_target_id: prodId,
+            p_action: 'update_inventory',
+            p_changes: {
+              dealer_code: dCode,
+              in_stock: true,
+              counter_price_inr: offerVal,
+              priority_villages: priorityVillages || ''
+            }
+          })
+        }).catch(() => {});
+      }
     }
 
     async function saveSku(e) {
@@ -3372,17 +4001,34 @@ function buildQrMatrix(text){
       const mrpVal = Number(document.getElementById('skuMrp').value) || 0;
       const offerVal = Number(document.getElementById('skuTransfer').value) || 0;
       if (mrpVal > 0 && offerVal > mrpVal) {
-        return showToast(`🛑 Offer price (₹${offerVal}) cannot exceed printed MRP (₹${mrpVal})`);
+        return showToast(`🛑 Counter Offer ₹ (${offerVal}) cannot exceed printed MRP ₹ (${mrpVal})`);
       }
-      const aligned = document.getElementById('skuAlignedDealers').value.split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+
+      const aligned = Array.from(skuSelectedDealersSet).filter(c => cloudDealers.some(d => d.dealer_code === c));
+      if (cloudDealers.length > 0 && aligned.length === 0) {
+        return showToast('⚠️ Please select at least one Onboarded Partner Dealer at Step 1');
+      }
+
+      const primaryDl = cloudDealers.find(d => d.dealer_code === aligned[0]) || null;
+      const pickedDealers = cloudDealers.filter(d => aligned.includes(d.dealer_code));
+      const autoDists = Array.from(new Set(pickedDealers.map(d => d.district).filter(Boolean))).join(', ');
+      const autoTehs = Array.from(new Set(pickedDealers.map(d => d.tehsil).filter(Boolean))).join(', ');
+      const autoVils = Array.from(new Set(pickedDealers.map(d => d.villages_covered).filter(Boolean))).join(', ');
+
+      const distVal = document.getElementById('skuDistricts').value.trim() || autoDists;
+      const tehVal = document.getElementById('skuTehsils').value.trim() || autoTehs;
+      const vilVal = document.getElementById('skuVillages').value.trim() || autoVils;
+      const disorderVal = document.getElementById('skuSafety').value.trim();
+
       const payload = {
         brand_name: document.getElementById('skuName').value.trim(),
+        manufacturer_name: document.getElementById('skuMfg').value.trim() || (primaryDl ? primaryDl.shop_name + ' Partner Label' : 'Verified Partner Formulation'),
         category: document.getElementById('skuCat').value,
         technical_molecule: document.getElementById('skuTech').value.trim(),
         target_crops: document.getElementById('skuCrops').value.trim() || 'all',
-        disorder_hint: document.getElementById('skuSafety').value.trim(),
-        reg_authority: 'CIB&RC',
-        reg_number: document.getElementById('skuRegNo').value.trim(),
+        disorder_hint: disorderVal,
+        reg_authority: document.getElementById('skuRegAuth').value || 'CIB&RC',
+        reg_number: document.getElementById('skuRegNo').value.trim() || 'VERIFIED-LABEL',
         dose_per_acre: document.getElementById('skuDoseText').value.trim(),
         phi_days: document.getElementById('skuPhi').value.trim(),
         pack_size: document.getElementById('skuPack').value.trim(),
@@ -3390,13 +4036,17 @@ function buildQrMatrix(text){
         indicative_price_inr: offerVal,
         pack_photo_url: document.getElementById('skuPhotoUrl').value.trim(),
         aligned_dealer_codes: aligned,
-        target_districts: document.getElementById('skuDistricts').value.trim(),
+        target_districts: distVal,
+        tehsil_targets: tehVal,
+        village_targets: vilVal,
+        field_trial_note: packDirectDealerTag('', primaryDl),
         submitted_by_staff: portalSession.name
       };
 
       const btn = document.getElementById('btnSaveSku');
       btn.disabled = true;
       try {
+        let savedProdId = editId;
         if (!editId) {
           const r = await sbFetch('/rest/v1/rpc/fp_create_scoped_draft', {
             method: 'POST',
@@ -3410,7 +4060,24 @@ function buildQrMatrix(text){
           });
           const j = await r.json().catch(() => null);
           if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'Could not create SKU');
-          showToast('☁️ Submitted SKU to Supabase fp_dealer_products!');
+          savedProdId = j.id;
+
+          const autoVer = portalSession.role === 'agronomist' && document.getElementById('skuAutoVerifyChk')?.checked;
+          if (autoVer && savedProdId) {
+            await sbFetch('/rest/v1/rpc/fp_review_dealer_product', {
+              method: 'POST',
+              body: JSON.stringify({
+                p_product_id: savedProdId,
+                p_new_status: 'VERIFIED',
+                p_admin_passkey: portalSession.secret,
+                p_verified_by: portalSession.name || 'Lead Agronomist',
+                p_note: 'Auto-verified & stocked on creation',
+                p_aligned_dealers: aligned
+              })
+            }).catch(() => {});
+          }
+          await syncInventoryForAlignedDealers(savedProdId, aligned, offerVal, vilVal);
+          showToast(`☁️ Listed ${payload.brand_name} for ${aligned.length} onboarded dealer(s)!`);
         } else {
           const existing = cloudProducts.find(x => x.id === editId);
           if (portalSession.role === 'agronomist' && existing && existing.status === 'VERIFIED') {
@@ -3427,7 +4094,6 @@ function buildQrMatrix(text){
             });
             const j = await r.json().catch(() => null);
             if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'Direct edit failed');
-            showToast('✓ Direct edit saved (previous snapshot stored for Unedit rollback)!');
           } else {
             const r = await sbFetch('/rest/v1/rpc/fp_submit_scoped_edit', {
               method: 'POST',
@@ -3443,10 +4109,12 @@ function buildQrMatrix(text){
             });
             const j = await r.json().catch(() => null);
             if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'Edit submission failed');
-            showToast('📝 SKU revision saved in Supabase!');
           }
+          await syncInventoryForAlignedDealers(editId, aligned, offerVal, vilVal);
+          showToast(`✓ Updated ${payload.brand_name} & synced dealer inventory!`);
         }
-        resetSkuForm();
+
+        resetSkuForm(aligned[0] || '');
         await syncAllCloudAndVaultData();
       } catch (err) {
         showToast('🛑 ' + (err.message || 'Could not save SKU'));
@@ -3459,21 +4127,22 @@ function buildQrMatrix(text){
       if (!portalSession || portalSession.role !== 'agronomist') return showToast('🔒 Main Admin required');
       const p = cloudProducts.find(x => x.id === prodId);
       const verifier = (document.getElementById('rvVerifierInp')?.value || portalSession.name || 'Lead Agronomist').trim();
+      const safeStatus = newStatus === 'PAUSED' ? 'PENDING' : newStatus;
       try {
         const r = await sbFetch('/rest/v1/rpc/fp_review_dealer_product', {
           method: 'POST',
           body: JSON.stringify({
             p_product_id: prodId,
-            p_new_status: newStatus,
+            p_new_status: safeStatus,
             p_admin_passkey: portalSession.secret,
             p_verified_by: verifier,
             p_note: '',
-            p_aligned_dealers: (p && Array.isArray(p.aligned_dealer_codes)) ? p.aligned_dealer_codes : []
+            p_aligned_dealers: p ? getProductLinkedDealerCodes(p) : []
           })
         });
         const j = await r.json().catch(() => null);
         if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'SKU review failed');
-        showToast(`✓ SKU marked ${newStatus}`);
+        showToast(safeStatus === 'VERIFIED' ? '✓ SKU Verified & Stocked!' : '⏸️ SKU moved to Pending (Unpublished)');
         await syncAllCloudAndVaultData();
       } catch (err) {
         showToast('🛑 ' + (err.message || 'SKU review failed'));
@@ -3618,6 +4287,9 @@ function buildQrMatrix(text){
             </div>
             <div class="flex flex-wrap gap-2">
               ${d.status === 'PENDING' ? `<button type="button" onclick="withdrawDraft('dealer','${escapeHtml(d.dealer_code)}')" class="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-700 text-xs font-bold">🗑️ Withdraw Draft</button>` : ''}
+              <button type="button" onclick="jumpToListSkuForDealer('${escapeHtml(d.dealer_code)}')" class="px-3 py-1.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold shadow-sm">
+                🧪 + List SKU for Counter
+              </button>
               <button type="button" onclick="markAllSkusInStockCloud('${escapeHtml(d.dealer_code)}')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold">
                 ✓ Mark All SKUs In Stock
               </button>
@@ -4499,9 +5171,11 @@ function buildQrMatrix(text){
     function getActiveQrUrlForDealer(d) {
       if (!d) return BASE_DOMAIN;
       const code = d.dealer_code || d.code;
+      const st = String(d.state_code || d.state || 'RJ').trim().toUpperCase();
+      const hash = `#tab=crop&state=${encodeURIComponent(st)}`;
       return qrLinkMode === 'optin'
-        ? `${BASE_DOMAIN}/?dl=${encodeURIComponent(code)}&optin=1`
-        : `${BASE_DOMAIN}/?dl=${encodeURIComponent(code)}`;
+        ? `${BASE_DOMAIN}/?dl=${encodeURIComponent(code)}&optin=1${hash}`
+        : `${BASE_DOMAIN}/?dl=${encodeURIComponent(code)}${hash}`;
     }
 
     function renderQrTab() {
@@ -4973,6 +5647,7 @@ function buildQrMatrix(text){
           botBtn.className = 'flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-[10.5px] font-semibold text-slate-500 transition';
         }
       }
+      if (num === 2) { renderSkus(); }
       if (num === 3) { renderStockSidebar(); renderStockDetail(); }
       if (num === 4) { renderFarmers(false); populateAdvisorySelects(); }
       if (num === 5) { renderQrTab(); }

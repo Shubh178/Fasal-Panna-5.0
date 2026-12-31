@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fp-field-desk-prod-v65.34';
+const CACHE_NAME = 'fp-field-desk-prod-v65.34.2';
 const SHELL_ASSETS = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

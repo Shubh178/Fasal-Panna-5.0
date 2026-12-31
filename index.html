@@ -465,7 +465,11 @@
 
   /* 3. Utility-first entry vertical: Crop Guide first for new visitors unless URL deep-links elsewhere */
   var entryVert = "crop";
-  if (window._fpDeepLink.crop || /tab=crop|crop=|card=|sheet=/i.test(combined)) {
+  if (
+    window._fpDeepLink.crop ||
+    /tab=crop|crop=|card=|sheet=/i.test(combined) ||
+    /(?:^|[?&#])(?:dl|optin|sku)=/i.test(combined)
+  ) {
     entryVert = "crop";
   } else if (/tab=news|story=/i.test(combined)) {
     entryVert = "news";
@@ -1289,6 +1293,6 @@ try {
 <script defer src="./fp-core.js?v=65.34"></script>
 <script defer src="./fp-reels.js?v=65.34"></script>
 <script defer src="./fp-community.js?v=65.34"></script>
-<script defer src="./fp-connect.js?v=65.34"></script>
+<script defer src="./fp-connect.js?v=65.34.1"></script>
 </body>
 </html>

@@ -929,7 +929,11 @@
       if (window.fpLiveNews && !document.getElementById("fpTabNewsBtn")?.classList.contains("on")) {
         window.fpLiveNews.open();
       }
-    } else if (h.includes("crop=")) {
+    } else if (
+      h.includes("crop=") ||
+      h.includes("tab=crop") ||
+      /(?:^|[?&#])(?:dl|optin|sku)=/i.test((window.location.search || window._fpEntrySearch || "") + "&" + h)
+    ) {
       if (document.getElementById("fpTabVadBtn")?.classList.contains("on") || document.getElementById("fpTabNewsBtn")?.classList.contains("on")) {
         document.getElementById("fpTabCropBtn")?.click();
       }
@@ -31171,7 +31175,7 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
         };
         try { localStorage.setItem(ATTR_KEY, JSON.stringify(saved)); } catch (e) {}
 
-        /* On initial QR scan boot (e.g. ?dl=shree-shyam-didwana#state=RJ), auto-select the counter's district if state matches */
+        /* On initial QR scan boot (e.g. ?dl=shree-shyam-didwana#state=RJ), auto-select & persist the counter's district if state matches */
         const hashState = String(hp.get("state") || "").trim().toUpperCase();
         if (isInitialBoot && hit.district && (!hashState || hashState === saved.state_code)) {
           const distSel = document.getElementById("dist");
@@ -31181,6 +31185,8 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
               distSel.value = matchingOpt.value;
               if (typeof prefs !== "undefined" && prefs) prefs.dist = matchingOpt.value;
               if (typeof geoState !== "undefined" && geoState) geoState.distEn = matchingOpt.value;
+              try { if (typeof savePrefs === "function") savePrefs(); } catch (e) {}
+              if (typeof renderAll === "function") renderAll();
             }
           }
         }
@@ -32451,9 +32457,11 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
     }
 
     const bootUrlSearch = window.location.search || window._fpEntrySearch || "";
-    const bootUrlHash   = (window.location.hash || "").replace(/^#/, "");
+    const bootUrlHash   = (window._fpEntryHash || window.location.hash || "").replace(/^#/, "");
     const bootQp = new URLSearchParams(bootUrlSearch);
     const bootHp = new URLSearchParams(bootUrlHash);
+    const freshDlScan = (bootQp.get("dl") || bootHp.get("dl") || "").trim().toLowerCase();
+    const forceOptinParam = /^(1|true|yes)$/i.test((bootQp.get("optin") || bootHp.get("optin") || "").trim());
     const suggestedSkuParam = (bootQp.get("sku") || bootHp.get("sku") || "").trim();
     const suggestedAreaParam = parseFloat(bootQp.get("area") || bootHp.get("area") || "");
     if (Number.isFinite(suggestedAreaParam) && suggestedAreaParam >= 0.05 && suggestedAreaParam <= 5000) {
@@ -32461,6 +32469,20 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
       const uSel = document.getElementById("unit");
       if (aInp) aInp.value = String(+suggestedAreaParam.toFixed(2));
       if (uSel && Array.from(uSel.options).some(o => o.value === "1")) uSel.value = "1";
+    }
+
+    /* Auto-align State, District & Crop Guide tab for returning users (even on already-printed ?dl= QRs) */
+    if (freshDlScan) {
+      const scannedDl = verDealers.find(d => String(d.dealer_code || "").toLowerCase() === freshDlScan);
+      const targetSt = scannedDl ? String(scannedDl.state_code || "RJ").trim().toUpperCase() : "";
+      if (scannedDl && targetSt && targetSt !== getActiveStateCode() && typeof activateStateAndDistrict === "function") {
+        try {
+          await activateStateAndDistrict(targetSt, scannedDl.district || "", true);
+        } catch (e) {}
+      }
+      if (document.getElementById("fpTabVadBtn")?.classList.contains("on") || document.getElementById("fpTabNewsBtn")?.classList.contains("on")) {
+        document.getElementById("fpTabCropBtn")?.click();
+      }
     }
 
     syncDealerAttribution();
@@ -32481,14 +32503,26 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
           openTrustedSkuProofModal([{ prod: hitProd, dealers: dls, isExact: true }], curDist, 0);
         }, 320);
       }
-    } else {
-      const freshDlScan = (bootQp.get("dl") || bootHp.get("dl") || "").trim().toLowerCase();
-      if (freshDlScan && !wasQrOptinPromptDismissed(freshDlScan) && verDealers.some(d => d.dealer_code === freshDlScan)) {
+    } else if (freshDlScan && verDealers.some(d => String(d.dealer_code || "").toLowerCase() === freshDlScan)) {
+      if (forceOptinParam || !wasQrOptinPromptDismissed(freshDlScan)) {
         setTimeout(() => {
-          if (!document.querySelector(".sheet-backdrop.open") && window._fpVerifiedPartnerV6518 && window._fpVerifiedPartnerV6518.code === freshDlScan) {
+          if (forceOptinParam) {
+            document.querySelectorAll(".sheet-backdrop.open").forEach(el => {
+              if (el.id !== "fpFarmerQrOptinModalV6528") el.classList.remove("open");
+            });
+            openFarmerQrSelfOptinModal(freshDlScan);
+            try {
+              const u = new URL(window.location.href);
+              if (u.searchParams.has("optin")) {
+                u.searchParams.delete("optin");
+                const cleanS = u.searchParams.toString();
+                history.replaceState(null, "", u.pathname + (cleanS ? "?" + cleanS : "") + u.hash);
+              }
+            } catch (e) {}
+          } else if (!document.querySelector(".sheet-backdrop.open") && window._fpVerifiedPartnerV6518 && window._fpVerifiedPartnerV6518.code === freshDlScan) {
             openFarmerQrSelfOptinModal(freshDlScan);
           }
-        }, 1250);
+        }, forceOptinParam ? 450 : 1250);
       }
     }
 

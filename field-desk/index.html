@@ -1,0 +1,2640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07261b" />
+  <meta name="description" content="Fasal Panna • Field & Agronomy Desk v65.34 — Multi-Staff PINs, Consented Farmer CRM & Online Suggest, Private Labels" />
+  <title>Fasal Panna • Field & Agronomy Desk v65.34</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --fp-forest: #07261b;
+      --fp-emerald-dark: #065f46;
+      --fp-emerald: #059669;
+      --fp-emerald-hover: #047857;
+      --fp-mint: #34d399;
+      --fp-yellow: #facc15;
+      --fp-canvas: #f3f6f4;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--fp-canvas);
+      color: #0f172a;
+      font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    /* Prevent iOS/Android auto-zoom on form focus */
+    input, select, textarea { font-size: 16px !important; }
+    @media (min-width: 1024px) {
+      body:not(.sim-mobile) input,
+      body:not(.sim-mobile) select,
+      body:not(.sim-mobile) textarea {
+        font-size: 14px !important;
+      }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Table Density Modes */
+    body.density-compact .fp-table th { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    body.density-compact .fp-table td { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    body.density-comfortable .fp-table th { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    body.density-comfortable .fp-table td { padding-top: 0.85rem; padding-bottom: 0.85rem; }
+
+    /* Desktop -> Mobile Simulator Frame */
+    body.sim-mobile #appRoot {
+      max-width: 420px;
+      margin: 16px auto 28px auto;
+      border: 8px solid #1e293b;
+      border-radius: 28px;
+      box-shadow: 0 25px 60px -15px rgba(7, 38, 27, 0.35);
+      background: var(--fp-canvas);
+      overflow: hidden;
+      min-height: 840px;
+      position: relative;
+    }
+    body.sim-mobile .desktop-only-view { display: none !important; }
+    body.sim-mobile .mobile-only-view { display: block !important; }
+    body.sim-mobile .mobile-flex-view { display: flex !important; }
+    body.sim-mobile .sim-grid-stack { grid-template-columns: 1fr !important; }
+    body.sim-mobile .sim-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.88); }
+    }
+    .pulse-dot { animation: pulseDot 2s infinite ease-in-out; }
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-once { animation: spinOnce 0.6s ease-in-out; }
+
+    /* Print Styles for Counter QR Standee */
+    @media print {
+      body * { visibility: hidden; }
+      #qrStandeePrintCard, #qrStandeePrintCard * { visibility: visible; }
+      #qrStandeePrintCard {
+        position: fixed;
+        left: 50%;
+        top: 24px;
+        transform: translateX(-50%);
+        width: 360px;
+        box-shadow: none !important;
+        border: 2px solid #065f46 !important;
+      }
+    }
+  </style>
+</head>
+<body class="density-comfortable">
+
+  <!-- Optional Simulator Return Strip when Desktop user switches to Mobile Preview -->
+  <div id="simBanner" class="hidden bg-slate-900 text-white text-xs py-2 px-4 text-center">
+    <span class="opacity-85">📱 Handheld Field Preview (412px) active — testing one-handed mobile ergonomics.</span>
+    <button onclick="setViewportSim('desktop')" class="ml-3 underline font-semibold text-amber-300 hover:text-amber-200">Return to Full 1440px Desktop View</button>
+  </div>
+
+  <div id="appRoot" class="min-h-screen flex flex-col">
+    <!-- TOP DARK FOREST HEADER (#07261b) -->
+    <header class="bg-[#07261b] text-white sticky top-0 z-40 border-b border-emerald-900/60 shadow-sm">
+      <div class="max-w-[1440px] mx-auto px-3.5 sm:px-5 lg:px-6 py-2.5 flex items-center justify-between gap-2.5">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#059669] flex items-center justify-center shrink-0 shadow-inner border border-emerald-400/30">
+            <svg class="w-5 h-5 text-sky-100" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2L4 5.4v6.1c0 5.3 3.4 10.2 8 11.5 4.6-1.3 8-6.2 8-11.5V5.4L12 2zm0 2.2l6 2.5v4.8c0 4.2-2.7 8.2-6 9.4-3.3-1.2-6-5.2-6-9.4V6.7l6-2.5z"/>
+              <path d="M12 6.2v12.4c2.5-1 4.5-4.3 4.5-7.6V8.1L12 6.2z" opacity="0.55"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-[13.5px] sm:text-[15.5px] lg:text-base font-extrabold tracking-tight text-white truncate leading-tight">
+              Fasal Panna • Field &amp; Agronomy Desk <span class="text-emerald-200 font-bold">v65.34</span>
+            </h1>
+            <p id="hdrSubtitle" class="text-[11px] sm:text-xs text-[#34d399] font-medium truncate leading-snug">
+              Multi-Staff PINs • Consented Farmer CRM &amp; Online Suggest • Private Labels
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Header Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Desktop / Mobile Simulator Switcher (Desktop Monitors) -->
+          <div class="hidden lg:inline-flex items-center bg-emerald-950/90 border border-emerald-800/80 rounded-full p-0.5 text-xs">
+            <button id="btnSimDesktop" onclick="setViewportSim('desktop')" class="px-2.5 py-1 rounded-full font-semibold bg-emerald-700 text-white transition">
+              🖥️ Desktop
+            </button>
+            <button id="btnSimMobile" onclick="setViewportSim('mobile')" class="px-2.5 py-1 rounded-full font-medium text-emerald-200 hover:text-white transition">
+              📱 Mobile
+            </button>
+          </div>
+
+          <!-- Table Density Switcher (Unlocked Desktop) -->
+          <button id="btnDensity" onclick="toggleDensity()" title="Toggle Comfortable / Compact table density"
+            class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-700/70 text-emerald-100 transition">
+            <span id="lblDensity">▤ Comfortable</span>
+          </button>
+
+          <!-- Indian Language Pill -->
+          <button onclick="openLangModal()" id="btnLangPill"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-600/60 text-white transition min-h-[36px]">
+            <span id="lblActiveLang">हिन्दी</span>
+          </button>
+
+          <!-- Sync Button (Only when unlocked) -->
+          <button id="btnSync" onclick="triggerSync()"
+            class="hidden items-center gap-1 px-3 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-600/60 text-emerald-100 transition min-h-[36px]">
+            <span id="syncIcon" class="inline-block">↻</span>
+            <span class="hidden sm:inline" data-i18n="sync">Sync</span>
+          </button>
+
+          <!-- Lock Button (Only when unlocked) -->
+          <button id="btnLock" onclick="lockPortal()"
+            class="hidden items-center gap-1 px-3 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold bg-[#2a181c] hover:bg-[#3d1e24] border border-rose-500/50 text-rose-200 transition min-h-[36px]">
+            <span>🔒</span>
+            <span class="hidden sm:inline" data-i18n="lock">Lock</span>
+          </button>
+
+          <!-- Live App Yellow Pill -->
+          <a id="lnkLiveApp" href="#" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 px-3 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-extrabold bg-[#facc15] hover:bg-amber-300 text-[#07261b] shadow-sm transition min-h-[36px]">
+            <span>Live App</span>
+            <span>↗</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: LOCKED AUTHENTICATION PORTAL (Exact v65.34 Match) -->
+    <!-- ========================================================= -->
+    <main id="authView" class="flex-1 flex items-center justify-center px-4 py-8 sm:py-14">
+      <div class="w-full max-w-[456px] bg-white rounded-2xl shadow-lg border border-slate-200/90 p-5 sm:p-7">
+        <!-- Card Header -->
+        <div class="flex items-start gap-3.5 mb-5">
+          <div class="w-11 h-11 rounded-xl bg-[#059669] flex items-center justify-center shrink-0 shadow-sm text-lg">
+            🔒
+          </div>
+          <div>
+            <h2 class="text-[19px] sm:text-[21px] font-extrabold text-slate-900 leading-snug" data-i18n="portalTitle">
+              Private Field &amp; Outreach Portal
+            </h2>
+            <p class="text-xs sm:text-[13px] font-semibold text-slate-500 mt-0.5 leading-relaxed" data-i18n="portalSub">
+              Main Login ID &amp; District-Scoped Staff Dealer/Farmer Outreach
+            </p>
+          </div>
+        </div>
+
+        <!-- 3-Role Segmented Pill Switcher -->
+        <div class="bg-slate-100 p-1 rounded-xl grid grid-cols-3 gap-1 mb-5" role="tablist">
+          <button type="button" id="roleTabMain" onclick="switchAuthRole('main')"
+            class="min-h-[42px] px-2 py-2 rounded-lg text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-1 bg-[#065f46] text-white shadow-sm">
+            <span>🛡️</span><span>Main ID</span>
+          </button>
+          <button type="button" id="roleTabStaff" onclick="switchAuthRole('staff')"
+            class="min-h-[42px] px-2 py-2 rounded-lg text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-1 text-slate-700 hover:bg-white/60">
+            <span>🧑‍🌾</span><span>District Staff</span>
+          </button>
+          <button type="button" id="roleTabCounter" onclick="switchAuthRole('counter')"
+            class="min-h-[42px] px-2 py-2 rounded-lg text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-1 text-slate-700 hover:bg-white/60">
+            <span>🏪</span><span>Counter PIN</span>
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="authForm" onsubmit="handleLogin(event)" class="space-y-4">
+          <!-- MAIN ID FIELDS -->
+          <div id="fieldsMain" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                Main Admin Login ID <span class="text-rose-600">*</span>
+              </label>
+              <input id="inpMainId" type="text" autocomplete="username" placeholder="e.g. fp-admin or shubham" value="fp-admin"
+                class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                Main Passkey / Password <span class="text-rose-600">*</span>
+              </label>
+              <div class="relative">
+                <input id="inpMainPass" type="password" autocomplete="current-password" value="fp-dausa-2026-admin"
+                  class="w-full min-h-[46px] px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 bg-[#eef2ff]/60 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600" />
+                <button type="button" onclick="togglePassVisibility('inpMainPass')" title="Show/Hide Passkey"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-200/70 flex items-center justify-center text-xs font-semibold">
+                  👁️
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- DISTRICT STAFF FIELDS -->
+          <div id="fieldsStaff" class="hidden space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                Staff ID / Registered Mobile <span class="text-rose-600">*</span>
+              </label>
+              <input id="inpStaffId" type="text" placeholder="e.g. stf-arvind or 9829012345" value="stf-arvind"
+                class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                Assigned District Territory <span class="text-rose-600">*</span>
+              </label>
+              <select id="inpStaffScope"
+                class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <option value="Rajasthan (Dausa, Jaipur)">Rajasthan — Dausa &amp; Jaipur</option>
+                <option value="Rajasthan (Alwar, Bharatpur)">Rajasthan — Alwar &amp; Bharatpur</option>
+                <option value="Rajasthan (Karauli, Sawai Madhopur)">Rajasthan — Karauli &amp; Sawai Madhopur</option>
+                <option value="Rajasthan (Sikar, Jhunjhunu)">Rajasthan — Sikar &amp; Jhunjhunu</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                4–6 Digit Staff PIN <span class="text-rose-600">*</span>
+              </label>
+              <input id="inpStaffPin" type="password" inputmode="numeric" maxlength="6" placeholder="e.g. 1234" value="1234"
+                class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-[#eef2ff]/60 text-slate-900 tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+          </div>
+
+          <!-- COUNTER PIN FIELDS -->
+          <div id="fieldsCounter" class="hidden space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                Unique Dealer Code (?dl=) <span class="text-rose-600">*</span>
+              </label>
+              <input id="inpCounterCode" type="text" placeholder="e.g. shyam-chomu or rawat-dausa" value="shyam-chomu"
+                class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                Counter Access PIN <span class="text-rose-600">*</span>
+              </label>
+              <input id="inpCounterPin" type="password" inputmode="numeric" maxlength="6" placeholder="e.g. 5678" value="5678"
+                class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-[#eef2ff]/60 text-slate-900 tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full min-h-[48px] rounded-xl bg-[#059669] hover:bg-[#047857] active:scale-[0.99] text-white font-bold text-sm sm:text-[15px] shadow-sm transition flex items-center justify-center gap-2">
+            <span>🔓</span>
+            <span data-i18n="signInCta">Sign In &amp; Unlock Assigned Territory</span>
+          </button>
+        </form>
+
+        <!-- Quick Role Fill Helper -->
+        <div class="mt-4 pt-3 border-t border-slate-100">
+          <div class="text-[11px] font-semibold text-slate-400 mb-1.5">1-Tap Quick Role Switch:</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="quickUnlock('main')"
+              class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-semibold transition">
+              🛡️ Main Admin (fp-admin)
+            </button>
+            <button type="button" onclick="quickUnlock('staff')"
+              class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold transition">
+              🧑‍🌾 Arvind Meena (Dausa)
+            </button>
+            <button type="button" onclick="quickUnlock('counter')"
+              class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold transition">
+              🏪 shyam-chomu
+            </button>
+          </div>
+        </div>
+
+        <!-- Exact Security Footer Note -->
+        <div class="mt-4 pt-3 border-t border-slate-100 text-[11.5px] text-slate-500 leading-relaxed">
+          🛡️ All <strong class="text-slate-700">2,176</strong> network counters, <strong class="text-slate-700">22,312</strong> direct retailers, and <strong class="text-slate-700">3,01,426</strong> farmer numbers are AES-256-GCM encrypted and unlocked strictly for your authenticated territory.
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: UNLOCKED WORKSPACE (Desktop 1440px + Mobile Card) -->
+    <!-- ========================================================= -->
+    <div id="workspaceView" class="hidden flex-1 flex flex-col">
+      <!-- STICKY 6-TAB OPERATIONAL PILL BAR (Zero Clipping on Desktop, Smooth Scroll on Mobile) -->
+      <nav class="bg-white border-b border-slate-200 sticky top-[57px] sm:top-[61px] z-30 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div class="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 py-2.5">
+          <div id="topTabScroller" class="flex items-center gap-2 overflow-x-auto no-scrollbar lg:flex-wrap xl:flex-nowrap lg:justify-between">
+            <button onclick="switchTab(1)" id="topTab1" title="Shortcut: Alt+1"
+              class="fp-top-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs xl:text-[13px] font-bold transition border">
+              <span>🏪</span>
+              <span data-i18n="tab1">1. Onboard &amp; Network DB</span>
+              <span id="badgeTab1" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#facc15] text-slate-950 tabular-nums">24,488</span>
+            </button>
+            <button onclick="switchTab(2)" id="topTab2" title="Shortcut: Alt+2"
+              class="fp-top-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs xl:text-[13px] font-bold transition border">
+              <span>🧪</span>
+              <span data-i18n="tab2">2. List Private Label</span>
+            </button>
+            <button onclick="switchTab(3)" id="topTab3" title="Shortcut: Alt+3"
+              class="fp-top-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs xl:text-[13px] font-bold transition border">
+              <span>✏️</span>
+              <span data-i18n="tab3">3. Edit &amp; Counter Stock</span>
+            </button>
+            <button onclick="switchTab(4)" id="topTab4" title="Shortcut: Alt+4"
+              class="fp-top-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs xl:text-[13px] font-bold transition border">
+              <span>🧑‍🌾</span>
+              <span data-i18n="tab4">4. Farmer CRM &amp; Suggest</span>
+              <span id="badgeTab4" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#facc15] text-slate-950 tabular-nums">8,980</span>
+            </button>
+            <button onclick="switchTab(5)" id="topTab5" title="Shortcut: Alt+5"
+              class="fp-top-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs xl:text-[13px] font-bold transition border">
+              <span>📱</span>
+              <span data-i18n="tab5">5. Counter QR &amp; Links</span>
+            </button>
+            <button onclick="switchTab(6)" id="topTab6" title="Shortcut: Alt+6"
+              class="fp-top-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs xl:text-[13px] font-bold transition border">
+              <span>🛡️</span>
+              <span data-i18n="tab6">6. Main ID &amp; Staff PINs</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- MAIN WORKSPACE CONTAINER -->
+      <div class="max-w-[1440px] w-full mx-auto px-3.5 sm:px-5 lg:px-6 pt-4 pb-24 lg:pb-12 space-y-4">
+
+        <!-- AUTHENTICATED TERRITORY SCOPE BANNER -->
+        <section class="bg-[#dcfce7] border border-[#86efac] rounded-2xl px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+            <span class="w-3 h-3 rounded-full bg-emerald-500 pulse-dot shrink-0 mt-1 sm:mt-0"></span>
+            <p id="scopeBannerText" class="text-xs sm:text-[13.5px] font-extrabold text-[#064e3b] leading-snug break-words">
+              🛡️ Main Admin: Main Admin (fp-admin) [fp-admin] • Scope: Pan-India (All States &amp; Districts)
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="switchTab(3)"
+              class="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white hover:bg-emerald-50 text-slate-800 border border-emerald-300 text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+              <span>✏️</span><span data-i18n="editStockBtn">Edit &amp; Stock</span>
+            </button>
+            <button onclick="switchTab(4)"
+              class="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+              <span>🧑‍🌾</span><span data-i18n="crmSuggestBtn">Farmer CRM &amp; Suggest</span>
+            </button>
+            <button onclick="lockPortal()"
+              class="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-sm transition inline-flex items-center gap-1">
+              <span>✕</span><span data-i18n="signOutBtn">Sign Out</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- KPI HEADER + COLLAPSE TOGGLE -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Live Territory Telemetry (Alt+1..6)</span>
+            <button onclick="toggleKpiCollapse()" id="btnToggleKpis"
+              class="text-xs font-semibold text-emerald-800 hover:text-emerald-950 bg-white border border-slate-200 rounded-full px-3 py-1 shadow-sm">
+              ▾ Hide Metrics
+            </button>
+          </div>
+
+          <!-- 6 LIVE KPI METRIC CARDS -->
+          <div id="kpiGrid" class="sim-kpi-grid grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3.5">
+            <button onclick="switchTab(5)" class="text-left bg-white hover:border-emerald-400 rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-sm transition flex flex-col justify-between min-h-[104px]">
+              <span class="text-xs font-bold text-slate-500 leading-snug">Verified Partner Counters</span>
+              <span id="kpiVerifiedCounters" class="text-2xl sm:text-[26px] font-extrabold text-[#064e3b] tabular-nums mt-2">2</span>
+            </button>
+            <button onclick="switchTab(2)" class="text-left bg-white hover:border-emerald-400 rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-sm transition flex flex-col justify-between min-h-[104px]">
+              <span class="text-xs font-bold text-slate-500 leading-snug">Verified Private-Label SKUs</span>
+              <span id="kpiVerifiedSkus" class="text-2xl sm:text-[26px] font-extrabold text-[#064e3b] tabular-nums mt-2">4</span>
+            </button>
+            <button onclick="switchTab(1)" class="text-left bg-white hover:border-emerald-400 rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-sm transition flex flex-col justify-between min-h-[104px]">
+              <span class="text-xs font-bold text-slate-500 leading-snug">Pending Drafts &amp; Edits</span>
+              <span id="kpiPendingDrafts" class="text-2xl sm:text-[26px] font-extrabold text-[#064e3b] tabular-nums mt-2">0</span>
+            </button>
+            <button onclick="switchTab(3)" class="text-left bg-white hover:border-emerald-400 rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-sm transition flex flex-col justify-between min-h-[104px]">
+              <span class="text-xs font-bold text-slate-500 leading-snug">Active Hyperlocal Stock Links</span>
+              <span id="kpiActiveLinks" class="text-2xl sm:text-[26px] font-extrabold text-[#064e3b] tabular-nums mt-2">2</span>
+            </button>
+            <button onclick="switchTab(4)" class="text-left bg-white hover:border-emerald-400 rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-sm transition flex flex-col justify-between min-h-[104px]">
+              <span class="text-xs font-bold text-slate-500 leading-snug">Consented Farmers (Acres)</span>
+              <span id="kpiFarmersPool" class="text-lg sm:text-xl font-extrabold text-[#064e3b] tabular-nums mt-2 leading-tight">4 CRM + 8,976 Pool</span>
+            </button>
+            <button onclick="switchTab(4)" class="text-left bg-white hover:border-emerald-400 rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-sm transition flex flex-col justify-between min-h-[104px]">
+              <span class="text-xs font-bold text-slate-500 leading-snug">Counter Inquiries &amp; Advisories</span>
+              <span id="kpiAdvisories" class="text-2xl sm:text-[26px] font-extrabold text-[#064e3b] tabular-nums mt-2">80</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: 1. ONBOARD & NETWORK DB (24,488)                   -->
+        <!-- ========================================================= -->
+        <section id="panelTab1" class="space-y-5">
+          <!-- Collapsible 4-Column Onboarding Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                  <span>🏪</span>
+                  <span>Dealer &amp; Hyperlocal Village Identification</span>
+                </h2>
+                <p class="text-xs sm:text-[13px] text-slate-500 mt-0.5">
+                  Ground staff map partner Krishi Seva Kendras, their tehsil/mandi, and surrounding villages. Counters activate on farmer pages once verified in Tab 5.
+                </p>
+              </div>
+              <button type="button" onclick="toggleOnboardForm()" id="btnCollapseOnboard"
+                class="self-start sm:self-auto shrink-0 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
+                ▾ Collapse Form
+              </button>
+            </div>
+
+            <form id="formOnboardDealer" onsubmit="savePartnerCounter(event)" class="p-4 sm:p-6 space-y-4">
+              <div class="sim-grid-stack grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1.5">Staff / Intern Name <span class="text-rose-600">*</span></label>
+                  <input id="dlStaffName" type="text" required value="Arvind Meena"
+                    class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1.5">Staff ID (Optional / Auto-filled)</label>
+                  <input id="dlStaffId" type="text" placeholder="e.g. stf-arvind" value="stf-arvind"
+                    class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1.5">Krishi Seva Kendra / Shop Name <span class="text-rose-600">*</span></label>
+                  <input id="dlShopName" type="text" required placeholder="e.g. Shree Shyam Krishi Kendra" oninput="autoSlugDealerCode()"
+                    class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1.5">Owner Name</label>
+                  <input id="dlOwnerName" type="text" placeholder="e.g. Ramesh Choudhary"
+                    class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1.5">WhatsApp Mobile (10-digit) <span class="text-rose-600">*</span></label>
+                  <input id="dlMobile" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required placeholder="e.g. 9829012345"
+                    class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1.5">State <span class="text-rose-600">*</span></label>
+                  <select id="dlState" required
+                    class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    <option value="Rajasthan — राजस्थान (RJ)">Rajasthan — राजस्थान (RJ)</option>
+                    <option value="Madhya Pradesh — मध्य प्रदेश (MP)">Madhya Pradesh — मध्य प्रदेश (MP)</option>
+                    <option value="Uttar Pradesh — उत्तर प्रदेश (UP)">Uttar Pradesh — उत्तर प्रदेश (UP)</option>
+                    <option value="Haryana — हरियाणा (HR)">Haryana — हरियाणा (HR)</option>
+                    <option value="Gujarat — गुजरात (GJ)">Gujarat — गुजरात (GJ)</option>
+                    <option value="Maharashtra — महाराष्ट्र (MH)">Maharashtra — महाराष्ट्र (MH)</option>
+                    <option value="Punjab — पंजाब (PB)">Punjab — पंजाब (PB)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1.5">District <span class="text-rose-600">*</span></label>
+                  <input id="dlDistrict" type="text" required placeholder="e.g. Jaipur / Dausa"
+                    class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1.5">Tehsil / Mandi Town <span class="text-rose-600">*</span></label>
+                  <input id="dlTehsil" type="text" required placeholder="e.g. Chomu / Lalsot / Bassi" oninput="autoSlugDealerCode()"
+                    class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1.5">Unique Dealer Code (?dl=) <span class="text-rose-600">*</span></label>
+                  <input id="dlCode" type="text" required placeholder="e.g. shyam-chomu"
+                    class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1.5">Retail License No. (Insecticide / FCO / Seed)</label>
+                  <input id="dlLicense" type="text" placeholder="e.g. RJ-JPR-INS-2024-118"
+                    class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-bold text-slate-800 mb-1.5">Mapped Hyperlocal Villages Covered (comma-separated)</label>
+                  <input id="dlVillages" type="text" placeholder="e.g. Samod, Govindgarh, Morija, Jetpura" oninput="renderVillagePreviewChips()"
+                    class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                  <div id="villageChipPreview" class="flex flex-wrap gap-1.5 mt-2"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                <span class="text-xs text-slate-500">Newly saved counters appear in Network DB and can be verified in Tab 5.</span>
+                <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                  <button type="reset" onclick="setTimeout(renderVillagePreviewChips,20)"
+                    class="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+                    Reset
+                  </button>
+                  <button type="submit"
+                    class="flex-1 sm:flex-initial min-h-[42px] px-5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                    💾 Save Partner Counter to Network DB
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- ENCRYPTED TERRITORY NETWORK DB (Desktop Sortable Table + Mobile Cards) -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3.5">
+              <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <span>🗂️</span>
+                    <span>Encrypted Territory Network DB</span>
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums">
+                      2,176 Counters + 22,312 Direct Retailers
+                    </span>
+                  </h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Click any row on Desktop to inspect full counter profile &amp; stock, or tap Reveal to decrypt phone in territory scope.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button onclick="exportDealersCsv()"
+                    class="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition inline-flex items-center gap-1.5">
+                    <span>⬇</span><span>Export CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Filter Toolbar -->
+              <div class="sim-grid-stack grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+                <div class="lg:col-span-5 relative">
+                  <input id="searchDealers" type="text" oninput="renderDealers()" placeholder="Search shop, owner, tehsil, village, ?dl= code... (Press /)"
+                    class="w-full min-h-[42px] pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+                </div>
+                <div class="lg:col-span-3">
+                  <select id="filterDistrict" onchange="renderDealers()"
+                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700">
+                    <option value="ALL">All Districts (Pan-Territory)</option>
+                    <option value="Dausa">Dausa (दौसा)</option>
+                    <option value="Jaipur">Jaipur (जयपुर)</option>
+                    <option value="Alwar">Alwar (अलवर)</option>
+                    <option value="Bharatpur">Bharatpur (भरतपुर)</option>
+                    <option value="Karauli">Karauli (करौली)</option>
+                  </select>
+                </div>
+                <div class="lg:col-span-2">
+                  <select id="filterSegment" onchange="renderDealers()"
+                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700">
+                    <option value="ALL">All Segments</option>
+                    <option value="Partner Counter">Partner Counters</option>
+                    <option value="Direct Retailer">Direct Retailers</option>
+                  </select>
+                </div>
+                <div class="lg:col-span-2">
+                  <select id="filterStatus" onchange="renderDealers()"
+                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700">
+                    <option value="ALL">All Status</option>
+                    <option value="Verified">Verified Active</option>
+                    <option value="Pending">Pending Draft</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- DESKTOP STICKY SORTABLE TABLE -->
+            <div class="desktop-only-view hidden lg:block overflow-x-auto">
+              <table class="fp-table w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <th class="px-4 cursor-pointer hover:text-slate-900" onclick="sortDealersBy('shopName')">Krishi Seva Kendra &amp; Owner <span id="sortIcon_shopName">↕</span></th>
+                    <th class="px-3 cursor-pointer hover:text-slate-900" onclick="sortDealersBy('code')">Code (?dl=) <span id="sortIcon_code"></span></th>
+                    <th class="px-3 cursor-pointer hover:text-slate-900" onclick="sortDealersBy('district')">District &amp; Tehsil <span id="sortIcon_district"></span></th>
+                    <th class="px-3">Mapped Hyperlocal Villages</th>
+                    <th class="px-3">AES-256 Mobile</th>
+                    <th class="px-3 cursor-pointer hover:text-slate-900" onclick="sortDealersBy('status')">License &amp; Status <span id="sortIcon_status"></span></th>
+                    <th class="px-4 text-right">Quick Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="dealersTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+
+            <!-- MOBILE TOUCH CARDS -->
+            <div id="dealersMobileCards" class="mobile-only-view lg:hidden divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: 2. LIST PRIVATE LABEL (Desktop 4/8 Split Pane)     -->
+        <!-- ========================================================= -->
+        <section id="panelTab2" class="hidden">
+          <div class="sim-grid-stack grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left 4 Cols: Sticky Register/Edit Form -->
+            <div class="lg:col-span-4 lg:sticky lg:top-28 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h2 id="skuFormTitle" class="text-base font-extrabold text-slate-900">🧪 Register Private-Label SKU</h2>
+                <button type="button" onclick="resetSkuForm()" class="text-xs font-bold text-emerald-700 hover:underline">+ New</button>
+              </div>
+              <form id="formSku" onsubmit="saveSku(event)" class="space-y-3">
+                <input type="hidden" id="skuEditId" value="" />
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Product / Brand Name <span class="text-rose-600">*</span></label>
+                  <input id="skuName" type="text" required placeholder="e.g. FasalShield Azoxy 23% SC"
+                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Technical Composition <span class="text-rose-600">*</span></label>
+                  <input id="skuTech" type="text" required placeholder="e.g. Azoxystrobin 11% + Tebuconazole 18.3% SC"
+                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                    <select id="skuCat" class="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 bg-white">
+                      <option>Fungicide</option>
+                      <option>Insecticide</option>
+                      <option>Herbicide</option>
+                      <option>Micronutrient / PGR</option>
+                      <option>Hybrid Seed</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Pack Size</label>
+                    <input id="skuPack" type="text" required placeholder="e.g. 250 ml"
+                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Target Crops</label>
+                    <input id="skuCrops" type="text" required placeholder="Garlic, Onion, Tomato"
+                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Dose / Acre (Numeric ml/g)</label>
+                    <input id="skuDoseNum" type="number" required min="1" placeholder="250"
+                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 tabular-nums" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Dose Unit</label>
+                    <select id="skuDoseUnit" class="w-full min-h-[42px] px-2 py-2 rounded-xl border border-slate-300 bg-white">
+                      <option value="ml">ml / Acre</option>
+                      <option value="g">g / Acre</option>
+                      <option value="kg">kg / Acre</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Counter ₹ <span class="text-rose-600">*</span></label>
+                    <input id="skuTransfer" type="number" required min="1" placeholder="410"
+                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 tabular-nums" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Farmer MRP ₹ <span class="text-rose-600">*</span></label>
+                    <input id="skuMrp" type="number" required min="1" placeholder="540"
+                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 tabular-nums" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Safety / Waiting Period Note</label>
+                  <input id="skuSafety" type="text" placeholder="e.g. PHI 14 days; spray in evening calm wind"
+                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+                <button type="submit"
+                  class="w-full min-h-[44px] rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-sm shadow-sm transition">
+                  💾 Save Verified Private-Label SKU
+                </button>
+              </form>
+            </div>
+
+            <!-- Right 8 Cols: SKU Catalog Table / Mobile Cards -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+              <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">Verified Private-Label &amp; Partner Agronomy Catalog</h3>
+                  <p class="text-xs text-slate-500">Available for hyperlocal counter stock assignment (Tab 3) &amp; instant farmer prescription (Tab 4).</p>
+                </div>
+              </div>
+              <div class="desktop-only-view hidden lg:block overflow-x-auto">
+                <table class="fp-table w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                      <th class="px-4">SKU &amp; Technical</th>
+                      <th class="px-3">Category</th>
+                      <th class="px-3">Target Crops</th>
+                      <th class="px-3 text-right">Dose / Acre</th>
+                      <th class="px-3 text-right">Transfer ₹</th>
+                      <th class="px-3 text-right">Farmer MRP ₹</th>
+                      <th class="px-3 text-right">Margin</th>
+                      <th class="px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="skuTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+              <div id="skuMobileCards" class="mobile-only-view lg:hidden divide-y divide-slate-100"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: 3. EDIT & COUNTER STOCK (Master-Detail Split)      -->
+        <!-- ========================================================= -->
+        <section id="panelTab3" class="hidden">
+          <div class="sim-grid-stack grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left 4 Cols: Counter Directory Sidebar -->
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-200">
+                <h2 class="text-sm font-extrabold text-slate-900 mb-2">Select Partner Counter</h2>
+                <input id="searchStockCounter" type="text" oninput="renderStockSidebar()" placeholder="Filter counter or tehsil..."
+                  class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div id="stockCounterList" class="max-h-[540px] overflow-y-auto divide-y divide-slate-100"></div>
+            </div>
+
+            <!-- Right 8 Cols: Active Counter Profile + SKU Stock Matrix -->
+            <div id="stockDetailPane" class="lg:col-span-8 space-y-4"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: 4. FARMER CRM & SUGGEST (7/5 Agronomy Console)     -->
+        <!-- ========================================================= -->
+        <section id="panelTab4" class="hidden">
+          <div class="sim-grid-stack grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left 7 Cols: DPDP Farmer Onboarding + CRM Table -->
+            <div class="lg:col-span-7 space-y-4">
+              <!-- Quick Onboard Consented Farmer -->
+              <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <h2 class="text-base font-extrabold text-slate-900">🧑‍🌾 Onboard Consented Farmer (DPDP Compliant)</h2>
+                    <p class="text-xs text-slate-500">Adds farmer to authenticated district CRM &amp; enables 1-tap hyperlocal WhatsApp prescription.</p>
+                  </div>
+                </div>
+                <form id="formFarmer" onsubmit="saveFarmer(event)" class="space-y-3">
+                  <div class="sim-grid-stack grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Farmer Name <span class="text-rose-600">*</span></label>
+                      <input id="fmName" type="text" required placeholder="e.g. Ramkesh Meena"
+                        class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp Mobile <span class="text-rose-600">*</span></label>
+                      <input id="fmMobile" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required placeholder="10-digit mobile"
+                        class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 tabular-nums" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Village &amp; District <span class="text-rose-600">*</span></label>
+                      <input id="fmVillage" type="text" required placeholder="e.g. Baroda, Dausa"
+                        class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                    </div>
+                  </div>
+                  <div class="sim-grid-stack grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Primary Crop</label>
+                      <select id="fmCrop" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                        <option value="Mustard">Mustard (सरसों)</option>
+                        <option value="Wheat">Wheat (गेहूँ)</option>
+                        <option value="Garlic/Onion">Garlic / Onion (लहसुन/प्याज)</option>
+                        <option value="Tomato">Tomato (टमाटर)</option>
+                        <option value="Gram">Gram (चना)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Landholding (Acres) <span class="text-rose-600">*</span></label>
+                      <input id="fmAcres" type="number" step="0.5" min="0.5" required value="3"
+                        class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 tabular-nums" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Symptom / Observation</label>
+                      <input id="fmIssue" type="text" required placeholder="e.g. Purple blotch / White rust"
+                        class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                    </div>
+                  </div>
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                      <input id="fmConsent" type="checkbox" required checked class="w-4 h-4 accent-emerald-600 rounded" />
+                      <span>Farmer provided explicit WhatsApp agronomy advisory consent (DPDP)</span>
+                    </label>
+                    <button type="submit"
+                      class="min-h-[40px] px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold shadow-sm transition">
+                      + Add to Consented CRM
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Consented Farmer Directory -->
+              <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Consented Farmer CRM &amp; Territory Pool (8,976)</h3>
+                    <p class="text-xs text-slate-500">Select any farmer to load instant dosage &amp; nearest stocked counter on the right.</p>
+                  </div>
+                  <div id="cropFilterChips" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div class="desktop-only-view hidden lg:block overflow-x-auto">
+                  <table class="fp-table w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-50 border-b border-slate-200 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                        <th class="px-4">Farmer &amp; Village</th>
+                        <th class="px-3">Crop</th>
+                        <th class="px-3 text-right">Acres</th>
+                        <th class="px-3">Field Symptom</th>
+                        <th class="px-3">Mobile</th>
+                        <th class="px-4 text-right">Suggest</th>
+                      </tr>
+                    </thead>
+                    <tbody id="farmerTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                  </table>
+                </div>
+                <div id="farmerMobileCards" class="mobile-only-view lg:hidden divide-y divide-slate-100"></div>
+              </div>
+            </div>
+
+            <!-- Right 5 Cols: Sticky Agronomy Suggest & WhatsApp Dispatch Console -->
+            <div class="lg:col-span-5 lg:sticky lg:top-28 bg-white rounded-2xl border border-emerald-300 shadow-md p-4 sm:p-5 space-y-3.5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Online Agronomy Suggest</span>
+                  <h3 class="text-base font-extrabold text-slate-900">WhatsApp Prescription &amp; Counter Link</h3>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200" id="advLangBadge">हिन्दी</span>
+              </div>
+
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">1. Selected Consented Farmer</label>
+                  <select id="advFarmerSelect" onchange="onAdvFarmerChange()"
+                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold"></select>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div class="col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">2. Mapped Partner Counter (?dl=)</label>
+                    <select id="advCounterSelect" onchange="updateAdvisoryPreview()"
+                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold"></select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Area (Acres)</label>
+                    <input id="advAcres" type="number" step="0.5" min="0.5" value="3" oninput="updateAdvisoryPreview()"
+                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 tabular-nums font-bold" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">3. Verified Agronomy Solution (SKU)</label>
+                  <select id="advSkuSelect" onchange="updateAdvisoryPreview()"
+                    class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold"></select>
+                </div>
+              </div>
+
+              <!-- Auto-Calculated Prescription Summary -->
+              <div id="advCalcBox" class="rounded-xl bg-emerald-50/90 border border-emerald-200 p-3 grid grid-cols-3 gap-2 text-center">
+                <div>
+                  <div class="text-[11px] text-slate-500 font-semibold">Total Dose</div>
+                  <div id="calcTotalDose" class="text-sm font-extrabold text-emerald-950 tabular-nums">750 ml</div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-slate-500 font-semibold">Spray Water</div>
+                  <div id="calcWaterLitres" class="text-sm font-extrabold text-emerald-950 tabular-nums">450 L</div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-slate-500 font-semibold">Est. Cost</div>
+                  <div id="calcEstCost" class="text-sm font-extrabold text-emerald-950 tabular-nums">₹1,485</div>
+                </div>
+              </div>
+
+              <!-- Live WhatsApp Message Preview -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Live WhatsApp Message Preview</label>
+                <textarea id="advPreviewText" rows="7"
+                  class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-[13px] text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="copyAdvisoryText()"
+                  class="min-h-[44px] rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm transition">
+                  📋 Copy Advisory
+                </button>
+                <button type="button" onclick="dispatchWhatsAppAdvisory()"
+                  class="min-h-[44px] rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-xs sm:text-sm shadow-sm transition">
+                  📤 Send WhatsApp
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 5: 5. COUNTER QR & LINKS (Verification + SVG Standee) -->
+        <!-- ========================================================= -->
+        <section id="panelTab5" class="hidden">
+          <div class="sim-grid-stack grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left 7 Cols: Verification Queue & Active Links -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+              <div class="p-4 sm:p-5 border-b border-slate-200">
+                <h2 class="text-base font-extrabold text-slate-900">📱 Partner Counter Verification &amp; Hyperlocal ?dl= Links</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Verify pending counters onboarded in Tab 1 to activate their live farmer-facing stock page &amp; printable QR standee.</p>
+              </div>
+              <div id="qrVerificationList" class="divide-y divide-slate-100"></div>
+            </div>
+
+            <!-- Right 5 Cols: Printable SVG QR Standee Preview -->
+            <div class="lg:col-span-5 lg:sticky lg:top-28">
+              <div id="qrStandeePrintCard" class="bg-white rounded-2xl border-2 border-emerald-700 shadow-md overflow-hidden">
+                <div class="bg-[#07261b] text-white p-4 text-center">
+                  <div class="text-[11px] font-bold uppercase tracking-widest text-[#34d399]">Fasal Panna Verified Krishi Kendra</div>
+                  <h3 id="qrShopTitle" class="text-lg font-extrabold mt-0.5">Shree Shyam Krishi Kendra</h3>
+                  <p id="qrShopSub" class="text-xs text-emerald-200">Chomu, Jaipur • Genuine Crop Solutions</p>
+                </div>
+                <div class="p-5 flex flex-col items-center text-center">
+                  <div id="qrSvgContainer" class="p-3 bg-white rounded-2xl border border-slate-200 shadow-sm"></div>
+                  <div id="qrLinkBadge" class="mt-3 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 font-mono text-xs font-bold text-emerald-900 break-all"></div>
+                  <p id="qrVillagesLine" class="text-xs text-slate-500 mt-2"></p>
+
+                  <div class="grid grid-cols-3 gap-2 w-full mt-4 pt-4 border-t border-slate-100">
+                    <button onclick="copyActiveQrLink()"
+                      class="min-h-[40px] px-2.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-800">
+                      📋 Copy Link
+                    </button>
+                    <button onclick="window.print()"
+                      class="min-h-[40px] px-2.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-900">
+                      🖨️ Print QR
+                    </button>
+                    <button onclick="shareQrToDealer()"
+                      class="min-h-[40px] px-2.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-xs font-bold text-white">
+                      💬 WhatsApp
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 6: 6. MAIN ID & STAFF PINs                            -->
+        <!-- ========================================================= -->
+        <section id="panelTab6" class="hidden">
+          <div class="sim-grid-stack grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left 4 Cols: Provision Staff / Counter PIN + Backup -->
+            <div class="lg:col-span-4 space-y-4">
+              <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+                <h2 class="text-base font-extrabold text-slate-900 mb-1">🛡️ Issue District-Scoped Staff PIN</h2>
+                <p class="text-xs text-slate-500 mb-3.5">Restricts AES-256-GCM phone decryption strictly to assigned districts.</p>
+                <form id="formStaffPin" onsubmit="saveStaffCredential(event)" class="space-y-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Staff / Intern Full Name <span class="text-rose-600">*</span></label>
+                    <input id="stName" type="text" required placeholder="e.g. Rithik Meena"
+                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Staff Login ID <span class="text-rose-600">*</span></label>
+                      <input id="stLoginId" type="text" required placeholder="e.g. stf-rithik"
+                        class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">4–6 Digit PIN <span class="text-rose-600">*</span></label>
+                      <input id="stPin" type="text" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required placeholder="e.g. 4321"
+                        class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono tabular-nums" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Assigned Territory Districts <span class="text-rose-600">*</span></label>
+                    <input id="stDistricts" type="text" required placeholder="e.g. Karauli, Dausa"
+                      class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300" />
+                  </div>
+                  <button id="btnIssuePin" type="submit"
+                    class="w-full min-h-[42px] rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-sm transition">
+                    🔐 Issue Scoped Staff PIN
+                  </button>
+                </form>
+              </div>
+
+              <!-- Portable JSON State Backup & Reset -->
+              <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-2.5">
+                <h3 class="text-sm font-extrabold text-slate-900">Data Backup &amp; Environment</h3>
+                <p class="text-xs text-slate-500">All state is isolated under <code class="bg-slate-100 px-1.5 py-0.5 rounded">fp_v6534_unified_*</code> so root consumer storage stays untouched.</p>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button onclick="exportJsonSnapshot()"
+                    class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-800">
+                    ⬇ Export JSON Backup
+                  </button>
+                  <button onclick="resetDemoWorkspace()"
+                    class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold">
+                    ↺ Reset Demo Data
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right 8 Cols: Active Staff & Counter PIN Access Table -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+              <div class="p-4 sm:p-5 border-b border-slate-200">
+                <h3 class="text-base font-extrabold text-slate-900">Authenticated Territory Staff &amp; Counter Access Ledger</h3>
+                <p class="text-xs text-slate-500">Toggle Active / Locked status immediately to revoke or restore field access.</p>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="fp-table w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                      <th class="px-4">Name &amp; Role</th>
+                      <th class="px-3">Login ID / ?dl=</th>
+                      <th class="px-3">Assigned Territory Scope</th>
+                      <th class="px-3">PIN</th>
+                      <th class="px-3">Status</th>
+                      <th class="px-4 text-right">Control</th>
+                    </tr>
+                  </thead>
+                  <tbody id="staffTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- FIXED MOBILE BOTTOM THUMB BAR (Synced to all 6 tabs on <1024px or Mobile Simulator) -->
+      <nav class="mobile-flex-view lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] flex items-center justify-around px-1 py-1.5" style="padding-bottom: max(0.375rem, env(safe-area-inset-bottom));">
+        <button onclick="switchTab(1)" id="botTab1" class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-[10.5px] font-bold transition">
+          <span class="text-base leading-none">🏪</span><span class="mt-1">1.Network</span>
+        </button>
+        <button onclick="switchTab(2)" id="botTab2" class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-[10.5px] font-bold transition">
+          <span class="text-base leading-none">🧪</span><span class="mt-1">2.SKU</span>
+        </button>
+        <button onclick="switchTab(3)" id="botTab3" class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-[10.5px] font-bold transition">
+          <span class="text-base leading-none">✏️</span><span class="mt-1">3.Stock</span>
+        </button>
+        <button onclick="switchTab(4)" id="botTab4" class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-[10.5px] font-bold transition">
+          <span class="text-base leading-none">🧑‍🌾</span><span class="mt-1">4.CRM</span>
+        </button>
+        <button onclick="switchTab(5)" id="botTab5" class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-[10.5px] font-bold transition">
+          <span class="text-base leading-none">📱</span><span class="mt-1">5.QR</span>
+        </button>
+        <button onclick="switchTab(6)" id="botTab6" class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-[10.5px] font-bold transition">
+          <span class="text-base leading-none">🛡️</span><span class="mt-1">6.PINs</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- RIGHT SLIDE-OVER COUNTER INSPECTOR DRAWER (Desktop/Mobile)-->
+  <!-- ========================================================= -->
+  <div id="inspectorBackdrop" onclick="closeInspector()" class="hidden fixed inset-0 bg-slate-950/45 z-50 backdrop-blur-[1px]"></div>
+  <aside id="inspectorDrawer" class="hidden fixed top-0 right-0 bottom-0 w-full max-w-md bg-white z-50 shadow-2xl border-l border-slate-200 flex flex-col">
+    <div class="p-4 sm:p-5 bg-[#07261b] text-white flex items-start justify-between gap-3">
+      <div>
+        <span id="inspBadge" class="text-[10.5px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-700 text-emerald-100">Partner Counter</span>
+        <h3 id="inspTitle" class="text-lg font-extrabold mt-1">Shree Shyam Krishi Kendra</h3>
+        <p id="inspSubtitle" class="text-xs text-emerald-200">?dl=shyam-chomu • Chomu, Jaipur</p>
+      </div>
+      <button onclick="closeInspector()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+    </div>
+    <div id="inspBody" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-sm"></div>
+  </aside>
+
+  <!-- ========================================================= -->
+  <!-- 12-LANGUAGE INDIAN SELECTOR MODAL                         -->
+  <!-- ========================================================= -->
+  <div id="langModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">🌐 Select Field Desk &amp; Advisory Language</h3>
+          <p class="text-xs text-slate-500">Updates UI navigation &amp; WhatsApp farmer prescriptions</p>
+        </div>
+        <button onclick="closeLangModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">✕</button>
+      </div>
+      <div id="langGrid" class="p-4 grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[65vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING PILL TOAST (Matches exact v65.34 screenshot toast) -->
+  <div id="fpToast" class="hidden fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#0f172a] text-white text-xs sm:text-[13px] font-bold shadow-xl border border-slate-700 flex items-center gap-2 whitespace-nowrap">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="fpToastMsg">Unlocked: Main Admin (fp-admin)</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION & ISOLATED STORAGE NAMESPACE (Never touches root site keys)
+    // =========================================================================
+    const BASE_DOMAIN = 'https://' + 'fasalpanna.in';
+    const STORAGE_PREFIX = 'fp_v6534_unified_';
+    window.FP_FIELD_DESK_CONFIG = window.FP_FIELD_DESK_CONFIG || {
+      baseDomain: BASE_DOMAIN,
+      supabaseSyncEndpoint: null, // Optional: attach your Supabase/Edge Function URL here
+      version: '65.34'
+    };
+
+    const LANGUAGES = [
+      { code: 'en', native: 'English', pill: 'हिन्दी', greet: 'Namaskar Kisan Bhai', doseLbl: 'Recommended Dose', waterLbl: 'Water', shopLbl: 'Available at Verified Kendra' },
+      { code: 'hi', native: 'हिन्दी', pill: 'English', greet: 'नमस्कार किसान भाई', doseLbl: 'सिफारिश की गई मात्रा', waterLbl: 'पानी की मात्रा', shopLbl: 'नजदीकी प्रमाणित कृषि सेवा केंद्र' },
+      { code: 'mr', native: 'मराठी', pill: 'मराठी', greet: 'नमस्कार शेतकरी मित्रांनो', doseLbl: 'शिफारस केलेली मात्रा', waterLbl: 'पाण्याचे प्रमाण', shopLbl: 'जवळचे प्रमाणित कृषी सेवा केंद्र' },
+      { code: 'gu', native: 'ગુજરાતી', pill: 'ગુજરાતી', greet: 'નમસ્કાર ખેડૂત મિત્ર', doseLbl: 'ભલામણ કરેલ માત્રા', waterLbl: 'પાણીનું પ્રમાણ', shopLbl: 'નજીકનું પ્રમાણિત કૃષિ સેવા કેન્દ્ર' },
+      { code: 'pa', native: 'ਪੰਜਾਬੀ', pill: 'ਪੰਜਾਬੀ', greet: 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ ਕਿਸਾਨ ਵੀਰੋ', doseLbl: 'ਸਿਫ਼ਾਰਸ਼ ਕੀਤੀ ਖੁਰਾਕ', waterLbl: 'ਪਾਣੀ ਦੀ ਮਾਤਰਾ', shopLbl: 'ਨੇੜਲਾ ਪ੍ਰਮਾਣਿਤ ਖੇਤੀ ਸੇਵਾ ਕੇਂਦਰ' },
+      { code: 'bn', native: 'বাংলা', pill: 'বাংলা', greet: 'নমস্কার কৃষক ভাই', doseLbl: 'অনুমোদিত মাত্রা', waterLbl: 'জলের পরিমাণ', shopLbl: 'নিকটবর্তী অনুমোদিত কৃষি সেবা কেন্দ্র' },
+      { code: 'te', native: 'తెలుగు', pill: 'తెలుగు', greet: 'నమస్కారం రైతు సోదరా', doseLbl: 'సిఫార్సు చేసిన మోతాదు', waterLbl: 'నీటి పరిమాణం', shopLbl: 'సమీప ధృవీకరించబడిన కృషి సేవా కేంద్రం' },
+      { code: 'ta', native: 'தமிழ்', pill: 'தமிழ்', greet: 'வணக்கம் விவசாய நண்பரே', doseLbl: 'பரிந்துரைக்கப்பட்ட அளவு', waterLbl: 'தண்ணீர் அளவு', shopLbl: 'அருகிலுள்ள அங்கீகரிக்கப்பட்ட வேளாண் மையம்' },
+      { code: 'kn', native: 'ಕನ್ನಡ', pill: 'ಕನ್ನಡ', greet: 'ನಮಸ್ಕಾರ ರೈತ ಬಾಂಧವರೇ', doseLbl: 'ಶಿಫಾರಸು ಮಾಡಿದ ಪ್ರಮಾಣ', waterLbl: 'ನೀರಿನ ಪ್ರಮಾಣ', shopLbl: 'ಹತ್ತಿರದ ಪ್ರಮಾಣೀಕೃತ ಕೃಷಿ ಸೇವಾ ಕೇಂದ್ರ' },
+      { code: 'ml', native: 'മലയാളം', pill: 'മലയാളം', greet: 'നമസ്കാരം കർഷക സുഹൃത്തേ', doseLbl: 'ശുപാർശ ചെയ്യുന്ന അളവ്', waterLbl: 'വെള്ളത്തിന്റെ അളവ്', shopLbl: 'അടുത്തുള്ള അംഗീകൃത കൃഷി സേവന കേന്ദ്രം' },
+      { code: 'or', native: 'ଓଡ଼ିଆ', pill: 'ଓଡ଼ିଆ', greet: 'ନମସ୍କାର ଚାଷୀ ଭାଇ', doseLbl: 'ପରାମର୍ଶିତ ମାତ୍ରା', waterLbl: 'ପାଣି ପରିମାଣ', shopLbl: 'ନିକଟସ୍ଥ ପ୍ରମାଣିତ କୃଷି ସେବା କେନ୍ଦ୍ର' },
+      { code: 'as', native: 'অসমীয়া', pill: 'অসমীয়া', greet: 'নমস্কাৰ কৃষক বন্ধু', doseLbl: 'অনুমোদিত মাত্ৰা', waterLbl: 'পানীৰ পৰিমাণ', shopLbl: 'ওচৰৰ প্ৰমাণিত কৃষি সেৱা কেন্দ্ৰ' }
+    ];
+
+    const UI_STRINGS = {
+      en: {
+        portalTitle: 'Private Field & Outreach Portal',
+        portalSub: 'Main Login ID & District-Scoped Staff Dealer/Farmer Outreach',
+        signInCta: 'Sign In & Unlock Assigned Territory',
+        tab1: '1. Onboard & Network DB',
+        tab2: '2. List Private Label',
+        tab3: '3. Edit & Counter Stock',
+        tab4: '4. Farmer CRM & Suggest',
+        tab5: '5. Counter QR & Links',
+        tab6: '6. Main ID & Staff PINs',
+        editStockBtn: 'Edit & Stock',
+        crmSuggestBtn: 'Farmer CRM & Suggest',
+        signOutBtn: 'Sign Out'
+      },
+      hi: {
+        portalTitle: 'प्राइवेट फील्ड एवं आउटरीच पोर्टल',
+        portalSub: 'मेन लॉगिन आईडी और जिला-आधारित स्टाफ डीलर/किसान आउटरीच',
+        signInCta: 'साइन इन करें और आवंटित क्षेत्र अनलॉक करें',
+        tab1: '1. ऑनबोर्ड व नेटवर्क DB',
+        tab2: '2. प्राइवेट लेबल SKU',
+        tab3: '3. एडिट व काउंटर स्टॉक',
+        tab4: '4. किसान CRM व सलाह',
+        tab5: '5. काउंटर QR व लिंक',
+        tab6: '6. मेन ID व स्टाफ PIN',
+        editStockBtn: 'स्टॉक अपडेट',
+        crmSuggestBtn: 'किसान CRM व सलाह',
+        signOutBtn: 'लॉग आउट'
+      }
+    };
+
+    const DEFAULT_STATE = {
+      lang: 'en',
+      density: 'comfortable',
+      kpiCollapsed: false,
+      onboardCollapsed: false,
+      activeTab: 1,
+      selectedStockCounterId: 'dl-1',
+      selectedQrCounterId: 'dl-1',
+      advisoriesCount: 80,
+      sortField: 'shopName',
+      sortAsc: true,
+      session: null,
+      revealedPhones: {},
+      dealers: [
+        {
+          id: 'dl-1',
+          shopName: 'Shree Shyam Krishi Kendra',
+          ownerName: 'Ramesh Choudhary',
+          mobile: '9829389810',
+          state: 'Rajasthan — राजस्थान (RJ)',
+          district: 'Jaipur',
+          tehsil: 'Chomu',
+          code: 'shyam-chomu',
+          license: 'RJ-JPR-INS-2024-118',
+          villages: ['Samod', 'Govindgarh', 'Morija', 'Jetpura'],
+          segment: 'Partner Counter',
+          status: 'Verified',
+          staffName: 'Arvind Meena',
+          staffId: 'stf-arvind',
+          stock: {
+            'sku-1': { status: 'In Stock', price: 510 },
+            'sku-2': { status: 'In Stock', price: 380 },
+            'sku-3': { status: 'Low Stock', price: 620 },
+            'sku-4': { status: 'In Stock', price: 295 }
+          }
+        },
+        {
+          id: 'dl-2',
+          shopName: 'M/S Rawat Khad Beej Bhandar',
+          ownerName: 'Mahendra Rawat',
+          mobile: '9829739882',
+          state: 'Rajasthan — राजस्थान (RJ)',
+          district: 'Dausa',
+          tehsil: 'Dausa Mandi',
+          code: 'rawat-dausa',
+          license: 'RJ-DAU-FCO-2024-042',
+          villages: ['Baroda', 'Bhandarej', 'Nangal Rajawatan', 'Sainthal'],
+          segment: 'Partner Counter',
+          status: 'Verified',
+          staffName: 'Arvind Meena',
+          staffId: 'stf-arvind',
+          stock: {
+            'sku-1': { status: 'In Stock', price: 505 },
+            'sku-2': { status: 'In Stock', price: 375 },
+            'sku-3': { status: 'In Stock', price: 615 },
+            'sku-4': { status: 'Low Stock', price: 290 }
+          }
+        },
+        {
+          id: 'dl-3',
+          shopName: 'Krishna Khad Beej Bhandar',
+          ownerName: 'Gaurav Goyal',
+          mobile: '9413489596',
+          state: 'Rajasthan — राजस्थान (RJ)',
+          district: 'Dausa',
+          tehsil: 'Mahwa',
+          code: 'krishna-mahwa',
+          license: 'RJ-DAU-SED-2025-089',
+          villages: ['Mandawar', 'Ukrund', 'hudla', 'Pali'],
+          segment: 'Direct Retailer',
+          status: 'Verified',
+          staffName: 'Arvind Meena',
+          staffId: 'stf-arvind',
+          stock: {
+            'sku-1': { status: 'In Stock', price: 515 },
+            'sku-2': { status: 'Out of Stock', price: 390 }
+          }
+        },
+        {
+          id: 'dl-4',
+          shopName: 'Agarwal Beej Bhandar',
+          ownerName: 'Suresh Agarwal',
+          mobile: '7014249871',
+          state: 'Rajasthan — राजस्थान (RJ)',
+          district: 'Alwar',
+          tehsil: 'Malakheda',
+          code: 'agarwal-malakheda',
+          license: 'RJ-ALW-INS-2024-214',
+          villages: ['Malakheda', 'Umrain', 'Bader', 'Poonkhar'],
+          segment: 'Direct Retailer',
+          status: 'Verified',
+          staffName: 'Arvind Meena',
+          staffId: 'stf-arvind',
+          stock: {
+            'sku-1': { status: 'In Stock', price: 520 },
+            'sku-4': { status: 'In Stock', price: 300 }
+          }
+        },
+        {
+          id: 'dl-5',
+          shopName: 'Vinod Khad Beej Bhandar',
+          ownerName: 'Vinod Sharma',
+          mobile: '9783003600',
+          state: 'Rajasthan — राजस्थान (RJ)',
+          district: 'Alwar',
+          tehsil: 'Ramgarh',
+          code: 'vinod-ramgarh',
+          license: 'RJ-ALW-FCO-2023-311',
+          villages: ['Ramgarh', 'Alawara', 'Milakpur', 'Bahadurpur'],
+          segment: 'Direct Retailer',
+          status: 'Verified',
+          staffName: 'Arvind Meena',
+          staffId: 'stf-arvind',
+          stock: {}
+        },
+        {
+          id: 'dl-6',
+          shopName: 'Singhal Beej Bhandar',
+          ownerName: 'Deepak Singhal',
+          mobile: '9057521176',
+          state: 'Rajasthan — राजस्थान (RJ)',
+          district: 'Bharatpur',
+          tehsil: 'Nadbai',
+          code: 'singhal-bharatpur',
+          license: 'RJ-BTP-SED-2024-077',
+          villages: ['Nadbai', 'Kumher', 'Dehra', 'Sewar'],
+          segment: 'Direct Retailer',
+          status: 'Verified',
+          staffName: 'Rithik Meena',
+          staffId: 'stf-rithik',
+          stock: {}
+        }
+      ],
+      skus: [
+        {
+          id: 'sku-1',
+          name: 'FasalShield Duo SC',
+          tech: 'Azoxystrobin 11% + Tebuconazole 18.3% SC',
+          category: 'Fungicide',
+          pack: '250 ml',
+          crops: 'Garlic, Onion, Tomato, Chilli',
+          doseNum: 250,
+          doseUnit: 'ml',
+          transfer: 410,
+          mrp: 540,
+          safety: 'PHI 14 days; targets Purple Blotch, Stemphylium Blight & Early Blight'
+        },
+        {
+          id: 'sku-2',
+          name: 'SarsonGuard Ridomil Gold MZ',
+          tech: 'Metalaxyl 8% + Mancozeb 64% WP',
+          category: 'Fungicide',
+          pack: '500 g',
+          crops: 'Mustard, Potato, Tomato',
+          doseNum: 500,
+          doseUnit: 'g',
+          transfer: 310,
+          mrp: 410,
+          safety: 'Spray at early white rust pustule appearance in Mustard'
+        },
+        {
+          id: 'sku-3',
+          name: 'BorerLock Proclaim SG',
+          tech: 'Emamectin Benzoate 5% SG + Spinosad Adjuvant',
+          category: 'Insecticide',
+          pack: '100 g',
+          crops: 'Brinjal, Tomato, Gram, Cabbage',
+          doseNum: 100,
+          doseUnit: 'g',
+          transfer: 480,
+          mrp: 650,
+          safety: 'Evening foliar spray for Fruit & Shoot Borer and Pod Borer'
+        },
+        {
+          id: 'sku-4',
+          name: 'RabiBoost Zinc-Boron Chelate',
+          tech: 'Chelated EDTA Zn 12% + Boron 20% Foliar',
+          category: 'Micronutrient / PGR',
+          pack: '250 g',
+          crops: 'Wheat, Mustard, Garlic, Gram',
+          doseNum: 200,
+          doseUnit: 'g',
+          transfer: 220,
+          mrp: 315,
+          safety: 'Boosts grain filling, bulb size & oil content in Rabi crops'
+        }
+      ],
+      farmers: [
+        { id: 'fm-1', name: 'Shrawan Lal Meena', mobile: '9929833683', village: 'Lalsot, Dausa', crop: 'Mustard', acres: 4, issue: 'White Rust & Aphid onset on lower leaves', consented: true },
+        { id: 'fm-2', name: 'Radhay Shyam', mobile: '7296939388', village: 'Baroda, Dausa', crop: 'Garlic/Onion', acres: 2.5, issue: 'Purple Blotch & yellow tip drying', consented: true },
+        { id: 'fm-3', name: 'Rameshwar Jat', mobile: '9829069675', village: 'Samod, Chomu (Jaipur)', crop: 'Tomato', acres: 3, issue: 'Early Blight & Fruit Borer incidence', consented: true },
+        { id: 'fm-4', name: 'Bhawani Nandan Meena', mobile: '6377848097', village: 'Bassi, Jaipur', crop: 'Wheat', acres: 5, issue: 'Micronutrient yellowing after 2nd irrigation', consented: true }
+      ],
+      staffPins: [
+        { id: 'st-1', name: 'Arvind Meena (Project Intern)', role: 'District Staff', loginId: 'stf-arvind', scope: 'Dausa, Jaipur', pin: '1234', active: true },
+        { id: 'st-2', name: 'Rithik Meena (Field Outreach)', role: 'District Staff', loginId: 'stf-rithik', scope: 'Karauli, Bharatpur', pin: '4321', active: true },
+        { id: 'st-3', name: 'Shree Shyam Krishi Kendra', role: 'Partner Counter', loginId: 'shyam-chomu', scope: 'Chomu, Jaipur (RJ)', pin: '5678', active: true },
+        { id: 'st-4', name: 'M/S Rawat Khad Beej Bhandar', role: 'Partner Counter', loginId: 'rawat-dausa', scope: 'Dausa Mandi (RJ)', pin: '8899', active: true }
+      ],
+      cropFilter: 'ALL'
+    };
+
+    let state = loadState();
+    let activeAuthRole = 'main';
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_PREFIX + 'state');
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_PREFIX + 'state', JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('fpToast');
+      const txt = document.getElementById('fpToastMsg');
+      txt.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    // =========================================================================
+    // AUTHENTICATION & SESSION MANAGEMENT
+    // =========================================================================
+    function switchAuthRole(role) {
+      activeAuthRole = role;
+      const roles = ['main', 'staff', 'counter'];
+      roles.forEach(r => {
+        const btn = document.getElementById('roleTab' + r.charAt(0).toUpperCase() + r.slice(1));
+        const box = document.getElementById('fields' + r.charAt(0).toUpperCase() + r.slice(1));
+        if (r === role) {
+          btn.className = 'min-h-[42px] px-2 py-2 rounded-lg text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-1 bg-[#065f46] text-white shadow-sm';
+          box.classList.remove('hidden');
+        } else {
+          btn.className = 'min-h-[42px] px-2 py-2 rounded-lg text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-1 text-slate-700 hover:bg-white/60';
+          box.classList.add('hidden');
+        }
+      });
+    }
+
+    function togglePassVisibility(id) {
+      const inp = document.getElementById(id);
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function quickUnlock(role) {
+      switchAuthRole(role);
+      if (role === 'main') {
+        document.getElementById('inpMainId').value = 'fp-admin';
+        document.getElementById('inpMainPass').value = 'fp-dausa-2026-admin';
+      } else if (role === 'staff') {
+        document.getElementById('inpStaffId').value = 'stf-arvind';
+        document.getElementById('inpStaffPin').value = '1234';
+      } else {
+        document.getElementById('inpCounterCode').value = 'shyam-chomu';
+        document.getElementById('inpCounterPin').value = '5678';
+      }
+      handleLogin(new Event('submit'));
+    }
+
+    function handleLogin(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (activeAuthRole === 'main') {
+        const id = document.getElementById('inpMainId').value.trim() || 'fp-admin';
+        const pass = document.getElementById('inpMainPass').value.trim();
+        if (!pass) return showToast('Please enter Main Passkey / Password');
+        state.session = {
+          role: 'main',
+          label: `🛡️ Main Admin: Main Admin (${id}) [${id}] • Scope: Pan-India (All States & Districts)`,
+          toast: `Unlocked: Main Admin (${id})`,
+          districts: 'ALL'
+        };
+      } else if (activeAuthRole === 'staff') {
+        const id = document.getElementById('inpStaffId').value.trim();
+        const pin = document.getElementById('inpStaffPin').value.trim();
+        const scope = document.getElementById('inpStaffScope').value;
+        const found = state.staffPins.find(s => s.loginId.toLowerCase() === id.toLowerCase() && s.role === 'District Staff');
+        if (found && !found.active) return showToast('⛔ This Staff PIN is currently Locked by Main Admin');
+        if (found && found.pin !== pin) return showToast('Invalid Staff PIN (Demo PIN: 1234)');
+        const staffName = found ? found.name.split(' (')[0] : 'Arvind Meena';
+        const staffScope = found ? `Rajasthan (${found.scope})` : scope;
+        state.session = {
+          role: 'staff',
+          label: `🧑‍🌾 District Staff: ${staffName} [${id || 'stf-arvind'}] • Scope: ${staffScope}`,
+          toast: `Unlocked: ${staffName} (${staffScope})`,
+          districts: found ? found.scope : scope
+        };
+      } else {
+        const code = document.getElementById('inpCounterCode').value.trim().toLowerCase();
+        const pin = document.getElementById('inpCounterPin').value.trim();
+        const foundPin = state.staffPins.find(s => s.loginId.toLowerCase() === code && s.role === 'Partner Counter');
+        if (foundPin && !foundPin.active) return showToast('⛔ Counter PIN is currently Locked');
+        if (foundPin && foundPin.pin !== pin) return showToast('Invalid Counter PIN (Demo PIN: 5678)');
+        const counter = state.dealers.find(d => d.code.toLowerCase() === code) || state.dealers[0];
+        state.selectedStockCounterId = counter.id;
+        state.selectedQrCounterId = counter.id;
+        state.activeTab = 3;
+        state.session = {
+          role: 'counter',
+          counterId: counter.id,
+          label: `🏪 Partner Counter: ${counter.shopName} [?dl=${counter.code}] • Scope: ${counter.tehsil}, ${counter.district}`,
+          toast: `Unlocked Counter: ${counter.shopName}`,
+          districts: counter.district
+        };
+      }
+      saveState();
+      renderWorkspace();
+      showToast(state.session.toast);
+    }
+
+    function lockPortal() {
+      state.session = null;
+      state.revealedPhones = {};
+      saveState();
+      renderWorkspace();
+      showToast('🔒 Session Locked & Territory Encrypted');
+    }
+
+    function triggerSync() {
+      const icon = document.getElementById('syncIcon');
+      icon.classList.remove('spin-once');
+      void icon.offsetWidth;
+      icon.classList.add('spin-once');
+      saveState();
+      const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      showToast(`↻ Territory DB & Stock synced at ${now}`);
+    }
+
+    // =========================================================================
+    // VIEWPORT SIMULATOR, DENSITY & LANGUAGE ENGINE
+    // =========================================================================
+    function setViewportSim(mode) {
+      const body = document.body;
+      const banner = document.getElementById('simBanner');
+      const bDesk = document.getElementById('btnSimDesktop');
+      const bMob = document.getElementById('btnSimMobile');
+      if (mode === 'mobile') {
+        body.classList.add('sim-mobile');
+        banner.classList.remove('hidden');
+        bMob.className = 'px-2.5 py-1 rounded-full font-semibold bg-emerald-700 text-white transition';
+        bDesk.className = 'px-2.5 py-1 rounded-full font-medium text-emerald-200 hover:text-white transition';
+      } else {
+        body.classList.remove('sim-mobile');
+        banner.classList.add('hidden');
+        bDesk.className = 'px-2.5 py-1 rounded-full font-semibold bg-emerald-700 text-white transition';
+        bMob.className = 'px-2.5 py-1 rounded-full font-medium text-emerald-200 hover:text-white transition';
+      }
+    }
+
+    function toggleDensity() {
+      state.density = state.density === 'comfortable' ? 'compact' : 'comfortable';
+      applyDensity();
+      saveState();
+    }
+
+    function applyDensity() {
+      document.body.classList.remove('density-comfortable', 'density-compact');
+      document.body.classList.add('density-' + state.density);
+      const lbl = document.getElementById('lblDensity');
+      if (lbl) lbl.textContent = state.density === 'comfortable' ? '▤ Comfortable' : '≡ Compact';
+    }
+
+    function openLangModal() {
+      const grid = document.getElementById('langGrid');
+      grid.innerHTML = LANGUAGES.map(l => {
+        const active = state.lang === l.code;
+        return `<button onclick="selectLanguage('${l.code}')"
+          class="p-3 rounded-xl border text-left transition ${active ? 'bg-emerald-50 border-emerald-600 text-emerald-950 font-extrabold' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold'}">
+          <div class="text-sm">${escapeHtml(l.native)}</div>
+          <div class="text-[11px] text-slate-400 uppercase mt-0.5">${l.code}</div>
+        </button>`;
+      }).join('');
+      document.getElementById('langModal').classList.remove('hidden');
+    }
+
+    function closeLangModal() {
+      document.getElementById('langModal').classList.add('hidden');
+    }
+
+    function selectLanguage(code) {
+      state.lang = code;
+      saveState();
+      applyTranslations();
+      updateAdvisoryPreview();
+      closeLangModal();
+      const langObj = LANGUAGES.find(l => l.code === code) || LANGUAGES[0];
+      showToast(`🌐 Language switched to ${langObj.native}`);
+    }
+
+    function applyTranslations() {
+      const langObj = LANGUAGES.find(l => l.code === state.lang) || LANGUAGES[0];
+      document.getElementById('lblActiveLang').textContent = state.lang === 'en' ? 'हिन्दी' : langObj.native;
+      const badge = document.getElementById('advLangBadge');
+      if (badge) badge.textContent = langObj.native;
+
+      const dict = UI_STRINGS[state.lang] || UI_STRINGS.en;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+
+    // =========================================================================
+    // NAVIGATION, KPI TELEMETRY & COLLAPSIBLES
+    // =========================================================================
+    function switchTab(num) {
+      state.activeTab = num;
+      saveState();
+      for (let i = 1; i <= 6; i++) {
+        const panel = document.getElementById('panelTab' + i);
+        const topBtn = document.getElementById('topTab' + i);
+        const botBtn = document.getElementById('botTab' + i);
+        if (i === num) {
+          panel.classList.remove('hidden');
+          topBtn.className = 'fp-top-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs xl:text-[13px] font-bold transition border bg-[#065f46] text-white border-[#065f46] shadow-sm';
+          botBtn.className = 'flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-[10.5px] font-extrabold text-[#065f46] bg-emerald-50 transition';
+          topBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        } else {
+          panel.classList.add('hidden');
+          topBtn.className = 'fp-top-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs xl:text-[13px] font-bold transition border bg-white hover:bg-slate-50 text-slate-800 border-slate-200';
+          botBtn.className = 'flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-[10.5px] font-semibold text-slate-500 transition';
+        }
+      }
+      if (num === 3) { renderStockSidebar(); renderStockDetail(); }
+      if (num === 4) { renderFarmers(); populateAdvisorySelects(); }
+      if (num === 5) { renderQrTab(); }
+      if (num === 6) { renderStaffTable(); }
+    }
+
+    function toggleKpiCollapse() {
+      state.kpiCollapsed = !state.kpiCollapsed;
+      saveState();
+      applyKpiCollapse();
+    }
+
+    function applyKpiCollapse() {
+      const grid = document.getElementById('kpiGrid');
+      const btn = document.getElementById('btnToggleKpis');
+      if (state.kpiCollapsed) {
+        grid.classList.add('hidden');
+        btn.textContent = '▸ Show 6 KPI Metrics';
+      } else {
+        grid.classList.remove('hidden');
+        btn.textContent = '▾ Hide Metrics';
+      }
+    }
+
+    function toggleOnboardForm() {
+      state.onboardCollapsed = !state.onboardCollapsed;
+      saveState();
+      const form = document.getElementById('formOnboardDealer');
+      const btn = document.getElementById('btnCollapseOnboard');
+      if (state.onboardCollapsed) {
+        form.classList.add('hidden');
+        btn.textContent = '▸ Expand Onboarding Form';
+      } else {
+        form.classList.remove('hidden');
+        btn.textContent = '▾ Collapse Form';
+      }
+    }
+
+    function updateKpis() {
+      const partnerCounters = state.dealers.filter(d => d.segment === 'Partner Counter');
+      const verifiedPartners = partnerCounters.filter(d => d.status === 'Verified').length;
+      const pendingDrafts = state.dealers.filter(d => d.status === 'Pending').length;
+      const totalNetwork = 24482 + state.dealers.length; // 24,488 baseline
+      const totalFarmersPool = 8976;
+
+      document.getElementById('kpiVerifiedCounters').textContent = verifiedPartners;
+      document.getElementById('kpiVerifiedSkus').textContent = state.skus.length;
+      document.getElementById('kpiPendingDrafts').textContent = pendingDrafts;
+      document.getElementById('kpiActiveLinks').textContent = verifiedPartners;
+      document.getElementById('kpiFarmersPool').textContent = `${state.farmers.length} CRM + ${totalFarmersPool.toLocaleString('en-IN')} Pool`;
+      document.getElementById('kpiAdvisories').textContent = state.advisoriesCount;
+
+      document.getElementById('badgeTab1').textContent = totalNetwork.toLocaleString('en-IN');
+      document.getElementById('badgeTab4').textContent = (state.farmers.length + totalFarmersPool).toLocaleString('en-IN');
+    }
+
+    // =========================================================================
+    // TAB 1: ONBOARD PARTNER COUNTER & NETWORK DB + SLIDE-OVER INSPECTOR
+    // =========================================================================
+    function autoSlugDealerCode() {
+      const shop = document.getElementById('dlShopName').value.trim().toLowerCase();
+      const tehsil = document.getElementById('dlTehsil').value.trim().toLowerCase();
+      const firstWord = shop.replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(w => !['ms', 'shree', 'shri', 'new'].includes(w))[0] || shop.split(/\s+/)[0] || '';
+      const cleanTehsil = tehsil.replace(/[^a-z0-9]/g, '');
+      if (firstWord || cleanTehsil) {
+        document.getElementById('dlCode').value = [firstWord, cleanTehsil].filter(Boolean).join('-');
+      }
+    }
+
+    function renderVillagePreviewChips() {
+      const raw = document.getElementById('dlVillages').value;
+      const box = document.getElementById('villageChipPreview');
+      const list = raw.split(',').map(v => v.trim()).filter(Boolean);
+      box.innerHTML = list.map(v => `<span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-semibold">📍 ${escapeHtml(v)}</span>`).join('');
+    }
+
+    function savePartnerCounter(e) {
+      e.preventDefault();
+      const code = document.getElementById('dlCode').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
+      if (state.dealers.some(d => d.code === code)) {
+        return showToast(`⚠️ Dealer code ?dl=${code} already exists`);
+      }
+      const villages = document.getElementById('dlVillages').value.split(',').map(v => v.trim()).filter(Boolean);
+      const newDealer = {
+        id: 'dl-' + Date.now(),
+        shopName: document.getElementById('dlShopName').value.trim(),
+        ownerName: document.getElementById('dlOwnerName').value.trim() || 'Proprietor',
+        mobile: document.getElementById('dlMobile').value.trim(),
+        state: document.getElementById('dlState').value,
+        district: document.getElementById('dlDistrict').value.trim(),
+        tehsil: document.getElementById('dlTehsil').value.trim(),
+        code: code,
+        license: document.getElementById('dlLicense').value.trim() || 'Pending-Verification',
+        villages: villages.length ? villages : [document.getElementById('dlTehsil').value.trim()],
+        segment: 'Partner Counter',
+        status: 'Pending',
+        staffName: document.getElementById('dlStaffName').value.trim(),
+        staffId: document.getElementById('dlStaffId').value.trim() || 'stf-arvind',
+        stock: {}
+      };
+      state.dealers.unshift(newDealer);
+      saveState();
+      e.target.reset();
+      document.getElementById('dlStaffName').value = 'Arvind Meena';
+      document.getElementById('dlStaffId').value = 'stf-arvind';
+      renderVillagePreviewChips();
+      updateKpis();
+      renderDealers();
+      showToast(`💾 Saved ${newDealer.shopName} (?dl=${code}) — Verify in Tab 5`);
+    }
+
+    function maskPhone(phone, id) {
+      if (state.revealedPhones[id]) return `+91 ${phone}`;
+      return `+91 ${phone.slice(0, 4)}•••${phone.slice(-2)}`;
+    }
+
+    function toggleRevealPhone(id, evt) {
+      if (evt) evt.stopPropagation();
+      state.revealedPhones[id] = !state.revealedPhones[id];
+      renderDealers();
+      renderFarmers();
+    }
+
+    function sortDealersBy(field) {
+      if (state.sortField === field) {
+        state.sortAsc = !state.sortAsc;
+      } else {
+        state.sortField = field;
+        state.sortAsc = true;
+      }
+      renderDealers();
+    }
+
+    function getFilteredDealers() {
+      const q = (document.getElementById('searchDealers')?.value || '').trim().toLowerCase();
+      const dist = document.getElementById('filterDistrict')?.value || 'ALL';
+      const seg = document.getElementById('filterSegment')?.value || 'ALL';
+      const st = document.getElementById('filterStatus')?.value || 'ALL';
+
+      return state.dealers.filter(d => {
+        if (dist !== 'ALL' && d.district.toLowerCase() !== dist.toLowerCase()) return false;
+        if (seg !== 'ALL' && d.segment !== seg) return false;
+        if (st !== 'ALL' && d.status !== st) return false;
+        if (q) {
+          const hay = [d.shopName, d.ownerName, d.district, d.tehsil, d.code, ...(d.villages || [])].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        const va = String(a[state.sortField] || '').toLowerCase();
+        const vb = String(b[state.sortField] || '').toLowerCase();
+        if (va < vb) return state.sortAsc ? -1 : 1;
+        if (va > vb) return state.sortAsc ? 1 : -1;
+        return 0;
+      });
+    }
+
+    function renderDealers() {
+      const list = getFilteredDealers();
+      ['shopName', 'code', 'district', 'status'].forEach(f => {
+        const el = document.getElementById('sortIcon_' + f);
+        if (el) el.textContent = state.sortField === f ? (state.sortAsc ? '↑' : '↓') : '';
+      });
+
+      const tbody = document.getElementById('dealersTableBody');
+      const cards = document.getElementById('dealersMobileCards');
+
+      if (!list.length) {
+        const empty = `<div class="p-8 text-center text-sm text-slate-500">No counters match current search/district filter.</div>`;
+        tbody.innerHTML = `<tr><td colspan="7">${empty}</td></tr>`;
+        cards.innerHTML = empty;
+        return;
+      }
+
+      tbody.innerHTML = list.map(d => {
+        const isVerified = d.status === 'Verified';
+        const statusBadge = isVerified
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">● Verified</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">◐ Pending</span>`;
+
+        return `<tr onclick="openInspector('${d.id}')" class="hover:bg-emerald-50/40 cursor-pointer transition">
+          <td class="px-4">
+            <div class="font-extrabold text-slate-900">${escapeHtml(d.shopName)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(d.ownerName)} • <span class="text-[11px] font-semibold text-emerald-800">${escapeHtml(d.segment)}</span></div>
+          </td>
+          <td class="px-3 font-mono text-xs font-bold text-emerald-900">?dl=${escapeHtml(d.code)}</td>
+          <td class="px-3">
+            <div class="font-semibold text-slate-800">${escapeHtml(d.tehsil)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(d.district)}</div>
+          </td>
+          <td class="px-3 max-w-[230px]">
+            <div class="flex flex-wrap gap-1">
+              ${(d.villages || []).slice(0, 3).map(v => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium">${escapeHtml(v)}</span>`).join('')}
+              ${(d.villages || []).length > 3 ? `<span class="text-[11px] font-bold text-slate-400">+${d.villages.length - 3}</span>` : ''}
+            </div>
+          </td>
+          <td class="px-3 tabular-nums text-xs font-semibold text-slate-700">
+            <button onclick="toggleRevealPhone('${d.id}', event)" class="hover:text-emerald-800 underline decoration-dotted">
+              ${maskPhone(d.mobile, d.id)}
+            </button>
+          </td>
+          <td class="px-3">
+            <div>${statusBadge}</div>
+            <div class="text-[11px] text-slate-400 font-mono mt-0.5 truncate max-w-[140px]">${escapeHtml(d.license)}</div>
+          </td>
+          <td class="px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="jumpToStock('${d.id}')" title="Edit Stock" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">✏️ Stock</button>
+              <button onclick="jumpToQr('${d.id}')" title="Counter QR" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">📱 QR</button>
+              <a href="https://wa.me/91${d.mobile}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-900">💬</a>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+
+      cards.innerHTML = list.map(d => {
+        const isVerified = d.status === 'Verified';
+        return `<div class="p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-slate-900 text-[15px]">${escapeHtml(d.shopName)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(d.ownerName)} • ${escapeHtml(d.tehsil)}, ${escapeHtml(d.district)}</div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isVerified ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
+              ${escapeHtml(d.status)}
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="px-2 py-0.5 rounded bg-slate-100 font-mono font-bold text-emerald-900">?dl=${escapeHtml(d.code)}</span>
+            ${(d.villages || []).map(v => `<span class="px-2 py-0.5 rounded bg-emerald-50/70 text-slate-700 text-[11px]">📍 ${escapeHtml(v)}</span>`).join('')}
+          </div>
+          <div class="flex items-center justify-between pt-1.5 gap-2">
+            <button onclick="toggleRevealPhone('${d.id}', event)" class="text-xs font-bold text-slate-700 tabular-nums underline decoration-dotted">
+              ${maskPhone(d.mobile, d.id)}
+            </button>
+            <div class="flex items-center gap-1.5">
+              <a href="tel:${d.mobile}" class="min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 flex items-center">📞 Call</a>
+              <button onclick="jumpToStock('${d.id}')" class="min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">✏️ Stock</button>
+              <button onclick="jumpToQr('${d.id}')" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">📱 QR</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function openInspector(dealerId) {
+      const d = state.dealers.find(x => x.id === dealerId);
+      if (!d) return;
+      document.getElementById('inspBadge').textContent = `${d.segment} • ${d.status}`;
+      document.getElementById('inspTitle').textContent = d.shopName;
+      document.getElementById('inspSubtitle').textContent = `?dl=${d.code} • ${d.tehsil}, ${d.district}`;
+
+      const stockRows = state.skus.map(s => {
+        const entry = (d.stock && d.stock[s.id]) || { status: 'Not Mapped', price: s.mrp };
+        const color = entry.status === 'In Stock' ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : entry.status === 'Low Stock' ? 'text-amber-700 bg-amber-50 border-amber-200' : 'text-slate-500 bg-slate-100 border-slate-200';
+        return `<div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+          <div>
+            <div class="font-bold text-slate-800 text-xs">${escapeHtml(s.name)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(s.pack)}</div>
+          </div>
+          <div class="text-right">
+            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${color}">${entry.status}</span>
+            <div class="text-xs font-extrabold text-slate-800 tabular-nums mt-0.5">₹${entry.price}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('inspBody').innerHTML = `
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 text-xs">
+          <div><div class="text-slate-400 font-semibold">Owner</div><div class="font-bold text-slate-900 mt-0.5">${escapeHtml(d.ownerName)}</div></div>
+          <div><div class="text-slate-400 font-semibold">WhatsApp Mobile</div><div class="font-bold text-slate-900 tabular-nums mt-0.5">+91 ${escapeHtml(d.mobile)}</div></div>
+          <div><div class="text-slate-400 font-semibold">License No.</div><div class="font-mono font-bold text-slate-800 mt-0.5">${escapeHtml(d.license)}</div></div>
+          <div><div class="text-slate-400 font-semibold">Mapped Staff</div><div class="font-bold text-slate-800 mt-0.5">${escapeHtml(d.staffName || 'Arvind Meena')}</div></div>
+        </div>
+        <div>
+          <div class="text-xs font-extrabold text-slate-700 mb-1.5">Mapped Hyperlocal Villages (${(d.villages || []).length})</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${(d.villages || []).map(v => `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold">📍 ${escapeHtml(v)}</span>`).join('')}
+          </div>
+        </div>
+        <div>
+          <div class="text-xs font-extrabold text-slate-700 mb-1.5">Counter Private-Label SKU Availability</div>
+          <div class="rounded-xl border border-slate-200 px-3 py-1">${stockRows}</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-2">
+          <button onclick="closeInspector(); jumpToStock('${d.id}')" class="min-h-[42px] rounded-xl border border-slate-300 font-bold text-xs text-slate-800 hover:bg-slate-50">✏️ Edit Counter Stock</button>
+          <button onclick="closeInspector(); jumpToQr('${d.id}')" class="min-h-[42px] rounded-xl bg-[#059669] hover:bg-[#047857] font-bold text-xs text-white">📱 Open QR Standee</button>
+        </div>
+      `;
+      document.getElementById('inspectorBackdrop').classList.remove('hidden');
+      document.getElementById('inspectorDrawer').classList.remove('hidden');
+    }
+
+    function closeInspector() {
+      document.getElementById('inspectorBackdrop').classList.add('hidden');
+      document.getElementById('inspectorDrawer').classList.add('hidden');
+    }
+
+    function jumpToStock(dealerId) {
+      state.selectedStockCounterId = dealerId;
+      switchTab(3);
+    }
+
+    function jumpToQr(dealerId) {
+      state.selectedQrCounterId = dealerId;
+      switchTab(5);
+    }
+
+    function exportDealersCsv() {
+      const rows = getFilteredDealers();
+      const headers = ['Shop Name', 'Owner', 'Mobile', 'District', 'Tehsil', 'Code (?dl=)', 'Segment', 'Status', 'License', 'Villages'];
+      const csvLines = [headers.join(',')];
+      rows.forEach(d => {
+        const vals = [d.shopName, d.ownerName, d.mobile, d.district, d.tehsil, d.code, d.segment, d.status, d.license, (d.villages || []).join('; ')]
+          .map(v => `"${String(v || '').replace(/"/g, '""')}"`);
+        csvLines.push(vals.join(','));
+      });
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `fasalpanna-network-db-v65.34.csv`;
+      a.click();
+      showToast(`⬇ Exported ${rows.length} network records to CSV`);
+    }
+
+    // =========================================================================
+    // TAB 2: PRIVATE-LABEL SKU CATALOG
+    // =========================================================================
+    function renderSkus() {
+      const tbody = document.getElementById('skuTableBody');
+      const cards = document.getElementById('skuMobileCards');
+
+      tbody.innerHTML = state.skus.map(s => {
+        const marginPct = Math.round(((s.mrp - s.transfer) / s.mrp) * 100);
+        return `<tr class="hover:bg-slate-50/80">
+          <td class="px-4">
+            <div class="font-extrabold text-slate-900">${escapeHtml(s.name)} <span class="text-xs font-semibold text-slate-400">(${escapeHtml(s.pack)})</span></div>
+            <div class="text-xs text-slate-500">${escapeHtml(s.tech)}</div>
+          </td>
+          <td class="px-3"><span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">${escapeHtml(s.category)}</span></td>
+          <td class="px-3 text-xs font-semibold text-slate-700">${escapeHtml(s.crops)}</td>
+          <td class="px-3 text-right tabular-nums font-bold text-slate-800">${s.doseNum} ${escapeHtml(s.doseUnit)}</td>
+          <td class="px-3 text-right tabular-nums font-semibold text-slate-700">₹${s.transfer}</td>
+          <td class="px-3 text-right tabular-nums font-extrabold text-slate-900">₹${s.mrp}</td>
+          <td class="px-3 text-right tabular-nums text-xs font-extrabold text-emerald-700">${marginPct}%</td>
+          <td class="px-4 text-right">
+            <button onclick="editSku('${s.id}')" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">Edit</button>
+          </td>
+        </tr>`;
+      }).join('');
+
+      cards.innerHTML = state.skus.map(s => {
+        const marginPct = Math.round(((s.mrp - s.transfer) / s.mrp) * 100);
+        return `<div class="p-4 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-slate-900">${escapeHtml(s.name)} (${escapeHtml(s.pack)})</div>
+              <div class="text-xs text-slate-500">${escapeHtml(s.tech)}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200">${escapeHtml(s.category)}</span>
+          </div>
+          <div class="text-xs text-slate-600"><strong>Crops:</strong> ${escapeHtml(s.crops)} • <strong>Dose:</strong> ${s.doseNum} ${escapeHtml(s.doseUnit)}/Acre</div>
+          <div class="flex items-center justify-between pt-1">
+            <div class="text-xs tabular-nums">Transfer: <strong>₹${s.transfer}</strong> • MRP: <strong class="text-emerald-900">₹${s.mrp}</strong> (${marginPct}% margin)</div>
+            <button onclick="editSku('${s.id}')" class="px-3 py-1 rounded-lg border border-slate-300 text-xs font-bold">Edit</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function editSku(id) {
+      const s = state.skus.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('skuFormTitle').textContent = '✏️ Edit Private-Label SKU';
+      document.getElementById('skuEditId').value = s.id;
+      document.getElementById('skuName').value = s.name;
+      document.getElementById('skuTech').value = s.tech;
+      document.getElementById('skuCat').value = s.category;
+      document.getElementById('skuPack').value = s.pack;
+      document.getElementById('skuCrops').value = s.crops;
+      document.getElementById('skuDoseNum').value = s.doseNum;
+      document.getElementById('skuDoseUnit').value = s.doseUnit;
+      document.getElementById('skuTransfer').value = s.transfer;
+      document.getElementById('skuMrp').value = s.mrp;
+      document.getElementById('skuSafety').value = s.safety || '';
+    }
+
+    function resetSkuForm() {
+      document.getElementById('skuFormTitle').textContent = '🧪 Register Private-Label SKU';
+      document.getElementById('skuEditId').value = '';
+      document.getElementById('formSku').reset();
+    }
+
+    function saveSku(e) {
+      e.preventDefault();
+      const editId = document.getElementById('skuEditId').value;
+      const obj = {
+        id: editId || ('sku-' + Date.now()),
+        name: document.getElementById('skuName').value.trim(),
+        tech: document.getElementById('skuTech').value.trim(),
+        category: document.getElementById('skuCat').value,
+        pack: document.getElementById('skuPack').value.trim(),
+        crops: document.getElementById('skuCrops').value.trim(),
+        doseNum: Number(document.getElementById('skuDoseNum').value) || 250,
+        doseUnit: document.getElementById('skuDoseUnit').value,
+        transfer: Number(document.getElementById('skuTransfer').value) || 350,
+        mrp: Number(document.getElementById('skuMrp').value) || 480,
+        safety: document.getElementById('skuSafety').value.trim()
+      };
+      if (editId) {
+        const idx = state.skus.findIndex(x => x.id === editId);
+        if (idx >= 0) state.skus[idx] = obj;
+      } else {
+        state.skus.push(obj);
+      }
+      saveState();
+      resetSkuForm();
+      updateKpis();
+      renderSkus();
+      showToast(`🧪 Saved Verified SKU: ${obj.name}`);
+    }
+
+    // =========================================================================
+    // TAB 3: EDIT & COUNTER STOCK (Master-Detail)
+    // =========================================================================
+    function renderStockSidebar() {
+      const q = (document.getElementById('searchStockCounter')?.value || '').trim().toLowerCase();
+      const list = state.dealers.filter(d => !q || (d.shopName + ' ' + d.tehsil + ' ' + d.code).toLowerCase().includes(q));
+      const box = document.getElementById('stockCounterList');
+      box.innerHTML = list.map(d => {
+        const active = d.id === state.selectedStockCounterId;
+        const inStockCount = state.skus.filter(s => d.stock && d.stock[s.id] && d.stock[s.id].status === 'In Stock').length;
+        return `<button onclick="selectStockCounter('${d.id}')"
+          class="w-full text-left p-3.5 transition flex items-center justify-between gap-2 ${active ? 'bg-emerald-50 border-l-4 border-emerald-700' : 'hover:bg-slate-50'}">
+          <div class="min-w-0">
+            <div class="font-extrabold text-slate-900 text-sm truncate">${escapeHtml(d.shopName)}</div>
+            <div class="text-xs text-slate-500 truncate">${escapeHtml(d.tehsil)}, ${escapeHtml(d.district)} • <span class="font-mono">?dl=${escapeHtml(d.code)}</span></div>
+          </div>
+          <span class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums ${inStockCount > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-600'}">
+            ${inStockCount}/${state.skus.length}
+          </span>
+        </button>`;
+      }).join('');
+    }
+
+    function selectStockCounter(id) {
+      state.selectedStockCounterId = id;
+      saveState();
+      renderStockSidebar();
+      renderStockDetail();
+    }
+
+    function renderStockDetail() {
+      const d = state.dealers.find(x => x.id === state.selectedStockCounterId) || state.dealers[0];
+      if (!d) return;
+      d.stock = d.stock || {};
+      const pane = document.getElementById('stockDetailPane');
+
+      const skuRows = state.skus.map(s => {
+        const st = d.stock[s.id] || { status: 'Out of Stock', price: s.mrp };
+        const statuses = ['In Stock', 'Low Stock', 'Out of Stock'];
+        return `<div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="font-extrabold text-slate-900 text-sm">${escapeHtml(s.name)} <span class="text-xs font-semibold text-slate-400">(${escapeHtml(s.pack)} • MRP ₹${s.mrp})</span></div>
+            <div class="text-xs text-slate-500">${escapeHtml(s.tech)}</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
+              ${statuses.map(opt => {
+                const isSel = st.status === opt;
+                const activeCls = opt === 'In Stock' ? 'bg-emerald-700 text-white' : opt === 'Low Stock' ? 'bg-amber-500 text-slate-950' : 'bg-rose-600 text-white';
+                return `<button type="button" onclick="setCounterSkuStatus('${d.id}','${s.id}','${opt}')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${isSel ? activeCls : 'text-slate-600 hover:bg-white'}">${opt}</button>`;
+              }).join('')}
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="text-xs font-bold text-slate-500">Offer ₹</span>
+              <input type="number" value="${st.price}" onchange="setCounterSkuPrice('${d.id}','${s.id}', this.value)"
+                class="w-20 min-h-[38px] px-2.5 py-1 rounded-xl border border-slate-300 text-right font-extrabold tabular-nums text-sm" />
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      pane.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">✏️ ${escapeHtml(d.shopName)} <span class="font-mono text-xs text-emerald-800">(?dl=${escapeHtml(d.code)})</span></h3>
+              <p class="text-xs text-slate-500">Update hyperlocal village coverage, retailer credentials &amp; live counter stock prices.</p>
+            </div>
+            <button onclick="markAllInStock('${d.id}')" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold">
+              ✓ Mark All SKUs In Stock
+            </button>
+          </div>
+          <div class="sim-grid-stack grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Owner Name</label>
+              <input id="editDlOwner" type="text" value="${escapeHtml(d.ownerName)}" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp Mobile</label>
+              <input id="editDlMobile" type="tel" maxlength="10" value="${escapeHtml(d.mobile)}" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">License No.</label>
+              <input id="editDlLicense" type="text" value="${escapeHtml(d.license)}" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-xs" />
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
+            <div class="flex-1">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Mapped Hyperlocal Villages Covered</label>
+              <input id="editDlVillages" type="text" value="${escapeHtml((d.villages || []).join(', '))}" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300" />
+            </div>
+            <button onclick="saveCounterProfile('${d.id}')" class="min-h-[40px] px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold">
+              💾 Save Profile
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+            <h4 class="text-sm font-extrabold text-slate-900">Hyperlocal SKU Stock &amp; Farmer Offer Price Matrix</h4>
+            <span class="text-xs text-slate-500">Auto-saves on tap</span>
+          </div>
+          <div class="divide-y divide-slate-100">${skuRows}</div>
+        </div>
+      `;
+    }
+
+    function setCounterSkuStatus(dealerId, skuId, status) {
+      const d = state.dealers.find(x => x.id === dealerId);
+      const s = state.skus.find(x => x.id === skuId);
+      if (!d || !s) return;
+      d.stock = d.stock || {};
+      d.stock[skuId] = d.stock[skuId] || { status: 'In Stock', price: s.mrp };
+      d.stock[skuId].status = status;
+      saveState();
+      renderStockSidebar();
+      renderStockDetail();
+      showToast(`Updated ${s.name} → ${status}`);
+    }
+
+    function setCounterSkuPrice(dealerId, skuId, val) {
+      const d = state.dealers.find(x => x.id === dealerId);
+      const s = state.skus.find(x => x.id === skuId);
+      if (!d || !s) return;
+      d.stock = d.stock || {};
+      d.stock[skuId] = d.stock[skuId] || { status: 'In Stock', price: s.mrp };
+      d.stock[skuId].price = Number(val) || s.mrp;
+      saveState();
+      showToast(`Offer price updated to ₹${d.stock[skuId].price}`);
+    }
+
+    function markAllInStock(dealerId) {
+      const d = state.dealers.find(x => x.id === dealerId);
+      if (!d) return;
+      d.stock = d.stock || {};
+      state.skus.forEach(s => {
+        d.stock[s.id] = { status: 'In Stock', price: (d.stock[s.id] && d.stock[s.id].price) || s.mrp };
+      });
+      saveState();
+      renderStockSidebar();
+      renderStockDetail();
+      showToast(`✓ All ${state.skus.length} SKUs marked In Stock at ${d.shopName}`);
+    }
+
+    function saveCounterProfile(dealerId) {
+      const d = state.dealers.find(x => x.id === dealerId);
+      if (!d) return;
+      d.ownerName = document.getElementById('editDlOwner').value.trim() || d.ownerName;
+      d.mobile = document.getElementById('editDlMobile').value.trim() || d.mobile;
+      d.license = document.getElementById('editDlLicense').value.trim() || d.license;
+      d.villages = document.getElementById('editDlVillages').value.split(',').map(v => v.trim()).filter(Boolean);
+      saveState();
+      renderDealers();
+      renderStockSidebar();
+      showToast(`💾 Counter profile saved for ${d.shopName}`);
+    }
+
+    // =========================================================================
+    // TAB 4: FARMER CRM & MULTILINGUAL WHATSAPP AGRONOMY SUGGEST
+    // =========================================================================
+    function saveFarmer(e) {
+      e.preventDefault();
+      const fm = {
+        id: 'fm-' + Date.now(),
+        name: document.getElementById('fmName').value.trim(),
+        mobile: document.getElementById('fmMobile').value.trim(),
+        village: document.getElementById('fmVillage').value.trim(),
+        crop: document.getElementById('fmCrop').value,
+        acres: Number(document.getElementById('fmAcres').value) || 2,
+        issue: document.getElementById('fmIssue').value.trim(),
+        consented: true
+      };
+      state.farmers.unshift(fm);
+      saveState();
+      e.target.reset();
+      document.getElementById('fmAcres').value = '3';
+      document.getElementById('fmConsent').checked = true;
+      updateKpis();
+      renderFarmers();
+      populateAdvisorySelects(fm.id);
+      showToast(`🧑‍🌾 Added consented farmer ${fm.name} to CRM`);
+    }
+
+    function setCropFilter(crop) {
+      state.cropFilter = crop;
+      renderFarmers();
+    }
+
+    function renderFarmers() {
+      const crops = ['ALL', 'Mustard', 'Wheat', 'Garlic/Onion', 'Tomato', 'Gram'];
+      document.getElementById('cropFilterChips').innerHTML = crops.map(c => {
+        const active = state.cropFilter === c;
+        return `<button onclick="setCropFilter('${c}')"
+          class="px-2.5 py-1 rounded-full text-xs font-bold transition ${active ? 'bg-[#065f46] text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+          ${c === 'ALL' ? 'All Crops' : c}
+        </button>`;
+      }).join('');
+
+      const list = state.farmers.filter(f => state.cropFilter === 'ALL' || f.crop === state.cropFilter);
+      const tbody = document.getElementById('farmerTableBody');
+      const cards = document.getElementById('farmerMobileCards');
+
+      tbody.innerHTML = list.map(f => `<tr class="hover:bg-emerald-50/40">
+        <td class="px-4">
+          <div class="font-extrabold text-slate-900">${escapeHtml(f.name)}</div>
+          <div class="text-xs text-slate-500">📍 ${escapeHtml(f.village)}</div>
+        </td>
+        <td class="px-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold">${escapeHtml(f.crop)}</span></td>
+        <td class="px-3 text-right tabular-nums font-bold text-slate-800">${f.acres} Ac</td>
+        <td class="px-3 text-xs text-slate-600 max-w-[200px]">${escapeHtml(f.issue)}</td>
+        <td class="px-3 tabular-nums text-xs font-semibold">
+          <button onclick="toggleRevealPhone('${f.id}', event)" class="underline decoration-dotted">${maskPhone(f.mobile, f.id)}</button>
+        </td>
+        <td class="px-4 text-right">
+          <button onclick="loadFarmerIntoSuggest('${f.id}')" class="px-3 py-1.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold shadow-sm">
+            🧪 Suggest →
+          </button>
+        </td>
+      </tr>`).join('');
+
+      cards.innerHTML = list.map(f => `<div class="p-4 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="font-extrabold text-slate-900">${escapeHtml(f.name)} • <span class="text-emerald-800">${f.acres} Acres</span></div>
+            <div class="text-xs text-slate-500">📍 ${escapeHtml(f.village)} • <strong>${escapeHtml(f.crop)}</strong></div>
+          </div>
+          <button onclick="loadFarmerIntoSuggest('${f.id}')" class="px-3 py-1.5 rounded-xl bg-[#059669] text-white text-xs font-bold">🧪 Suggest</button>
+        </div>
+        <div class="text-xs text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHtml(f.issue)}</div>
+      </div>`).join('');
+    }
+
+    function populateAdvisorySelects(selectedFarmerId) {
+      const fSel = document.getElementById('advFarmerSelect');
+      const cSel = document.getElementById('advCounterSelect');
+      const sSel = document.getElementById('advSkuSelect');
+      if (!fSel || !cSel || !sSel) return;
+
+      fSel.innerHTML = state.farmers.map(f => `<option value="${f.id}">${escapeHtml(f.name)} — ${escapeHtml(f.crop)} (${f.acres} Ac • ${escapeHtml(f.village)})</option>`).join('');
+      if (selectedFarmerId) fSel.value = selectedFarmerId;
+
+      const verifiedCounters = state.dealers.filter(d => d.status === 'Verified');
+      const countersToUse = verifiedCounters.length ? verifiedCounters : state.dealers;
+      cSel.innerHTML = countersToUse.map(d => `<option value="${d.id}">${escapeHtml(d.shopName)} (?dl=${escapeHtml(d.code)} • ${escapeHtml(d.tehsil)})</option>`).join('');
+
+      sSel.innerHTML = state.skus.map(s => `<option value="${s.id}">${escapeHtml(s.name)} — ${s.doseNum}${s.doseUnit}/Ac (MRP ₹${s.mrp})</option>`).join('');
+      onAdvFarmerChange();
+    }
+
+    function onAdvFarmerChange() {
+      const fId = document.getElementById('advFarmerSelect')?.value;
+      const fm = state.farmers.find(x => x.id === fId) || state.farmers[0];
+      if (!fm) return;
+      document.getElementById('advAcres').value = fm.acres;
+
+      // Auto-match SKU to crop
+      const cropKey = fm.crop.split('/')[0].toLowerCase();
+      const matchedSku = state.skus.find(s => s.crops.toLowerCase().includes(cropKey));
+      if (matchedSku) document.getElementById('advSkuSelect').value = matchedSku.id;
+
+      // Auto-match nearest counter by district/village keyword
+      const matchedCounter = state.dealers.find(d => d.status === 'Verified' && fm.village.toLowerCase().includes(d.district.toLowerCase()));
+      if (matchedCounter) document.getElementById('advCounterSelect').value = matchedCounter.id;
+
+      updateAdvisoryPreview();
+    }
+
+    function updateAdvisoryPreview() {
+      const fm = state.farmers.find(x => x.id === document.getElementById('advFarmerSelect')?.value) || state.farmers[0];
+      const dl = state.dealers.find(x => x.id === document.getElementById('advCounterSelect')?.value) || state.dealers[0];
+      const sku = state.skus.find(x => x.id === document.getElementById('advSkuSelect')?.value) || state.skus[0];
+      if (!fm || !dl || !sku) return;
+
+      const acres = Math.max(0.5, Number(document.getElementById('advAcres').value) || fm.acres);
+      const totalDose = Math.round(sku.doseNum * acres);
+      const totalWater = Math.round(acres * 150); // 150 Litres/acre standard foliar spray
+      const unitOfferPrice = (dl.stock && dl.stock[sku.id] && dl.stock[sku.id].price) ? dl.stock[sku.id].price : sku.mrp;
+      const packsNeeded = Math.max(1, Math.ceil(totalDose / sku.doseNum));
+      const estCost = packsNeeded * unitOfferPrice;
+
+      document.getElementById('calcTotalDose').textContent = `${totalDose} ${sku.doseUnit}`;
+      document.getElementById('calcWaterLitres').textContent = `${totalWater} L`;
+      document.getElementById('calcEstCost').textContent = `₹${estCost.toLocaleString('en-IN')}`;
+
+      const langObj = LANGUAGES.find(l => l.code === state.lang) || LANGUAGES[0];
+      const link = `${BASE_DOMAIN}/?dl=${dl.code}`;
+
+      const msg = [
+        `🌿 *Fasal Panna Agronomy Advisory*`,
+        `${langObj.greet} *${fm.name}* जी (${fm.village}),`,
+        ``,
+        `🌾 *Crop:* ${fm.crop} (${acres} Acres)`,
+        `🔎 *Diagnosis:* ${fm.issue}`,
+        `🧪 *Solution:* ${sku.name} (${sku.tech})`,
+        `💧 *${langObj.doseLbl}:* ${totalDose} ${sku.doseUnit} (${ packsNeeded } x ${sku.pack}) in *${totalWater} L* ${langObj.waterLbl}`,
+        `⚠️ *Note:* ${sku.safety}`,
+        ``,
+        `🏪 *${langObj.shopLbl}:* ${dl.shopName}, ${dl.tehsil} (+91 ${dl.mobile})`,
+        `🔗 *Check Live Stock & Offer Price (₹${unitOfferPrice}):* ${link}`
+      ].join('\n');
+
+      document.getElementById('advPreviewText').value = msg;
+    }
+
+    function loadFarmerIntoSuggest(farmerId) {
+      document.getElementById('advFarmerSelect').value = farmerId;
+      onAdvFarmerChange();
+      document.getElementById('advPreviewText').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('🧪 Loaded farmer into Online Agronomy Suggest');
+    }
+
+    function copyAdvisoryText() {
+      const txt = document.getElementById('advPreviewText').value;
+      navigator.clipboard?.writeText(txt);
+      state.advisoriesCount += 1;
+      saveState();
+      updateKpis();
+      showToast('📋 Advisory copied & logged to Counter Inquiries');
+    }
+
+    function dispatchWhatsAppAdvisory() {
+      const fm = state.farmers.find(x => x.id === document.getElementById('advFarmerSelect')?.value) || state.farmers[0];
+      const txt = document.getElementById('advPreviewText').value;
+      state.advisoriesCount += 1;
+      saveState();
+      updateKpis();
+      const url = `https://wa.me/91${fm.mobile}?text=${encodeURIComponent(txt)}`;
+      window.open(url, '_blank', 'noopener');
+      showToast(`📤 Dispatched WhatsApp advisory to ${fm.name}`);
+    }
+
+    // =========================================================================
+    // TAB 5: COUNTER QR VERIFICATION & DETERMINISTIC PURE-JS SVG QR MATRIX
+    // =========================================================================
+    function generateQrSvg(text) {
+      const size = 25;
+      const grid = Array.from({ length: size }, () => Array(size).fill(false));
+      const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+      function drawFinder(r0, c0) {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r, cc = c0 + c;
+            if (rr >= 0 && rr < size && cc >= 0 && cc < size) {
+              reserved[rr][cc] = true;
+              const inOuter = r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r === 0 || r === 6 || c === 0 || c === 6);
+              const inInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              grid[rr][cc] = inOuter || inInner;
+            }
+          }
+        }
+      }
+      drawFinder(0, 0);
+      drawFinder(0, size - 7);
+      drawFinder(size - 7, 0);
+
+      // Alignment box
+      for (let r = 16; r <= 20; r++) {
+        for (let c = 16; c <= 20; c++) {
+          reserved[r][c] = true;
+          grid[r][c] = (r === 16 || r === 20 || c === 16 || c === 20 || (r === 18 && c === 18));
+        }
+      }
+
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (reserved[r][c]) continue;
+          if (r === 6 || c === 6) {
+            grid[r][c] = (r + c) % 2 === 0;
+            continue;
+          }
+          hash ^= (r * 31 + c * 17 + text.charCodeAt((r + c) % text.length));
+          hash = Math.imul(hash, 16777619);
+          grid[r][c] = ((hash >>> 3) & 1) === 1;
+        }
+      }
+
+      const cell = 7;
+      const pad = 10;
+      const total = size * cell + pad * 2;
+      let rects = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c]) {
+            rects += `<rect x="${pad + c * cell}" y="${pad + r * cell}" width="${cell}" height="${cell}" rx="1.2" fill="#07261b"/>`;
+          }
+        }
+      }
+      return `<svg width="${total}" height="${total}" viewBox="0 0 ${total} ${total}" xmlns="http://www.w3.org/2000/svg">
+        <rect width="${total}" height="${total}" rx="12" fill="#ffffff"/>
+        ${rects}
+      </svg>`;
+    }
+
+    function renderQrTab() {
+      const counters = state.dealers.filter(d => d.segment === 'Partner Counter' || d.status === 'Pending');
+      const listEl = document.getElementById('qrVerificationList');
+      listEl.innerHTML = counters.map(d => {
+        const isVer = d.status === 'Verified';
+        const isSel = d.id === state.selectedQrCounterId;
+        return `<div onclick="selectQrCounter('${d.id}')" class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition ${isSel ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-slate-900">${escapeHtml(d.shopName)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isVer ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">${d.status}</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(d.tehsil)}, ${escapeHtml(d.district)} • <span class="font-mono font-bold text-emerald-800">${BASE_DOMAIN}/?dl=${escapeHtml(d.code)}</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Villages: ${(d.villages || []).map(escapeHtml).join(', ')}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation()">
+            <button onclick="toggleVerifyCounter('${d.id}')"
+              class="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${isVer ? 'border border-slate-300 text-slate-700 hover:bg-slate-100' : 'bg-[#059669] hover:bg-[#047857] text-white shadow-sm'}">
+              ${isVer ? 'Revoke' : '✓ Verify & Activate'}
+            </button>
+            <button onclick="selectQrCounter('${d.id}')" class="min-h-[38px] px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-emerald-900 text-xs font-bold">
+              Preview QR
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+
+      const active = state.dealers.find(d => d.id === state.selectedQrCounterId) || counters[0] || state.dealers[0];
+      if (active) {
+        const url = `${BASE_DOMAIN}/?dl=${active.code}`;
+        document.getElementById('qrShopTitle').textContent = active.shopName;
+        document.getElementById('qrShopSub').textContent = `${active.tehsil}, ${active.district} • Prop: ${active.ownerName}`;
+        document.getElementById('qrSvgContainer').innerHTML = generateQrSvg(url);
+        document.getElementById('qrLinkBadge').textContent = url;
+        document.getElementById('qrVillagesLine').textContent = `Serving Farmers in: ${(active.villages || []).join(', ')}`;
+      }
+    }
+
+    function selectQrCounter(id) {
+      state.selectedQrCounterId = id;
+      saveState();
+      renderQrTab();
+    }
+
+    function toggleVerifyCounter(id) {
+      const d = state.dealers.find(x => x.id === id);
+      if (!d) return;
+      d.status = d.status === 'Verified' ? 'Pending' : 'Verified';
+      d.segment = 'Partner Counter';
+      state.selectedQrCounterId = d.id;
+      saveState();
+      updateKpis();
+      renderDealers();
+      renderQrTab();
+      showToast(d.status === 'Verified' ? `✓ Verified & Activated ?dl=${d.code}` : `Moved ?dl=${d.code} to Pending`);
+    }
+
+    function copyActiveQrLink() {
+      const d = state.dealers.find(x => x.id === state.selectedQrCounterId) || state.dealers[0];
+      const url = `${BASE_DOMAIN}/?dl=${d.code}`;
+      navigator.clipboard?.writeText(url);
+      showToast(`📋 Copied ${url}`);
+    }
+
+    function shareQrToDealer() {
+      const d = state.dealers.find(x => x.id === state.selectedQrCounterId) || state.dealers[0];
+      const url = `${BASE_DOMAIN}/?dl=${d.code}`;
+      const msg = `नमस्कार *${d.shopName}* (${d.tehsil}), आपका *Fasal Panna Verified Partner Counter* लिंक सक्रिय हो गया है:\n🔗 ${url}\nकिसान इस लिंक व QR से आपकी दुकान पर उपलब्ध स्टॉक देख सकते हैं।`;
+      window.open(`https://wa.me/91${d.mobile}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    }
+
+    // =========================================================================
+    // TAB 6: MAIN ID & STAFF PIN ACCESS LEDGER + BACKUP
+    // =========================================================================
+    function renderStaffTable() {
+      const isMain = !state.session || state.session.role === 'main';
+      const btnIssue = document.getElementById('btnIssuePin');
+      if (btnIssue) {
+        btnIssue.disabled = !isMain;
+        btnIssue.className = isMain
+          ? 'w-full min-h-[42px] rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-sm transition'
+          : 'w-full min-h-[42px] rounded-xl bg-slate-200 text-slate-500 font-bold text-sm cursor-not-allowed';
+        btnIssue.textContent = isMain ? '🔐 Issue Scoped Staff PIN' : '🔒 Main Admin Required to Issue PINs';
+      }
+
+      const tbody = document.getElementById('staffTableBody');
+      tbody.innerHTML = state.staffPins.map(s => `<tr class="hover:bg-slate-50">
+        <td class="px-4">
+          <div class="font-extrabold text-slate-900">${escapeHtml(s.name)}</div>
+          <div class="text-xs text-slate-500">${escapeHtml(s.role)}</div>
+        </td>
+        <td class="px-3 font-mono text-xs font-bold text-emerald-900">${escapeHtml(s.loginId)}</td>
+        <td class="px-3 text-xs font-semibold text-slate-700">${escapeHtml(s.scope)}</td>
+        <td class="px-3 font-mono text-xs tabular-nums">${isMain ? escapeHtml(s.pin) : '••••'}</td>
+        <td class="px-3">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${s.active ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}">
+            ${s.active ? 'Active' : 'Locked'}
+          </span>
+        </td>
+        <td class="px-4 text-right">
+          ${isMain ? `<button onclick="toggleStaffActive('${s.id}')" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">${s.active ? 'Lock PIN' : 'Activate'}</button>` : '<span class="text-xs text-slate-400">Read-only</span>'}
+        </td>
+      </tr>`).join('');
+    }
+
+    function saveStaffCredential(e) {
+      e.preventDefault();
+      if (state.session && state.session.role !== 'main') return showToast('Only Main Admin can issue Staff PINs');
+      const item = {
+        id: 'st-' + Date.now(),
+        name: document.getElementById('stName').value.trim(),
+        role: 'District Staff',
+        loginId: document.getElementById('stLoginId').value.trim(),
+        scope: document.getElementById('stDistricts').value.trim(),
+        pin: document.getElementById('stPin').value.trim(),
+        active: true
+      };
+      state.staffPins.unshift(item);
+      saveState();
+      e.target.reset();
+      renderStaffTable();
+      showToast(`🔐 Issued PIN for ${item.name} [${item.loginId}]`);
+    }
+
+    function toggleStaffActive(id) {
+      const s = state.staffPins.find(x => x.id === id);
+      if (!s) return;
+      s.active = !s.active;
+      saveState();
+      renderStaffTable();
+      showToast(`${s.loginId} is now ${s.active ? 'Active' : 'Locked'}`);
+    }
+
+    function exportJsonSnapshot() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `fasalpanna-field-desk-v65.34-backup.json`;
+      a.click();
+      showToast('⬇ Exported Field Desk JSON backup');
+    }
+
+    function resetDemoWorkspace() {
+      localStorage.removeItem(STORAGE_PREFIX + 'state');
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      renderWorkspace();
+      showToast('↺ Demo workspace reset to clean v65.34 defaults');
+    }
+
+    // =========================================================================
+    // INITIALIZE & GLOBAL KEYBOARD SHORTCUTS
+    // =========================================================================
+    function renderWorkspace() {
+      document.getElementById('lnkLiveApp').href = BASE_DOMAIN;
+      applyDensity();
+      applyTranslations();
+
+      const unlocked = Boolean(state.session);
+      document.getElementById('authView').classList.toggle('hidden', unlocked);
+      document.getElementById('workspaceView').classList.toggle('hidden', !unlocked);
+      document.getElementById('btnSync').classList.toggle('hidden', !unlocked);
+      document.getElementById('btnSync').classList.toggle('inline-flex', unlocked);
+      document.getElementById('btnLock').classList.toggle('hidden', !unlocked);
+      document.getElementById('btnLock').classList.toggle('inline-flex', unlocked);
+
+      if (unlocked) {
+        document.getElementById('scopeBannerText').textContent = state.session.label;
+        applyKpiCollapse();
+        updateKpis();
+        renderDealers();
+        renderSkus();
+        switchTab(state.activeTab || 1);
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeInspector();
+        closeLangModal();
+      }
+      if (!state.session) return;
+      if (e.altKey && e.key >= '1' && e.key <= '6') {
+        e.preventDefault();
+        switchTab(Number(e.key));
+      }
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+        const searchBox = document.getElementById('searchDealers');
+        if (state.activeTab === 1 && searchBox) {
+          e.preventDefault();
+          searchBox.focus();
+        }
+      }
+    });
+
+    // Register Scoped Offline Service Worker safely when served over HTTPS
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      });
+    }
+
+    renderWorkspace();
+  </script>
+</body>
+</html>

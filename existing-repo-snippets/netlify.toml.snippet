@@ -1,0 +1,22 @@
+# =====================================================================
+# SNIPPET FOR EXISTING fasalpanna.in REPOSITORY (netlify.toml)
+# Place these rules ABOVE any catch-all /* -> /index.html rule
+# so fasalpanna.in stays untouched while /field-desk loads cleanly.
+# =====================================================================
+
+[[redirects]]
+  from = "/field-desk"
+  to = "/field-desk/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/field-desk/*"
+  to = "/field-desk/index.html"
+  status = 200
+
+[[headers]]
+  for = "/field-desk/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

@@ -1,0 +1,16 @@
+# =====================================================================
+# STANDALONE DEPLOY CONFIG (if deploying this package as its own Netlify site)
+# =====================================================================
+[build]
+  publish = "field-desk"
+  command = "echo 'Static bundle ready'"
+
+[[redirects]]
+  from = "/field-desk/*"
+  to = "/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

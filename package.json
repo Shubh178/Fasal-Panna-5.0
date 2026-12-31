@@ -1,0 +1,14 @@
+{
+  "name": "fasalpanna-field-desk",
+  "version": "65.34.0",
+  "private": true,
+  "description": "Fasal Panna \u2022 Field & Agronomy Desk v65.34 \u2014 Desktop + Mobile Responsive Deployment Package for fasalpanna.in/field-desk",
+  "scripts": {
+    "start": "npx --yes serve . -l 8080",
+    "preview:subroute": "npx --yes serve . -l 8080",
+    "preview:standalone": "npx --yes serve field-desk -l 8080"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,16 +1,17 @@
 # =====================================================================
 # STANDALONE DEPLOY CONFIG (if deploying this package as its own Netlify site)
+# Note: Publish "." so both /field-desk/* and ../fp-*-vault*.json resolve!
 # =====================================================================
 [build]
-  publish = "field-desk"
-  command = "echo 'Static bundle ready'"
+  publish = "."
+  command = "echo 'Fasal Panna Production Field Desk v65.34 ready'"
 
 [[redirects]]
-  from = "/field-desk/*"
-  to = "/:splat"
-  status = 200
+  from = "/"
+  to = "/field-desk/index.html"
+  status = 302
 
 [[redirects]]
-  from = "/*"
-  to = "/index.html"
+  from = "/field-desk"
+  to = "/field-desk/index.html"
   status = 200

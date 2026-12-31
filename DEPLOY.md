@@ -1,50 +1,21 @@
-# Fasal Panna • Field & Agronomy Desk v65.34 — Deployment Package
+# Fasal Panna • Field & Agronomy Desk v65.34 (Production-Wired Package)
 
-This package deploys **`fasalpanna.in/field-desk`** (Desktop 1440px enterprise workspace + Mobile 360px–430px handheld UI) while keeping your root **`fasalpanna.in`** application completely untouched.
-
----
-
-## Package Structure
-
-```text
-fasalpanna-field-desk-v65.34-deploy/
-├── field-desk/
-│   ├── index.html              # Production single-file Desktop + Mobile UI (v65.34)
-│   ├── manifest.webmanifest    # Scoped PWA manifest (/field-desk/) for Android/iOS Add-to-Home-Screen
-│   └── sw.js                   # Scoped offline Service Worker for low-connectivity field visits
-├── existing-repo-snippets/
-│   ├── _redirects.snippet      # Top-priority Netlify rule so root SPA never swallows /field-desk
-│   └── netlify.toml.snippet    # TOML redirect + security header snippet for existing fasalpanna.in repo
-├── standalone-deploy/
-│   └── netlify.toml            # Ready config if deploying as a separate Netlify project + proxy
-└── package.json                # Local preview scripts (`npm start` -> http://localhost:8080/field-desk/)
-```
+This deployment bundle wires the responsive **Desktop 1440px + Mobile Handheld (`/field-desk`)** interface directly to:
+1. **Live Supabase (`vtsbvpebwbacgrrybewz.supabase.co`)**:
+   - Server-verified Main Admin (`fp-admin` / `shubham`), District Staff (`stf-arvind`), and Partner Counter (`?dl=` + 4-digit PIN) authentication via `fp_verify_portal_session`
+   - Live `fp_dealers`, `fp_dealer_products`, `fp_dealer_inventory`, `fp_dealer_leads`, `fp_dealer_farmers`, `fp_field_staff`, `fp_outreach_logs`, and `fasal-media` Storage packshot uploads
+2. **Real `AES-256-GCM+GZIP` Encrypted Vaults (Included in Root of Package)**:
+   - `fp-portal-directory-vault.json` — **24,488 Counters** (`2,176` Farmer-Network Counters + `22,312` Direct Retailers with GPS pins & Seed/Pesticide/Fertilizer/GST licenses) + **8,976 Direct Territory Farmers**
+   - `fp-farmers-vault-1.json`, `fp-farmers-vault-2.json`, `fp-farmers-vault-3.json` — **2,92,450 Dealer-Linked Farmer links** + neighboring peer counter overlap graph, plus automatic Tehsil/District Catchment Farmer mapping across all 24,488 counters in both **Tab 1** and **Tab 4 (`🏪 24,488 Dealer-Linked`)**.
 
 ---
 
-## Option A (Recommended): Drop into Existing `fasalpanna.in` GitHub / Netlify Repo
+## Option A (Recommended): Deploy at `https://fasalpanna.in/field-desk`
 
-1. Copy the **`field-desk/`** folder directly into your main `fasalpanna.in` publish directory (e.g., repo root if static HTML, or `public/field-desk/` if using Vite/React/Next).
-2. **Important if `fasalpanna.in` uses a root SPA rewrite (`/* /index.html 200`)**:
-   - Netlify processes redirect rules **top-down (first match wins)**.
-   - Paste the lines from `existing-repo-snippets/_redirects.snippet` (or `netlify.toml.snippet`) **above** your `/* /index.html 200` rule.
-3. Commit and push to GitHub (`Shubh178`). Netlify will publish **`https://fasalpanna.in/field-desk`** without altering any root files or root `localStorage` keys (all keys are isolated under `fp_v6534_unified_*`).
+1. Copy the **`field-desk/`** folder (and ensure `fp-portal-directory-vault.json` + `fp-farmers-vault-1..3.json` are in your repo root) into your main `fasalpanna.in` publish root.
+2. Add the two lines from `existing-repo-snippets/_redirects.snippet` (or `netlify.toml.snippet`) **above** any `/* /index.html 200` rule so root SPA routing never swallows `/field-desk`.
+3. Push to GitHub (`Shubh178`) — Netlify will publish `https://fasalpanna.in/field-desk` with zero impact on root `fasalpanna.in` files or `localStorage` keys (all keys are isolated under `fp_v6534_unified_*` and `fp_v6534_fd_session`).
 
----
+## Option B: Local Preview
 
-## Option B: Deploy as a Separate Netlify Site + Subfolder Proxy
-
-1. Drag-and-drop the **`field-desk/`** folder onto **Netlify Drop** (or connect a separate GitHub repo using `standalone-deploy/netlify.toml`), creating e.g. `https://fp-field-desk.netlify.app`.
-2. In your main `fasalpanna.in` repository's `netlify.toml`, add this proxy rule **above** any `/*` fallback:
-   ```toml
-   [[redirects]]
-     from = "/field-desk/*"
-     to = "https://fp-field-desk.netlify.app/:splat"
-     status = 200
-   ```
-
----
-
-## Connecting Live Supabase / Backend Endpoints
-
-Open `field-desk/index.html` and locate `window.FP_FIELD_DESK_CONFIG` near the top of the `<script>` block to attach your Supabase REST / Edge Function endpoint or production authentication verification hook.
+Run `npx serve . -l 8080` from the unzipped folder and open **`http://localhost:8080/field-desk/`**.

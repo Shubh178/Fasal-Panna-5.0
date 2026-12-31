@@ -1,12 +1,11 @@
 {
-  "name": "fasalpanna-field-desk",
+  "name": "fasalpanna-field-desk-production",
   "version": "65.34.0",
   "private": true,
-  "description": "Fasal Panna \u2022 Field & Agronomy Desk v65.34 \u2014 Desktop + Mobile Responsive Deployment Package for fasalpanna.in/field-desk",
+  "description": "Production-Wired Fasal Panna Field & Agronomy Desk v65.34 \u2014 Live Supabase + 24,488 Counters & Dealer-Linked Farmers Vaults",
   "scripts": {
     "start": "npx --yes serve . -l 8080",
-    "preview:subroute": "npx --yes serve . -l 8080",
-    "preview:standalone": "npx --yes serve field-desk -l 8080"
+    "preview": "npx --yes serve . -l 8080"
   },
   "engines": {
     "node": ">=18.0.0"

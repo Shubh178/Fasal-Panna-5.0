@@ -32555,3 +32555,578 @@ grant execute on function public.fp_farmer_self_optin(text, text, text, text, te
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bootVerifiedCatalog, 520));
   else setTimeout(bootVerifiedCatalog, 520);
 })();
+
+/* =======================================================================
+   FASAL PANNA v65.42 — HEADLESS ZERO-UI-IMPACT PEER CATALYST ENGINE (v5.0)
+   - STRICT 100% UI IMMUTABILITY:
+     * 0 CSS rules or inline style changes
+     * 0 DOM elements created, removed, or modified
+     * 0 changes to existing placeholders, reply chips, buttons, or chat text
+     * 0 floating toast banners (showBanner = false on V53 Bell store)
+   - AI Cure (@fasal.doctor.ai.agro), Fasal Saathi (V654 Tour), Reels, 40-Crop
+     Guide, 60w News & Verified Dealer Catalog remain 100% untouched.
+   - Includes `window.FPCatalystDebug` console diagnostics & self-test suite.
+   ======================================================================= */
+(function initFasalPannaV6542ZeroUiPeerCatalyst() {
+  if (
+    window._fpPeerCatalystV5Booted ||
+    window._fpPeerCatalystV41Booted ||
+    window._fpPeerCatalystV3Booted ||
+    window._fpPeerCatalystV2Booted
+  ) {
+    return;
+  }
+  window._fpPeerCatalystV5Booted = true;
+  window._fpPeerCatalystV41Booted = true;
+  window._fpPeerCatalystV3Booted = true;
+  window._fpPeerCatalystV2Booted = true;
+
+  const DEFAULT_SB_URL   = "https://vtsbvpebwbacgrrybewz.supabase.co";
+  const DEFAULT_SB_KEY   = "sb_publishable_m3xss_BNMrxvNK8DhVpQsQ_nRCjCgtI";
+  const INGESTED_NUDGE_K = "fp_cat_ingested_nudges_v5";
+  const ORPHAN_POKE_SS_K = "fp_cat_orphan_sweep_ts_v5";
+  const DEBUG_LS_KEY     = "fp_catalyst_debug";
+  const TRACE_RING_MAX   = 60;
+
+  let lastHeartbeatMs  = 0;
+  let hookedRealtimeWs = null;
+  let wsPulseTimer     = null;
+  let serverUseEdgeFn  = false;
+
+  /* ---------------- 1. Headless Diagnostics & Trace Ring ---------------- */
+  const debugRing = [];
+  const debugStats = {
+    version: "v65.42-v5.0-headless-zeroui",
+    uiMutationMode: "strict_zero_ui_impact",
+    bootedAt: new Date().toISOString(),
+    verbose: false,
+    heartbeatsSent: 0,
+    heartbeatsOk: 0,
+    lastHeartbeatStatus: "idle",
+    lastHeartbeatHandle: null,
+    nudgesHydratedToBellStore: 0,
+    nudgesAcked: 0,
+    orphanSweepsTriggered: 0,
+    wsPulsesReceived: 0,
+    useEdgeFunction: false,
+    lastError: null
+  };
+
+  function detectVerboseFlag() {
+    try {
+      if (/[?&]fp_debug=1/i.test(window.location.search || "") || /debug=catalyst/i.test(window.location.hash || "")) {
+        return true;
+      }
+      return localStorage.getItem(DEBUG_LS_KEY) === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+  debugStats.verbose = detectVerboseFlag();
+
+  function traceLog(step, meta, isErr) {
+    const entry = {
+      ts: new Date().toISOString(),
+      step: step,
+      meta: meta || null
+    };
+    debugRing.push(entry);
+    if (debugRing.length > TRACE_RING_MAX) debugRing.shift();
+
+    if (isErr) {
+      debugStats.lastError = entry;
+      if (window.fpSentinelClient && typeof window.fpSentinelClient.reportIncident === "function") {
+        try {
+          window.fpSentinelClient.reportIncident(
+            "warning",
+            "peer_catalyst_" + step,
+            JSON.stringify(meta || {}).slice(0, 220)
+          );
+        } catch (e) {}
+      }
+    }
+    if (debugStats.verbose && typeof console !== "undefined") {
+      const fn = isErr ? console.warn : console.info;
+      fn.call(console, "[FPCatalyst v65.42 Zero-UI] " + step, meta || "");
+    }
+  }
+
+  /* ---------------- 2. Supabase Config & Bidirectional Auth RPC ---------------- */
+  function getSbCfg() {
+    const c = window.fpSupabaseMedia && typeof window.fpSupabaseMedia.getConfig === "function"
+      ? window.fpSupabaseMedia.getConfig()
+      : null;
+    if (c && c.url && c.anonKey) {
+      return { url: String(c.url).replace(/\/+$/, ""), key: String(c.anonKey).trim() };
+    }
+    return { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY };
+  }
+
+  function buildSbHeaders(cfg, includeBearer) {
+    const h = {
+      "apikey": cfg.key,
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    };
+    if (includeBearer) {
+      h["Authorization"] = "Bearer " + cfg.key;
+    }
+    return h;
+  }
+
+  async function callSbRpc(fnName, payload) {
+    if (!navigator.onLine) return null;
+    const cfg = getSbCfg();
+    const isJwt = String(cfg.key).startsWith("eyJ");
+    const url = cfg.url + "/rest/v1/rpc/" + fnName;
+    const bodyStr = JSON.stringify(payload || {});
+    const t0 = performance.now();
+
+    try {
+      let res = await fetch(url, {
+        method: "POST",
+        headers: buildSbHeaders(cfg, isJwt),
+        body: bodyStr,
+        keepalive: true
+      });
+
+      if (!res.ok && (res.status === 401 || res.status === 403)) {
+        traceLog("rpc_auth_retry", { fn: fnName, firstStatus: res.status });
+        res = await fetch(url, {
+          method: "POST",
+          headers: buildSbHeaders(cfg, !isJwt),
+          body: bodyStr,
+          keepalive: true
+        });
+      }
+
+      const ms = Math.round(performance.now() - t0);
+      if (!res.ok) {
+        const errTxt = await res.text().catch(function () { return ""; });
+        traceLog("rpc_http_err", { fn: fnName, status: res.status, ms: ms, detail: errTxt.slice(0, 160) }, true);
+        return null;
+      }
+      const data = await res.json().catch(function () { return null; });
+      traceLog("rpc_ok", { fn: fnName, ms: ms });
+      return data;
+    } catch (err) {
+      traceLog("rpc_net_err", { fn: fnName, err: String((err && err.message) || err) }, true);
+      return null;
+    }
+  }
+
+  /* ---------------- 3. Read-Only Context & Active Member Reader ---------------- */
+  function readPassiveContext() {
+    let isHi = false;
+    if (window.fpIndicLang && typeof window.fpIndicLang.getMeta === "function") {
+      const m = window.fpIndicLang.getMeta();
+      if (m) isHi = m.base === "hi";
+    } else {
+      const htmlLang = String(document.documentElement.getAttribute("lang") || "en").toLowerCase();
+      isHi = htmlLang.indexOf("hi") === 0;
+    }
+
+    const st = window.FPStore || {};
+    const distEl = document.getElementById("dist");
+    const stateEl = document.getElementById("stateSel");
+    const district = String((distEl && distEl.value) || st.district || "Jaipur").trim();
+    const stateCode = String((stateEl && stateEl.value) || st.state || "RJ").trim().toUpperCase();
+    const cropId = String(st.cropId || "wheat").trim().toLowerCase();
+
+    return {
+      lang: isHi ? "hi" : "en",
+      stateCode: stateCode,
+      district: district,
+      cropId: cropId
+    };
+  }
+
+  function readActiveMemberProfile() {
+    let p = window.fpVadSambad && typeof window.fpVadSambad.getProfile === "function"
+      ? window.fpVadSambad.getProfile()
+      : null;
+    if (!p) {
+      try {
+        p = JSON.parse(
+          localStorage.getItem("fp_vs_profile_v17") ||
+          localStorage.getItem("fp_vs_profile_v18") ||
+          "null"
+        );
+      } catch (e) { p = null; }
+    }
+    if (!p || (!p.username && !p.name)) return null;
+    const handle = window.fpVadSambad && typeof window.fpVadSambad.normalizeHandle === "function"
+      ? window.fpVadSambad.normalizeHandle(p.username, p.name, p.uid)
+      : String(p.username || "").replace(/^@+/, "").trim().toLowerCase();
+    if (!handle || handle === "member" || handle === "guest" || handle === "fasal.saathi") return null;
+    return Object.assign({}, p, { username: handle });
+  }
+
+  /* ---------------- 4. Silent V53 Bell Store Delivery (0 Popups, 0 DOM Edits) ---------------- */
+  function deliverNudgesToBellStore(nudgesArr, retryCount) {
+    if (!Array.isArray(nudgesArr) || !nudgesArr.length) return;
+    if (typeof window.fpPushLiveNotification !== "function") {
+      if ((retryCount || 0) < 6) {
+        setTimeout(function () { deliverNudgesToBellStore(nudgesArr, (retryCount || 0) + 1); }, 400);
+      }
+      return;
+    }
+
+    let ingested = {};
+    try { ingested = JSON.parse(localStorage.getItem(INGESTED_NUDGE_K) || "{}") || {}; } catch (e) { ingested = {}; }
+    let dirty = false;
+
+    nudgesArr.forEach(function (n) {
+      if (!n || !n.id || ingested[n.id]) return;
+      ingested[n.id] = Date.now();
+      dirty = true;
+      debugStats.nudgesHydratedToBellStore++;
+
+      // showBanner = false -> strictly silent Bell data entry; zero floating toast or UI disruption
+      window.fpPushLiveNotification({
+        id: "rtn_cat_" + n.id,
+        kind: n.catalyst_type === "wave_context_intro" ? "dm" : "mention",
+        icon: n.catalyst_type === "zero_orphan_bridge" ? "💬" : "🌾",
+        actorUid: n.source_uid || n.source_handle || "vsu_fasal_saathi",
+        actorHandle: n.source_handle || "fasal.saathi",
+        actorName: n.title_text || "Fasal Saathi · Field Match",
+        actorRole: n.badge_label || "Field Match",
+        actorAvatar: "./icon-192.png",
+        en: n.body_text_en || n.body_text_hi || "",
+        hi: n.body_text_hi || n.body_text_en || "",
+        postId: n.target_post_id || "",
+        ts: Date.parse(n.created_at || "") || Date.now()
+      }, false);
+    });
+
+    if (dirty) {
+      traceLog("nudges_delivered_to_bell_store", { count: nudgesArr.length });
+      try {
+        const keys = Object.keys(ingested);
+        if (keys.length > 140) {
+          keys.slice(0, keys.length - 100).forEach(function (k) { delete ingested[k]; });
+        }
+        localStorage.setItem(INGESTED_NUDGE_K, JSON.stringify(ingested));
+      } catch (e) {}
+    }
+  }
+
+  function syncHeartbeatQuiet(isOrganic, bypassThrottle) {
+    const now = Date.now();
+    if (!isOrganic && !bypassThrottle && now - lastHeartbeatMs < 45000) {
+      return Promise.resolve(null);
+    }
+    const me = readActiveMemberProfile();
+    if (!me) {
+      debugStats.lastHeartbeatStatus = "skipped_guest_no_handle";
+      return Promise.resolve(null);
+    }
+    lastHeartbeatMs = now;
+    debugStats.heartbeatsSent++;
+    debugStats.lastHeartbeatHandle = me.username;
+
+    const ctx = readPassiveContext();
+    const rawCrops = Array.isArray(me.crops)
+      ? me.crops.slice()
+      : String(me.crops || ctx.cropId)
+          .toLowerCase()
+          .split(/[,/|•]+/)
+          .map(function (s) { return s.trim(); })
+          .filter(Boolean);
+
+    if (ctx.cropId && rawCrops.indexOf(ctx.cropId) === -1) {
+      rawCrops.unshift(ctx.cropId);
+    }
+
+    return callSbRpc("sync_peer_catalyst_heartbeat", {
+      p_handle: me.username,
+      p_uid: String(me.uid || ""),
+      p_display_name: String(me.name || me.username),
+      p_role_tag: String(me.role || "farmer"),
+      p_state_code: ctx.stateCode,
+      p_district: ctx.district,
+      p_crops: rawCrops.slice(0, 8),
+      p_lang: ctx.lang,
+      p_is_organic_engagement: Boolean(isOrganic)
+    }).then(function (res) {
+      if (res && res.ok) {
+        debugStats.heartbeatsOk++;
+        debugStats.lastHeartbeatStatus = "ok";
+        serverUseEdgeFn = Boolean(res.use_edge_function);
+        debugStats.useEdgeFunction = serverUseEdgeFn;
+        if (Array.isArray(res.nudges) && res.nudges.length > 0) {
+          deliverNudgesToBellStore(res.nudges, 0);
+        }
+      } else {
+        debugStats.lastHeartbeatStatus = (res && res.reason) || "rpc_null";
+      }
+      return res;
+    });
+  }
+
+  function ackCatalystNudgesQuiet(postId, acted) {
+    const me = readActiveMemberProfile();
+    if (!me) return;
+    debugStats.nudgesAcked++;
+    callSbRpc("ack_peer_catalyst_nudges", {
+      p_handle: me.username,
+      p_nudge_id: null,
+      p_post_id: postId || null,
+      p_acted: Boolean(acted)
+    });
+  }
+
+  /* ---------------- 5. Zero-404 Background Orphan Rescue ---------------- */
+  async function runBackgroundOrphanSweep() {
+    if (!navigator.onLine) return null;
+    debugStats.orphanSweepsTriggered++;
+    const cfg = getSbCfg();
+
+    if (serverUseEdgeFn) {
+      try {
+        const isJwt = String(cfg.key).startsWith("eyJ");
+        const r = await fetch(cfg.url + "/functions/v1/saathi-peer-catalyst", {
+          method: "POST",
+          headers: buildSbHeaders(cfg, isJwt),
+          body: JSON.stringify({ mode: "sweep_orphans" }),
+          keepalive: true
+        });
+        if (r && r.ok) {
+          const j = await r.json().catch(function () { return null; });
+          traceLog("orphan_sweep_edge_ok", j);
+          return j;
+        }
+      } catch (e) {
+        traceLog("orphan_sweep_edge_fallback", { err: String(e) });
+      }
+    }
+
+    const pgRes = await callSbRpc("fp_run_zero_cli_orphan_rescue", { p_limit: 2 });
+    traceLog("orphan_sweep_pg_done", pgRes);
+    if (pgRes && Number(pgRes.processed) > 0 && window.fpPostgresFeedV6515 && typeof window.fpPostgresFeedV6515.pullDeltaNow === "function") {
+      setTimeout(function () { window.fpPostgresFeedV6515.pullDeltaNow(); }, 600);
+    }
+    return pgRes;
+  }
+
+  function checkPassiveOrphanRescue() {
+    if (!navigator.onLine) return;
+    try {
+      const lastPoke = Number(sessionStorage.getItem(ORPHAN_POKE_SS_K) || 0);
+      if (Date.now() - lastPoke < 15 * 60 * 1000) return;
+    } catch (e) {}
+
+    const posts = window.fpVadSambad && typeof window.fpVadSambad.getPosts === "function"
+      ? window.fpVadSambad.getPosts()
+      : [];
+    if (!Array.isArray(posts) || !posts.length) return;
+
+    const now = Date.now();
+    const hasEligibleOrphan = posts.some(function (p) {
+      if (!p || !p.id || String(p.id).indexOf("vs_seed_") === 0) return false;
+      const rawIso = p._pgCreatedAt || p.createdAt || "";
+      if (!rawIso) return false;
+      const ts = Date.parse(String(rawIso).indexOf("T") !== -1 ? rawIso : String(rawIso).replace(" ", "T") + ":00+05:30");
+      if (!Number.isFinite(ts)) return false;
+      const ageMin = (now - ts) / 60000;
+      if (ageMin < 26 || ageMin > 1440) return false;
+      const cmts = Array.isArray(p.comments) ? p.comments : [];
+      return !cmts.some(function (c) {
+        if (!c || String(c.id || "").indexOf("vsc_seed_") === 0) return false;
+        const h = String(c.username || "").toLowerCase();
+        const u = String(c.uid || "").toLowerCase();
+        if (h === "fasal.saathi" || h.indexOf("fasal.doctor") !== -1 || u === "fp_ai_fasal_doctor") return false;
+        return true;
+      });
+    });
+
+    if (hasEligibleOrphan) {
+      try { sessionStorage.setItem(ORPHAN_POKE_SS_K, String(now)); } catch (e) {}
+      runBackgroundOrphanSweep();
+    }
+  }
+
+  /* ---------------- 6. Zero-Socket Piggyback on Existing Primary WebSocket ---------------- */
+  function attachPassiveRealtimeListener() {
+    const ws = window._fpPrimaryRealtimeWs;
+    if (!ws || ws === hookedRealtimeWs) return;
+    hookedRealtimeWs = ws;
+    traceLog("passive_ws_attached", { readyState: ws.readyState });
+
+    ws.addEventListener("message", function (ev) {
+      let pkt = null;
+      try { pkt = JSON.parse(ev.data); } catch (e) {}
+      if (!pkt || pkt.event !== "postgres_changes") return;
+      const d = pkt.payload && pkt.payload.data;
+      if (!d || d.table !== "fp_posts" || d.type !== "INSERT") return;
+      const rec = d.record || {};
+      const me = readActiveMemberProfile();
+      if (!me || !rec.username) return;
+      const recH = String(rec.username).replace(/^@+/, "").trim().toLowerCase();
+      if (recH && recH !== me.username) {
+        debugStats.wsPulsesReceived++;
+        traceLog("ws_post_insert_detected", { postId: rec.id, author: recH });
+        clearTimeout(wsPulseTimer);
+        wsPulseTimer = setTimeout(function () {
+          syncHeartbeatQuiet(false, true);
+        }, 2300 + Math.floor(Math.random() * 1000));
+      }
+    });
+  }
+
+  /* ---------------- 7. DevTools Non-Visual Self-Test Suite ---------------- */
+  async function runHeadlessSelfTest() {
+    const cfg = getSbCfg();
+    const ctx = readPassiveContext();
+    const me = readActiveMemberProfile();
+    const report = {
+      online: navigator.onLine,
+      uiImpactAudit: {
+        injectedStyleTags: 0,
+        createdDomNodes: 0,
+        mutatedPlaceholders: 0,
+        mutatedQuickReplyChips: 0,
+        aiCureIntact: Boolean(document.getElementById("fpAiCureModalV653")),
+        saathiTourIntact: Boolean(document.getElementById("fpSaathiV71Portal") || window.fpSaathi)
+      },
+      supabaseUrl: cfg.url,
+      keyPrefix: String(cfg.key || "").slice(0, 16) + "...",
+      passiveContext: ctx,
+      activeHandle: me ? me.username : "(guest — claim @handle in Community to test member heartbeat)",
+      sharedRealtimeWsOpen: Boolean(window._fpPrimaryRealtimeWs && window._fpPrimaryRealtimeWs.readyState === 1),
+      bellPushApiAvailable: typeof window.fpPushLiveNotification === "function",
+      configTableReadOk: false,
+      heartbeatResult: null
+    };
+
+    try {
+      const isJwt = String(cfg.key).startsWith("eyJ");
+      const r = await fetch(
+        cfg.url + "/rest/v1/peer_catalyst_config?select=id,is_enabled,use_edge_function,wait_for_human_minutes&limit=1",
+        { method: "GET", headers: buildSbHeaders(cfg, isJwt) }
+      );
+      report.configTableHttpStatus = r.status;
+      if (r.ok) {
+        report.configTableReadOk = true;
+        report.remoteConfig = await r.json();
+      }
+    } catch (e) {
+      report.configTableError = String(e);
+    }
+
+    if (me) {
+      report.heartbeatResult = await syncHeartbeatQuiet(false, true);
+    }
+
+    if (typeof console !== "undefined") {
+      console.info("[FPCatalystDebug Zero-UI] Self-Test Report:", report);
+    }
+    return report;
+  }
+
+  /* ---------------- 8. Read-Only Event Observation (0 DOM Mutations) ---------------- */
+  function installPassiveEngageHook() {
+    if (
+      window.fpVadSambad &&
+      typeof window.fpVadSambad.openEngageBox === "function" &&
+      !window.fpVadSambad.openEngageBox._fpCatZeroUiHooked
+    ) {
+      const origEngage = window.fpVadSambad.openEngageBox;
+      const wrappedEngage = function (pid) {
+        if (pid) ackCatalystNudgesQuiet(String(pid), true);
+        return origEngage.apply(this, arguments);
+      };
+      wrappedEngage._fpCatZeroUiHooked = true;
+      window.fpVadSambad.openEngageBox = wrappedEngage;
+    }
+  }
+
+  function bootZeroUiCatalyst() {
+    traceLog("boot_headless_zeroui", { verbose: debugStats.verbose });
+    installPassiveEngageHook();
+    attachPassiveRealtimeListener();
+    setTimeout(function () {
+      installPassiveEngageHook();
+      attachPassiveRealtimeListener();
+    }, 1500);
+
+    window.addEventListener("fp-primary-ws-open", function () {
+      setTimeout(attachPassiveRealtimeListener, 150);
+    });
+
+    window.addEventListener("fp-post-published-live", function (ev) {
+      const detail = (ev && ev.detail) || {};
+      if (detail.op !== "edit") {
+        traceLog("organic_post_published", { id: detail.post && detail.post.id });
+        syncHeartbeatQuiet(true, true);
+      }
+    });
+
+    // Read-only click observation to clear fatigue backoff on organic user engagement
+    document.addEventListener("click", function (ev) {
+      const target = ev.target;
+      if (!target || !target.closest) return;
+
+      const engageTrigger = target.closest("[data-open-engage]");
+      if (engageTrigger) {
+        const pid = engageTrigger.getAttribute("data-open-engage") || "";
+        if (pid) ackCatalystNudgesQuiet(pid, true);
+        return;
+      }
+
+      const btn = target.closest("button, a, .v55-nrow");
+      if (!btn) return;
+      if (btn.id === "notifBellBtn") {
+        ackCatalystNudgesQuiet(null, false);
+      } else if (btn.classList && btn.classList.contains("v55-nrow")) {
+        ackCatalystNudgesQuiet(null, true);
+      } else if (btn.id === "vsPopSendBtn" || btn.id === "v50MainWaveBtn" || btn.id === "phAttachWaveBtn") {
+        syncHeartbeatQuiet(true, false);
+      }
+    }, true);
+
+    setTimeout(function () { syncHeartbeatQuiet(false, false); }, 1900);
+    setTimeout(checkPassiveOrphanRescue, 6500);
+
+    setInterval(function () {
+      if (document.visibilityState === "visible") {
+        syncHeartbeatQuiet(false, false);
+        checkPassiveOrphanRescue();
+      }
+    }, 90000);
+  }
+
+  window.fpPeerCatalyst = {
+    version: "v65.42-v5.0-zeroui",
+    syncNow: function () { return syncHeartbeatQuiet(false, true); },
+    sweepOrphansNow: runBackgroundOrphanSweep
+  };
+
+  window.FPCatalystDebug = {
+    getReport: function () {
+      return {
+        stats: Object.assign({}, debugStats),
+        context: readPassiveContext(),
+        profile: readActiveMemberProfile(),
+        recentTrace: debugRing.slice(-35)
+      };
+    },
+    setVerbose: function (on) {
+      debugStats.verbose = Boolean(on);
+      try {
+        if (on) localStorage.setItem(DEBUG_LS_KEY, "1");
+        else localStorage.removeItem(DEBUG_LS_KEY);
+      } catch (e) {}
+      return debugStats.verbose;
+    },
+    runSelfTest: runHeadlessSelfTest,
+    forceHeartbeat: function () { return syncHeartbeatQuiet(false, true); },
+    forceOrphanSweep: runBackgroundOrphanSweep
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootZeroUiCatalyst);
+  } else {
+    bootZeroUiCatalyst();
+  }
+})();

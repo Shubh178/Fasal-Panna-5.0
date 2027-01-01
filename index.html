@@ -487,6 +487,15 @@
     } catch (e) { entryVert = "crop"; }
   }
   window._fpEntryVertical = entryVert;
+  /* v65.39 Boot-Guard: Ensure #tab=news is present before defer scripts run when returning to 60w News */
+  if (entryVert === "news" && !/tab=news|story=/i.test(h)) {
+    try {
+      var _syncedNewsHash = h ? h.replace(/^#/, "#tab=news&") : "#tab=news";
+      history.replaceState(null, "", location.pathname + location.search + _syncedNewsHash);
+      h = location.hash || "#tab=news";
+      window._fpEntryHash = h;
+    } catch (e) {}
+  }
 
   /* 4. Canonical Domain Store shared by fp-core.js, fp-community.js & fp-connect.js */
   window.FPStore = {
@@ -1294,8 +1303,8 @@ try {
 <script defer src="./fp-reels.js?v=65.34"></script>
 <script defer src="./fp-community.js?v=65.34"></script>
 <script defer src="./fp-connect.js?v=65.34.1"></script>
-<!-- v65.38 Fasal Panna 60w News — Syntax-Verified, Zero-CLS Mobile & Desktop Vacant-Space Partner Slot -->
-<style id="fpVacantPromoSlotStylesV6538">
+<!-- v65.39 Fasal Panna 60w News — Boot-Guard + Zero-CLS Mobile & Desktop Vacant-Space Partner Slot -->
+<style id="fpVacantPromoSlotStylesV6539">
   .fp-vacant-promo-slot {
     margin-top: auto;
     margin-bottom: 8px;
@@ -1484,7 +1493,7 @@ try {
   }
 </style>
 <script>
-(function initFPVacantNewsPromosV6538() {
+(function initFPVacantNewsPromosV6539() {
   var SB_URL = "https://vtsbvpebwbacgrrybewz.supabase.co";
   var SB_KEY = "sb_publishable_m3xss_BNMrxvNK8DhVpQsQ_nRCjCgtI";
   var WORD_THRESHOLD = 35;
@@ -1499,7 +1508,7 @@ try {
   var lastFetchTs = 0;
 
   var debugState = {
-    version: "v65.38",
+    version: "v65.39",
     promosLoaded: false,
     promoCount: 0,
     httpStatus: null,
@@ -1530,10 +1539,43 @@ try {
     return (h >>> 0).toString(36);
   }
 
+  /* Sanitize self-referencing fasalpanna.in promo URLs lacking a #tab=... hash so clicks never hit an unmounted stage */
+  function normalizePromoCtaUrl(rawUrl) {
+    var u = String(rawUrl || "").trim();
+    if (!u) return "#tab=news";
+    try {
+      var parsed = new URL(u, location.origin);
+      var host = parsed.hostname.toLowerCase();
+      if ((host === "fasalpanna.in" || host === "www.fasalpanna.in") &&
+          (parsed.pathname === "/" || parsed.pathname === "/index.html") &&
+          !parsed.hash &&
+          !/(?:^|[?&])(?:tab|crop|card|sheet|dl|post|member|story)=/i.test(parsed.search || "")) {
+        parsed.hash = "#tab=news";
+        return parsed.toString();
+      }
+      return parsed.toString();
+    } catch (e) {
+      return u;
+    }
+  }
+
+  /* Post-load Boot-Guard: If body booted into data-vertical="news" without mounting the center card, mount it cleanly */
+  function ensureNewsVerticalMountedOnBoot() {
+    if (!document.body || document.body.getAttribute("data-vertical") !== "news") return;
+    var existingTargets = findVisibleNewsTargets();
+    if (existingTargets.length > 0) return;
+
+    if (typeof window.fpSwitchVertical === "function") {
+      try { window.fpSwitchVertical("news"); } catch (e) {}
+    } else if (!/tab=news|story=/i.test(location.hash || "")) {
+      location.hash = "#tab=news";
+    }
+  }
+
   /* 1. Evict stale index.html entry from PWA Service Worker CacheStorage once on upgrade */
   (function healServiceWorkerCacheOnce() {
     try {
-      var swKey = "fp_sw_vacant_v6538_healed";
+      var swKey = "fp_sw_vacant_v6539_healed";
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (regs) {
           regs.forEach(function (r) { try { r.update(); } catch (e) {} });
@@ -1751,8 +1793,6 @@ try {
       var seed = seeds[s];
       if (!seed.getBoundingClientRect().height) continue;
 
-      // Walk UP from seed to the exact outer amber Impact box:
-      // Stop right before the parent that holds story headline/summary siblings OR card footer buttons (Source/Next)
       var curr = seed;
       while (curr && curr.parentElement && curr.parentElement !== appEl) {
         var parent = curr.parentElement;
@@ -1823,7 +1863,6 @@ try {
     var bodyEl = target.bodyEl;
     var impactBox = target.impactBox;
 
-    // Clone text excluding our promo slot so signature hash is 100% invariant
     var rawCardText = "";
     if (cardEl) {
       rawCardText = cardEl.textContent || "";
@@ -1846,7 +1885,6 @@ try {
     var lastCopyNode = null;
     var copyWords = [];
 
-    // Scan children before impactBox inside bodyEl (or previousElementSibling if impactBox lives in a footer wrapper)
     var scanContainers = [bodyEl];
     if (bodyEl.children[0] === impactBox && bodyEl.previousElementSibling) {
       scanContainers.unshift(bodyEl.previousElementSibling);
@@ -2073,7 +2111,7 @@ try {
 
     var cta = slot.querySelector(".fp-vp-cta");
     cta.textContent = match.cta_label || "Details ↗";
-    cta.href = match.cta_url || "#";
+    cta.href = normalizePromoCtaUrl(match.cta_url);
     cta.onclick = function (ev) {
       ev.stopPropagation();
       trackPromoEvent(match.id, "click");
@@ -2082,7 +2120,6 @@ try {
       ev.stopPropagation();
     };
 
-    // If the story summary block uses CSS min-height to create the empty whitespace, deduct slot height so card height stays 0-CLS locked
     if (metrics.lastCopyNode) {
       var copyCs = window.getComputedStyle(metrics.lastCopyNode);
       var copyMinH = parseFloat(copyCs.minHeight || "0");
@@ -2163,6 +2200,12 @@ try {
   }
 
   function boot() {
+    setTimeout(ensureNewsVerticalMountedOnBoot, 140);
+    setTimeout(ensureNewsVerticalMountedOnBoot, 650);
+    window.addEventListener("load", function () {
+      setTimeout(ensureNewsVerticalMountedOnBoot, 120);
+    });
+
     fetchApprovedPromos(true);
 
     if (window.FPStore && typeof window.FPStore.subscribe === "function") {

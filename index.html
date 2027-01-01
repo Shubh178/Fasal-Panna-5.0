@@ -1294,8 +1294,8 @@ try {
 <script defer src="./fp-reels.js?v=65.34"></script>
 <script defer src="./fp-community.js?v=65.34"></script>
 <script defer src="./fp-connect.js?v=65.34.1"></script>
-<!-- v65.37 Fasal Panna 60w News — Container-Agnostic, Zero-CLS Mobile & Desktop Vacant-Space Partner Slot -->
-<style id="fpVacantPromoSlotStylesV6537">
+<!-- v65.38 Fasal Panna 60w News — Syntax-Verified, Zero-CLS Mobile & Desktop Vacant-Space Partner Slot -->
+<style id="fpVacantPromoSlotStylesV6538">
   .fp-vacant-promo-slot {
     margin-top: auto;
     margin-bottom: 8px;
@@ -1322,7 +1322,6 @@ try {
   .fp-vacant-promo-slot[hidden] {
     display: none !important;
   }
-  /* When promo slot is visible, let it own margin-top:auto so Impact bar docks right underneath */
   .fp-vacant-promo-slot:not([hidden]) + * {
     margin-top: 0 !important;
   }
@@ -1485,7 +1484,7 @@ try {
   }
 </style>
 <script>
-(function initFPVacantNewsPromosV6537() {
+(function initFPVacantNewsPromosV6538() {
   var SB_URL = "https://vtsbvpebwbacgrrybewz.supabase.co";
   var SB_KEY = "sb_publishable_m3xss_BNMrxvNK8DhVpQsQ_nRCjCgtI";
   var WORD_THRESHOLD = 35;
@@ -1499,11 +1498,11 @@ try {
   var flipDeferTimer = null;
   var lastFetchTs = 0;
 
-  // Silent diagnostic state inspectable via window.FPNewsPromoDebug in DevTools Console
   var debugState = {
-    version: "v65.37",
+    version: "v65.38",
     promosLoaded: false,
     promoCount: 0,
+    httpStatus: null,
     lastStatus: "booting",
     lastWordCount: null,
     lastVacantPx: null,
@@ -1521,10 +1520,20 @@ try {
     "CHHATTISGARH": "CG", "JHARKHAND": "JH", "ODISHA": "OD", "DELHI": "DL"
   };
 
+  function hashText32(str) {
+    var h = 2166136261;
+    var s = String(str || "");
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul ? Math.imul(h, 16777619) : (h * 16777619) | 0;
+    }
+    return (h >>> 0).toString(36);
+  }
+
   /* 1. Evict stale index.html entry from PWA Service Worker CacheStorage once on upgrade */
   (function healServiceWorkerCacheOnce() {
     try {
-      var swKey = "fp_sw_vacant_v6537_healed";
+      var swKey = "fp_sw_vacant_v6538_healed";
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (regs) {
           regs.forEach(function (r) { try { r.update(); } catch (e) {} });
@@ -1549,13 +1558,13 @@ try {
   /* 2. Dual-header Supabase REST helper compatible with sb_publishable_ and legacy anon JWTs */
   function sbFetch(path, opts) {
     var extraHeaders = (opts && opts.headers) || {};
-    var headersWithBearer = Object.assign({
+    var headersPrimary = Object.assign({
       "apikey": SB_KEY,
       "Authorization": "Bearer " + SB_KEY,
       "Accept": "application/json"
     }, extraHeaders);
 
-    return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: headersWithBearer }))
+    return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: headersPrimary }))
       .then(function (res) {
         if (!res.ok && SB_KEY.indexOf("sb_publishable_") === 0) {
           var headersApikeyOnly = Object.assign({
@@ -1645,9 +1654,10 @@ try {
     if (!/^[A-Z]{2}$/.test(up)) {
       var locEl = document.getElementById("locDistLabel");
       var locTxt = locEl ? (locEl.textContent || "") : "";
-      var m = locTxt.match(/,\s*([A-Z]{2})/);
-      if (m) up = m[1];
-      else if (/jaipur|dausa|karauli|gangapur|alwar|bharatpur|kota|jodhpur|udaipur|sikar|ajmer|bikaner|chittorgarh|tonk|sawai|bundi|baran|jhalawar|nagaur|pali|barmer|jaisalmer|bhilwara|churu|jhunjhunu|hanumangarh|ganganagar/i.test(locTxt)) {
+      var m = locTxt.match(/,\s*([A-Z]{2})(?:[^A-Za-z]|$)/);
+      if (m) {
+        up = m[1];
+      } else if (/jaipur|dausa|karauli|gangapur|alwar|bharatpur|kota|jodhpur|udaipur|sikar|ajmer|bikaner|chittorgarh|tonk|sawai|bundi|baran|jhalawar|nagaur|pali|barmer|jaisalmer|bhilwara|churu|jhunjhunu|hanumangarh|ganganagar/i.test(locTxt)) {
         up = "RJ";
       }
     }
@@ -1680,12 +1690,16 @@ try {
     return "All Live";
   }
 
-  /* 4. Container-Agnostic 60w News Card & Impact Box Locator (Scans .app directly, NOT #slidesHost!) */
+  function hasWordCountBadge(txt) {
+    if (!txt) return false;
+    return /(?:^|[^\d])\d+\s*(?:words?|शब्द)/i.test(txt) || /\d+\s+\S+\s*[·•]\s*~\s*\d+\s*s/i.test(txt);
+  }
+
+  /* 4. Structural Walk-Up 60w News Card & Impact Box Locator */
   function findVisibleNewsTargets() {
     var appEl = document.querySelector(".app") || document.getElementById("fpWorkspace") || document.body;
     if (!appEl) return [];
 
-    // Do not run on Community feed or Crop Guide vertical if data-vertical explicitly says crop/vad AND hash isn't news
     var bodyVert = document.body ? (document.body.getAttribute("data-vertical") || "") : "";
     var storeVert = (window.FPStore && window.FPStore.vertical) ? window.FPStore.vertical : "";
     var hashIsNews = /tab=news|story=/i.test(location.hash || "");
@@ -1694,7 +1708,6 @@ try {
     }
 
     var seeds = [];
-    // Fast path if explicit .fp-impact-bar exists
     var explicitBars = appEl.querySelectorAll(".fp-impact-bar");
     for (var e = 0; e < explicitBars.length; e++) {
       if (explicitBars[e].offsetWidth >= 180 && explicitBars[e].offsetHeight >= 22) {
@@ -1706,19 +1719,27 @@ try {
       var allNodes = appEl.querySelectorAll("b, strong, span, div, p, aside");
       for (var i = 0; i < allNodes.length; i++) {
         var n = allNodes[i];
-        if (n.offsetWidth === 0 || n.offsetHeight === 0 || n.offsetHeight > 140) continue;
+        if (n.offsetWidth === 0 || n.offsetHeight === 0 || n.offsetHeight > 150) continue;
         if (n.closest("#fpDeskLeftRail, #fpDeskRightRail, #flipRig, #vadSambadStage, header.chrome-v11, #partnerBar, .mandi-strip, .sheet-backdrop, .notif-popup, .fp-vacant-promo-slot")) {
           continue;
         }
         var txt = (n.textContent || "").trim();
-        if (!txt || txt.length > 280) continue;
-        if (txt.indexOf("Impact:") !== -1 || txt.indexOf("प्रभाव:") !== -1) {
-          // Prefer leaf-ish label or compact callout nodes
-          if (n.children.length === 0 || txt.length < 24) {
-            seeds.push(n);
-          } else if (!n.querySelector("b, strong, span")) {
-            seeds.push(n);
-          }
+        if (!txt || txt.length > 300) continue;
+
+        var hasImpactWord =
+          txt.indexOf("Impact:") !== -1 ||
+          txt.indexOf("प्रभाव:") !== -1 ||
+          txt.indexOf("असर:") !== -1 ||
+          txt.indexOf("मायने:") !== -1;
+
+        var hasBulbAndDiscuss =
+          txt.indexOf("💡") !== -1 &&
+          (txt.indexOf("Discuss") !== -1 || txt.indexOf("चर्चा") !== -1);
+
+        if (hasImpactWord && (n.children.length === 0 || txt.length < 28 || !n.querySelector("b, strong, span"))) {
+          seeds.push(n);
+        } else if (hasBulbAndDiscuss && n.offsetWidth >= 180 && n.offsetHeight <= 130) {
+          seeds.push(n);
         }
       }
     }
@@ -1728,34 +1749,38 @@ try {
 
     for (var s = 0; s < seeds.length; s++) {
       var seed = seeds[s];
-      var seedRect = seed.getBoundingClientRect();
-      if (!seedRect || seedRect.height === 0) continue;
+      if (!seed.getBoundingClientRect().height) continue;
 
-      // Walk UP from seed to find the exact outer amber Impact callout box
+      // Walk UP from seed to the exact outer amber Impact box:
+      // Stop right before the parent that holds story headline/summary siblings OR card footer buttons (Source/Next)
       var curr = seed;
       while (curr && curr.parentElement && curr.parentElement !== appEl) {
         var parent = curr.parentElement;
         if (parent.closest("#fpDeskLeftRail, #fpDeskRightRail, #flipRig")) break;
-        var pRect = parent.getBoundingClientRect();
-        if (!pRect || pRect.height > 145 || pRect.height === 0) {
-          break;
-        }
+        if (parent.classList && parent.classList.contains("cbody")) break;
 
-        // Stop if parent has any child positioned completely above seed (e.g. story headline or summary)
-        var hasContentAbove = false;
+        var pRect = parent.getBoundingClientRect();
+        if (!pRect || pRect.height === 0 || pRect.height > 155) break;
+
+        var hasStorySiblingBefore = false;
         for (var c = 0; c < parent.children.length; c++) {
           var sib = parent.children[c];
+          if (sib === curr || sib.contains(seed)) break;
           if (sib.classList && sib.classList.contains("fp-vacant-promo-slot")) continue;
-          if (sib === curr || sib.contains(seed)) continue;
-          var sRect = sib.getBoundingClientRect();
-          if (sRect && sRect.height > 0 && sRect.bottom <= seedRect.top + 2) {
-            hasContentAbove = true;
+          var sibTxt = (sib.textContent || "").trim();
+          if (
+            /^H[1-4]$/.test(sib.tagName) ||
+            sib.tagName === "P" ||
+            (sib.classList && sib.classList.contains("headline")) ||
+            (sib.querySelector && sib.querySelector("h1, h2, h3, h4, .headline")) ||
+            sibTxt.length > 14
+          ) {
+            hasStorySiblingBefore = true;
             break;
           }
         }
-        if (hasContentAbove) break;
+        if (hasStorySiblingBefore) break;
 
-        // Stop if parent includes bottom card action buttons (Source / Share / Next)
         var pTxt = parent.textContent || "";
         if ((pTxt.indexOf("Source") !== -1 || pTxt.indexOf("स्रोत") !== -1) && (pTxt.indexOf("Next") !== -1 || pTxt.indexOf("आगे") !== -1)) {
           break;
@@ -1766,19 +1791,16 @@ try {
 
       var impactBox = curr;
       if (!impactBox || !impactBox.parentElement) continue;
-      if (impactBox.offsetWidth < 180 || impactBox.offsetHeight < 22 || impactBox.offsetHeight > 145) continue;
+      if (impactBox.offsetWidth < 180 || impactBox.offsetHeight < 22 || impactBox.offsetHeight > 155) continue;
       if (seenImpactBoxes.indexOf(impactBox) !== -1) continue;
 
       var bodyEl = impactBox.parentElement;
       if (bodyEl.querySelector(".dose-card, .fert-strip, .mol-tabs")) continue;
 
-      // Walk up from bodyEl to locate enclosing 60w News Card root (for hero word-count badge)
       var cardEl = bodyEl;
       var probe = bodyEl;
       while (probe && probe !== appEl && probe !== document.body) {
-        var prTxt = probe.textContent || "";
-        if (/\d+\s*(?:words?|शब्द)/i.test(prTxt) || /\d+\s*[^\d·•
-]{1,18}[·•]\s*~\s*\d+\s*s/i.test(prTxt)) {
+        if (hasWordCountBadge(probe.textContent || "")) {
           cardEl = probe;
           break;
         }
@@ -1800,45 +1822,57 @@ try {
     var cardEl = target.cardEl;
     var bodyEl = target.bodyEl;
     var impactBox = target.impactBox;
-    var cardText = cardEl ? (cardEl.textContent || "") : "";
 
-    // 1. Parse explicit hero word-count pill ("10 words · ~20s", "5 words · ~20s", or 22-lang "10 ... · ~20s")
+    // Clone text excluding our promo slot so signature hash is 100% invariant
+    var rawCardText = "";
+    if (cardEl) {
+      rawCardText = cardEl.textContent || "";
+      var existingSlot = cardEl.querySelector(".fp-vacant-promo-slot");
+      if (existingSlot && existingSlot.textContent) {
+        rawCardText = rawCardText.replace(existingSlot.textContent, "");
+      }
+    }
+
     var wordCount = -1;
-    var mEnHi = cardText.match(/(\d+)\s*(?:words?|शब्द)/i);
+    var mEnHi = rawCardText.match(/(?:^|[^\d])(\d+)\s*(?:words?|शब्द)/i);
     if (mEnHi) {
       wordCount = parseInt(mEnHi[1], 10);
     } else {
-      var mAnyLang = cardText.match(/(\d+)\s*[^\d·•
-]{1,18}[·•]\s*~\s*\d+\s*s/i);
+      var mAnyLang = rawCardText.match(/(\d+)\s+\S+\s*[·•]\s*~\s*\d+\s*s/i);
       if (mAnyLang) wordCount = parseInt(mAnyLang[1], 10);
     }
 
-    // 2. Locate the last story copy element before impactBox & fallback word count
     var impTop = impactBox.getBoundingClientRect().top;
     var lastCopyNode = null;
     var copyWords = [];
-    var totalChars = 0;
 
-    for (var i = 0; i < bodyEl.children.length; i++) {
-      var ch = bodyEl.children[i];
-      if (ch === impactBox) break;
-      if (ch.classList && ch.classList.contains("fp-vacant-promo-slot")) continue;
-      if (ch.offsetHeight === 0) continue;
-      var chRect = ch.getBoundingClientRect();
-      if (chRect.top > impTop + 4) continue;
+    // Scan children before impactBox inside bodyEl (or previousElementSibling if impactBox lives in a footer wrapper)
+    var scanContainers = [bodyEl];
+    if (bodyEl.children[0] === impactBox && bodyEl.previousElementSibling) {
+      scanContainers.unshift(bodyEl.previousElementSibling);
+    }
 
-      // Skip hero banner if impactBox and hero share the same parent container
-      var chTxt = (ch.textContent || "").trim();
-      if (/Listen|🔊|\d+\s*\/\s*\d+/.test(chTxt) && ch.querySelector("svg, img, canvas")) {
-        continue;
-      }
+    for (var sc = 0; sc < scanContainers.length; sc++) {
+      var container = scanContainers[sc];
+      for (var i = 0; i < container.children.length; i++) {
+        var ch = container.children[i];
+        if (ch === impactBox) break;
+        if (ch.classList && ch.classList.contains("fp-vacant-promo-slot")) continue;
+        if (ch.offsetHeight === 0) continue;
+        var chRect = ch.getBoundingClientRect();
+        if (chRect.top > impTop + 4) continue;
 
-      if (chTxt) {
-        lastCopyNode = ch;
-        totalChars += chTxt.length;
-        if (!/^H[1-4]$/.test(ch.tagName)) {
-          var w = chTxt.split(/\s+/).filter(Boolean);
-          copyWords = copyWords.concat(w);
+        var chTxt = (ch.textContent || "").trim();
+        if ((chTxt.indexOf("Listen") !== -1 || chTxt.indexOf("🔊") !== -1) && /\d+\s*\/\s*\d+/.test(chTxt) && ch.querySelector("svg, img, canvas")) {
+          continue;
+        }
+
+        if (chTxt) {
+          lastCopyNode = ch;
+          if (!/^H[1-4]$/.test(ch.tagName)) {
+            var w = chTxt.split(/\s+/).filter(Boolean);
+            copyWords = copyWords.concat(w);
+          }
         }
       }
     }
@@ -1849,9 +1883,9 @@ try {
 
     return {
       wordCount: wordCount,
-      totalChars: totalChars,
       lastCopyNode: lastCopyNode,
-      cardText: cardText
+      cardText: rawCardText,
+      storyHash: hashText32(rawCardText)
     };
   }
 
@@ -1862,7 +1896,6 @@ try {
 
     var textBottom = 0;
     try {
-      // Find the deepest last non-empty child inside lastCopyNode so flex:1 wrappers don't skew textBottom
       var targetNode = lastCopyNode;
       while (targetNode.lastElementChild && (targetNode.lastElementChild.textContent || "").trim().length > 0) {
         targetNode = targetNode.lastElementChild;
@@ -1889,7 +1922,6 @@ try {
     var i, p, states, desks, stateOk, deskOk;
     var lowerCard = (cardText || "").toLowerCase();
 
-    // Pass 1: State + Desk match (matches Partner Portal form controls: Target State + Target Desks)
     for (i = 0; i < activePromos.length; i++) {
       p = activePromos[i];
       states = Array.isArray(p.target_states) && p.target_states.length ? p.target_states : ["ALL"];
@@ -1908,7 +1940,6 @@ try {
       if (stateOk && deskOk) return p;
     }
 
-    // Pass 2: State-wide fallback across desks so approved regional Krishi Fairs still monetize vacant space
     for (i = 0; i < activePromos.length; i++) {
       p = activePromos[i];
       states = Array.isArray(p.target_states) && p.target_states.length ? p.target_states : ["ALL"];
@@ -1933,6 +1964,13 @@ try {
     }, 1500);
   }
 
+  function restoreCopyMinHeight(copyNode) {
+    if (copyNode && copyNode.getAttribute && copyNode.getAttribute("data-fp-orig-mh") !== null) {
+      copyNode.style.minHeight = copyNode.getAttribute("data-fp-orig-mh");
+      copyNode.removeAttribute("data-fp-orig-mh");
+    }
+  }
+
   function hydrateSingleTarget(target, geo, activeDesk, forceUpdate) {
     var bodyEl = target.bodyEl;
     var impactBox = target.impactBox;
@@ -1953,6 +1991,7 @@ try {
 
     if (metrics.wordCount >= WORD_THRESHOLD) {
       if (slot && !slot.hidden) slot.hidden = true;
+      restoreCopyMinHeight(metrics.lastCopyNode);
       debugState.lastStatus = "hidden_word_threshold (" + metrics.wordCount + "w >= " + WORD_THRESHOLD + "w)";
       return;
     }
@@ -1960,14 +1999,14 @@ try {
     var match = pickMatchingPromo(geo, activeDesk, metrics.cardText);
     if (!match) {
       if (slot && !slot.hidden) slot.hidden = true;
+      restoreCopyMinHeight(metrics.lastCopyNode);
       debugState.lastStatus = "no_matching_promo";
       return;
     }
 
     debugState.matchedTitle = match.title;
     var vwBand = window.innerWidth < 560 ? "xs" : (window.innerWidth < 960 ? "md" : "lg");
-    var storySnippet = (metrics.cardText || "").slice(0, 48);
-    var sig = [match.id, metrics.wordCount, vwBand, geo.userState, activeDesk, storySnippet].join("|");
+    var sig = [match.id, metrics.wordCount, vwBand, geo.userState, activeDesk, metrics.storyHash].join("|");
 
     if (slot && !forceUpdate && slot.getAttribute("data-fp-sig") === sig) {
       if (!slot.hidden) queueActiveImpression(match.id);
@@ -1998,7 +2037,6 @@ try {
         bodyEl.style.flexDirection = "column";
       }
 
-      // Match impactBox horizontal margins so edges align pixel-for-pixel in any container structure
       var impCs = window.getComputedStyle(impactBox);
       if (parseFloat(impCs.marginLeft || "0") > 0) slot.style.marginLeft = impCs.marginLeft;
       if (parseFloat(impCs.marginRight || "0") > 0) slot.style.marginRight = impCs.marginRight;
@@ -2006,15 +2044,15 @@ try {
       bodyEl.insertBefore(slot, impactBox);
     }
 
-    // Measure available vacant pixels while slot is hidden so measurement is 100% invariant
-    var wasHidden = slot.hidden;
-    if (!wasHidden) slot.hidden = true;
+    restoreCopyMinHeight(metrics.lastCopyNode);
+    slot.hidden = true;
+
     var vacantPx = measureTrueVacantGapPx(metrics.lastCopyNode, impactBox);
     var cardHeightBefore = cardEl ? cardEl.offsetHeight : 0;
     var hadScrollBefore = bodyEl.clientHeight > 80 && (bodyEl.scrollHeight > bodyEl.clientHeight + 4);
     debugState.lastVacantPx = vacantPx;
 
-    if (vacantPx >= 0 && vacantPx < 56) {
+    if (vacantPx >= 0 && vacantPx < 54) {
       slot.hidden = true;
       slot.setAttribute("data-fp-sig", sig);
       debugState.lastStatus = "hidden_tight_space (" + vacantPx + "px)";
@@ -2044,20 +2082,31 @@ try {
       ev.stopPropagation();
     };
 
+    // If the story summary block uses CSS min-height to create the empty whitespace, deduct slot height so card height stays 0-CLS locked
+    if (metrics.lastCopyNode) {
+      var copyCs = window.getComputedStyle(metrics.lastCopyNode);
+      var copyMinH = parseFloat(copyCs.minHeight || "0");
+      if (copyMinH >= 90) {
+        metrics.lastCopyNode.setAttribute("data-fp-orig-mh", metrics.lastCopyNode.style.minHeight || "");
+        var slotReserve = useCompact ? 58 : (window.innerWidth < 560 ? 67 : 82);
+        metrics.lastCopyNode.style.minHeight = Math.max(24, copyMinH - slotReserve) + "px";
+      }
+    }
+
     slot.hidden = false;
 
-    // Zero-CLS Guard: Ensure card height and scroll state never shift on mobile or constrained screens
-    var grewCard = cardHeightBefore > 0 && cardEl && (cardEl.offsetHeight > cardHeightBefore + 6);
-    var addedScroll = !hadScrollBefore && bodyEl.clientHeight > 80 && (bodyEl.scrollHeight > bodyEl.clientHeight + 5);
+    var grewCard = cardHeightBefore > 0 && cardEl && (cardEl.offsetHeight > cardHeightBefore + 8);
+    var addedScroll = !hadScrollBefore && bodyEl.clientHeight > 80 && (bodyEl.scrollHeight > bodyEl.clientHeight + 6);
 
     if (grewCard || addedScroll) {
       if (!useCompact) {
         slot.classList.add("is-compact");
-        grewCard = cardHeightBefore > 0 && cardEl && (cardEl.offsetHeight > cardHeightBefore + 6);
-        addedScroll = !hadScrollBefore && bodyEl.clientHeight > 80 && (bodyEl.scrollHeight > bodyEl.clientHeight + 5);
+        grewCard = cardHeightBefore > 0 && cardEl && (cardEl.offsetHeight > cardHeightBefore + 8);
+        addedScroll = !hadScrollBefore && bodyEl.clientHeight > 80 && (bodyEl.scrollHeight > bodyEl.clientHeight + 6);
       }
       if (grewCard || addedScroll) {
         slot.hidden = true;
+        restoreCopyMinHeight(metrics.lastCopyNode);
         slot.setAttribute("data-fp-sig", sig);
         debugState.lastStatus = "hidden_zero_cls_guard";
         return;

@@ -1294,33 +1294,35 @@ try {
 <script defer src="./fp-reels.js?v=65.34"></script>
 <script defer src="./fp-community.js?v=65.34"></script>
 <script defer src="./fp-connect.js?v=65.34.1"></script>
-<!-- v65.36 Fasal Panna 60w News — Zero-CLS Stable Mobile & Desktop Vacant-Space Partner Slot -->
-<style id="fpVacantPromoSlotStylesV6536">
+<!-- v65.37 Fasal Panna 60w News — Container-Agnostic, Zero-CLS Mobile & Desktop Vacant-Space Partner Slot -->
+<style id="fpVacantPromoSlotStylesV6537">
   .fp-vacant-promo-slot {
     margin-top: auto;
     margin-bottom: 8px;
-    width: 100%;
+    align-self: stretch;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     gap: 11px;
-    padding: 8px 11px;
+    padding: 8px 12px;
     background: linear-gradient(135deg, #f8faf9 0%, #ecfdf5 100%);
     border: 1px solid #a7f3d0;
     border-left: 4px solid #059669;
     border-radius: 12px;
-    height: 76px;
-    max-height: 76px;
+    height: 74px;
+    max-height: 74px;
+    min-height: 74px;
     overflow: hidden;
     box-sizing: border-box;
     box-shadow: 0 2px 8px rgba(5, 150, 105, 0.06);
     contain: layout paint;
     transition: none !important;
+    z-index: 2;
   }
   .fp-vacant-promo-slot[hidden] {
     display: none !important;
   }
-  /* Neutralize top auto-margin on the Impact bar immediately following a visible promo slot via pure CSS */
+  /* When promo slot is visible, let it own margin-top:auto so Impact bar docks right underneath */
   .fp-vacant-promo-slot:not([hidden]) + * {
     margin-top: 0 !important;
   }
@@ -1426,11 +1428,12 @@ try {
     color: #ffffff;
   }
 
-  /* Compact mode for tighter mobile cards or mid-length (<35w) stories */
+  /* Compact 52px mode for tighter mobile viewports or mid-length (<35w) briefs */
   .fp-vacant-promo-slot.is-compact {
-    height: 54px;
-    max-height: 54px;
-    padding: 6px 9px;
+    height: 52px;
+    max-height: 52px;
+    min-height: 52px;
+    padding: 5px 9px;
     gap: 8px;
     margin-bottom: 6px;
   }
@@ -1453,9 +1456,10 @@ try {
 
   @media (max-width: 560px) {
     .fp-vacant-promo-slot {
-      height: 62px;
-      max-height: 62px;
-      padding: 7px 9px;
+      height: 60px;
+      max-height: 60px;
+      min-height: 60px;
+      padding: 6px 9px;
       gap: 9px;
       margin-bottom: 7px;
     }
@@ -1481,7 +1485,7 @@ try {
   }
 </style>
 <script>
-(function initFPVacantNewsPromosV6536() {
+(function initFPVacantNewsPromosV6537() {
   var SB_URL = "https://vtsbvpebwbacgrrybewz.supabase.co";
   var SB_KEY = "sb_publishable_m3xss_BNMrxvNK8DhVpQsQ_nRCjCgtI";
   var WORD_THRESHOLD = 35;
@@ -1495,6 +1499,20 @@ try {
   var flipDeferTimer = null;
   var lastFetchTs = 0;
 
+  // Silent diagnostic state inspectable via window.FPNewsPromoDebug in DevTools Console
+  var debugState = {
+    version: "v65.37",
+    promosLoaded: false,
+    promoCount: 0,
+    lastStatus: "booting",
+    lastWordCount: null,
+    lastVacantPx: null,
+    lastGeo: null,
+    lastDesk: null,
+    matchedTitle: null
+  };
+  window.FPNewsPromoDebug = debugState;
+
   var STATE_NAME_MAP = {
     "RAJASTHAN": "RJ", "MADHYA PRADESH": "MP", "UTTAR PRADESH": "UP",
     "MAHARASHTRA": "MH", "GUJARAT": "GJ", "HARYANA": "HR", "PUNJAB": "PB",
@@ -1503,10 +1521,10 @@ try {
     "CHHATTISGARH": "CG", "JHARKHAND": "JH", "ODISHA": "OD", "DELHI": "DL"
   };
 
-  /* 1. Heal stale Service Worker HTML entry once per version bump so mobile & desktop stay in sync */
-  (function healServiceWorkerHtmlCacheOnce() {
+  /* 1. Evict stale index.html entry from PWA Service Worker CacheStorage once on upgrade */
+  (function healServiceWorkerCacheOnce() {
     try {
-      var swKey = "fp_sw_vacant_v6536_healed";
+      var swKey = "fp_sw_vacant_v6537_healed";
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (regs) {
           regs.forEach(function (r) { try { r.update(); } catch (e) {} });
@@ -1528,28 +1546,24 @@ try {
     } catch (e) {}
   })();
 
-  /* 2. Dual-mode Supabase REST helper supporting both sb_publishable_ and JWT anon keys */
+  /* 2. Dual-header Supabase REST helper compatible with sb_publishable_ and legacy anon JWTs */
   function sbFetch(path, opts) {
     var extraHeaders = (opts && opts.headers) || {};
-    var isPublishable = SB_KEY.indexOf("sb_publishable_") === 0;
-
-    // For sb_publishable_ keys, try apikey-only first so Supabase gateway injects internal anon JWT cleanly
-    var primaryHeaders = Object.assign({
+    var headersWithBearer = Object.assign({
       "apikey": SB_KEY,
+      "Authorization": "Bearer " + SB_KEY,
       "Accept": "application/json"
     }, extraHeaders);
 
-    if (!isPublishable) {
-      primaryHeaders["Authorization"] = "Bearer " + SB_KEY;
-    }
-
-    return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: primaryHeaders }))
+    return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: headersWithBearer }))
       .then(function (res) {
-        if (!res.ok && isPublishable) {
-          var fallbackHeaders = Object.assign({}, primaryHeaders, {
-            "Authorization": "Bearer " + SB_KEY
-          });
-          return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: fallbackHeaders }));
+        if (!res.ok && SB_KEY.indexOf("sb_publishable_") === 0) {
+          var headersApikeyOnly = Object.assign({
+            "apikey": SB_KEY,
+            "Accept": "application/json"
+          }, extraHeaders);
+          delete headersApikeyOnly.Authorization;
+          return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: headersApikeyOnly }));
         }
         return res;
       });
@@ -1567,17 +1581,23 @@ try {
       "&order=priority.desc";
 
     sbFetch(query)
-      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (r) {
+        debugState.httpStatus = r.status;
+        return r.ok ? r.json() : [];
+      })
       .then(function (rows) {
         if (Array.isArray(rows)) {
-          // Prefer vacant_inline slots, but fall back to any approved promo if none marked vacant_inline
           var inlineRows = rows.filter(function (x) { return x.slot_mode === "vacant_inline"; });
           activePromos = inlineRows.length ? inlineRows : rows;
           promosLoaded = true;
+          debugState.promosLoaded = true;
+          debugState.promoCount = activePromos.length;
           scheduleHydrate(true);
         }
       })
-      .catch(function () {});
+      .catch(function (err) {
+        debugState.lastError = String(err || "fetch_error");
+      });
   }
 
   function trackPromoEvent(slotId, eventName) {
@@ -1590,14 +1610,6 @@ try {
     }).catch(function () {});
   }
 
-  /* 3. Reliable News Vertical & Flip-Animation State Checks */
-  function isNewsVerticalActive() {
-    if (document.body && document.body.getAttribute("data-vertical") === "news") return true;
-    if (window.FPStore && window.FPStore.vertical === "news") return true;
-    if (/tab=news|story=/i.test(location.hash || "")) return true;
-    return false;
-  }
-
   function isFlipRigAnimating() {
     var rig = document.getElementById("flipRig");
     if (!rig) return false;
@@ -1606,7 +1618,7 @@ try {
     return cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity || "0") > 0.05 && rig.offsetHeight > 20;
   }
 
-  /* 4. Reader Geo & Active News Desk Detection */
+  /* 3. Reader State/District & Active News Desk Detection */
   function resolveReaderGeo() {
     var st = "";
     var dist = "";
@@ -1633,9 +1645,9 @@ try {
     if (!/^[A-Z]{2}$/.test(up)) {
       var locEl = document.getElementById("locDistLabel");
       var locTxt = locEl ? (locEl.textContent || "") : "";
-      var m = locTxt.match(/([A-Z]{2})/);
+      var m = locTxt.match(/,\s*([A-Z]{2})/);
       if (m) up = m[1];
-      else if (/jaipur|dausa|karauli|gangapur|alwar|bharatpur|kota|jodhpur|udaipur|sikar|ajmer|bikaner|chittorgarh/i.test(locTxt)) {
+      else if (/jaipur|dausa|karauli|gangapur|alwar|bharatpur|kota|jodhpur|udaipur|sikar|ajmer|bikaner|chittorgarh|tonk|sawai|bundi|baran|jhalawar|nagaur|pali|barmer|jaisalmer|bhilwara|churu|jhunjhunu|hanumangarh|ganganagar/i.test(locTxt)) {
         up = "RJ";
       }
     }
@@ -1648,123 +1660,215 @@ try {
 
   function detectActiveDeskLabel() {
     var known = ["Startups & Funding", "FPO & Processing", "Policy & MSP", "Markets & Trade", "Crop Tech & ICAR", "All Live"];
-    // Prioritize center .app desk bar first (since #fpDeskLeftRail may keep All Live highlighted simultaneously)
     var selectors = [
-      ".app #cropBar .on, .app #cropBar .active, .app header button.on, .app header button.active",
+      ".app .on, .app .active, .app [aria-selected='true'], .app [aria-current='true']",
       "#fpDeskLeftRail .on, #fpDeskLeftRail .active, #fpDeskLeftRail [aria-current='page']"
     ];
     for (var s = 0; s < selectors.length; s++) {
       var chips = document.querySelectorAll(selectors[s]);
       for (var i = 0; i < chips.length; i++) {
-        var t = (chips[i].textContent || "").trim();
+        var el = chips[i];
+        if (el.offsetHeight === 0 || el.offsetHeight > 54) continue;
+        var t = (el.textContent || "").trim();
         for (var j = 0; j < known.length; j++) {
-          if (t.indexOf(known[j]) !== -1) return known[j];
+          if (t.indexOf(known[j]) !== -1 || (known[j] === "Crop Tech & ICAR" && t.indexOf("Crop Tech") !== -1)) {
+            return known[j];
+          }
         }
       }
     }
     return "All Live";
   }
 
-  /* 5. Walk-Up Direct-Child Impact Bar Resolver (Never matches an inner span/div inside Impact pill!) */
-  function resolveCardBodyAndImpact(cardEl) {
-    if (!cardEl || cardEl.querySelector(".dose-card, .fert-strip, .mol-tabs")) return null;
+  /* 4. Container-Agnostic 60w News Card & Impact Box Locator (Scans .app directly, NOT #slidesHost!) */
+  function findVisibleNewsTargets() {
+    var appEl = document.querySelector(".app") || document.getElementById("fpWorkspace") || document.body;
+    if (!appEl) return [];
 
-    var explicitImpact = cardEl.querySelector(".fp-impact-bar");
-    if (explicitImpact && explicitImpact.parentElement) {
-      return { bodyEl: explicitImpact.parentElement, impactBar: explicitImpact };
+    // Do not run on Community feed or Crop Guide vertical if data-vertical explicitly says crop/vad AND hash isn't news
+    var bodyVert = document.body ? (document.body.getAttribute("data-vertical") || "") : "";
+    var storeVert = (window.FPStore && window.FPStore.vertical) ? window.FPStore.vertical : "";
+    var hashIsNews = /tab=news|story=/i.test(location.hash || "");
+    if (!hashIsNews && bodyVert && bodyVert !== "news" && storeVert && storeVert !== "news") {
+      return [];
     }
 
-    // Find leaf/label nodes mentioning Impact: or प्रभाव:
-    var candidates = cardEl.querySelectorAll("b, strong, span, div, p, aside");
-    var seed = null;
-    for (var i = 0; i < candidates.length; i++) {
-      var n = candidates[i];
-      if (n.classList && n.classList.contains("fp-vacant-promo-slot")) continue;
-      var txt = (n.textContent || "").trim();
-      if (!txt || txt.length > 260) continue;
-      if (txt.indexOf("Impact:") !== -1 || txt.indexOf("प्रभाव:") !== -1) {
-        seed = n;
-        if (n.tagName === "B" || n.tagName === "STRONG") break;
+    var seeds = [];
+    // Fast path if explicit .fp-impact-bar exists
+    var explicitBars = appEl.querySelectorAll(".fp-impact-bar");
+    for (var e = 0; e < explicitBars.length; e++) {
+      if (explicitBars[e].offsetWidth >= 180 && explicitBars[e].offsetHeight >= 22) {
+        seeds.push(explicitBars[e]);
       }
     }
-    if (!seed) return null;
 
-    // Walk UP until parentElement is the card body (.cbody or container holding both story copy & impact box)
-    var curr = seed;
-    while (curr && curr.parentElement && curr.parentElement !== cardEl) {
-      var parent = curr.parentElement;
-      if (parent.classList && parent.classList.contains("cbody")) {
-        return { bodyEl: parent, impactBar: curr };
-      }
-      // Check if parent has an earlier child containing the story headline (h1-h4 / .headline)
-      var hasHeadlineSibling = false;
-      for (var k = 0; k < parent.children.length; k++) {
-        var sib = parent.children[k];
-        if (sib === curr) break;
-        if (sib.classList && sib.classList.contains("fp-vacant-promo-slot")) continue;
-        if (/^H[1-4]$/.test(sib.tagName) || (sib.classList && sib.classList.contains("headline")) || (sib.querySelector && sib.querySelector("h1,h2,h3,h4,.headline"))) {
-          hasHeadlineSibling = true;
-          break;
+    if (!seeds.length) {
+      var allNodes = appEl.querySelectorAll("b, strong, span, div, p, aside");
+      for (var i = 0; i < allNodes.length; i++) {
+        var n = allNodes[i];
+        if (n.offsetWidth === 0 || n.offsetHeight === 0 || n.offsetHeight > 140) continue;
+        if (n.closest("#fpDeskLeftRail, #fpDeskRightRail, #flipRig, #vadSambadStage, header.chrome-v11, #partnerBar, .mandi-strip, .sheet-backdrop, .notif-popup, .fp-vacant-promo-slot")) {
+          continue;
+        }
+        var txt = (n.textContent || "").trim();
+        if (!txt || txt.length > 280) continue;
+        if (txt.indexOf("Impact:") !== -1 || txt.indexOf("प्रभाव:") !== -1) {
+          // Prefer leaf-ish label or compact callout nodes
+          if (n.children.length === 0 || txt.length < 24) {
+            seeds.push(n);
+          } else if (!n.querySelector("b, strong, span")) {
+            seeds.push(n);
+          }
         }
       }
-      if (hasHeadlineSibling) {
-        return { bodyEl: parent, impactBar: curr };
-      }
-      curr = parent;
     }
-    return null;
+
+    var targets = [];
+    var seenImpactBoxes = [];
+
+    for (var s = 0; s < seeds.length; s++) {
+      var seed = seeds[s];
+      var seedRect = seed.getBoundingClientRect();
+      if (!seedRect || seedRect.height === 0) continue;
+
+      // Walk UP from seed to find the exact outer amber Impact callout box
+      var curr = seed;
+      while (curr && curr.parentElement && curr.parentElement !== appEl) {
+        var parent = curr.parentElement;
+        if (parent.closest("#fpDeskLeftRail, #fpDeskRightRail, #flipRig")) break;
+        var pRect = parent.getBoundingClientRect();
+        if (!pRect || pRect.height > 145 || pRect.height === 0) {
+          break;
+        }
+
+        // Stop if parent has any child positioned completely above seed (e.g. story headline or summary)
+        var hasContentAbove = false;
+        for (var c = 0; c < parent.children.length; c++) {
+          var sib = parent.children[c];
+          if (sib.classList && sib.classList.contains("fp-vacant-promo-slot")) continue;
+          if (sib === curr || sib.contains(seed)) continue;
+          var sRect = sib.getBoundingClientRect();
+          if (sRect && sRect.height > 0 && sRect.bottom <= seedRect.top + 2) {
+            hasContentAbove = true;
+            break;
+          }
+        }
+        if (hasContentAbove) break;
+
+        // Stop if parent includes bottom card action buttons (Source / Share / Next)
+        var pTxt = parent.textContent || "";
+        if ((pTxt.indexOf("Source") !== -1 || pTxt.indexOf("स्रोत") !== -1) && (pTxt.indexOf("Next") !== -1 || pTxt.indexOf("आगे") !== -1)) {
+          break;
+        }
+
+        curr = parent;
+      }
+
+      var impactBox = curr;
+      if (!impactBox || !impactBox.parentElement) continue;
+      if (impactBox.offsetWidth < 180 || impactBox.offsetHeight < 22 || impactBox.offsetHeight > 145) continue;
+      if (seenImpactBoxes.indexOf(impactBox) !== -1) continue;
+
+      var bodyEl = impactBox.parentElement;
+      if (bodyEl.querySelector(".dose-card, .fert-strip, .mol-tabs")) continue;
+
+      // Walk up from bodyEl to locate enclosing 60w News Card root (for hero word-count badge)
+      var cardEl = bodyEl;
+      var probe = bodyEl;
+      while (probe && probe !== appEl && probe !== document.body) {
+        var prTxt = probe.textContent || "";
+        if (/\d+\s*(?:words?|शब्द)/i.test(prTxt) || /\d+\s*[^\d·•
+]{1,18}[·•]\s*~\s*\d+\s*s/i.test(prTxt)) {
+          cardEl = probe;
+          break;
+        }
+        probe = probe.parentElement;
+      }
+
+      seenImpactBoxes.push(impactBox);
+      targets.push({
+        cardEl: cardEl,
+        bodyEl: bodyEl,
+        impactBox: impactBox
+      });
+    }
+
+    return targets;
   }
 
-  function getCardWordCountAndCopyNode(cardEl, bodyEl, impactBar) {
-    var cardText = cardEl.textContent || "";
-    var wcMatch = cardText.match(/(\d+)\s*(?:words?|शब्द)/i);
+  function extractStoryMetrics(target) {
+    var cardEl = target.cardEl;
+    var bodyEl = target.bodyEl;
+    var impactBox = target.impactBox;
+    var cardText = cardEl ? (cardEl.textContent || "") : "";
+
+    // 1. Parse explicit hero word-count pill ("10 words · ~20s", "5 words · ~20s", or 22-lang "10 ... · ~20s")
     var wordCount = -1;
-    if (wcMatch) {
-      wordCount = parseInt(wcMatch[1], 10);
+    var mEnHi = cardText.match(/(\d+)\s*(?:words?|शब्द)/i);
+    if (mEnHi) {
+      wordCount = parseInt(mEnHi[1], 10);
+    } else {
+      var mAnyLang = cardText.match(/(\d+)\s*[^\d·•
+]{1,18}[·•]\s*~\s*\d+\s*s/i);
+      if (mAnyLang) wordCount = parseInt(mAnyLang[1], 10);
     }
 
+    // 2. Locate the last story copy element before impactBox & fallback word count
+    var impTop = impactBox.getBoundingClientRect().top;
     var lastCopyNode = null;
-    var rawCopy = "";
-    var headlineChars = 0;
+    var copyWords = [];
+    var totalChars = 0;
 
     for (var i = 0; i < bodyEl.children.length; i++) {
       var ch = bodyEl.children[i];
-      if (ch === impactBar) break;
+      if (ch === impactBox) break;
       if (ch.classList && ch.classList.contains("fp-vacant-promo-slot")) continue;
-      var t = (ch.textContent || "").trim();
-      if (!t) continue;
-      lastCopyNode = ch;
-      if (/^H[1-4]$/.test(ch.tagName) || (ch.classList && ch.classList.contains("headline"))) {
-        headlineChars += t.length;
-      } else {
-        rawCopy += " " + t;
+      if (ch.offsetHeight === 0) continue;
+      var chRect = ch.getBoundingClientRect();
+      if (chRect.top > impTop + 4) continue;
+
+      // Skip hero banner if impactBox and hero share the same parent container
+      var chTxt = (ch.textContent || "").trim();
+      if (/Listen|🔊|\d+\s*\/\s*\d+/.test(chTxt) && ch.querySelector("svg, img, canvas")) {
+        continue;
+      }
+
+      if (chTxt) {
+        lastCopyNode = ch;
+        totalChars += chTxt.length;
+        if (!/^H[1-4]$/.test(ch.tagName)) {
+          var w = chTxt.split(/\s+/).filter(Boolean);
+          copyWords = copyWords.concat(w);
+        }
       }
     }
 
     if (wordCount < 0) {
-      var words = rawCopy.trim().split(/\s+/).filter(Boolean);
-      wordCount = words.length || 999;
+      wordCount = copyWords.length > 0 ? copyWords.length : 999;
     }
 
     return {
       wordCount: wordCount,
-      headlineChars: headlineChars,
-      copyChars: rawCopy.trim().length,
+      totalChars: totalChars,
       lastCopyNode: lastCopyNode,
       cardText: cardText
     };
   }
 
-  /* Measure true pixel whitespace between the last rendered line of story text and the Impact bar */
-  function measureTrueVacantPixels(lastCopyNode, impactBar) {
-    if (!lastCopyNode || !impactBar) return -1;
-    var impRect = impactBar.getBoundingClientRect();
+  function measureTrueVacantGapPx(lastCopyNode, impactBox) {
+    if (!lastCopyNode || !impactBox) return -1;
+    var impRect = impactBox.getBoundingClientRect();
     if (!impRect || impRect.height === 0) return -1;
 
     var textBottom = 0;
     try {
+      // Find the deepest last non-empty child inside lastCopyNode so flex:1 wrappers don't skew textBottom
+      var targetNode = lastCopyNode;
+      while (targetNode.lastElementChild && (targetNode.lastElementChild.textContent || "").trim().length > 0) {
+        targetNode = targetNode.lastElementChild;
+      }
       var range = document.createRange();
-      range.selectNodeContents(lastCopyNode);
+      range.selectNodeContents(targetNode);
       var rRect = range.getBoundingClientRect();
       if (rRect && rRect.height > 0) {
         textBottom = rRect.bottom;
@@ -1777,25 +1881,21 @@ try {
     }
     if (!textBottom) return -1;
 
-    return impRect.top - textBottom;
+    return Math.round(impRect.top - textBottom);
   }
 
   function pickMatchingPromo(geo, activeDesk, cardText) {
     if (!activePromos.length) return null;
-    var i, p, states, dists, desks, stateOk, distOk, deskOk;
+    var i, p, states, desks, stateOk, deskOk;
     var lowerCard = (cardText || "").toLowerCase();
 
-    // Pass 1: Strict state + district + desk
+    // Pass 1: State + Desk match (matches Partner Portal form controls: Target State + Target Desks)
     for (i = 0; i < activePromos.length; i++) {
       p = activePromos[i];
       states = Array.isArray(p.target_states) && p.target_states.length ? p.target_states : ["ALL"];
-      dists = Array.isArray(p.target_districts) && p.target_districts.length ? p.target_districts : ["ALL"];
       desks = Array.isArray(p.target_desks) && p.target_desks.length ? p.target_desks : ["ALL"];
 
       stateOk = states.indexOf("ALL") !== -1 || geo.userState === "ALL" || states.indexOf(geo.userState) !== -1;
-      distOk = dists.indexOf("ALL") !== -1 || geo.userDistrict === "ALL" || dists.some(function (d) {
-        return geo.userDistrict.toLowerCase().indexOf(d.toLowerCase()) !== -1;
-      });
       deskOk =
         desks.indexOf("ALL") !== -1 ||
         activeDesk === "All Live" ||
@@ -1805,24 +1905,10 @@ try {
           return kw && lowerCard.indexOf(kw) !== -1;
         });
 
-      if (stateOk && distOk && deskOk) return p;
-    }
-
-    // Pass 2: State + Desk match (e.g. Rajasthan state-wide match when reader is in Gangapur City / Karauli)
-    for (i = 0; i < activePromos.length; i++) {
-      p = activePromos[i];
-      states = Array.isArray(p.target_states) && p.target_states.length ? p.target_states : ["ALL"];
-      desks = Array.isArray(p.target_desks) && p.target_desks.length ? p.target_desks : ["ALL"];
-      stateOk = states.indexOf("ALL") !== -1 || geo.userState === "ALL" || states.indexOf(geo.userState) !== -1;
-      deskOk =
-        desks.indexOf("ALL") !== -1 ||
-        activeDesk === "All Live" ||
-        desks.indexOf(activeDesk) !== -1 ||
-        (lowerCard.indexOf("agritech") !== -1 && desks.indexOf("Startups & Funding") !== -1);
       if (stateOk && deskOk) return p;
     }
 
-    // Pass 3: State-wide fallback across desks so approved regional fairs still fill vacant space
+    // Pass 2: State-wide fallback across desks so approved regional Krishi Fairs still monetize vacant space
     for (i = 0; i < activePromos.length; i++) {
       p = activePromos[i];
       states = Array.isArray(p.target_states) && p.target_states.length ? p.target_states : ["ALL"];
@@ -1834,38 +1920,57 @@ try {
     return null;
   }
 
-  /* 6. Per-Slide Hydration: Zero Cross-Slide DOM Thrashing, Zero Layout Shift on Mobile & Desktop */
-  function hydrateSlideCard(cardEl, geo, activeDesk, isActiveSlide, forceUpdate) {
-    var resolved = resolveCardBodyAndImpact(cardEl);
-    if (!resolved) return;
+  function queueActiveImpression(slotId) {
+    if (!slotId || loggedImpressions[slotId]) return;
+    if (activeObservedId === slotId && dwellTimer) return;
+    clearTimeout(dwellTimer);
+    activeObservedId = slotId;
+    dwellTimer = setTimeout(function () {
+      if (!loggedImpressions[slotId]) {
+        loggedImpressions[slotId] = true;
+        trackPromoEvent(slotId, "impression");
+      }
+    }, 1500);
+  }
 
-    var bodyEl = resolved.bodyEl;
-    var impactBar = resolved.impactBar;
-    var info = getCardWordCountAndCopyNode(cardEl, bodyEl, impactBar);
+  function hydrateSingleTarget(target, geo, activeDesk, forceUpdate) {
+    var bodyEl = target.bodyEl;
+    var impactBox = target.impactBox;
+    var cardEl = target.cardEl;
+    var metrics = extractStoryMetrics(target);
+
+    debugState.lastWordCount = metrics.wordCount;
+    debugState.lastGeo = geo.userState + ":" + geo.userDistrict;
+    debugState.lastDesk = activeDesk;
+
     var slot = null;
-    for (var sc = 0; sc < bodyEl.children.length; sc++) {
-      if (bodyEl.children[sc].classList && bodyEl.children[sc].classList.contains("fp-vacant-promo-slot")) {
-        slot = bodyEl.children[sc];
+    for (var i = 0; i < bodyEl.children.length; i++) {
+      if (bodyEl.children[i].classList && bodyEl.children[i].classList.contains("fp-vacant-promo-slot")) {
+        slot = bodyEl.children[i];
         break;
       }
     }
 
-    if (info.wordCount >= WORD_THRESHOLD) {
+    if (metrics.wordCount >= WORD_THRESHOLD) {
       if (slot && !slot.hidden) slot.hidden = true;
+      debugState.lastStatus = "hidden_word_threshold (" + metrics.wordCount + "w >= " + WORD_THRESHOLD + "w)";
       return;
     }
 
-    var match = pickMatchingPromo(geo, activeDesk, info.cardText);
+    var match = pickMatchingPromo(geo, activeDesk, metrics.cardText);
     if (!match) {
       if (slot && !slot.hidden) slot.hidden = true;
+      debugState.lastStatus = "no_matching_promo";
       return;
     }
 
+    debugState.matchedTitle = match.title;
     var vwBand = window.innerWidth < 560 ? "xs" : (window.innerWidth < 960 ? "md" : "lg");
-    var sig = [match.id, info.wordCount, vwBand, geo.userState, activeDesk].join("|");
+    var storySnippet = (metrics.cardText || "").slice(0, 48);
+    var sig = [match.id, metrics.wordCount, vwBand, geo.userState, activeDesk, storySnippet].join("|");
 
     if (slot && !forceUpdate && slot.getAttribute("data-fp-sig") === sig) {
-      if (isActiveSlide && !slot.hidden) queueActiveImpression(match.id);
+      if (!slot.hidden) queueActiveImpression(match.id);
       return;
     }
 
@@ -1887,39 +1992,42 @@ try {
         '</div>' +
         '<a class="fp-vp-cta" target="_blank" rel="noopener noreferrer"></a>';
 
-      var cs = window.getComputedStyle(bodyEl);
-      if (cs.display !== "flex" && cs.display !== "grid") {
+      var bodyCs = window.getComputedStyle(bodyEl);
+      if (bodyCs.display !== "flex" && bodyCs.display !== "grid") {
         bodyEl.style.display = "flex";
         bodyEl.style.flexDirection = "column";
       }
-      bodyEl.insertBefore(slot, impactBar);
+
+      // Match impactBox horizontal margins so edges align pixel-for-pixel in any container structure
+      var impCs = window.getComputedStyle(impactBox);
+      if (parseFloat(impCs.marginLeft || "0") > 0) slot.style.marginLeft = impCs.marginLeft;
+      if (parseFloat(impCs.marginRight || "0") > 0) slot.style.marginRight = impCs.marginRight;
+
+      bodyEl.insertBefore(slot, impactBox);
     }
 
-    // Decide Full vs Compact vs Hidden using true pixel vacant gap on visible slide (or text budget on offscreen slides)
-    var useCompact = window.innerWidth < 560 || info.wordCount >= 24 || (info.headlineChars + info.copyChars > 190);
-    var vacantPx = isActiveSlide ? measureTrueVacantPixels(info.lastCopyNode, impactBar) : -1;
+    // Measure available vacant pixels while slot is hidden so measurement is 100% invariant
+    var wasHidden = slot.hidden;
+    if (!wasHidden) slot.hidden = true;
+    var vacantPx = measureTrueVacantGapPx(metrics.lastCopyNode, impactBox);
+    var cardHeightBefore = cardEl ? cardEl.offsetHeight : 0;
+    var hadScrollBefore = bodyEl.clientHeight > 80 && (bodyEl.scrollHeight > bodyEl.clientHeight + 4);
+    debugState.lastVacantPx = vacantPx;
 
-    if (vacantPx >= 0) {
-      // Measured true rendered whitespace (invariant whether slot is currently hidden or shown)
-      if (vacantPx < 56) {
-        slot.hidden = true;
-        slot.setAttribute("data-fp-sig", sig);
-        return;
-      }
-      if (vacantPx < 84) {
-        useCompact = true;
-      }
-    } else if (window.innerWidth < 560 && (info.wordCount > 26 || (info.headlineChars + info.copyChars > 220))) {
-      // Offscreen mobile slide conservative guard so pre-hydrated slides never overflow
+    if (vacantPx >= 0 && vacantPx < 56) {
       slot.hidden = true;
       slot.setAttribute("data-fp-sig", sig);
+      debugState.lastStatus = "hidden_tight_space (" + vacantPx + "px)";
       return;
     }
 
+    var useCompact = window.innerWidth < 560 || metrics.wordCount >= 24 || (vacantPx >= 0 && vacantPx < 86);
     var cls = "fp-vacant-promo-slot theme-" + (match.theme_accent || "emerald") + (useCompact ? " is-compact" : "");
     if (slot.className !== cls) slot.className = cls;
 
-    slot.querySelector(".fp-vp-thumb").src = match.thumb_url || "./icon-192.png";
+    var imgEl = slot.querySelector(".fp-vp-thumb");
+    imgEl.onerror = function () { this.onerror = null; this.src = "./icon-192.png"; };
+    imgEl.src = match.thumb_url || "./icon-192.png";
     slot.querySelector(".fp-vp-badge").textContent = match.badge_label || "PARTNER";
     slot.querySelector(".fp-vp-meta").textContent = match.meta_strip || "";
     slot.querySelector(".fp-vp-title").textContent = match.title || "";
@@ -1938,42 +2046,41 @@ try {
 
     slot.hidden = false;
 
-    // Extra mobile zero-scroll safety guard: if showing caused .cbody overflow on a constrained mobile viewport, step down or hide
-    if (isActiveSlide && window.innerWidth < 960 && bodyEl.clientHeight > 90 && bodyEl.scrollHeight > bodyEl.clientHeight + 5) {
+    // Zero-CLS Guard: Ensure card height and scroll state never shift on mobile or constrained screens
+    var grewCard = cardHeightBefore > 0 && cardEl && (cardEl.offsetHeight > cardHeightBefore + 6);
+    var addedScroll = !hadScrollBefore && bodyEl.clientHeight > 80 && (bodyEl.scrollHeight > bodyEl.clientHeight + 5);
+
+    if (grewCard || addedScroll) {
       if (!useCompact) {
         slot.classList.add("is-compact");
+        grewCard = cardHeightBefore > 0 && cardEl && (cardEl.offsetHeight > cardHeightBefore + 6);
+        addedScroll = !hadScrollBefore && bodyEl.clientHeight > 80 && (bodyEl.scrollHeight > bodyEl.clientHeight + 5);
       }
-      if (bodyEl.scrollHeight > bodyEl.clientHeight + 5) {
+      if (grewCard || addedScroll) {
         slot.hidden = true;
+        slot.setAttribute("data-fp-sig", sig);
+        debugState.lastStatus = "hidden_zero_cls_guard";
+        return;
       }
     }
 
     slot.setAttribute("data-fp-sig", sig);
-
-    if (isActiveSlide && !slot.hidden) {
-      queueActiveImpression(match.id);
-    }
-  }
-
-  function queueActiveImpression(slotId) {
-    if (!slotId || loggedImpressions[slotId]) return;
-    if (activeObservedId === slotId && dwellTimer) return;
-    clearTimeout(dwellTimer);
-    activeObservedId = slotId;
-    dwellTimer = setTimeout(function () {
-      if (isNewsVerticalActive() && !loggedImpressions[slotId]) {
-        loggedImpressions[slotId] = true;
-        trackPromoEvent(slotId, "impression");
-      }
-    }, 1500);
+    debugState.lastStatus = "rendered_live (" + (slot.classList.contains("is-compact") ? "compact" : "full") + ")";
+    queueActiveImpression(match.id);
   }
 
   function hydrateAllNewsCards(forceUpdate) {
-    if (!isNewsVerticalActive()) {
+    if (isFlipRigAnimating()) {
+      clearTimeout(flipDeferTimer);
+      flipDeferTimer = setTimeout(function () { scheduleHydrate(forceUpdate); }, 130);
+      return;
+    }
+
+    var targets = findVisibleNewsTargets();
+    if (!targets.length) {
       clearTimeout(dwellTimer);
       activeObservedId = "";
-      var hiddenSlots = document.querySelectorAll(".fp-vacant-promo-slot:not([hidden])");
-      for (var h = 0; h < hiddenSlots.length; h++) hiddenSlots[h].hidden = true;
+      debugState.lastStatus = "no_visible_news_card";
       return;
     }
 
@@ -1981,35 +2088,16 @@ try {
       fetchApprovedPromos(false);
       return;
     }
-    if (!activePromos.length) return;
-
-    // Defer mutations smoothly if 3D Panna Page Flip is mid-animation
-    if (isFlipRigAnimating()) {
-      clearTimeout(flipDeferTimer);
-      flipDeferTimer = setTimeout(function () { scheduleHydrate(forceUpdate); }, 140);
+    if (!activePromos.length) {
+      debugState.lastStatus = "zero_approved_promos_in_db";
       return;
     }
 
     var geo = resolveReaderGeo();
     var activeDesk = detectActiveDeskLabel();
-    var host = document.getElementById("slidesHost") || document.querySelector(".app");
-    if (!host) return;
 
-    var slides = host.querySelectorAll(".slide");
-    if (slides.length > 0) {
-      var snapMode = false;
-      var sw = document.getElementById("stageWrap");
-      if (sw && sw.classList.contains("snap-mode")) snapMode = true;
-
-      for (var i = 0; i < slides.length; i++) {
-        var sl = slides[i];
-        if (sl.closest("#flipRig")) continue;
-        var isAct = sl.classList.contains("active") || snapMode;
-        hydrateSlideCard(sl, geo, activeDesk, isAct, Boolean(forceUpdate));
-      }
-    } else {
-      // Fallback if news renders in a single non-.slide card host
-      hydrateSlideCard(host, geo, activeDesk, true, Boolean(forceUpdate));
+    for (var i = 0; i < targets.length; i++) {
+      hydrateSingleTarget(targets[i], geo, activeDesk, Boolean(forceUpdate));
     }
   }
 
@@ -2029,9 +2117,7 @@ try {
     fetchApprovedPromos(true);
 
     if (window.FPStore && typeof window.FPStore.subscribe === "function") {
-      window.FPStore.subscribe(function () {
-        scheduleHydrate(true);
-      });
+      window.FPStore.subscribe(function () { scheduleHydrate(true); });
     }
 
     window.addEventListener("fp:storechange", function () { scheduleHydrate(true); });
@@ -2044,7 +2130,6 @@ try {
     });
     window.addEventListener("popstate", function () { scheduleHydrate(true); });
 
-    // Hook history.pushState & replaceState so tab switches without hashchange trigger instant hydration
     ["pushState", "replaceState"].forEach(function (fn) {
       var orig = history[fn];
       if (typeof orig === "function") {
@@ -2057,17 +2142,18 @@ try {
     });
 
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && isNewsVerticalActive()) {
+      if (document.visibilityState === "visible") {
         fetchApprovedPromos(false);
+        scheduleHydrate(false);
       }
     });
 
     if (document.body && "MutationObserver" in window) {
       var mo = new MutationObserver(function (mutations) {
         for (var i = 0; i < mutations.length; i++) {
-          var m = mutations[i];
-          var t = m.target;
-          if (t && t.nodeType === 1 && t.closest && (t.closest(".fp-vacant-promo-slot") || t.closest("#flipRig"))) {
+          var t = mutations[i].target;
+          var el = (t && t.nodeType === 3) ? t.parentElement : t;
+          if (el && el.closest && (el.closest(".fp-vacant-promo-slot") || el.closest("#flipRig"))) {
             continue;
           }
           scheduleHydrate(false);
@@ -2077,14 +2163,14 @@ try {
       mo.observe(document.body, {
         childList: true,
         subtree: true,
+        characterData: true,
         attributes: true,
         attributeFilter: ["class", "data-vertical"]
       });
     }
 
-    // Passive 1.2s idempotent check strictly while on News vertical (catches async RSS & post-flip settles with 0 writes if already hydrated)
     setInterval(function () {
-      if (isNewsVerticalActive()) scheduleHydrate(false);
+      scheduleHydrate(false);
     }, 1200);
   }
 

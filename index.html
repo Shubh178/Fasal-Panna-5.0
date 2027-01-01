@@ -1294,5 +1294,302 @@ try {
 <script defer src="./fp-reels.js?v=65.34"></script>
 <script defer src="./fp-community.js?v=65.34"></script>
 <script defer src="./fp-connect.js?v=65.34.1"></script>
+<!-- v65.35 Fasal Panna 60w News — CSP-Safe Vacant Space Partner & Event Slot -->
+<style id="fpVacantPromoSlotStyles">
+  #fp-vacant-promo {
+    margin-top: auto;
+    margin-bottom: 10px;
+    width: 100%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 12px;
+    background: linear-gradient(135deg, #f8faf9 0%, #ecfdf5 100%);
+    border: 1px solid #a7f3d0;
+    border-left: 4px solid #059669;
+    border-radius: 12px;
+    max-height: 88px;
+    overflow: hidden;
+    box-sizing: border-box;
+    box-shadow: 0 2px 8px rgba(5, 150, 105, 0.06);
+  }
+  #fp-vacant-promo[hidden] { display: none !important; }
+  #fp-vacant-promo.theme-amber {
+    background: linear-gradient(135deg, #fffdf9 0%, #fff7ed 100%);
+    border-color: #fed7aa;
+    border-left-color: #ea580c;
+  }
+  #fp-vacant-promo.theme-slate {
+    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+    border-color: #bfdbfe;
+    border-left-color: #1d4ed8;
+  }
+  #fp-vacant-promo .fp-vp-thumb {
+    width: 54px; height: 54px; border-radius: 10px; object-fit: cover;
+    flex-shrink: 0; border: 1px solid rgba(15, 23, 42, 0.08); background: #ffffff;
+  }
+  #fp-vacant-promo .fp-vp-body { flex: 1; min-width: 0; text-align: left; }
+  #fp-vacant-promo .fp-vp-top { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; flex-wrap: nowrap; }
+  #fp-vacant-promo .fp-vp-badge {
+    background: #059669; color: #ffffff; font-size: 0.62rem; font-weight: 800;
+    letter-spacing: 0.03em; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; white-space: nowrap;
+  }
+  #fp-vacant-promo.theme-amber .fp-vp-badge { background: #ea580c; }
+  #fp-vacant-promo.theme-slate .fp-vp-badge { background: #1d4ed8; }
+  #fp-vacant-promo .fp-vp-meta {
+    font-size: 0.69rem; font-weight: 700; color: #475569;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #fp-vacant-promo .fp-vp-tag {
+    margin-left: auto; font-size: 0.59rem; font-weight: 800; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  #fp-vacant-promo .fp-vp-title {
+    margin: 0; font-size: 0.83rem; font-weight: 850; color: #0f172a; line-height: 1.25;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #fp-vacant-promo .fp-vp-sub {
+    margin: 2px 0 0; font-size: 0.72rem; font-weight: 600; color: #475569; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #fp-vacant-promo .fp-vp-cta {
+    flex-shrink: 0; background: #ffffff; color: #ea580c; border: 1px solid #fed7aa;
+    font-size: 0.74rem; font-weight: 850; padding: 6px 12px; border-radius: 999px;
+    text-decoration: none; white-space: nowrap;
+  }
+  #fp-vacant-promo .fp-vp-cta:hover { background: #ea580c; border-color: #ea580c; color: #ffffff; }
+  @media (max-width: 520px) {
+    #fp-vacant-promo { padding: 8px 10px; gap: 9px; max-height: 78px; }
+    #fp-vacant-promo .fp-vp-thumb { width: 44px; height: 44px; }
+    #fp-vacant-promo .fp-vp-sub, #fp-vacant-promo .fp-vp-tag { display: none; }
+    #fp-vacant-promo .fp-vp-cta { padding: 5px 10px; font-size: 0.7rem; }
+  }
+</style>
+<script>
+(function initFPVacantNewsPromos() {
+  var SB_URL = "https://vtsbvpebwbacgrrybewz.supabase.co";
+  var SB_KEY = "sb_publishable_m3xss_BNMrxvNK8DhVpQsQ_nRCjCgtI";
+  var WORD_THRESHOLD = 35;
+
+  var activePromos = [], loggedImpressions = {}, dwellTimer = null, io = null;
+  var lastSig = "", rafQueued = false, lastFetchTs = 0;
+
+  function sbFetch(path, opts) {
+    var baseHeaders = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Accept": "application/json" };
+    var mergedHeaders = Object.assign({}, baseHeaders, (opts && opts.headers) || {});
+    return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: mergedHeaders })).then(function (res) {
+      if (res.status === 401 && SB_KEY.indexOf("sb_publishable_") === 0) {
+        var retryHeaders = Object.assign({}, mergedHeaders);
+        delete retryHeaders.Authorization;
+        return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: retryHeaders }));
+      }
+      return res;
+    });
+  }
+
+  function fetchApprovedPromos(force) {
+    var now = Date.now();
+    if (!force && now - lastFetchTs < 25000) return;
+    lastFetchTs = now;
+    var q = "/rest/v1/news_promo_slots?select=id,slot_mode,theme_accent,badge_label,meta_strip,title,subtitle,thumb_url,cta_label,cta_url,target_desks,target_states,target_districts,priority&status=eq.approved&slot_mode=eq.vacant_inline&order=priority.desc";
+    sbFetch(q).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+      if (Array.isArray(rows)) { activePromos = rows; lastSig = ""; evaluateNewsCard(); }
+    }).catch(function () {});
+  }
+
+  function trackPromoEvent(slotId, eventName) {
+    if (!slotId) return;
+    sbFetch("/rest/v1/rpc/track_promo_event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Prefer": "return=minimal" },
+      body: JSON.stringify({ p_slot_id: slotId, p_event: eventName }),
+      keepalive: true
+    }).catch(function () {});
+  }
+
+  function isNewsVerticalActive() {
+    if (window.FPStore && window.FPStore.vertical === "news") return true;
+    if (document.body && document.body.getAttribute("data-vertical") === "news") return true;
+    return /tab=news|story=/i.test(location.hash || "");
+  }
+
+  function findActiveNewsImpactBar() {
+    var appRoot = document.querySelector(".app") || document.body;
+    if (!appRoot) return null;
+    var explicit = appRoot.querySelector(".fp-impact-bar");
+    if (explicit && explicit.offsetHeight > 0 && !explicit.closest("#flipRig")) return explicit;
+    var nodes = appRoot.querySelectorAll("div, aside, section"), best = null;
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.id === "fp-vacant-promo" || el.closest("#flipRig")) continue;
+      if (el.offsetHeight < 22 || el.offsetHeight > 120 || el.offsetWidth < 210) continue;
+      var txt = el.textContent || "";
+      if ((txt.indexOf("Impact:") !== -1 || txt.indexOf("प्रभाव:") !== -1) && (txt.indexOf("Discuss") !== -1 || txt.indexOf("चर्चा") !== -1 || el.children.length <= 4)) {
+        best = el;
+      }
+    }
+    return best;
+  }
+
+  function detectActiveDeskLabel() {
+    var chips = document.querySelectorAll("#fpDeskLeftRail .on, #fpDeskLeftRail .active, #fpDeskLeftRail [aria-current='page'], .app button.on, .app button.active");
+    var known = ["All Live", "Startups & Funding", "FPO & Processing", "Policy & MSP", "Markets & Trade", "Crop Tech & ICAR"];
+    for (var i = 0; i < chips.length; i++) {
+      var t = (chips[i].textContent || "").trim();
+      for (var j = 0; j < known.length; j++) { if (t.indexOf(known[j]) !== -1) return known[j]; }
+    }
+    return "All Live";
+  }
+
+  function getReaderContext(cardRoot, bodyEl, impactBar) {
+    var userState = (window.FPStore && window.FPStore.state) ? String(window.FPStore.state).toUpperCase() : "ALL";
+    var userDistrict = (window.FPStore && window.FPStore.district) ? String(window.FPStore.district) : "ALL";
+    var cardText = cardRoot ? (cardRoot.innerText || "") : "";
+    var wcMatch = cardText.match(/(\d+)\s*(?:words?|शब्द)/i);
+    var wordCount = 999;
+    if (wcMatch) {
+      wordCount = parseInt(wcMatch[1], 10);
+    } else if (bodyEl) {
+      var raw = "";
+      for (var k = 0; k < bodyEl.children.length; k++) {
+        var ch = bodyEl.children[k];
+        if (ch === impactBar || ch.id === "fp-vacant-promo" || /^H[1-4]$/.test(ch.tagName)) continue;
+        raw += " " + (ch.innerText || "");
+      }
+      var tokens = raw.trim().split(/\s+/).filter(Boolean);
+      if (tokens.length > 0) wordCount = tokens.length;
+    }
+    return { userState: userState, userDistrict: userDistrict, activeDesk: detectActiveDeskLabel(), wordCount: wordCount, cardText: cardText };
+  }
+
+  function observeDwellImpression(strip, slotId) {
+    if (!slotId || loggedImpressions[slotId]) return;
+    if (io) io.disconnect();
+    clearTimeout(dwellTimer);
+    if (!("IntersectionObserver" in window)) { loggedImpressions[slotId] = true; trackPromoEvent(slotId, "impression"); return; }
+    io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          dwellTimer = setTimeout(function () {
+            if (!loggedImpressions[slotId]) { loggedImpressions[slotId] = true; trackPromoEvent(slotId, "impression"); }
+          }, 1500);
+        } else { clearTimeout(dwellTimer); }
+      });
+    }, { threshold: 0.6 });
+    io.observe(strip);
+  }
+
+  function pickMatchingPromo(ctx) {
+    var i, p, states, dists, desks, stateOk, distOk, deskOk;
+    for (i = 0; i < activePromos.length; i++) {
+      p = activePromos[i];
+      states = Array.isArray(p.target_states) && p.target_states.length ? p.target_states : ["ALL"];
+      dists = Array.isArray(p.target_districts) && p.target_districts.length ? p.target_districts : ["ALL"];
+      desks = Array.isArray(p.target_desks) && p.target_desks.length ? p.target_desks : ["ALL"];
+      stateOk = states.indexOf("ALL") !== -1 || ctx.userState === "ALL" || states.indexOf(ctx.userState) !== -1;
+      distOk = dists.indexOf("ALL") !== -1 || ctx.userDistrict === "ALL" || dists.some(function (d) { return d.toLowerCase() === ctx.userDistrict.toLowerCase(); });
+      deskOk = desks.indexOf("ALL") !== -1 || ctx.activeDesk === "All Live" || desks.indexOf(ctx.activeDesk) !== -1 || desks.some(function (d) {
+        var kw = d.split("&")[0].trim().toLowerCase();
+        return kw && ctx.cardText.toLowerCase().indexOf(kw) !== -1;
+      });
+      if (stateOk && distOk && deskOk) return p;
+    }
+    for (i = 0; i < activePromos.length; i++) {
+      p = activePromos[i];
+      states = Array.isArray(p.target_states) && p.target_states.length ? p.target_states : ["ALL"];
+      desks = Array.isArray(p.target_desks) && p.target_desks.length ? p.target_desks : ["ALL"];
+      if ((states.indexOf("ALL") !== -1 || states.indexOf(ctx.userState) !== -1) && (desks.indexOf("ALL") !== -1 || ctx.activeDesk === "All Live" || desks.indexOf(ctx.activeDesk) !== -1)) return p;
+    }
+    return null;
+  }
+
+  function evaluateNewsCard() {
+    if (!isNewsVerticalActive()) {
+      var stale = document.getElementById("fp-vacant-promo");
+      if (stale) stale.hidden = true;
+      return;
+    }
+    if (!activePromos.length) return;
+    var impactBar = findActiveNewsImpactBar();
+    if (!impactBar || !impactBar.parentElement) return;
+    var bodyEl = impactBar.parentElement;
+    var cardRoot = impactBar.closest("article") || bodyEl.parentElement || bodyEl;
+    var ctx = getReaderContext(cardRoot, bodyEl, impactBar);
+
+    var strip = bodyEl.querySelector("#fp-vacant-promo");
+    if (!strip) {
+      var staleOther = document.getElementById("fp-vacant-promo");
+      if (staleOther && staleOther.parentElement !== bodyEl) staleOther.remove();
+      strip = document.createElement("aside");
+      strip.id = "fp-vacant-promo";
+      strip.setAttribute("aria-label", "Sponsored Agri Event");
+      strip.hidden = true;
+      strip.innerHTML = '<img class="fp-vp-thumb" alt="Partner" loading="lazy"><div class="fp-vp-body"><div class="fp-vp-top"><span class="fp-vp-badge"></span><span class="fp-vp-meta"></span><span class="fp-vp-tag">Partner</span></div><h4 class="fp-vp-title"></h4><p class="fp-vp-sub"></p></div><a class="fp-vp-cta" target="_blank" rel="noopener noreferrer"></a>';
+      if (window.getComputedStyle(bodyEl).display !== "flex") { bodyEl.style.display = "flex"; bodyEl.style.flexDirection = "column"; }
+      bodyEl.insertBefore(strip, impactBar);
+    }
+
+    if (ctx.wordCount >= WORD_THRESHOLD) {
+      if (!strip.hidden) { strip.hidden = true; impactBar.style.marginTop = ""; }
+      lastSig = "hide:" + ctx.wordCount;
+      return;
+    }
+    var match = pickMatchingPromo(ctx);
+    if (!match) {
+      if (!strip.hidden) { strip.hidden = true; impactBar.style.marginTop = ""; }
+      return;
+    }
+    var sig = [match.id, ctx.wordCount, ctx.userState, ctx.userDistrict, ctx.activeDesk, ctx.cardText.slice(0, 36)].join("|");
+    if (sig === lastSig && !strip.hidden) return;
+    lastSig = sig;
+
+    strip.className = "theme-" + (match.theme_accent || "emerald");
+    strip.querySelector(".fp-vp-thumb").src = match.thumb_url || "./icon-192.png";
+    strip.querySelector(".fp-vp-badge").textContent = match.badge_label || "PARTNER";
+    strip.querySelector(".fp-vp-meta").textContent = match.meta_strip || "";
+    strip.querySelector(".fp-vp-title").textContent = match.title || "";
+    strip.querySelector(".fp-vp-sub").textContent = match.subtitle || "";
+    var cta = strip.querySelector(".fp-vp-cta");
+    cta.textContent = match.cta_label || "Details ↗";
+    cta.href = match.cta_url || "#";
+    cta.onclick = function () { trackPromoEvent(match.id, "click"); };
+
+    impactBar.style.marginTop = "0px";
+    strip.hidden = false;
+    observeDwellImpression(strip, match.id);
+  }
+
+  function scheduleEvaluate() {
+    if (rafQueued) return;
+    rafQueued = true;
+    requestAnimationFrame(function () { rafQueued = false; evaluateNewsCard(); });
+  }
+
+  function boot() {
+    fetchApprovedPromos(true);
+    if (window.FPStore && typeof window.FPStore.subscribe === "function") {
+      window.FPStore.subscribe(function () { lastSig = ""; scheduleEvaluate(); });
+    }
+    window.addEventListener("fp:storechange", function () { lastSig = ""; scheduleEvaluate(); });
+    window.addEventListener("hashchange", function () { lastSig = ""; fetchApprovedPromos(false); scheduleEvaluate(); });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && isNewsVerticalActive()) fetchApprovedPromos(false);
+    });
+    if (document.body && "MutationObserver" in window) {
+      new MutationObserver(function (mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var t = mutations[i].target;
+          if (t && t.nodeType === 1 && t.closest && t.closest("#fp-vacant-promo")) continue;
+          scheduleEvaluate();
+          break;
+        }
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+</script>
 </body>
 </html>

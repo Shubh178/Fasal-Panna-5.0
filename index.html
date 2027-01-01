@@ -1294,108 +1294,290 @@ try {
 <script defer src="./fp-reels.js?v=65.34"></script>
 <script defer src="./fp-community.js?v=65.34"></script>
 <script defer src="./fp-connect.js?v=65.34.1"></script>
-<!-- v65.35 Fasal Panna 60w News — CSP-Safe Vacant Space Partner & Event Slot -->
-<style id="fpVacantPromoSlotStyles">
-  #fp-vacant-promo {
+<!-- v65.36 Fasal Panna 60w News — Zero-CLS Stable Mobile & Desktop Vacant-Space Partner Slot -->
+<style id="fpVacantPromoSlotStylesV6536">
+  .fp-vacant-promo-slot {
     margin-top: auto;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     width: 100%;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     gap: 11px;
-    padding: 9px 12px;
+    padding: 8px 11px;
     background: linear-gradient(135deg, #f8faf9 0%, #ecfdf5 100%);
     border: 1px solid #a7f3d0;
     border-left: 4px solid #059669;
     border-radius: 12px;
-    max-height: 88px;
+    height: 76px;
+    max-height: 76px;
     overflow: hidden;
     box-sizing: border-box;
     box-shadow: 0 2px 8px rgba(5, 150, 105, 0.06);
+    contain: layout paint;
+    transition: none !important;
   }
-  #fp-vacant-promo[hidden] { display: none !important; }
-  #fp-vacant-promo.theme-amber {
+  .fp-vacant-promo-slot[hidden] {
+    display: none !important;
+  }
+  /* Neutralize top auto-margin on the Impact bar immediately following a visible promo slot via pure CSS */
+  .fp-vacant-promo-slot:not([hidden]) + * {
+    margin-top: 0 !important;
+  }
+  .fp-vacant-promo-slot.theme-amber {
     background: linear-gradient(135deg, #fffdf9 0%, #fff7ed 100%);
     border-color: #fed7aa;
     border-left-color: #ea580c;
   }
-  #fp-vacant-promo.theme-slate {
+  .fp-vacant-promo-slot.theme-slate {
     background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
     border-color: #bfdbfe;
     border-left-color: #1d4ed8;
   }
-  #fp-vacant-promo .fp-vp-thumb {
-    width: 54px; height: 54px; border-radius: 10px; object-fit: cover;
-    flex-shrink: 0; border: 1px solid rgba(15, 23, 42, 0.08); background: #ffffff;
+  .fp-vacant-promo-slot .fp-vp-thumb {
+    width: 50px;
+    height: 50px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: #ffffff;
   }
-  #fp-vacant-promo .fp-vp-body { flex: 1; min-width: 0; text-align: left; }
-  #fp-vacant-promo .fp-vp-top { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; flex-wrap: nowrap; }
-  #fp-vacant-promo .fp-vp-badge {
-    background: #059669; color: #ffffff; font-size: 0.62rem; font-weight: 800;
-    letter-spacing: 0.03em; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; white-space: nowrap;
+  .fp-vacant-promo-slot .fp-vp-body {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
   }
-  #fp-vacant-promo.theme-amber .fp-vp-badge { background: #ea580c; }
-  #fp-vacant-promo.theme-slate .fp-vp-badge { background: #1d4ed8; }
-  #fp-vacant-promo .fp-vp-meta {
-    font-size: 0.69rem; font-weight: 700; color: #475569;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .fp-vacant-promo-slot .fp-vp-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+    flex-wrap: nowrap;
   }
-  #fp-vacant-promo .fp-vp-tag {
-    margin-left: auto; font-size: 0.59rem; font-weight: 800; color: #94a3b8;
-    text-transform: uppercase; letter-spacing: 0.04em;
+  .fp-vacant-promo-slot .fp-vp-badge {
+    background: #059669;
+    color: #ffffff;
+    font-size: 0.61rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    padding: 1.5px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    line-height: 1.3;
   }
-  #fp-vacant-promo .fp-vp-title {
-    margin: 0; font-size: 0.83rem; font-weight: 850; color: #0f172a; line-height: 1.25;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .fp-vacant-promo-slot.theme-amber .fp-vp-badge { background: #ea580c; }
+  .fp-vacant-promo-slot.theme-slate .fp-vp-badge { background: #1d4ed8; }
+  .fp-vacant-promo-slot .fp-vp-meta {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #475569;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  #fp-vacant-promo .fp-vp-sub {
-    margin: 2px 0 0; font-size: 0.72rem; font-weight: 600; color: #475569; line-height: 1.3;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .fp-vacant-promo-slot .fp-vp-tag {
+    margin-left: auto;
+    font-size: 0.58rem;
+    font-weight: 800;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
   }
-  #fp-vacant-promo .fp-vp-cta {
-    flex-shrink: 0; background: #ffffff; color: #ea580c; border: 1px solid #fed7aa;
-    font-size: 0.74rem; font-weight: 850; padding: 6px 12px; border-radius: 999px;
-    text-decoration: none; white-space: nowrap;
+  .fp-vacant-promo-slot .fp-vp-title {
+    margin: 0;
+    font-size: 0.81rem;
+    font-weight: 850;
+    color: #0f172a;
+    line-height: 1.24;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  #fp-vacant-promo .fp-vp-cta:hover { background: #ea580c; border-color: #ea580c; color: #ffffff; }
-  @media (max-width: 520px) {
-    #fp-vacant-promo { padding: 8px 10px; gap: 9px; max-height: 78px; }
-    #fp-vacant-promo .fp-vp-thumb { width: 44px; height: 44px; }
-    #fp-vacant-promo .fp-vp-sub, #fp-vacant-promo .fp-vp-tag { display: none; }
-    #fp-vacant-promo .fp-vp-cta { padding: 5px 10px; font-size: 0.7rem; }
+  .fp-vacant-promo-slot .fp-vp-sub {
+    margin: 1.5px 0 0;
+    font-size: 0.71rem;
+    font-weight: 600;
+    color: #475569;
+    line-height: 1.28;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fp-vacant-promo-slot .fp-vp-cta {
+    flex-shrink: 0;
+    background: #ffffff;
+    color: #ea580c;
+    border: 1px solid #fed7aa;
+    font-size: 0.73rem;
+    font-weight: 850;
+    padding: 6px 11px;
+    border-radius: 999px;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .fp-vacant-promo-slot .fp-vp-cta:hover {
+    background: #ea580c;
+    border-color: #ea580c;
+    color: #ffffff;
+  }
+
+  /* Compact mode for tighter mobile cards or mid-length (<35w) stories */
+  .fp-vacant-promo-slot.is-compact {
+    height: 54px;
+    max-height: 54px;
+    padding: 6px 9px;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .fp-vacant-promo-slot.is-compact .fp-vp-thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+  }
+  .fp-vacant-promo-slot.is-compact .fp-vp-sub,
+  .fp-vacant-promo-slot.is-compact .fp-vp-tag {
+    display: none !important;
+  }
+  .fp-vacant-promo-slot.is-compact .fp-vp-title {
+    font-size: 0.76rem;
+  }
+  .fp-vacant-promo-slot.is-compact .fp-vp-cta {
+    padding: 4.5px 9px;
+    font-size: 0.68rem;
+  }
+
+  @media (max-width: 560px) {
+    .fp-vacant-promo-slot {
+      height: 62px;
+      max-height: 62px;
+      padding: 7px 9px;
+      gap: 9px;
+      margin-bottom: 7px;
+    }
+    .fp-vacant-promo-slot .fp-vp-thumb {
+      width: 42px;
+      height: 42px;
+      border-radius: 9px;
+    }
+    .fp-vacant-promo-slot .fp-vp-sub,
+    .fp-vacant-promo-slot .fp-vp-tag {
+      display: none !important;
+    }
+    .fp-vacant-promo-slot .fp-vp-title {
+      font-size: 0.77rem;
+    }
+    .fp-vacant-promo-slot .fp-vp-meta {
+      font-size: 0.64rem;
+    }
+    .fp-vacant-promo-slot .fp-vp-cta {
+      padding: 5px 9.5px;
+      font-size: 0.69rem;
+    }
   }
 </style>
 <script>
-(function initFPVacantNewsPromos() {
+(function initFPVacantNewsPromosV6536() {
   var SB_URL = "https://vtsbvpebwbacgrrybewz.supabase.co";
   var SB_KEY = "sb_publishable_m3xss_BNMrxvNK8DhVpQsQ_nRCjCgtI";
   var WORD_THRESHOLD = 35;
 
-  var activePromos = [], loggedImpressions = {}, dwellTimer = null, io = null;
-  var lastSig = "", rafQueued = false, lastFetchTs = 0;
+  var activePromos = [];
+  var promosLoaded = false;
+  var loggedImpressions = {};
+  var dwellTimer = null;
+  var activeObservedId = "";
+  var rafPending = false;
+  var flipDeferTimer = null;
+  var lastFetchTs = 0;
 
-  function sbFetch(path, opts) {
-    var baseHeaders = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Accept": "application/json" };
-    var mergedHeaders = Object.assign({}, baseHeaders, (opts && opts.headers) || {});
-    return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: mergedHeaders })).then(function (res) {
-      if (res.status === 401 && SB_KEY.indexOf("sb_publishable_") === 0) {
-        var retryHeaders = Object.assign({}, mergedHeaders);
-        delete retryHeaders.Authorization;
-        return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: retryHeaders }));
+  var STATE_NAME_MAP = {
+    "RAJASTHAN": "RJ", "MADHYA PRADESH": "MP", "UTTAR PRADESH": "UP",
+    "MAHARASHTRA": "MH", "GUJARAT": "GJ", "HARYANA": "HR", "PUNJAB": "PB",
+    "BIHAR": "BR", "KARNATAKA": "KA", "ANDHRA PRADESH": "AP",
+    "TELANGANA": "TG", "TAMIL NADU": "TN", "WEST BENGAL": "WB",
+    "CHHATTISGARH": "CG", "JHARKHAND": "JH", "ODISHA": "OD", "DELHI": "DL"
+  };
+
+  /* 1. Heal stale Service Worker HTML entry once per version bump so mobile & desktop stay in sync */
+  (function healServiceWorkerHtmlCacheOnce() {
+    try {
+      var swKey = "fp_sw_vacant_v6536_healed";
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (r) { try { r.update(); } catch (e) {} });
+        }).catch(function () {});
       }
-      return res;
-    });
+      if (!localStorage.getItem(swKey) && "caches" in window) {
+        localStorage.setItem(swKey, "1");
+        caches.keys().then(function (names) {
+          names.forEach(function (name) {
+            caches.open(name).then(function (cache) {
+              cache.delete("./");
+              cache.delete("./index.html");
+              cache.delete(location.origin + "/");
+              cache.delete(location.origin + "/index.html");
+            }).catch(function () {});
+          });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  })();
+
+  /* 2. Dual-mode Supabase REST helper supporting both sb_publishable_ and JWT anon keys */
+  function sbFetch(path, opts) {
+    var extraHeaders = (opts && opts.headers) || {};
+    var isPublishable = SB_KEY.indexOf("sb_publishable_") === 0;
+
+    // For sb_publishable_ keys, try apikey-only first so Supabase gateway injects internal anon JWT cleanly
+    var primaryHeaders = Object.assign({
+      "apikey": SB_KEY,
+      "Accept": "application/json"
+    }, extraHeaders);
+
+    if (!isPublishable) {
+      primaryHeaders["Authorization"] = "Bearer " + SB_KEY;
+    }
+
+    return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: primaryHeaders }))
+      .then(function (res) {
+        if (!res.ok && isPublishable) {
+          var fallbackHeaders = Object.assign({}, primaryHeaders, {
+            "Authorization": "Bearer " + SB_KEY
+          });
+          return fetch(SB_URL + path, Object.assign({}, opts || {}, { headers: fallbackHeaders }));
+        }
+        return res;
+      });
   }
 
   function fetchApprovedPromos(force) {
     var now = Date.now();
-    if (!force && now - lastFetchTs < 25000) return;
+    if (!force && now - lastFetchTs < 20000) return;
     lastFetchTs = now;
-    var q = "/rest/v1/news_promo_slots?select=id,slot_mode,theme_accent,badge_label,meta_strip,title,subtitle,thumb_url,cta_label,cta_url,target_desks,target_states,target_districts,priority&status=eq.approved&slot_mode=eq.vacant_inline&order=priority.desc";
-    sbFetch(q).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
-      if (Array.isArray(rows)) { activePromos = rows; lastSig = ""; evaluateNewsCard(); }
-    }).catch(function () {});
+
+    var query =
+      "/rest/v1/news_promo_slots" +
+      "?select=id,slot_mode,theme_accent,badge_label,meta_strip,title,subtitle,thumb_url,cta_label,cta_url,target_desks,target_states,target_districts,priority" +
+      "&status=eq.approved" +
+      "&order=priority.desc";
+
+    sbFetch(query)
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        if (Array.isArray(rows)) {
+          // Prefer vacant_inline slots, but fall back to any approved promo if none marked vacant_inline
+          var inlineRows = rows.filter(function (x) { return x.slot_mode === "vacant_inline"; });
+          activePromos = inlineRows.length ? inlineRows : rows;
+          promosLoaded = true;
+          scheduleHydrate(true);
+        }
+      })
+      .catch(function () {});
   }
 
   function trackPromoEvent(slotId, eventName) {
@@ -1408,187 +1590,509 @@ try {
     }).catch(function () {});
   }
 
+  /* 3. Reliable News Vertical & Flip-Animation State Checks */
   function isNewsVerticalActive() {
-    if (window.FPStore && window.FPStore.vertical === "news") return true;
     if (document.body && document.body.getAttribute("data-vertical") === "news") return true;
-    return /tab=news|story=/i.test(location.hash || "");
+    if (window.FPStore && window.FPStore.vertical === "news") return true;
+    if (/tab=news|story=/i.test(location.hash || "")) return true;
+    return false;
   }
 
-  function findActiveNewsImpactBar() {
-    var appRoot = document.querySelector(".app") || document.body;
-    if (!appRoot) return null;
-    var explicit = appRoot.querySelector(".fp-impact-bar");
-    if (explicit && explicit.offsetHeight > 0 && !explicit.closest("#flipRig")) return explicit;
-    var nodes = appRoot.querySelectorAll("div, aside, section"), best = null;
-    for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
-      if (el.id === "fp-vacant-promo" || el.closest("#flipRig")) continue;
-      if (el.offsetHeight < 22 || el.offsetHeight > 120 || el.offsetWidth < 210) continue;
-      var txt = el.textContent || "";
-      if ((txt.indexOf("Impact:") !== -1 || txt.indexOf("प्रभाव:") !== -1) && (txt.indexOf("Discuss") !== -1 || txt.indexOf("चर्चा") !== -1 || el.children.length <= 4)) {
-        best = el;
+  function isFlipRigAnimating() {
+    var rig = document.getElementById("flipRig");
+    if (!rig) return false;
+    if (rig.classList.contains("on") || rig.classList.contains("active") || rig.classList.contains("flipping")) return true;
+    var cs = window.getComputedStyle(rig);
+    return cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity || "0") > 0.05 && rig.offsetHeight > 20;
+  }
+
+  /* 4. Reader Geo & Active News Desk Detection */
+  function resolveReaderGeo() {
+    var st = "";
+    var dist = "";
+
+    if (window.FPStore) {
+      st = String(window.FPStore.state || "").trim();
+      dist = String(window.FPStore.district || "").trim();
+    }
+
+    if (!st || st.length > 2) {
+      try {
+        var g12 = JSON.parse(localStorage.getItem("fp_geo_v12") || "null");
+        var p12 = JSON.parse(localStorage.getItem("fp_prefs_v12") || "null");
+        if (g12 && g12.stateCode) st = g12.stateCode;
+        else if (p12 && p12.stateCode) st = p12.stateCode;
+        if (!dist && g12 && g12.distEn) dist = g12.distEn;
+        else if (!dist && p12 && p12.dist) dist = p12.dist;
+      } catch (e) {}
+    }
+
+    var up = st.toUpperCase();
+    if (STATE_NAME_MAP[up]) up = STATE_NAME_MAP[up];
+
+    if (!/^[A-Z]{2}$/.test(up)) {
+      var locEl = document.getElementById("locDistLabel");
+      var locTxt = locEl ? (locEl.textContent || "") : "";
+      var m = locTxt.match(/([A-Z]{2})/);
+      if (m) up = m[1];
+      else if (/jaipur|dausa|karauli|gangapur|alwar|bharatpur|kota|jodhpur|udaipur|sikar|ajmer|bikaner|chittorgarh/i.test(locTxt)) {
+        up = "RJ";
       }
     }
-    return best;
+
+    return {
+      userState: /^[A-Z]{2}$/.test(up) ? up : "ALL",
+      userDistrict: dist || "ALL"
+    };
   }
 
   function detectActiveDeskLabel() {
-    var chips = document.querySelectorAll("#fpDeskLeftRail .on, #fpDeskLeftRail .active, #fpDeskLeftRail [aria-current='page'], .app button.on, .app button.active");
-    var known = ["All Live", "Startups & Funding", "FPO & Processing", "Policy & MSP", "Markets & Trade", "Crop Tech & ICAR"];
-    for (var i = 0; i < chips.length; i++) {
-      var t = (chips[i].textContent || "").trim();
-      for (var j = 0; j < known.length; j++) { if (t.indexOf(known[j]) !== -1) return known[j]; }
+    var known = ["Startups & Funding", "FPO & Processing", "Policy & MSP", "Markets & Trade", "Crop Tech & ICAR", "All Live"];
+    // Prioritize center .app desk bar first (since #fpDeskLeftRail may keep All Live highlighted simultaneously)
+    var selectors = [
+      ".app #cropBar .on, .app #cropBar .active, .app header button.on, .app header button.active",
+      "#fpDeskLeftRail .on, #fpDeskLeftRail .active, #fpDeskLeftRail [aria-current='page']"
+    ];
+    for (var s = 0; s < selectors.length; s++) {
+      var chips = document.querySelectorAll(selectors[s]);
+      for (var i = 0; i < chips.length; i++) {
+        var t = (chips[i].textContent || "").trim();
+        for (var j = 0; j < known.length; j++) {
+          if (t.indexOf(known[j]) !== -1) return known[j];
+        }
+      }
     }
     return "All Live";
   }
 
-  function getReaderContext(cardRoot, bodyEl, impactBar) {
-    var userState = (window.FPStore && window.FPStore.state) ? String(window.FPStore.state).toUpperCase() : "ALL";
-    var userDistrict = (window.FPStore && window.FPStore.district) ? String(window.FPStore.district) : "ALL";
-    var cardText = cardRoot ? (cardRoot.innerText || "") : "";
+  /* 5. Walk-Up Direct-Child Impact Bar Resolver (Never matches an inner span/div inside Impact pill!) */
+  function resolveCardBodyAndImpact(cardEl) {
+    if (!cardEl || cardEl.querySelector(".dose-card, .fert-strip, .mol-tabs")) return null;
+
+    var explicitImpact = cardEl.querySelector(".fp-impact-bar");
+    if (explicitImpact && explicitImpact.parentElement) {
+      return { bodyEl: explicitImpact.parentElement, impactBar: explicitImpact };
+    }
+
+    // Find leaf/label nodes mentioning Impact: or प्रभाव:
+    var candidates = cardEl.querySelectorAll("b, strong, span, div, p, aside");
+    var seed = null;
+    for (var i = 0; i < candidates.length; i++) {
+      var n = candidates[i];
+      if (n.classList && n.classList.contains("fp-vacant-promo-slot")) continue;
+      var txt = (n.textContent || "").trim();
+      if (!txt || txt.length > 260) continue;
+      if (txt.indexOf("Impact:") !== -1 || txt.indexOf("प्रभाव:") !== -1) {
+        seed = n;
+        if (n.tagName === "B" || n.tagName === "STRONG") break;
+      }
+    }
+    if (!seed) return null;
+
+    // Walk UP until parentElement is the card body (.cbody or container holding both story copy & impact box)
+    var curr = seed;
+    while (curr && curr.parentElement && curr.parentElement !== cardEl) {
+      var parent = curr.parentElement;
+      if (parent.classList && parent.classList.contains("cbody")) {
+        return { bodyEl: parent, impactBar: curr };
+      }
+      // Check if parent has an earlier child containing the story headline (h1-h4 / .headline)
+      var hasHeadlineSibling = false;
+      for (var k = 0; k < parent.children.length; k++) {
+        var sib = parent.children[k];
+        if (sib === curr) break;
+        if (sib.classList && sib.classList.contains("fp-vacant-promo-slot")) continue;
+        if (/^H[1-4]$/.test(sib.tagName) || (sib.classList && sib.classList.contains("headline")) || (sib.querySelector && sib.querySelector("h1,h2,h3,h4,.headline"))) {
+          hasHeadlineSibling = true;
+          break;
+        }
+      }
+      if (hasHeadlineSibling) {
+        return { bodyEl: parent, impactBar: curr };
+      }
+      curr = parent;
+    }
+    return null;
+  }
+
+  function getCardWordCountAndCopyNode(cardEl, bodyEl, impactBar) {
+    var cardText = cardEl.textContent || "";
     var wcMatch = cardText.match(/(\d+)\s*(?:words?|शब्द)/i);
-    var wordCount = 999;
+    var wordCount = -1;
     if (wcMatch) {
       wordCount = parseInt(wcMatch[1], 10);
-    } else if (bodyEl) {
-      var raw = "";
-      for (var k = 0; k < bodyEl.children.length; k++) {
-        var ch = bodyEl.children[k];
-        if (ch === impactBar || ch.id === "fp-vacant-promo" || /^H[1-4]$/.test(ch.tagName)) continue;
-        raw += " " + (ch.innerText || "");
-      }
-      var tokens = raw.trim().split(/\s+/).filter(Boolean);
-      if (tokens.length > 0) wordCount = tokens.length;
     }
-    return { userState: userState, userDistrict: userDistrict, activeDesk: detectActiveDeskLabel(), wordCount: wordCount, cardText: cardText };
+
+    var lastCopyNode = null;
+    var rawCopy = "";
+    var headlineChars = 0;
+
+    for (var i = 0; i < bodyEl.children.length; i++) {
+      var ch = bodyEl.children[i];
+      if (ch === impactBar) break;
+      if (ch.classList && ch.classList.contains("fp-vacant-promo-slot")) continue;
+      var t = (ch.textContent || "").trim();
+      if (!t) continue;
+      lastCopyNode = ch;
+      if (/^H[1-4]$/.test(ch.tagName) || (ch.classList && ch.classList.contains("headline"))) {
+        headlineChars += t.length;
+      } else {
+        rawCopy += " " + t;
+      }
+    }
+
+    if (wordCount < 0) {
+      var words = rawCopy.trim().split(/\s+/).filter(Boolean);
+      wordCount = words.length || 999;
+    }
+
+    return {
+      wordCount: wordCount,
+      headlineChars: headlineChars,
+      copyChars: rawCopy.trim().length,
+      lastCopyNode: lastCopyNode,
+      cardText: cardText
+    };
   }
 
-  function observeDwellImpression(strip, slotId) {
-    if (!slotId || loggedImpressions[slotId]) return;
-    if (io) io.disconnect();
-    clearTimeout(dwellTimer);
-    if (!("IntersectionObserver" in window)) { loggedImpressions[slotId] = true; trackPromoEvent(slotId, "impression"); return; }
-    io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          dwellTimer = setTimeout(function () {
-            if (!loggedImpressions[slotId]) { loggedImpressions[slotId] = true; trackPromoEvent(slotId, "impression"); }
-          }, 1500);
-        } else { clearTimeout(dwellTimer); }
-      });
-    }, { threshold: 0.6 });
-    io.observe(strip);
+  /* Measure true pixel whitespace between the last rendered line of story text and the Impact bar */
+  function measureTrueVacantPixels(lastCopyNode, impactBar) {
+    if (!lastCopyNode || !impactBar) return -1;
+    var impRect = impactBar.getBoundingClientRect();
+    if (!impRect || impRect.height === 0) return -1;
+
+    var textBottom = 0;
+    try {
+      var range = document.createRange();
+      range.selectNodeContents(lastCopyNode);
+      var rRect = range.getBoundingClientRect();
+      if (rRect && rRect.height > 0) {
+        textBottom = rRect.bottom;
+      }
+    } catch (e) {}
+
+    if (!textBottom) {
+      var cRect = lastCopyNode.getBoundingClientRect();
+      textBottom = cRect ? cRect.bottom : 0;
+    }
+    if (!textBottom) return -1;
+
+    return impRect.top - textBottom;
   }
 
-  function pickMatchingPromo(ctx) {
+  function pickMatchingPromo(geo, activeDesk, cardText) {
+    if (!activePromos.length) return null;
     var i, p, states, dists, desks, stateOk, distOk, deskOk;
+    var lowerCard = (cardText || "").toLowerCase();
+
+    // Pass 1: Strict state + district + desk
     for (i = 0; i < activePromos.length; i++) {
       p = activePromos[i];
       states = Array.isArray(p.target_states) && p.target_states.length ? p.target_states : ["ALL"];
       dists = Array.isArray(p.target_districts) && p.target_districts.length ? p.target_districts : ["ALL"];
       desks = Array.isArray(p.target_desks) && p.target_desks.length ? p.target_desks : ["ALL"];
-      stateOk = states.indexOf("ALL") !== -1 || ctx.userState === "ALL" || states.indexOf(ctx.userState) !== -1;
-      distOk = dists.indexOf("ALL") !== -1 || ctx.userDistrict === "ALL" || dists.some(function (d) { return d.toLowerCase() === ctx.userDistrict.toLowerCase(); });
-      deskOk = desks.indexOf("ALL") !== -1 || ctx.activeDesk === "All Live" || desks.indexOf(ctx.activeDesk) !== -1 || desks.some(function (d) {
-        var kw = d.split("&")[0].trim().toLowerCase();
-        return kw && ctx.cardText.toLowerCase().indexOf(kw) !== -1;
+
+      stateOk = states.indexOf("ALL") !== -1 || geo.userState === "ALL" || states.indexOf(geo.userState) !== -1;
+      distOk = dists.indexOf("ALL") !== -1 || geo.userDistrict === "ALL" || dists.some(function (d) {
+        return geo.userDistrict.toLowerCase().indexOf(d.toLowerCase()) !== -1;
       });
+      deskOk =
+        desks.indexOf("ALL") !== -1 ||
+        activeDesk === "All Live" ||
+        desks.indexOf(activeDesk) !== -1 ||
+        desks.some(function (d) {
+          var kw = d.split("&")[0].trim().toLowerCase();
+          return kw && lowerCard.indexOf(kw) !== -1;
+        });
+
       if (stateOk && distOk && deskOk) return p;
     }
+
+    // Pass 2: State + Desk match (e.g. Rajasthan state-wide match when reader is in Gangapur City / Karauli)
     for (i = 0; i < activePromos.length; i++) {
       p = activePromos[i];
       states = Array.isArray(p.target_states) && p.target_states.length ? p.target_states : ["ALL"];
       desks = Array.isArray(p.target_desks) && p.target_desks.length ? p.target_desks : ["ALL"];
-      if ((states.indexOf("ALL") !== -1 || states.indexOf(ctx.userState) !== -1) && (desks.indexOf("ALL") !== -1 || ctx.activeDesk === "All Live" || desks.indexOf(ctx.activeDesk) !== -1)) return p;
+      stateOk = states.indexOf("ALL") !== -1 || geo.userState === "ALL" || states.indexOf(geo.userState) !== -1;
+      deskOk =
+        desks.indexOf("ALL") !== -1 ||
+        activeDesk === "All Live" ||
+        desks.indexOf(activeDesk) !== -1 ||
+        (lowerCard.indexOf("agritech") !== -1 && desks.indexOf("Startups & Funding") !== -1);
+      if (stateOk && deskOk) return p;
     }
+
+    // Pass 3: State-wide fallback across desks so approved regional fairs still fill vacant space
+    for (i = 0; i < activePromos.length; i++) {
+      p = activePromos[i];
+      states = Array.isArray(p.target_states) && p.target_states.length ? p.target_states : ["ALL"];
+      if (states.indexOf("ALL") !== -1 || geo.userState === "ALL" || states.indexOf(geo.userState) !== -1) {
+        return p;
+      }
+    }
+
     return null;
   }
 
-  function evaluateNewsCard() {
+  /* 6. Per-Slide Hydration: Zero Cross-Slide DOM Thrashing, Zero Layout Shift on Mobile & Desktop */
+  function hydrateSlideCard(cardEl, geo, activeDesk, isActiveSlide, forceUpdate) {
+    var resolved = resolveCardBodyAndImpact(cardEl);
+    if (!resolved) return;
+
+    var bodyEl = resolved.bodyEl;
+    var impactBar = resolved.impactBar;
+    var info = getCardWordCountAndCopyNode(cardEl, bodyEl, impactBar);
+    var slot = null;
+    for (var sc = 0; sc < bodyEl.children.length; sc++) {
+      if (bodyEl.children[sc].classList && bodyEl.children[sc].classList.contains("fp-vacant-promo-slot")) {
+        slot = bodyEl.children[sc];
+        break;
+      }
+    }
+
+    if (info.wordCount >= WORD_THRESHOLD) {
+      if (slot && !slot.hidden) slot.hidden = true;
+      return;
+    }
+
+    var match = pickMatchingPromo(geo, activeDesk, info.cardText);
+    if (!match) {
+      if (slot && !slot.hidden) slot.hidden = true;
+      return;
+    }
+
+    var vwBand = window.innerWidth < 560 ? "xs" : (window.innerWidth < 960 ? "md" : "lg");
+    var sig = [match.id, info.wordCount, vwBand, geo.userState, activeDesk].join("|");
+
+    if (slot && !forceUpdate && slot.getAttribute("data-fp-sig") === sig) {
+      if (isActiveSlide && !slot.hidden) queueActiveImpression(match.id);
+      return;
+    }
+
+    if (!slot) {
+      slot = document.createElement("aside");
+      slot.className = "fp-vacant-promo-slot";
+      slot.setAttribute("aria-label", "Sponsored Agri Event");
+      slot.hidden = true;
+      slot.innerHTML =
+        '<img class="fp-vp-thumb" alt="Partner" loading="lazy">' +
+        '<div class="fp-vp-body">' +
+          '<div class="fp-vp-top">' +
+            '<span class="fp-vp-badge"></span>' +
+            '<span class="fp-vp-meta"></span>' +
+            '<span class="fp-vp-tag">Partner</span>' +
+          '</div>' +
+          '<h4 class="fp-vp-title"></h4>' +
+          '<p class="fp-vp-sub"></p>' +
+        '</div>' +
+        '<a class="fp-vp-cta" target="_blank" rel="noopener noreferrer"></a>';
+
+      var cs = window.getComputedStyle(bodyEl);
+      if (cs.display !== "flex" && cs.display !== "grid") {
+        bodyEl.style.display = "flex";
+        bodyEl.style.flexDirection = "column";
+      }
+      bodyEl.insertBefore(slot, impactBar);
+    }
+
+    // Decide Full vs Compact vs Hidden using true pixel vacant gap on visible slide (or text budget on offscreen slides)
+    var useCompact = window.innerWidth < 560 || info.wordCount >= 24 || (info.headlineChars + info.copyChars > 190);
+    var vacantPx = isActiveSlide ? measureTrueVacantPixels(info.lastCopyNode, impactBar) : -1;
+
+    if (vacantPx >= 0) {
+      // Measured true rendered whitespace (invariant whether slot is currently hidden or shown)
+      if (vacantPx < 56) {
+        slot.hidden = true;
+        slot.setAttribute("data-fp-sig", sig);
+        return;
+      }
+      if (vacantPx < 84) {
+        useCompact = true;
+      }
+    } else if (window.innerWidth < 560 && (info.wordCount > 26 || (info.headlineChars + info.copyChars > 220))) {
+      // Offscreen mobile slide conservative guard so pre-hydrated slides never overflow
+      slot.hidden = true;
+      slot.setAttribute("data-fp-sig", sig);
+      return;
+    }
+
+    var cls = "fp-vacant-promo-slot theme-" + (match.theme_accent || "emerald") + (useCompact ? " is-compact" : "");
+    if (slot.className !== cls) slot.className = cls;
+
+    slot.querySelector(".fp-vp-thumb").src = match.thumb_url || "./icon-192.png";
+    slot.querySelector(".fp-vp-badge").textContent = match.badge_label || "PARTNER";
+    slot.querySelector(".fp-vp-meta").textContent = match.meta_strip || "";
+    slot.querySelector(".fp-vp-title").textContent = match.title || "";
+    slot.querySelector(".fp-vp-sub").textContent = match.subtitle || "";
+
+    var cta = slot.querySelector(".fp-vp-cta");
+    cta.textContent = match.cta_label || "Details ↗";
+    cta.href = match.cta_url || "#";
+    cta.onclick = function (ev) {
+      ev.stopPropagation();
+      trackPromoEvent(match.id, "click");
+    };
+    cta.ontouchend = function (ev) {
+      ev.stopPropagation();
+    };
+
+    slot.hidden = false;
+
+    // Extra mobile zero-scroll safety guard: if showing caused .cbody overflow on a constrained mobile viewport, step down or hide
+    if (isActiveSlide && window.innerWidth < 960 && bodyEl.clientHeight > 90 && bodyEl.scrollHeight > bodyEl.clientHeight + 5) {
+      if (!useCompact) {
+        slot.classList.add("is-compact");
+      }
+      if (bodyEl.scrollHeight > bodyEl.clientHeight + 5) {
+        slot.hidden = true;
+      }
+    }
+
+    slot.setAttribute("data-fp-sig", sig);
+
+    if (isActiveSlide && !slot.hidden) {
+      queueActiveImpression(match.id);
+    }
+  }
+
+  function queueActiveImpression(slotId) {
+    if (!slotId || loggedImpressions[slotId]) return;
+    if (activeObservedId === slotId && dwellTimer) return;
+    clearTimeout(dwellTimer);
+    activeObservedId = slotId;
+    dwellTimer = setTimeout(function () {
+      if (isNewsVerticalActive() && !loggedImpressions[slotId]) {
+        loggedImpressions[slotId] = true;
+        trackPromoEvent(slotId, "impression");
+      }
+    }, 1500);
+  }
+
+  function hydrateAllNewsCards(forceUpdate) {
     if (!isNewsVerticalActive()) {
-      var stale = document.getElementById("fp-vacant-promo");
-      if (stale) stale.hidden = true;
+      clearTimeout(dwellTimer);
+      activeObservedId = "";
+      var hiddenSlots = document.querySelectorAll(".fp-vacant-promo-slot:not([hidden])");
+      for (var h = 0; h < hiddenSlots.length; h++) hiddenSlots[h].hidden = true;
+      return;
+    }
+
+    if (!promosLoaded) {
+      fetchApprovedPromos(false);
       return;
     }
     if (!activePromos.length) return;
-    var impactBar = findActiveNewsImpactBar();
-    if (!impactBar || !impactBar.parentElement) return;
-    var bodyEl = impactBar.parentElement;
-    var cardRoot = impactBar.closest("article") || bodyEl.parentElement || bodyEl;
-    var ctx = getReaderContext(cardRoot, bodyEl, impactBar);
 
-    var strip = bodyEl.querySelector("#fp-vacant-promo");
-    if (!strip) {
-      var staleOther = document.getElementById("fp-vacant-promo");
-      if (staleOther && staleOther.parentElement !== bodyEl) staleOther.remove();
-      strip = document.createElement("aside");
-      strip.id = "fp-vacant-promo";
-      strip.setAttribute("aria-label", "Sponsored Agri Event");
-      strip.hidden = true;
-      strip.innerHTML = '<img class="fp-vp-thumb" alt="Partner" loading="lazy"><div class="fp-vp-body"><div class="fp-vp-top"><span class="fp-vp-badge"></span><span class="fp-vp-meta"></span><span class="fp-vp-tag">Partner</span></div><h4 class="fp-vp-title"></h4><p class="fp-vp-sub"></p></div><a class="fp-vp-cta" target="_blank" rel="noopener noreferrer"></a>';
-      if (window.getComputedStyle(bodyEl).display !== "flex") { bodyEl.style.display = "flex"; bodyEl.style.flexDirection = "column"; }
-      bodyEl.insertBefore(strip, impactBar);
-    }
-
-    if (ctx.wordCount >= WORD_THRESHOLD) {
-      if (!strip.hidden) { strip.hidden = true; impactBar.style.marginTop = ""; }
-      lastSig = "hide:" + ctx.wordCount;
+    // Defer mutations smoothly if 3D Panna Page Flip is mid-animation
+    if (isFlipRigAnimating()) {
+      clearTimeout(flipDeferTimer);
+      flipDeferTimer = setTimeout(function () { scheduleHydrate(forceUpdate); }, 140);
       return;
     }
-    var match = pickMatchingPromo(ctx);
-    if (!match) {
-      if (!strip.hidden) { strip.hidden = true; impactBar.style.marginTop = ""; }
-      return;
+
+    var geo = resolveReaderGeo();
+    var activeDesk = detectActiveDeskLabel();
+    var host = document.getElementById("slidesHost") || document.querySelector(".app");
+    if (!host) return;
+
+    var slides = host.querySelectorAll(".slide");
+    if (slides.length > 0) {
+      var snapMode = false;
+      var sw = document.getElementById("stageWrap");
+      if (sw && sw.classList.contains("snap-mode")) snapMode = true;
+
+      for (var i = 0; i < slides.length; i++) {
+        var sl = slides[i];
+        if (sl.closest("#flipRig")) continue;
+        var isAct = sl.classList.contains("active") || snapMode;
+        hydrateSlideCard(sl, geo, activeDesk, isAct, Boolean(forceUpdate));
+      }
+    } else {
+      // Fallback if news renders in a single non-.slide card host
+      hydrateSlideCard(host, geo, activeDesk, true, Boolean(forceUpdate));
     }
-    var sig = [match.id, ctx.wordCount, ctx.userState, ctx.userDistrict, ctx.activeDesk, ctx.cardText.slice(0, 36)].join("|");
-    if (sig === lastSig && !strip.hidden) return;
-    lastSig = sig;
-
-    strip.className = "theme-" + (match.theme_accent || "emerald");
-    strip.querySelector(".fp-vp-thumb").src = match.thumb_url || "./icon-192.png";
-    strip.querySelector(".fp-vp-badge").textContent = match.badge_label || "PARTNER";
-    strip.querySelector(".fp-vp-meta").textContent = match.meta_strip || "";
-    strip.querySelector(".fp-vp-title").textContent = match.title || "";
-    strip.querySelector(".fp-vp-sub").textContent = match.subtitle || "";
-    var cta = strip.querySelector(".fp-vp-cta");
-    cta.textContent = match.cta_label || "Details ↗";
-    cta.href = match.cta_url || "#";
-    cta.onclick = function () { trackPromoEvent(match.id, "click"); };
-
-    impactBar.style.marginTop = "0px";
-    strip.hidden = false;
-    observeDwellImpression(strip, match.id);
   }
 
-  function scheduleEvaluate() {
-    if (rafQueued) return;
-    rafQueued = true;
-    requestAnimationFrame(function () { rafQueued = false; evaluateNewsCard(); });
+  function scheduleHydrate(forceUpdate) {
+    if (forceUpdate) window.__fpForcePromoHydrate = true;
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(function () {
+      rafPending = false;
+      var force = Boolean(window.__fpForcePromoHydrate);
+      window.__fpForcePromoHydrate = false;
+      hydrateAllNewsCards(force);
+    });
   }
 
   function boot() {
     fetchApprovedPromos(true);
+
     if (window.FPStore && typeof window.FPStore.subscribe === "function") {
-      window.FPStore.subscribe(function () { lastSig = ""; scheduleEvaluate(); });
+      window.FPStore.subscribe(function () {
+        scheduleHydrate(true);
+      });
     }
-    window.addEventListener("fp:storechange", function () { lastSig = ""; scheduleEvaluate(); });
-    window.addEventListener("hashchange", function () { lastSig = ""; fetchApprovedPromos(false); scheduleEvaluate(); });
-    document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && isNewsVerticalActive()) fetchApprovedPromos(false);
+
+    window.addEventListener("fp:storechange", function () { scheduleHydrate(true); });
+    window.addEventListener("fp:statechange", function () { scheduleHydrate(true); });
+    window.addEventListener("fp:langchange", function () { scheduleHydrate(true); });
+    window.addEventListener("resize", function () { scheduleHydrate(true); }, { passive: true });
+    window.addEventListener("hashchange", function () {
+      fetchApprovedPromos(false);
+      scheduleHydrate(true);
     });
+    window.addEventListener("popstate", function () { scheduleHydrate(true); });
+
+    // Hook history.pushState & replaceState so tab switches without hashchange trigger instant hydration
+    ["pushState", "replaceState"].forEach(function (fn) {
+      var orig = history[fn];
+      if (typeof orig === "function") {
+        history[fn] = function () {
+          var ret = orig.apply(this, arguments);
+          scheduleHydrate(false);
+          return ret;
+        };
+      }
+    });
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && isNewsVerticalActive()) {
+        fetchApprovedPromos(false);
+      }
+    });
+
     if (document.body && "MutationObserver" in window) {
-      new MutationObserver(function (mutations) {
+      var mo = new MutationObserver(function (mutations) {
         for (var i = 0; i < mutations.length; i++) {
-          var t = mutations[i].target;
-          if (t && t.nodeType === 1 && t.closest && t.closest("#fp-vacant-promo")) continue;
-          scheduleEvaluate();
+          var m = mutations[i];
+          var t = m.target;
+          if (t && t.nodeType === 1 && t.closest && (t.closest(".fp-vacant-promo-slot") || t.closest("#flipRig"))) {
+            continue;
+          }
+          scheduleHydrate(false);
           break;
         }
-      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+      });
+      mo.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class", "data-vertical"]
+      });
     }
+
+    // Passive 1.2s idempotent check strictly while on News vertical (catches async RSS & post-flip settles with 0 writes if already hydrated)
+    setInterval(function () {
+      if (isNewsVerticalActive()) scheduleHydrate(false);
+    }, 1200);
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
 })();
 </script>
 </body>

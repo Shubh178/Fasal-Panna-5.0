@@ -1298,6 +1298,7 @@ try {
 </div>
 
 <!-- v64.0 Unified Domain-Driven Core Architecture (Zero External Patch Race Conditions) -->
+<script defer src="./fp-data-saver.js?v=65.42.3"></script>
 <script defer src="./fp-icons.js?v=65.34"></script>
 <script defer src="./fp-core.js?v=65.34"></script>
 <script defer src="./fp-reels.js?v=65.34"></script>
@@ -1576,7 +1577,7 @@ try {
   /* 1. Evict stale index.html entry from PWA Service Worker CacheStorage once on upgrade */
   (function healServiceWorkerCacheOnce() {
     try {
-      var swKey = "fp_sw_vacant_v6542_1_healed";
+      var swKey = "fp_sw_vacant_v6542_3_healed";
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (regs) {
           regs.forEach(function (r) { try { r.update(); } catch (e) {} });
